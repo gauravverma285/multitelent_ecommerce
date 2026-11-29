@@ -98,6 +98,9 @@ jobs:
 
   e2e:
     # Full stack without Docker: Postgres service, Django, both Next.js apps, Playwright.
+    # NON-BLOCKING by owner decision (2026-11-30): the suite passes locally (13/13) but fails on
+    # the CI runner for a reason not yet investigated. Results stay visible; the build is not red.
+    continue-on-error: true
     runs-on: ubuntu-latest
     services:
       postgres:

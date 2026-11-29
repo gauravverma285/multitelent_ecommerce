@@ -9,11 +9,11 @@ Status date: 2026-11-30.
 | Backend | **107/107 tests pass on PostgreSQL 17** as a non-superuser, non-BYPASSRLS role (isolation, RLS, auth flows, tenancy, RBAC, audit, management commands); coverage 93.9% (gate 85%); `manage.py check` clean; migrations complete; ruff clean; OpenAPI export passes `--validate --fail-on-warn` | — |
 | Web | Typecheck, ESLint, 13 Vitest tests, production builds; **13/13 Playwright end-to-end tests against the live stack**, repeated runs (console, store admin, customer register → verify email → sign in, cross-store isolation) | — |
 | Mobile | `flutter analyze` clean; 18 unit/widget tests; **3/3 live integration tests on a physical Android 14 phone** against the running backend (branding, register → account → sign out → sign in with secure token storage, server error display) | iOS not built (no macOS) |
-| CI | Workflow written: backend, API contract drift, web, mobile, **e2e (full stack)**, Docker image builds; YAML validated | **Has not run**: the repository is not pushed to a remote yet |
+| CI | **Green on GitHub Actions** (first run on `57510d5`): backend, API contract, web, mobile and Docker image builds pass | The e2e job fails on the CI runner (passes locally 13/13); made **non-blocking** by owner decision, cause not investigated |
 | Docker | Dockerfiles, Compose, Nginx written | **By decision, Docker is used only on servers and in CI** (2026-11-30). Images are built by the CI `docker` job; `docker-compose.yml` gets its first run on a server |
 
-Remaining for sign-off: push to a remote and get a green CI run (this is where the Docker images
-are built for the first time).
+**Phase 1 is complete** (2026-11-30). Known, accepted gap: the Playwright job is non-blocking in
+CI. Docker images are built by CI; `docker-compose.yml` gets its first full run on a server.
 
 ## Delivered
 
@@ -96,7 +96,9 @@ are built for the first time).
 3. ~~Flutter app on a real device~~ — done; `integration_test/` (3 passed on Android 14).
 4. ~~Management-command tests, Mailpit support for e2e, e2e job in CI~~ — done.
 5. ~~Local Docker run~~ — dropped by decision; Docker runs on servers/CI only.
-6. **Push to a remote and get a green CI run.**
+6. ~~Push to a remote and get a green CI run~~ — done; all blocking jobs pass.
+7. Open (accepted): investigate why Playwright fails on the CI runner, then make the job blocking
+   again.
 
 ## Bugs found by the live run (fixed)
 
