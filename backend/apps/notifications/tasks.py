@@ -6,6 +6,8 @@ through the message broker; only ids are queued.
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from celery import shared_task
 from django.conf import settings
 from django.core.mail import send_mail
@@ -30,7 +32,9 @@ _SUBJECTS = {
 
 
 @shared_task(base=TenantTask, bind=True, max_retries=3, default_retry_delay=30)
-def send_account_email(self: TenantTask, *, tenant_id: str, user_id: str, purpose: str) -> None:
+def send_account_email(
+    self: TenantTask, *, tenant_id: str, user_id: str, purpose: str, variant: str = ""
+) -> None:
     tenant = current_tenant()
     assert tenant is not None
     user = User.objects.filter(pk=user_id).first()
@@ -51,11 +55,23 @@ def send_account_email(self: TenantTask, *, tenant_id: str, user_id: str, purpos
     if domain is None:
         return
 
-    raw = issue_one_time_token(user, purpose)
+    # Invitations stay valid longer than a password reset.
+    ttl = timedelta(hours=72) if variant == "invite" else None
+    raw = issue_one_time_token(user, purpose, ttl=ttl)
     link = f"{settings.PUBLIC_URL_SCHEME}://{domain}{path}?token={raw}"
-    context = {"store": tenant.name, "user": user, "link": link, "purpose": purpose}
+    invite = variant == "invite"
+    context = {
+        "store": tenant.name,
+        "user": user,
+        "link": link,
+        "purpose": purpose,
+        "invite": invite,
+    }
+    subject = ("You're invited to manage {store}" if invite else _SUBJECTS[purpose]).format(
+        store=tenant.name
+    )
     send_mail(
-        subject=_SUBJECTS[purpose].format(store=tenant.name),
+        subject=subject,
         message=render_to_string("notifications/account_email.txt", context),
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[user.email],

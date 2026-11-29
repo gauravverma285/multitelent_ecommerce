@@ -80,9 +80,10 @@ class TenantDomain(UUIDModel, TimeStampedModel):
     verification_status = models.CharField(
         max_length=16, choices=Verification.choices, default=Verification.PENDING
     )
-    # SHA-256 of the DNS TXT challenge. Verification flow ships in Phase 2.
-    verification_token_hash = models.CharField(max_length=64, blank=True)
+    # Value the tenant publishes in DNS (TXT _commerce-verify.<domain>). Public by design.
+    verification_token = models.CharField(max_length=64, blank=True)
     verified_at = models.DateTimeField(null=True, blank=True)
+    last_checked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "tenancy_tenant_domain"

@@ -51,6 +51,10 @@ class User(AbstractBaseUser, TenantOptionalModel):
     email_verified_at = models.DateTimeField(null=True, blank=True)
     # Incremented on password change / logout-all: invalidates every access token.
     token_version = models.PositiveIntegerField(default=1)
+    # TOTP secrets, Fernet-encrypted (apps.accounts.mfa). Empty = not set.
+    mfa_secret = models.TextField(blank=True)
+    mfa_pending_secret = models.TextField(blank=True)
+    mfa_enabled_at = models.DateTimeField(null=True, blank=True)
 
     objects: ClassVar[UserManager] = UserManager()  # type: ignore[assignment]
     unscoped: ClassVar[models.Manager] = models.Manager()
@@ -102,6 +106,10 @@ class User(AbstractBaseUser, TenantOptionalModel):
         return f"{self.first_name} {self.last_name}".strip()
 
     @property
+    def mfa_enabled(self) -> bool:
+        return self.mfa_enabled_at is not None and bool(self.mfa_secret)
+
+    @property
     def is_platform_staff(self) -> bool:
         return self.principal_type == PrincipalType.PLATFORM_STAFF
 
@@ -151,3 +159,17 @@ class OneTimeToken(TenantOptionalModel):
     class Meta:
         db_table = "accounts_one_time_token"
         indexes = [models.Index(fields=["user", "purpose", "used_at"])]
+
+
+class MfaRecoveryCode(TenantOptionalModel):
+    """Single-use recovery code; only its SHA-256 is stored."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="mfa_recovery_codes")
+    code_hash = models.CharField(max_length=64)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "accounts_mfa_recovery_code"
+        constraints = [
+            models.UniqueConstraint(fields=["user", "code_hash"], name="uniq_recovery_code")
+        ]

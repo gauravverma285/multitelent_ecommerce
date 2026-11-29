@@ -95,3 +95,17 @@ def login(
 
 def bearer(token: str) -> dict[str, str]:
     return {"HTTP_AUTHORIZATION": f"Bearer {token}"}
+
+
+@pytest.fixture
+def make_plan(db: Any) -> Callable[..., Any]:
+    from apps.modules.models import Module
+    from apps.subscriptions.models import Plan
+
+    def _make(code: str = "growth", modules: tuple[str, ...] = (), **kwargs: Any) -> Plan:
+        plan = Plan.objects.create(code=code, name=kwargs.pop("name", code.title()), **kwargs)
+        if modules:
+            plan.modules.set(Module.objects.filter(code__in=modules))
+        return plan
+
+    return _make

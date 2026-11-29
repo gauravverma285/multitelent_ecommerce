@@ -58,6 +58,7 @@ class PasswordChangeSerializer(serializers.Serializer):
 
 class UserSerializer(serializers.ModelSerializer):
     email_verified = serializers.SerializerMethodField()
+    mfa_enabled = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
@@ -69,6 +70,7 @@ class UserSerializer(serializers.ModelSerializer):
             "phone",
             "principal_type",
             "email_verified",
+            "mfa_enabled",
             "created_at",
         ]
         read_only_fields = fields
@@ -96,3 +98,45 @@ class MeSerializer(serializers.Serializer):
     tenant = TenantSummarySerializer(allow_null=True)
     permissions = serializers.ListField(child=serializers.CharField())
     modules = serializers.ListField(child=serializers.CharField())
+
+
+class MfaChallengeSerializer(serializers.Serializer):
+    mfa_required = serializers.BooleanField(required=False)
+    mfa_enrollment_required = serializers.BooleanField(required=False)
+    mfa_token = serializers.CharField()
+    expires_in = serializers.IntegerField()
+
+
+class MfaVerifySerializer(serializers.Serializer):
+    mfa_token = serializers.CharField(max_length=2048)
+    code = serializers.CharField(max_length=32)
+    token_transport = serializers.ChoiceField(
+        choices=TokenTransport.CHOICES, default=TokenTransport.COOKIE
+    )
+
+
+class MfaEnrollStartSerializer(serializers.Serializer):
+    mfa_token = serializers.CharField(max_length=2048, required=False, allow_blank=True)
+
+
+class MfaEnrollStartResponseSerializer(serializers.Serializer):
+    secret = serializers.CharField()
+    otpauth_uri = serializers.CharField()
+
+
+class MfaEnrollConfirmSerializer(MfaVerifySerializer):
+    mfa_token = serializers.CharField(max_length=2048, required=False, allow_blank=True)
+
+
+class MfaEnrollConfirmResponseSerializer(serializers.Serializer):
+    recovery_codes = serializers.ListField(child=serializers.CharField())
+    token_type = serializers.CharField(required=False)
+    expires_in = serializers.IntegerField(required=False)
+    access_token = serializers.CharField(required=False)
+    refresh_token = serializers.CharField(required=False)
+    user = UserSerializer(required=False)
+
+
+class MfaDisableSerializer(serializers.Serializer):
+    password = serializers.CharField(max_length=256, trim_whitespace=False)
+    code = serializers.CharField(max_length=32)

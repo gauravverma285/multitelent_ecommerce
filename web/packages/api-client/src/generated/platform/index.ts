@@ -26,6 +26,190 @@ import type {
 import { apiFetch } from '../../http';
 import type { ErrorType } from '../../http';
 /**
+ * * `user` - User
+ * * `system` - System
+ * * `anonymous` - Anonymous
+ */
+export type ActorTypeEnum = typeof ActorTypeEnum[keyof typeof ActorTypeEnum];
+
+
+export const ActorTypeEnum = {
+  user: 'user',
+  system: 'system',
+  anonymous: 'anonymous',
+} as const;
+
+/**
+ * * `info` - Information
+ * * `warning` - Warning
+ * * `critical` - Critical
+ */
+export type SeverityEnum = typeof SeverityEnum[keyof typeof SeverityEnum];
+
+
+export const SeverityEnum = {
+  info: 'info',
+  warning: 'warning',
+  critical: 'critical',
+} as const;
+
+/**
+ * * `all` - All tenants
+ * * `plans` - Tenants on selected plans
+ */
+export type AudienceEnum = typeof AudienceEnum[keyof typeof AudienceEnum];
+
+
+export const AudienceEnum = {
+  all: 'all',
+  plans: 'plans',
+} as const;
+
+export interface Announcement {
+  readonly id: string;
+  /** @maxLength 150 */
+  title: string;
+  /** @maxLength 5000 */
+  body: string;
+  severity?: SeverityEnum;
+  audience?: AudienceEnum;
+  plans?: string[];
+  starts_at: string;
+  /** @nullable */
+  ends_at?: string | null;
+  readonly is_published: boolean;
+  /** @nullable */
+  readonly published_at: string | null;
+  readonly created_at: string;
+}
+
+export interface AnnouncementRequest {
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 5000
+     */
+  body: string;
+  severity?: SeverityEnum;
+  audience?: AudienceEnum;
+  /** @items.minLength 1 */
+  plans?: string[];
+  starts_at: string;
+  /** @nullable */
+  ends_at?: string | null;
+}
+
+export interface AssignPlanRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  plan_code: string;
+  with_trial?: boolean;
+}
+
+export interface CancelSubscriptionRequest {
+  at_period_end?: boolean;
+}
+
+/**
+ * * `general` - General
+ * * `billing` - Billing
+ * * `technical` - Technical
+ * * `account` - Account
+ */
+export type CategoryEnum = typeof CategoryEnum[keyof typeof CategoryEnum];
+
+
+export const CategoryEnum = {
+  general: 'general',
+  billing: 'billing',
+  technical: 'technical',
+  account: 'account',
+} as const;
+
+export interface CountItem {
+  key: string;
+  count: number;
+}
+
+export interface DailyPoint {
+  date: string;
+  count: number;
+}
+
+export interface DnsRecord {
+  type: string;
+  name: string;
+  value: string;
+}
+
+/**
+ * * `subdomain` - Platform subdomain
+ * * `custom` - Custom domain
+ */
+export type KindEnum = typeof KindEnum[keyof typeof KindEnum];
+
+
+export const KindEnum = {
+  subdomain: 'subdomain',
+  custom: 'custom',
+} as const;
+
+/**
+ * * `pending` - Pending
+ * * `verified` - Verified
+ * * `failed` - Failed
+ */
+export type DomainVerificationStatusEnum = typeof DomainVerificationStatusEnum[keyof typeof DomainVerificationStatusEnum];
+
+
+export const DomainVerificationStatusEnum = {
+  pending: 'pending',
+  verified: 'verified',
+  failed: 'failed',
+} as const;
+
+export interface Domain {
+  readonly id: string;
+  readonly domain: string;
+  readonly kind: KindEnum;
+  readonly is_primary: boolean;
+  readonly verification_status: DomainVerificationStatusEnum;
+  /** @nullable */
+  readonly verified_at: string | null;
+  /** @nullable */
+  readonly last_checked_at: string | null;
+  readonly verification_record: DnsRecord | null;
+  readonly created_at: string;
+}
+
+export interface DomainCreateRequest {
+  /**
+     * @minLength 1
+     * @maxLength 253
+     */
+  domain: string;
+}
+
+/**
+ * * `month` - Monthly
+ * * `year` - Yearly
+ */
+export type IntervalEnum = typeof IntervalEnum[keyof typeof IntervalEnum];
+
+
+export const IntervalEnum = {
+  month: 'month',
+  year: 'year',
+} as const;
+
+/**
  * * `cookie` - cookie
  * * `body` - body
  */
@@ -81,6 +265,7 @@ export interface User {
   readonly phone: string;
   readonly principal_type: PrincipalTypeEnum;
   readonly email_verified: boolean;
+  readonly mfa_enabled: boolean;
   readonly created_at: string;
 }
 
@@ -97,6 +282,278 @@ export interface Me {
   modules: string[];
 }
 
+/**
+ * * `tenant` - Store
+ * * `platform` - Platform support
+ */
+export type SideEnum = typeof SideEnum[keyof typeof SideEnum];
+
+
+export const SideEnum = {
+  tenant: 'tenant',
+  platform: 'platform',
+} as const;
+
+export interface Message {
+  readonly id: string;
+  readonly author_name: string;
+  readonly side: SideEnum;
+  readonly body: string;
+  readonly is_internal: boolean;
+  readonly created_at: string;
+}
+
+export interface MfaDisableRequest {
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  password: string;
+  /**
+     * @minLength 1
+     * @maxLength 32
+     */
+  code: string;
+}
+
+export interface MfaEnrollConfirmRequest {
+  /** @maxLength 2048 */
+  mfa_token?: string;
+  /**
+     * @minLength 1
+     * @maxLength 32
+     */
+  code: string;
+  token_transport?: TokenTransportEnum;
+}
+
+export interface MfaEnrollConfirmResponse {
+  recovery_codes: string[];
+  token_type?: string;
+  expires_in?: number;
+  access_token?: string;
+  refresh_token?: string;
+  user?: User;
+}
+
+export interface MfaEnrollStartRequest {
+  /** @maxLength 2048 */
+  mfa_token?: string;
+}
+
+export interface MfaEnrollStartResponse {
+  secret: string;
+  otpauth_uri: string;
+}
+
+export interface MfaVerifyRequest {
+  /**
+     * @minLength 1
+     * @maxLength 2048
+     */
+  mfa_token: string;
+  /**
+     * @minLength 1
+     * @maxLength 32
+     */
+  code: string;
+  token_transport?: TokenTransportEnum;
+}
+
+export interface Module {
+  readonly code: string;
+  readonly name: string;
+  readonly description: string;
+  readonly is_core: boolean;
+  readonly default_enabled: boolean;
+  readonly is_active: boolean;
+}
+
+export type OverviewMonthlyRecurringRevenueMinor = {[key: string]: number};
+
+export interface Overview {
+  tenants_total: number;
+  tenants_by_status: CountItem[];
+  tenants_created_last_30_days: DailyPoint[];
+  users_by_type: CountItem[];
+  subscriptions_by_plan: CountItem[];
+  monthly_recurring_revenue_minor: OverviewMonthlyRecurringRevenueMinor;
+  open_support_tickets: number;
+}
+
+export interface PaginatedAnnouncementList {
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: Announcement[];
+}
+
+export interface PaginatedDomainList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: Domain[];
+}
+
+export interface PlatformAuditLog {
+  readonly id: string;
+  readonly created_at: string;
+  readonly action: string;
+  readonly actor_type: ActorTypeEnum;
+  /** @nullable */
+  readonly actor_user_id: string | null;
+  readonly target_type: string;
+  readonly target_id: string;
+  readonly changes: unknown;
+  /** @nullable */
+  readonly ip_address: string | null;
+  readonly request_id: string;
+  /** @nullable */
+  readonly tenant_id: string | null;
+}
+
+export interface PaginatedPlatformAuditLogList {
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: PlatformAuditLog[];
+}
+
+/**
+ * * `open` - Open
+ * * `pending` - Waiting on store
+ * * `resolved` - Resolved
+ * * `closed` - Closed
+ */
+export type TicketStatusEnum = typeof TicketStatusEnum[keyof typeof TicketStatusEnum];
+
+
+export const TicketStatusEnum = {
+  open: 'open',
+  pending: 'pending',
+  resolved: 'resolved',
+  closed: 'closed',
+} as const;
+
+/**
+ * * `low` - Low
+ * * `normal` - Normal
+ * * `high` - High
+ * * `urgent` - Urgent
+ */
+export type PriorityEnum = typeof PriorityEnum[keyof typeof PriorityEnum];
+
+
+export const PriorityEnum = {
+  low: 'low',
+  normal: 'normal',
+  high: 'high',
+  urgent: 'urgent',
+} as const;
+
+export interface PlatformTicket {
+  readonly id: string;
+  readonly subject: string;
+  readonly status: TicketStatusEnum;
+  readonly priority: PriorityEnum;
+  readonly category: CategoryEnum;
+  readonly created_by_email: string;
+  readonly last_message_at: string;
+  readonly created_at: string;
+  readonly tenant_slug: string;
+  /** @nullable */
+  readonly assigned_to_id: string | null;
+}
+
+export interface PaginatedPlatformTicketList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: PlatformTicket[];
+}
+
+/**
+ * * `pending` - Pending
+ * * `active` - Active
+ * * `suspended` - Suspended
+ * * `deactivated` - Deactivated
+ */
+export type TenantStatusEnum = typeof TenantStatusEnum[keyof typeof TenantStatusEnum];
+
+
+export const TenantStatusEnum = {
+  pending: 'pending',
+  active: 'active',
+  suspended: 'suspended',
+  deactivated: 'deactivated',
+} as const;
+
+export interface SubscriptionSummary {
+  id: string;
+  plan_code: string;
+  plan_name: string;
+  status: string;
+  /** @nullable */
+  trial_ends_at: string | null;
+  current_period_start: string;
+  current_period_end: string;
+  cancel_at_period_end: boolean;
+}
+
+export interface Tenant {
+  readonly id: string;
+  readonly slug: string;
+  /** @maxLength 200 */
+  name: string;
+  readonly status: TenantStatusEnum;
+  /** @maxLength 3 */
+  default_currency?: string;
+  /** @maxLength 16 */
+  default_locale?: string;
+  /** @maxLength 64 */
+  timezone?: string;
+  /** @nullable */
+  readonly activated_at: string | null;
+  /** @nullable */
+  readonly suspended_at: string | null;
+  readonly created_at: string;
+  /** @nullable */
+  readonly primary_domain: string | null;
+  readonly subscription: SubscriptionSummary | null;
+}
+
+export interface PaginatedTenantList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: Tenant[];
+}
+
+export interface UsageLine {
+  resource: string;
+  used: number;
+  /** @nullable */
+  limit: number | null;
+  exceeded: boolean;
+}
+
+export interface PaginatedUsageLineList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: UsageLine[];
+}
+
 export interface PasswordChangeRequest {
   /**
      * @minLength 1
@@ -110,12 +567,312 @@ export interface PasswordChangeRequest {
   new_password: string;
 }
 
+export interface PatchedAnnouncementRequest {
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  title?: string;
+  /**
+     * @minLength 1
+     * @maxLength 5000
+     */
+  body?: string;
+  severity?: SeverityEnum;
+  audience?: AudienceEnum;
+  /** @items.minLength 1 */
+  plans?: string[];
+  starts_at?: string;
+  /** @nullable */
+  ends_at?: string | null;
+}
+
+export interface PatchedPlanRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  code?: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name?: string;
+  /** @maxLength 500 */
+  description?: string;
+  /**
+     * @minimum 0
+     * @maximum 9223372036854776000
+     */
+  price_minor?: number;
+  /**
+     * @minLength 1
+     * @maxLength 3
+     */
+  currency?: string;
+  interval?: IntervalEnum;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     */
+  trial_days?: number;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  max_staff?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  max_products?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  max_storage_mb?: number | null;
+  /** @items.minLength 1 */
+  modules?: string[];
+  is_active?: boolean;
+  is_public?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     */
+  sort_order?: number;
+}
+
+export interface PatchedTenantUpdateRequest {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name?: string;
+  /**
+     * @minLength 1
+     * @maxLength 3
+     */
+  default_currency?: string;
+  /**
+     * @minLength 1
+     * @maxLength 16
+     */
+  default_locale?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  timezone?: string;
+}
+
+export interface PatchedTicketUpdateRequest {
+  status?: TicketStatusEnum;
+  priority?: PriorityEnum;
+  /** @nullable */
+  assigned_to_id?: string | null;
+}
+
+export interface Plan {
+  readonly id: string;
+  /**
+     * @maxLength 50
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  code: string;
+  /** @maxLength 100 */
+  name: string;
+  /** @maxLength 500 */
+  description?: string;
+  /**
+     * @minimum 0
+     * @maximum 9223372036854776000
+     */
+  price_minor?: number;
+  /** @maxLength 3 */
+  currency?: string;
+  interval?: IntervalEnum;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     */
+  trial_days?: number;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  max_staff?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  max_products?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  max_storage_mb?: number | null;
+  modules?: string[];
+  is_active?: boolean;
+  is_public?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     */
+  sort_order?: number;
+  readonly active_subscriptions: number;
+  readonly created_at: string;
+}
+
+export interface PlanRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  code: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /** @maxLength 500 */
+  description?: string;
+  /**
+     * @minimum 0
+     * @maximum 9223372036854776000
+     */
+  price_minor?: number;
+  /**
+     * @minLength 1
+     * @maxLength 3
+     */
+  currency?: string;
+  interval?: IntervalEnum;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     */
+  trial_days?: number;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  max_staff?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  max_products?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  max_storage_mb?: number | null;
+  /** @items.minLength 1 */
+  modules?: string[];
+  is_active?: boolean;
+  is_public?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     */
+  sort_order?: number;
+}
+
+export interface PlatformReplyRequest {
+  /**
+     * @minLength 1
+     * @maxLength 10000
+     */
+  body: string;
+  is_internal?: boolean;
+}
+
+export type PlatformTicketDetailMessagesItem = {[key: string]: unknown};
+
+export interface PlatformTicketDetail {
+  readonly id: string;
+  readonly subject: string;
+  readonly status: TicketStatusEnum;
+  readonly priority: PriorityEnum;
+  readonly category: CategoryEnum;
+  readonly created_by_email: string;
+  readonly last_message_at: string;
+  readonly created_at: string;
+  readonly messages: readonly PlatformTicketDetailMessagesItem[];
+  readonly tenant_slug: string;
+  /** @nullable */
+  readonly assigned_to_id: string | null;
+}
+
 export interface RefreshRequest {
   /**
      * Mobile clients send the refresh token here; browsers rely on the cookie.
      * @maxLength 512
      */
   refresh_token?: string;
+}
+
+export interface SettingItem {
+  key: string;
+  label: string;
+  description: string;
+  kind: string;
+  value: unknown;
+}
+
+export interface TenantCreateRequest {
+  /**
+     * @minLength 1
+     * @maxLength 63
+     */
+  slug: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @maxLength 254
+     */
+  owner_email: string;
+  /** @maxLength 100 */
+  owner_first_name?: string;
+  /** @maxLength 100 */
+  owner_last_name?: string;
+  plan_code?: string;
+  activate?: boolean;
+}
+
+/**
+ * * `active` - active
+ * * `suspended` - suspended
+ * * `deactivated` - deactivated
+ */
+export type TenantStatusStatusEnum = typeof TenantStatusStatusEnum[keyof typeof TenantStatusStatusEnum];
+
+
+export const TenantStatusStatusEnum = {
+  active: 'active',
+  suspended: 'suspended',
+  deactivated: 'deactivated',
+} as const;
+
+export interface TenantStatusRequest {
+  status: TenantStatusStatusEnum;
+  /** @maxLength 500 */
+  reason?: string;
 }
 
 export interface TokenResponse {
@@ -125,6 +882,85 @@ export interface TokenResponse {
   refresh_token?: string;
   user: User;
 }
+
+export type AnnouncementsListParams = {
+  /** The pagination cursor value. */
+  cursor?: string;
+  /** Number of results to return per page. */
+  page_size?: number;
+};
+
+export type AuditLogsListParams = {
+  /** Exact action or prefix ending in '*' */
+  action?: string;
+  /** Actor user id */
+  actor?: string;
+  /** The pagination cursor value. */
+  cursor?: string;
+  /** Number of results to return per page. */
+  page_size?: number;
+  /** ISO 8601 datetime */
+  since?: string;
+  /** Slug or 'platform' */
+  tenant?: string;
+  /** ISO 8601 datetime */
+  until?: string;
+};
+
+export type SettingsPartialUpdateBody = { [key: string]: unknown };
+
+export type SupportTicketsListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+  status?: SupportTicketsListStatus;
+  tenant?: string;
+};
+
+export type SupportTicketsListStatus = typeof SupportTicketsListStatus[keyof typeof SupportTicketsListStatus];
+
+
+export const SupportTicketsListStatus = {
+  closed: 'closed',
+  open: 'open',
+  pending: 'pending',
+  resolved: 'resolved',
+} as const;
+
+export type TenantsListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+  /** Search slug, name or domain */
+  q?: string;
+  status?: TenantsListStatus;
+};
+
+export type TenantsListStatus = typeof TenantsListStatus[keyof typeof TenantsListStatus];
+
+
+export const TenantsListStatus = {
+  active: 'active',
+  deactivated: 'deactivated',
+  pending: 'pending',
+  suspended: 'suspended',
+} as const;
+
+export type TenantsDomainsListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+};
+
+export type TenantsUsageListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+};
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -164,6 +1000,986 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export type analyticsOverviewRetrieveResponse200 = {
+  data: Overview
+  status: 200
+}
+
+export type analyticsOverviewRetrieveResponseSuccess = (analyticsOverviewRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type analyticsOverviewRetrieveResponse = (analyticsOverviewRetrieveResponseSuccess)
+
+export const getAnalyticsOverviewRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/platform/analytics/overview`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const analyticsOverviewRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<analyticsOverviewRetrieveResponse> => {
+
+  return apiFetch<analyticsOverviewRetrieveResponse>(getAnalyticsOverviewRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAnalyticsOverviewRetrieveQueryKey = () => {
+    return [
+    `/api/v1/platform/analytics/overview`
+    ] as const;
+    }
+
+
+export const getAnalyticsOverviewRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof analyticsOverviewRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsOverviewRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAnalyticsOverviewRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof analyticsOverviewRetrieve>>> = ({ signal }) => analyticsOverviewRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof analyticsOverviewRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AnalyticsOverviewRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof analyticsOverviewRetrieve>>>
+export type AnalyticsOverviewRetrieveQueryError = ErrorType<unknown>
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useAnalyticsOverviewRetrieve<TData = Awaited<ReturnType<typeof analyticsOverviewRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsOverviewRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof analyticsOverviewRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof analyticsOverviewRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useAnalyticsOverviewRetrieve<TData = Awaited<ReturnType<typeof analyticsOverviewRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsOverviewRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof analyticsOverviewRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof analyticsOverviewRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useAnalyticsOverviewRetrieve<TData = Awaited<ReturnType<typeof analyticsOverviewRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsOverviewRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useAnalyticsOverviewRetrieve<TData = Awaited<ReturnType<typeof analyticsOverviewRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsOverviewRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAnalyticsOverviewRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type announcementsListResponse200 = {
+  data: PaginatedAnnouncementList
+  status: 200
+}
+
+export type announcementsListResponseSuccess = (announcementsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type announcementsListResponse = (announcementsListResponseSuccess)
+
+export const getAnnouncementsListUrl = (params?: AnnouncementsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/platform/announcements?${stringifiedParams}` : `/api/v1/platform/announcements`
+}
+
+export const announcementsList = async (params?: AnnouncementsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<announcementsListResponse> => {
+
+  return apiFetch<announcementsListResponse>(getAnnouncementsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAnnouncementsListQueryKey = (params?: AnnouncementsListParams,) => {
+    return [
+    `/api/v1/platform/announcements`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAnnouncementsListQueryOptions = <TData = Awaited<ReturnType<typeof announcementsList>>, TError = ErrorType<unknown>>(params?: AnnouncementsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof announcementsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAnnouncementsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof announcementsList>>> = ({ signal }) => announcementsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof announcementsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AnnouncementsListQueryResult = NonNullable<Awaited<ReturnType<typeof announcementsList>>>
+export type AnnouncementsListQueryError = ErrorType<unknown>
+
+
+export function useAnnouncementsList<TData = Awaited<ReturnType<typeof announcementsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  AnnouncementsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof announcementsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof announcementsList>>,
+          TError,
+          Awaited<ReturnType<typeof announcementsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnnouncementsList<TData = Awaited<ReturnType<typeof announcementsList>>, TError = ErrorType<unknown>>(
+ params?: AnnouncementsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof announcementsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof announcementsList>>,
+          TError,
+          Awaited<ReturnType<typeof announcementsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnnouncementsList<TData = Awaited<ReturnType<typeof announcementsList>>, TError = ErrorType<unknown>>(
+ params?: AnnouncementsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof announcementsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnnouncementsList<TData = Awaited<ReturnType<typeof announcementsList>>, TError = ErrorType<unknown>>(
+ params?: AnnouncementsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof announcementsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAnnouncementsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type announcementsCreateResponse201 = {
+  data: Announcement
+  status: 201
+}
+
+export type announcementsCreateResponseSuccess = (announcementsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type announcementsCreateResponse = (announcementsCreateResponseSuccess)
+
+export const getAnnouncementsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/platform/announcements`
+}
+
+export const announcementsCreate = async (announcementRequest: AnnouncementRequest, options?: Parameters<typeof apiFetch>[1]): Promise<announcementsCreateResponse> => {
+
+  return apiFetch<announcementsCreateResponse>(getAnnouncementsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(announcementRequest)
+  }
+);}
+
+
+
+
+
+export const getAnnouncementsCreateMutationKey = () => ['announcementsCreate'] as const;
+
+export const getAnnouncementsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsCreate>>, TError,AnnouncementsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof announcementsCreate>>, TError,AnnouncementsCreateMutationVariables, TContext> => {
+
+const mutationKey = getAnnouncementsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof announcementsCreate>>, AnnouncementsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  announcementsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnnouncementsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof announcementsCreate>>>
+    export type AnnouncementsCreateMutationBody = AnnouncementRequest
+    export type AnnouncementsCreateMutationError = ErrorType<unknown>
+    export type AnnouncementsCreateMutationVariables = {data: AnnouncementRequest}
+
+    export const useAnnouncementsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsCreate>>, TError,AnnouncementsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof announcementsCreate>>,
+        TError,
+        AnnouncementsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnnouncementsCreateMutationOptions(options), queryClient);
+    }
+
+export type announcementsRetrieveResponse200 = {
+  data: Announcement
+  status: 200
+}
+
+export type announcementsRetrieveResponseSuccess = (announcementsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type announcementsRetrieveResponse = (announcementsRetrieveResponseSuccess)
+
+export const getAnnouncementsRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/announcements/${id}`
+}
+
+export const announcementsRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<announcementsRetrieveResponse> => {
+
+  return apiFetch<announcementsRetrieveResponse>(getAnnouncementsRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAnnouncementsRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/platform/announcements/${id}`
+    ] as const;
+    }
+
+
+export const getAnnouncementsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof announcementsRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof announcementsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAnnouncementsRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof announcementsRetrieve>>> = ({ signal }) => announcementsRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof announcementsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AnnouncementsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof announcementsRetrieve>>>
+export type AnnouncementsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useAnnouncementsRetrieve<TData = Awaited<ReturnType<typeof announcementsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof announcementsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof announcementsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof announcementsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnnouncementsRetrieve<TData = Awaited<ReturnType<typeof announcementsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof announcementsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof announcementsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof announcementsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnnouncementsRetrieve<TData = Awaited<ReturnType<typeof announcementsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof announcementsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnnouncementsRetrieve<TData = Awaited<ReturnType<typeof announcementsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof announcementsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAnnouncementsRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type announcementsUpdateResponse200 = {
+  data: Announcement
+  status: 200
+}
+
+export type announcementsUpdateResponseSuccess = (announcementsUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type announcementsUpdateResponse = (announcementsUpdateResponseSuccess)
+
+export const getAnnouncementsUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/announcements/${id}`
+}
+
+export const announcementsUpdate = async (id: string,
+    announcementRequest: AnnouncementRequest, options?: Parameters<typeof apiFetch>[1]): Promise<announcementsUpdateResponse> => {
+
+  return apiFetch<announcementsUpdateResponse>(getAnnouncementsUpdateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(announcementRequest)
+  }
+);}
+
+
+
+
+
+export const getAnnouncementsUpdateMutationKey = () => ['announcementsUpdate'] as const;
+
+export const getAnnouncementsUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsUpdate>>, TError,AnnouncementsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof announcementsUpdate>>, TError,AnnouncementsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getAnnouncementsUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof announcementsUpdate>>, AnnouncementsUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  announcementsUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnnouncementsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof announcementsUpdate>>>
+    export type AnnouncementsUpdateMutationBody = AnnouncementRequest
+    export type AnnouncementsUpdateMutationError = ErrorType<unknown>
+    export type AnnouncementsUpdateMutationVariables = {id: string;data: AnnouncementRequest}
+
+    export const useAnnouncementsUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsUpdate>>, TError,AnnouncementsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof announcementsUpdate>>,
+        TError,
+        AnnouncementsUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnnouncementsUpdateMutationOptions(options), queryClient);
+    }
+
+export type announcementsPartialUpdateResponse200 = {
+  data: Announcement
+  status: 200
+}
+
+export type announcementsPartialUpdateResponseSuccess = (announcementsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type announcementsPartialUpdateResponse = (announcementsPartialUpdateResponseSuccess)
+
+export const getAnnouncementsPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/announcements/${id}`
+}
+
+export const announcementsPartialUpdate = async (id: string,
+    patchedAnnouncementRequest?: PatchedAnnouncementRequest, options?: Parameters<typeof apiFetch>[1]): Promise<announcementsPartialUpdateResponse> => {
+
+  return apiFetch<announcementsPartialUpdateResponse>(getAnnouncementsPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedAnnouncementRequest)
+  }
+);}
+
+
+
+
+
+export const getAnnouncementsPartialUpdateMutationKey = () => ['announcementsPartialUpdate'] as const;
+
+export const getAnnouncementsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsPartialUpdate>>, TError,AnnouncementsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof announcementsPartialUpdate>>, TError,AnnouncementsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getAnnouncementsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof announcementsPartialUpdate>>, AnnouncementsPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  announcementsPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnnouncementsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof announcementsPartialUpdate>>>
+    export type AnnouncementsPartialUpdateMutationBody = PatchedAnnouncementRequest | undefined
+    export type AnnouncementsPartialUpdateMutationError = ErrorType<unknown>
+    export type AnnouncementsPartialUpdateMutationVariables = {id: string;data?: PatchedAnnouncementRequest}
+
+    export const useAnnouncementsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsPartialUpdate>>, TError,AnnouncementsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof announcementsPartialUpdate>>,
+        TError,
+        AnnouncementsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnnouncementsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type announcementsDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type announcementsDestroyResponseSuccess = (announcementsDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type announcementsDestroyResponse = (announcementsDestroyResponseSuccess)
+
+export const getAnnouncementsDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/announcements/${id}`
+}
+
+export const announcementsDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<announcementsDestroyResponse> => {
+
+  return apiFetch<announcementsDestroyResponse>(getAnnouncementsDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getAnnouncementsDestroyMutationKey = () => ['announcementsDestroy'] as const;
+
+export const getAnnouncementsDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsDestroy>>, TError,AnnouncementsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof announcementsDestroy>>, TError,AnnouncementsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getAnnouncementsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof announcementsDestroy>>, AnnouncementsDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  announcementsDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnnouncementsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof announcementsDestroy>>>
+
+    export type AnnouncementsDestroyMutationError = ErrorType<unknown>
+    export type AnnouncementsDestroyMutationVariables = {id: string}
+
+    export const useAnnouncementsDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsDestroy>>, TError,AnnouncementsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof announcementsDestroy>>,
+        TError,
+        AnnouncementsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnnouncementsDestroyMutationOptions(options), queryClient);
+    }
+
+export type announcementsPublishCreateResponse200 = {
+  data: Announcement
+  status: 200
+}
+
+export type announcementsPublishCreateResponseSuccess = (announcementsPublishCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type announcementsPublishCreateResponse = (announcementsPublishCreateResponseSuccess)
+
+export const getAnnouncementsPublishCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/announcements/${id}/publish`
+}
+
+export const announcementsPublishCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<announcementsPublishCreateResponse> => {
+
+  return apiFetch<announcementsPublishCreateResponse>(getAnnouncementsPublishCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAnnouncementsPublishCreateMutationKey = () => ['announcementsPublishCreate'] as const;
+
+export const getAnnouncementsPublishCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsPublishCreate>>, TError,AnnouncementsPublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof announcementsPublishCreate>>, TError,AnnouncementsPublishCreateMutationVariables, TContext> => {
+
+const mutationKey = getAnnouncementsPublishCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof announcementsPublishCreate>>, AnnouncementsPublishCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  announcementsPublishCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnnouncementsPublishCreateMutationResult = NonNullable<Awaited<ReturnType<typeof announcementsPublishCreate>>>
+
+    export type AnnouncementsPublishCreateMutationError = ErrorType<unknown>
+    export type AnnouncementsPublishCreateMutationVariables = {id: string}
+
+    export const useAnnouncementsPublishCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsPublishCreate>>, TError,AnnouncementsPublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof announcementsPublishCreate>>,
+        TError,
+        AnnouncementsPublishCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnnouncementsPublishCreateMutationOptions(options), queryClient);
+    }
+
+export type announcementsUnpublishCreateResponse200 = {
+  data: Announcement
+  status: 200
+}
+
+export type announcementsUnpublishCreateResponseSuccess = (announcementsUnpublishCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type announcementsUnpublishCreateResponse = (announcementsUnpublishCreateResponseSuccess)
+
+export const getAnnouncementsUnpublishCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/announcements/${id}/unpublish`
+}
+
+export const announcementsUnpublishCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<announcementsUnpublishCreateResponse> => {
+
+  return apiFetch<announcementsUnpublishCreateResponse>(getAnnouncementsUnpublishCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAnnouncementsUnpublishCreateMutationKey = () => ['announcementsUnpublishCreate'] as const;
+
+export const getAnnouncementsUnpublishCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsUnpublishCreate>>, TError,AnnouncementsUnpublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof announcementsUnpublishCreate>>, TError,AnnouncementsUnpublishCreateMutationVariables, TContext> => {
+
+const mutationKey = getAnnouncementsUnpublishCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof announcementsUnpublishCreate>>, AnnouncementsUnpublishCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  announcementsUnpublishCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnnouncementsUnpublishCreateMutationResult = NonNullable<Awaited<ReturnType<typeof announcementsUnpublishCreate>>>
+
+    export type AnnouncementsUnpublishCreateMutationError = ErrorType<unknown>
+    export type AnnouncementsUnpublishCreateMutationVariables = {id: string}
+
+    export const useAnnouncementsUnpublishCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof announcementsUnpublishCreate>>, TError,AnnouncementsUnpublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof announcementsUnpublishCreate>>,
+        TError,
+        AnnouncementsUnpublishCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnnouncementsUnpublishCreateMutationOptions(options), queryClient);
+    }
+
+export type auditLogsListResponse200 = {
+  data: PaginatedPlatformAuditLogList
+  status: 200
+}
+
+export type auditLogsListResponseSuccess = (auditLogsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type auditLogsListResponse = (auditLogsListResponseSuccess)
+
+export const getAuditLogsListUrl = (params?: AuditLogsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/platform/audit-logs?${stringifiedParams}` : `/api/v1/platform/audit-logs`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const auditLogsList = async (params?: AuditLogsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<auditLogsListResponse> => {
+
+  return apiFetch<auditLogsListResponse>(getAuditLogsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAuditLogsListQueryKey = (params?: AuditLogsListParams,) => {
+    return [
+    `/api/v1/platform/audit-logs`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAuditLogsListQueryOptions = <TData = Awaited<ReturnType<typeof auditLogsList>>, TError = ErrorType<unknown>>(params?: AuditLogsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAuditLogsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof auditLogsList>>> = ({ signal }) => auditLogsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AuditLogsListQueryResult = NonNullable<Awaited<ReturnType<typeof auditLogsList>>>
+export type AuditLogsListQueryError = ErrorType<unknown>
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useAuditLogsList<TData = Awaited<ReturnType<typeof auditLogsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  AuditLogsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof auditLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof auditLogsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useAuditLogsList<TData = Awaited<ReturnType<typeof auditLogsList>>, TError = ErrorType<unknown>>(
+ params?: AuditLogsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof auditLogsList>>,
+          TError,
+          Awaited<ReturnType<typeof auditLogsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useAuditLogsList<TData = Awaited<ReturnType<typeof auditLogsList>>, TError = ErrorType<unknown>>(
+ params?: AuditLogsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useAuditLogsList<TData = Awaited<ReturnType<typeof auditLogsList>>, TError = ErrorType<unknown>>(
+ params?: AuditLogsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditLogsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAuditLogsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type authLoginCreateResponse200 = {
   data: TokenResponse
@@ -519,6 +2335,334 @@ export function useAuthMeRetrieve<TData = Awaited<ReturnType<typeof authMeRetrie
 
 
 
+export type authMfaDisableCreateResponse204 = {
+  data: void
+  status: 204
+}
+
+export type authMfaDisableCreateResponseSuccess = (authMfaDisableCreateResponse204) & {
+  headers: Headers;
+};
+;
+
+export type authMfaDisableCreateResponse = (authMfaDisableCreateResponseSuccess)
+
+export const getAuthMfaDisableCreateUrl = () => {
+
+
+
+
+  return `/api/v1/platform/auth/mfa/disable`
+}
+
+export const authMfaDisableCreate = async (mfaDisableRequest: MfaDisableRequest, options?: Parameters<typeof apiFetch>[1]): Promise<authMfaDisableCreateResponse> => {
+
+  return apiFetch<authMfaDisableCreateResponse>(getAuthMfaDisableCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mfaDisableRequest)
+  }
+);}
+
+
+
+
+
+export const getAuthMfaDisableCreateMutationKey = () => ['authMfaDisableCreate'] as const;
+
+export const getAuthMfaDisableCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authMfaDisableCreate>>, TError,AuthMfaDisableCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authMfaDisableCreate>>, TError,AuthMfaDisableCreateMutationVariables, TContext> => {
+
+const mutationKey = getAuthMfaDisableCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authMfaDisableCreate>>, AuthMfaDisableCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authMfaDisableCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthMfaDisableCreateMutationResult = NonNullable<Awaited<ReturnType<typeof authMfaDisableCreate>>>
+    export type AuthMfaDisableCreateMutationBody = MfaDisableRequest
+    export type AuthMfaDisableCreateMutationError = ErrorType<unknown>
+    export type AuthMfaDisableCreateMutationVariables = {data: MfaDisableRequest}
+
+    export const useAuthMfaDisableCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authMfaDisableCreate>>, TError,AuthMfaDisableCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authMfaDisableCreate>>,
+        TError,
+        AuthMfaDisableCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthMfaDisableCreateMutationOptions(options), queryClient);
+    }
+
+export type authMfaEnrollConfirmCreateResponse200 = {
+  data: MfaEnrollConfirmResponse
+  status: 200
+}
+
+export type authMfaEnrollConfirmCreateResponseSuccess = (authMfaEnrollConfirmCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type authMfaEnrollConfirmCreateResponse = (authMfaEnrollConfirmCreateResponseSuccess)
+
+export const getAuthMfaEnrollConfirmCreateUrl = () => {
+
+
+
+
+  return `/api/v1/platform/auth/mfa/enroll/confirm`
+}
+
+export const authMfaEnrollConfirmCreate = async (mfaEnrollConfirmRequest: MfaEnrollConfirmRequest, options?: Parameters<typeof apiFetch>[1]): Promise<authMfaEnrollConfirmCreateResponse> => {
+
+  return apiFetch<authMfaEnrollConfirmCreateResponse>(getAuthMfaEnrollConfirmCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mfaEnrollConfirmRequest)
+  }
+);}
+
+
+
+
+
+export const getAuthMfaEnrollConfirmCreateMutationKey = () => ['authMfaEnrollConfirmCreate'] as const;
+
+export const getAuthMfaEnrollConfirmCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authMfaEnrollConfirmCreate>>, TError,AuthMfaEnrollConfirmCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authMfaEnrollConfirmCreate>>, TError,AuthMfaEnrollConfirmCreateMutationVariables, TContext> => {
+
+const mutationKey = getAuthMfaEnrollConfirmCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authMfaEnrollConfirmCreate>>, AuthMfaEnrollConfirmCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authMfaEnrollConfirmCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthMfaEnrollConfirmCreateMutationResult = NonNullable<Awaited<ReturnType<typeof authMfaEnrollConfirmCreate>>>
+    export type AuthMfaEnrollConfirmCreateMutationBody = MfaEnrollConfirmRequest
+    export type AuthMfaEnrollConfirmCreateMutationError = ErrorType<unknown>
+    export type AuthMfaEnrollConfirmCreateMutationVariables = {data: MfaEnrollConfirmRequest}
+
+    export const useAuthMfaEnrollConfirmCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authMfaEnrollConfirmCreate>>, TError,AuthMfaEnrollConfirmCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authMfaEnrollConfirmCreate>>,
+        TError,
+        AuthMfaEnrollConfirmCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthMfaEnrollConfirmCreateMutationOptions(options), queryClient);
+    }
+
+export type authMfaEnrollStartCreateResponse200 = {
+  data: MfaEnrollStartResponse
+  status: 200
+}
+
+export type authMfaEnrollStartCreateResponseSuccess = (authMfaEnrollStartCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type authMfaEnrollStartCreateResponse = (authMfaEnrollStartCreateResponseSuccess)
+
+export const getAuthMfaEnrollStartCreateUrl = () => {
+
+
+
+
+  return `/api/v1/platform/auth/mfa/enroll/start`
+}
+
+/**
+ * Begin enrolment: signed in, or with an enrolment mfa_token from login.
+ */
+export const authMfaEnrollStartCreate = async (mfaEnrollStartRequest?: MfaEnrollStartRequest, options?: Parameters<typeof apiFetch>[1]): Promise<authMfaEnrollStartCreateResponse> => {
+
+  return apiFetch<authMfaEnrollStartCreateResponse>(getAuthMfaEnrollStartCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mfaEnrollStartRequest)
+  }
+);}
+
+
+
+
+
+export const getAuthMfaEnrollStartCreateMutationKey = () => ['authMfaEnrollStartCreate'] as const;
+
+export const getAuthMfaEnrollStartCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authMfaEnrollStartCreate>>, TError,AuthMfaEnrollStartCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authMfaEnrollStartCreate>>, TError,AuthMfaEnrollStartCreateMutationVariables, TContext> => {
+
+const mutationKey = getAuthMfaEnrollStartCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authMfaEnrollStartCreate>>, AuthMfaEnrollStartCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authMfaEnrollStartCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthMfaEnrollStartCreateMutationResult = NonNullable<Awaited<ReturnType<typeof authMfaEnrollStartCreate>>>
+    export type AuthMfaEnrollStartCreateMutationBody = MfaEnrollStartRequest | undefined
+    export type AuthMfaEnrollStartCreateMutationError = ErrorType<unknown>
+    export type AuthMfaEnrollStartCreateMutationVariables = {data?: MfaEnrollStartRequest}
+
+    /** Begin enrolment: signed in, or with an enrolment mfa_token from login. */
+export const useAuthMfaEnrollStartCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authMfaEnrollStartCreate>>, TError,AuthMfaEnrollStartCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authMfaEnrollStartCreate>>,
+        TError,
+        AuthMfaEnrollStartCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthMfaEnrollStartCreateMutationOptions(options), queryClient);
+    }
+
+export type authMfaVerifyCreateResponse200 = {
+  data: TokenResponse
+  status: 200
+}
+
+export type authMfaVerifyCreateResponseSuccess = (authMfaVerifyCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type authMfaVerifyCreateResponse = (authMfaVerifyCreateResponseSuccess)
+
+export const getAuthMfaVerifyCreateUrl = () => {
+
+
+
+
+  return `/api/v1/platform/auth/mfa/verify`
+}
+
+/**
+ * Second step of sign-in for users with MFA enabled.
+ */
+export const authMfaVerifyCreate = async (mfaVerifyRequest: MfaVerifyRequest, options?: Parameters<typeof apiFetch>[1]): Promise<authMfaVerifyCreateResponse> => {
+
+  return apiFetch<authMfaVerifyCreateResponse>(getAuthMfaVerifyCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mfaVerifyRequest)
+  }
+);}
+
+
+
+
+
+export const getAuthMfaVerifyCreateMutationKey = () => ['authMfaVerifyCreate'] as const;
+
+export const getAuthMfaVerifyCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authMfaVerifyCreate>>, TError,AuthMfaVerifyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authMfaVerifyCreate>>, TError,AuthMfaVerifyCreateMutationVariables, TContext> => {
+
+const mutationKey = getAuthMfaVerifyCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authMfaVerifyCreate>>, AuthMfaVerifyCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  authMfaVerifyCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthMfaVerifyCreateMutationResult = NonNullable<Awaited<ReturnType<typeof authMfaVerifyCreate>>>
+    export type AuthMfaVerifyCreateMutationBody = MfaVerifyRequest
+    export type AuthMfaVerifyCreateMutationError = ErrorType<unknown>
+    export type AuthMfaVerifyCreateMutationVariables = {data: MfaVerifyRequest}
+
+    /** Second step of sign-in for users with MFA enabled. */
+export const useAuthMfaVerifyCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authMfaVerifyCreate>>, TError,AuthMfaVerifyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authMfaVerifyCreate>>,
+        TError,
+        AuthMfaVerifyCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAuthMfaVerifyCreateMutationOptions(options), queryClient);
+    }
+
 export type authPasswordChangeCreateResponse204 = {
   data: void
   status: 204
@@ -682,3 +2826,2952 @@ export const useAuthRefreshCreate = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getAuthRefreshCreateMutationOptions(options), queryClient);
     }
+
+export type modulesListResponse200 = {
+  data: Module[]
+  status: 200
+}
+
+export type modulesListResponseSuccess = (modulesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type modulesListResponse = (modulesListResponseSuccess)
+
+export const getModulesListUrl = () => {
+
+
+
+
+  return `/api/v1/platform/modules`
+}
+
+export const modulesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<modulesListResponse> => {
+
+  return apiFetch<modulesListResponse>(getModulesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getModulesListQueryKey = () => {
+    return [
+    `/api/v1/platform/modules`
+    ] as const;
+    }
+
+
+export const getModulesListQueryOptions = <TData = Awaited<ReturnType<typeof modulesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof modulesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getModulesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof modulesList>>> = ({ signal }) => modulesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof modulesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ModulesListQueryResult = NonNullable<Awaited<ReturnType<typeof modulesList>>>
+export type ModulesListQueryError = ErrorType<unknown>
+
+
+export function useModulesList<TData = Awaited<ReturnType<typeof modulesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof modulesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof modulesList>>,
+          TError,
+          Awaited<ReturnType<typeof modulesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useModulesList<TData = Awaited<ReturnType<typeof modulesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof modulesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof modulesList>>,
+          TError,
+          Awaited<ReturnType<typeof modulesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useModulesList<TData = Awaited<ReturnType<typeof modulesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof modulesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useModulesList<TData = Awaited<ReturnType<typeof modulesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof modulesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getModulesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type plansListResponse200 = {
+  data: Plan[]
+  status: 200
+}
+
+export type plansListResponseSuccess = (plansListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type plansListResponse = (plansListResponseSuccess)
+
+export const getPlansListUrl = () => {
+
+
+
+
+  return `/api/v1/platform/plans`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const plansList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<plansListResponse> => {
+
+  return apiFetch<plansListResponse>(getPlansListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPlansListQueryKey = () => {
+    return [
+    `/api/v1/platform/plans`
+    ] as const;
+    }
+
+
+export const getPlansListQueryOptions = <TData = Awaited<ReturnType<typeof plansList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof plansList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPlansListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof plansList>>> = ({ signal }) => plansList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof plansList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PlansListQueryResult = NonNullable<Awaited<ReturnType<typeof plansList>>>
+export type PlansListQueryError = ErrorType<unknown>
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function usePlansList<TData = Awaited<ReturnType<typeof plansList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof plansList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof plansList>>,
+          TError,
+          Awaited<ReturnType<typeof plansList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function usePlansList<TData = Awaited<ReturnType<typeof plansList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof plansList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof plansList>>,
+          TError,
+          Awaited<ReturnType<typeof plansList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function usePlansList<TData = Awaited<ReturnType<typeof plansList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof plansList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function usePlansList<TData = Awaited<ReturnType<typeof plansList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof plansList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPlansListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type plansCreateResponse201 = {
+  data: Plan
+  status: 201
+}
+
+export type plansCreateResponseSuccess = (plansCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type plansCreateResponse = (plansCreateResponseSuccess)
+
+export const getPlansCreateUrl = () => {
+
+
+
+
+  return `/api/v1/platform/plans`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const plansCreate = async (planRequest: PlanRequest, options?: Parameters<typeof apiFetch>[1]): Promise<plansCreateResponse> => {
+
+  return apiFetch<plansCreateResponse>(getPlansCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(planRequest)
+  }
+);}
+
+
+
+
+
+export const getPlansCreateMutationKey = () => ['plansCreate'] as const;
+
+export const getPlansCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof plansCreate>>, TError,PlansCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof plansCreate>>, TError,PlansCreateMutationVariables, TContext> => {
+
+const mutationKey = getPlansCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof plansCreate>>, PlansCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  plansCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlansCreateMutationResult = NonNullable<Awaited<ReturnType<typeof plansCreate>>>
+    export type PlansCreateMutationBody = PlanRequest
+    export type PlansCreateMutationError = ErrorType<unknown>
+    export type PlansCreateMutationVariables = {data: PlanRequest}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const usePlansCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof plansCreate>>, TError,PlansCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof plansCreate>>,
+        TError,
+        PlansCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPlansCreateMutationOptions(options), queryClient);
+    }
+
+export type plansRetrieveResponse200 = {
+  data: Plan
+  status: 200
+}
+
+export type plansRetrieveResponseSuccess = (plansRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type plansRetrieveResponse = (plansRetrieveResponseSuccess)
+
+export const getPlansRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/plans/${id}`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const plansRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<plansRetrieveResponse> => {
+
+  return apiFetch<plansRetrieveResponse>(getPlansRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPlansRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/platform/plans/${id}`
+    ] as const;
+    }
+
+
+export const getPlansRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof plansRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof plansRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPlansRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof plansRetrieve>>> = ({ signal }) => plansRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof plansRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PlansRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof plansRetrieve>>>
+export type PlansRetrieveQueryError = ErrorType<unknown>
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function usePlansRetrieve<TData = Awaited<ReturnType<typeof plansRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof plansRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof plansRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof plansRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function usePlansRetrieve<TData = Awaited<ReturnType<typeof plansRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof plansRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof plansRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof plansRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function usePlansRetrieve<TData = Awaited<ReturnType<typeof plansRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof plansRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function usePlansRetrieve<TData = Awaited<ReturnType<typeof plansRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof plansRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPlansRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type plansUpdateResponse200 = {
+  data: Plan
+  status: 200
+}
+
+export type plansUpdateResponseSuccess = (plansUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type plansUpdateResponse = (plansUpdateResponseSuccess)
+
+export const getPlansUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/plans/${id}`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const plansUpdate = async (id: string,
+    planRequest: PlanRequest, options?: Parameters<typeof apiFetch>[1]): Promise<plansUpdateResponse> => {
+
+  return apiFetch<plansUpdateResponse>(getPlansUpdateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(planRequest)
+  }
+);}
+
+
+
+
+
+export const getPlansUpdateMutationKey = () => ['plansUpdate'] as const;
+
+export const getPlansUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof plansUpdate>>, TError,PlansUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof plansUpdate>>, TError,PlansUpdateMutationVariables, TContext> => {
+
+const mutationKey = getPlansUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof plansUpdate>>, PlansUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  plansUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlansUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof plansUpdate>>>
+    export type PlansUpdateMutationBody = PlanRequest
+    export type PlansUpdateMutationError = ErrorType<unknown>
+    export type PlansUpdateMutationVariables = {id: string;data: PlanRequest}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const usePlansUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof plansUpdate>>, TError,PlansUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof plansUpdate>>,
+        TError,
+        PlansUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPlansUpdateMutationOptions(options), queryClient);
+    }
+
+export type plansPartialUpdateResponse200 = {
+  data: Plan
+  status: 200
+}
+
+export type plansPartialUpdateResponseSuccess = (plansPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type plansPartialUpdateResponse = (plansPartialUpdateResponseSuccess)
+
+export const getPlansPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/plans/${id}`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const plansPartialUpdate = async (id: string,
+    patchedPlanRequest?: PatchedPlanRequest, options?: Parameters<typeof apiFetch>[1]): Promise<plansPartialUpdateResponse> => {
+
+  return apiFetch<plansPartialUpdateResponse>(getPlansPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedPlanRequest)
+  }
+);}
+
+
+
+
+
+export const getPlansPartialUpdateMutationKey = () => ['plansPartialUpdate'] as const;
+
+export const getPlansPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof plansPartialUpdate>>, TError,PlansPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof plansPartialUpdate>>, TError,PlansPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getPlansPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof plansPartialUpdate>>, PlansPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  plansPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlansPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof plansPartialUpdate>>>
+    export type PlansPartialUpdateMutationBody = PatchedPlanRequest | undefined
+    export type PlansPartialUpdateMutationError = ErrorType<unknown>
+    export type PlansPartialUpdateMutationVariables = {id: string;data?: PatchedPlanRequest}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const usePlansPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof plansPartialUpdate>>, TError,PlansPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof plansPartialUpdate>>,
+        TError,
+        PlansPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPlansPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type plansDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type plansDestroyResponseSuccess = (plansDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type plansDestroyResponse = (plansDestroyResponseSuccess)
+
+export const getPlansDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/plans/${id}`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const plansDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<plansDestroyResponse> => {
+
+  return apiFetch<plansDestroyResponse>(getPlansDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getPlansDestroyMutationKey = () => ['plansDestroy'] as const;
+
+export const getPlansDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof plansDestroy>>, TError,PlansDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof plansDestroy>>, TError,PlansDestroyMutationVariables, TContext> => {
+
+const mutationKey = getPlansDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof plansDestroy>>, PlansDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  plansDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlansDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof plansDestroy>>>
+
+    export type PlansDestroyMutationError = ErrorType<unknown>
+    export type PlansDestroyMutationVariables = {id: string}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const usePlansDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof plansDestroy>>, TError,PlansDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof plansDestroy>>,
+        TError,
+        PlansDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPlansDestroyMutationOptions(options), queryClient);
+    }
+
+export type settingsListResponse200 = {
+  data: SettingItem[]
+  status: 200
+}
+
+export type settingsListResponseSuccess = (settingsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type settingsListResponse = (settingsListResponseSuccess)
+
+export const getSettingsListUrl = () => {
+
+
+
+
+  return `/api/v1/platform/settings`
+}
+
+export const settingsList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<settingsListResponse> => {
+
+  return apiFetch<settingsListResponse>(getSettingsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSettingsListQueryKey = () => {
+    return [
+    `/api/v1/platform/settings`
+    ] as const;
+    }
+
+
+export const getSettingsListQueryOptions = <TData = Awaited<ReturnType<typeof settingsList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSettingsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof settingsList>>> = ({ signal }) => settingsList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof settingsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SettingsListQueryResult = NonNullable<Awaited<ReturnType<typeof settingsList>>>
+export type SettingsListQueryError = ErrorType<unknown>
+
+
+export function useSettingsList<TData = Awaited<ReturnType<typeof settingsList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof settingsList>>,
+          TError,
+          Awaited<ReturnType<typeof settingsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSettingsList<TData = Awaited<ReturnType<typeof settingsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof settingsList>>,
+          TError,
+          Awaited<ReturnType<typeof settingsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSettingsList<TData = Awaited<ReturnType<typeof settingsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSettingsList<TData = Awaited<ReturnType<typeof settingsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSettingsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type settingsPartialUpdateResponse200 = {
+  data: SettingItem[]
+  status: 200
+}
+
+export type settingsPartialUpdateResponseSuccess = (settingsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type settingsPartialUpdateResponse = (settingsPartialUpdateResponseSuccess)
+
+export const getSettingsPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/platform/settings`
+}
+
+export const settingsPartialUpdate = async (settingsPartialUpdateBody?: SettingsPartialUpdateBody, options?: Parameters<typeof apiFetch>[1]): Promise<settingsPartialUpdateResponse> => {
+
+  return apiFetch<settingsPartialUpdateResponse>(getSettingsPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(settingsPartialUpdateBody)
+  }
+);}
+
+
+
+
+
+export const getSettingsPartialUpdateMutationKey = () => ['settingsPartialUpdate'] as const;
+
+export const getSettingsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settingsPartialUpdate>>, TError,SettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof settingsPartialUpdate>>, TError,SettingsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSettingsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof settingsPartialUpdate>>, SettingsPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  settingsPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SettingsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof settingsPartialUpdate>>>
+    export type SettingsPartialUpdateMutationBody = SettingsPartialUpdateBody | undefined
+    export type SettingsPartialUpdateMutationError = ErrorType<unknown>
+    export type SettingsPartialUpdateMutationVariables = {data?: SettingsPartialUpdateBody}
+
+    export const useSettingsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settingsPartialUpdate>>, TError,SettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof settingsPartialUpdate>>,
+        TError,
+        SettingsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSettingsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type supportTicketsListResponse200 = {
+  data: PaginatedPlatformTicketList
+  status: 200
+}
+
+export type supportTicketsListResponseSuccess = (supportTicketsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type supportTicketsListResponse = (supportTicketsListResponseSuccess)
+
+export const getSupportTicketsListUrl = (params?: SupportTicketsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/platform/support/tickets?${stringifiedParams}` : `/api/v1/platform/support/tickets`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const supportTicketsList = async (params?: SupportTicketsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<supportTicketsListResponse> => {
+
+  return apiFetch<supportTicketsListResponse>(getSupportTicketsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSupportTicketsListQueryKey = (params?: SupportTicketsListParams,) => {
+    return [
+    `/api/v1/platform/support/tickets`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSupportTicketsListQueryOptions = <TData = Awaited<ReturnType<typeof supportTicketsList>>, TError = ErrorType<unknown>>(params?: SupportTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSupportTicketsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof supportTicketsList>>> = ({ signal }) => supportTicketsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SupportTicketsListQueryResult = NonNullable<Awaited<ReturnType<typeof supportTicketsList>>>
+export type SupportTicketsListQueryError = ErrorType<unknown>
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useSupportTicketsList<TData = Awaited<ReturnType<typeof supportTicketsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  SupportTicketsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof supportTicketsList>>,
+          TError,
+          Awaited<ReturnType<typeof supportTicketsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useSupportTicketsList<TData = Awaited<ReturnType<typeof supportTicketsList>>, TError = ErrorType<unknown>>(
+ params?: SupportTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof supportTicketsList>>,
+          TError,
+          Awaited<ReturnType<typeof supportTicketsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useSupportTicketsList<TData = Awaited<ReturnType<typeof supportTicketsList>>, TError = ErrorType<unknown>>(
+ params?: SupportTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useSupportTicketsList<TData = Awaited<ReturnType<typeof supportTicketsList>>, TError = ErrorType<unknown>>(
+ params?: SupportTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSupportTicketsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type supportTicketsRetrieveResponse200 = {
+  data: PlatformTicketDetail
+  status: 200
+}
+
+export type supportTicketsRetrieveResponseSuccess = (supportTicketsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type supportTicketsRetrieveResponse = (supportTicketsRetrieveResponseSuccess)
+
+export const getSupportTicketsRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/support/tickets/${id}`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const supportTicketsRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<supportTicketsRetrieveResponse> => {
+
+  return apiFetch<supportTicketsRetrieveResponse>(getSupportTicketsRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSupportTicketsRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/platform/support/tickets/${id}`
+    ] as const;
+    }
+
+
+export const getSupportTicketsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSupportTicketsRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof supportTicketsRetrieve>>> = ({ signal }) => supportTicketsRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SupportTicketsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof supportTicketsRetrieve>>>
+export type SupportTicketsRetrieveQueryError = ErrorType<unknown>
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useSupportTicketsRetrieve<TData = Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof supportTicketsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof supportTicketsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useSupportTicketsRetrieve<TData = Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof supportTicketsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof supportTicketsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useSupportTicketsRetrieve<TData = Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useSupportTicketsRetrieve<TData = Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSupportTicketsRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type supportTicketsPartialUpdateResponse200 = {
+  data: PlatformTicket
+  status: 200
+}
+
+export type supportTicketsPartialUpdateResponseSuccess = (supportTicketsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type supportTicketsPartialUpdateResponse = (supportTicketsPartialUpdateResponseSuccess)
+
+export const getSupportTicketsPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/support/tickets/${id}`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const supportTicketsPartialUpdate = async (id: string,
+    patchedTicketUpdateRequest?: PatchedTicketUpdateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<supportTicketsPartialUpdateResponse> => {
+
+  return apiFetch<supportTicketsPartialUpdateResponse>(getSupportTicketsPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedTicketUpdateRequest)
+  }
+);}
+
+
+
+
+
+export const getSupportTicketsPartialUpdateMutationKey = () => ['supportTicketsPartialUpdate'] as const;
+
+export const getSupportTicketsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof supportTicketsPartialUpdate>>, TError,SupportTicketsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof supportTicketsPartialUpdate>>, TError,SupportTicketsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSupportTicketsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof supportTicketsPartialUpdate>>, SupportTicketsPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  supportTicketsPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SupportTicketsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof supportTicketsPartialUpdate>>>
+    export type SupportTicketsPartialUpdateMutationBody = PatchedTicketUpdateRequest | undefined
+    export type SupportTicketsPartialUpdateMutationError = ErrorType<unknown>
+    export type SupportTicketsPartialUpdateMutationVariables = {id: string;data?: PatchedTicketUpdateRequest}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const useSupportTicketsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof supportTicketsPartialUpdate>>, TError,SupportTicketsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof supportTicketsPartialUpdate>>,
+        TError,
+        SupportTicketsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSupportTicketsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type supportTicketsMessagesCreateResponse201 = {
+  data: Message
+  status: 201
+}
+
+export type supportTicketsMessagesCreateResponseSuccess = (supportTicketsMessagesCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type supportTicketsMessagesCreateResponse = (supportTicketsMessagesCreateResponseSuccess)
+
+export const getSupportTicketsMessagesCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/support/tickets/${id}/messages`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const supportTicketsMessagesCreate = async (id: string,
+    platformReplyRequest: PlatformReplyRequest, options?: Parameters<typeof apiFetch>[1]): Promise<supportTicketsMessagesCreateResponse> => {
+
+  return apiFetch<supportTicketsMessagesCreateResponse>(getSupportTicketsMessagesCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(platformReplyRequest)
+  }
+);}
+
+
+
+
+
+export const getSupportTicketsMessagesCreateMutationKey = () => ['supportTicketsMessagesCreate'] as const;
+
+export const getSupportTicketsMessagesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof supportTicketsMessagesCreate>>, TError,SupportTicketsMessagesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof supportTicketsMessagesCreate>>, TError,SupportTicketsMessagesCreateMutationVariables, TContext> => {
+
+const mutationKey = getSupportTicketsMessagesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof supportTicketsMessagesCreate>>, SupportTicketsMessagesCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  supportTicketsMessagesCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SupportTicketsMessagesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof supportTicketsMessagesCreate>>>
+    export type SupportTicketsMessagesCreateMutationBody = PlatformReplyRequest
+    export type SupportTicketsMessagesCreateMutationError = ErrorType<unknown>
+    export type SupportTicketsMessagesCreateMutationVariables = {id: string;data: PlatformReplyRequest}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const useSupportTicketsMessagesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof supportTicketsMessagesCreate>>, TError,SupportTicketsMessagesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof supportTicketsMessagesCreate>>,
+        TError,
+        SupportTicketsMessagesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSupportTicketsMessagesCreateMutationOptions(options), queryClient);
+    }
+
+export type tenantsListResponse200 = {
+  data: PaginatedTenantList
+  status: 200
+}
+
+export type tenantsListResponseSuccess = (tenantsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tenantsListResponse = (tenantsListResponseSuccess)
+
+export const getTenantsListUrl = (params?: TenantsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/platform/tenants?${stringifiedParams}` : `/api/v1/platform/tenants`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsList = async (params?: TenantsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsListResponse> => {
+
+  return apiFetch<tenantsListResponse>(getTenantsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTenantsListQueryKey = (params?: TenantsListParams,) => {
+    return [
+    `/api/v1/platform/tenants`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getTenantsListQueryOptions = <TData = Awaited<ReturnType<typeof tenantsList>>, TError = ErrorType<unknown>>(params?: TenantsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTenantsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tenantsList>>> = ({ signal }) => tenantsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tenantsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TenantsListQueryResult = NonNullable<Awaited<ReturnType<typeof tenantsList>>>
+export type TenantsListQueryError = ErrorType<unknown>
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsList<TData = Awaited<ReturnType<typeof tenantsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  TenantsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tenantsList>>,
+          TError,
+          Awaited<ReturnType<typeof tenantsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsList<TData = Awaited<ReturnType<typeof tenantsList>>, TError = ErrorType<unknown>>(
+ params?: TenantsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tenantsList>>,
+          TError,
+          Awaited<ReturnType<typeof tenantsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsList<TData = Awaited<ReturnType<typeof tenantsList>>, TError = ErrorType<unknown>>(
+ params?: TenantsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsList<TData = Awaited<ReturnType<typeof tenantsList>>, TError = ErrorType<unknown>>(
+ params?: TenantsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTenantsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type tenantsCreateResponse201 = {
+  data: Tenant
+  status: 201
+}
+
+export type tenantsCreateResponseSuccess = (tenantsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type tenantsCreateResponse = (tenantsCreateResponseSuccess)
+
+export const getTenantsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/platform/tenants`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsCreate = async (tenantCreateRequest: TenantCreateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsCreateResponse> => {
+
+  return apiFetch<tenantsCreateResponse>(getTenantsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(tenantCreateRequest)
+  }
+);}
+
+
+
+
+
+export const getTenantsCreateMutationKey = () => ['tenantsCreate'] as const;
+
+export const getTenantsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsCreate>>, TError,TenantsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tenantsCreate>>, TError,TenantsCreateMutationVariables, TContext> => {
+
+const mutationKey = getTenantsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tenantsCreate>>, TenantsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  tenantsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TenantsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof tenantsCreate>>>
+    export type TenantsCreateMutationBody = TenantCreateRequest
+    export type TenantsCreateMutationError = ErrorType<unknown>
+    export type TenantsCreateMutationVariables = {data: TenantCreateRequest}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const useTenantsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsCreate>>, TError,TenantsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tenantsCreate>>,
+        TError,
+        TenantsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTenantsCreateMutationOptions(options), queryClient);
+    }
+
+export type tenantsRetrieveResponse200 = {
+  data: Tenant
+  status: 200
+}
+
+export type tenantsRetrieveResponseSuccess = (tenantsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tenantsRetrieveResponse = (tenantsRetrieveResponseSuccess)
+
+export const getTenantsRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${id}`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsRetrieveResponse> => {
+
+  return apiFetch<tenantsRetrieveResponse>(getTenantsRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTenantsRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/platform/tenants/${id}`
+    ] as const;
+    }
+
+
+export const getTenantsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof tenantsRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTenantsRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tenantsRetrieve>>> = ({ signal }) => tenantsRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tenantsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TenantsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof tenantsRetrieve>>>
+export type TenantsRetrieveQueryError = ErrorType<unknown>
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsRetrieve<TData = Awaited<ReturnType<typeof tenantsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tenantsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof tenantsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsRetrieve<TData = Awaited<ReturnType<typeof tenantsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tenantsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof tenantsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsRetrieve<TData = Awaited<ReturnType<typeof tenantsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsRetrieve<TData = Awaited<ReturnType<typeof tenantsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTenantsRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type tenantsPartialUpdateResponse200 = {
+  data: Tenant
+  status: 200
+}
+
+export type tenantsPartialUpdateResponseSuccess = (tenantsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tenantsPartialUpdateResponse = (tenantsPartialUpdateResponseSuccess)
+
+export const getTenantsPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${id}`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsPartialUpdate = async (id: string,
+    patchedTenantUpdateRequest?: PatchedTenantUpdateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsPartialUpdateResponse> => {
+
+  return apiFetch<tenantsPartialUpdateResponse>(getTenantsPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedTenantUpdateRequest)
+  }
+);}
+
+
+
+
+
+export const getTenantsPartialUpdateMutationKey = () => ['tenantsPartialUpdate'] as const;
+
+export const getTenantsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsPartialUpdate>>, TError,TenantsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tenantsPartialUpdate>>, TError,TenantsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getTenantsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tenantsPartialUpdate>>, TenantsPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  tenantsPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TenantsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof tenantsPartialUpdate>>>
+    export type TenantsPartialUpdateMutationBody = PatchedTenantUpdateRequest | undefined
+    export type TenantsPartialUpdateMutationError = ErrorType<unknown>
+    export type TenantsPartialUpdateMutationVariables = {id: string;data?: PatchedTenantUpdateRequest}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const useTenantsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsPartialUpdate>>, TError,TenantsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tenantsPartialUpdate>>,
+        TError,
+        TenantsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTenantsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type tenantsDomainsListResponse200 = {
+  data: PaginatedDomainList
+  status: 200
+}
+
+export type tenantsDomainsListResponseSuccess = (tenantsDomainsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tenantsDomainsListResponse = (tenantsDomainsListResponseSuccess)
+
+export const getTenantsDomainsListUrl = (id: string,
+    params?: TenantsDomainsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/platform/tenants/${id}/domains?${stringifiedParams}` : `/api/v1/platform/tenants/${id}/domains`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsDomainsList = async (id: string,
+    params?: TenantsDomainsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsDomainsListResponse> => {
+
+  return apiFetch<tenantsDomainsListResponse>(getTenantsDomainsListUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTenantsDomainsListQueryKey = (id: string,
+    params?: TenantsDomainsListParams,) => {
+    return [
+    `/api/v1/platform/tenants/${id}/domains`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getTenantsDomainsListQueryOptions = <TData = Awaited<ReturnType<typeof tenantsDomainsList>>, TError = ErrorType<unknown>>(id: string,
+    params?: TenantsDomainsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTenantsDomainsListQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tenantsDomainsList>>> = ({ signal }) => tenantsDomainsList(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TenantsDomainsListQueryResult = NonNullable<Awaited<ReturnType<typeof tenantsDomainsList>>>
+export type TenantsDomainsListQueryError = ErrorType<unknown>
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsDomainsList<TData = Awaited<ReturnType<typeof tenantsDomainsList>>, TError = ErrorType<unknown>>(
+ id: string,
+    params: undefined |  TenantsDomainsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tenantsDomainsList>>,
+          TError,
+          Awaited<ReturnType<typeof tenantsDomainsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsDomainsList<TData = Awaited<ReturnType<typeof tenantsDomainsList>>, TError = ErrorType<unknown>>(
+ id: string,
+    params?: TenantsDomainsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tenantsDomainsList>>,
+          TError,
+          Awaited<ReturnType<typeof tenantsDomainsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsDomainsList<TData = Awaited<ReturnType<typeof tenantsDomainsList>>, TError = ErrorType<unknown>>(
+ id: string,
+    params?: TenantsDomainsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsDomainsList<TData = Awaited<ReturnType<typeof tenantsDomainsList>>, TError = ErrorType<unknown>>(
+ id: string,
+    params?: TenantsDomainsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTenantsDomainsListQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type tenantsDomainsCreateResponse201 = {
+  data: Domain
+  status: 201
+}
+
+export type tenantsDomainsCreateResponseSuccess = (tenantsDomainsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type tenantsDomainsCreateResponse = (tenantsDomainsCreateResponseSuccess)
+
+export const getTenantsDomainsCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${id}/domains`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsDomainsCreate = async (id: string,
+    domainCreateRequest: DomainCreateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsDomainsCreateResponse> => {
+
+  return apiFetch<tenantsDomainsCreateResponse>(getTenantsDomainsCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(domainCreateRequest)
+  }
+);}
+
+
+
+
+
+export const getTenantsDomainsCreateMutationKey = () => ['tenantsDomainsCreate'] as const;
+
+export const getTenantsDomainsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsCreate>>, TError,TenantsDomainsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsCreate>>, TError,TenantsDomainsCreateMutationVariables, TContext> => {
+
+const mutationKey = getTenantsDomainsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tenantsDomainsCreate>>, TenantsDomainsCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  tenantsDomainsCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TenantsDomainsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof tenantsDomainsCreate>>>
+    export type TenantsDomainsCreateMutationBody = DomainCreateRequest
+    export type TenantsDomainsCreateMutationError = ErrorType<unknown>
+    export type TenantsDomainsCreateMutationVariables = {id: string;data: DomainCreateRequest}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const useTenantsDomainsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsCreate>>, TError,TenantsDomainsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tenantsDomainsCreate>>,
+        TError,
+        TenantsDomainsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTenantsDomainsCreateMutationOptions(options), queryClient);
+    }
+
+export type tenantsDomainsDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type tenantsDomainsDestroyResponseSuccess = (tenantsDomainsDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type tenantsDomainsDestroyResponse = (tenantsDomainsDestroyResponseSuccess)
+
+export const getTenantsDomainsDestroyUrl = (id: string,
+    domainId: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${id}/domains/${domainId}`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsDomainsDestroy = async (id: string,
+    domainId: string, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsDomainsDestroyResponse> => {
+
+  return apiFetch<tenantsDomainsDestroyResponse>(getTenantsDomainsDestroyUrl(id,domainId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getTenantsDomainsDestroyMutationKey = () => ['tenantsDomainsDestroy'] as const;
+
+export const getTenantsDomainsDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsDestroy>>, TError,TenantsDomainsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsDestroy>>, TError,TenantsDomainsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getTenantsDomainsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tenantsDomainsDestroy>>, TenantsDomainsDestroyMutationVariables> = (props) => {
+          const {id,domainId} = props ?? {};
+
+          return  tenantsDomainsDestroy(id,domainId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TenantsDomainsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof tenantsDomainsDestroy>>>
+
+    export type TenantsDomainsDestroyMutationError = ErrorType<unknown>
+    export type TenantsDomainsDestroyMutationVariables = {id: string;domainId: string}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const useTenantsDomainsDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsDestroy>>, TError,TenantsDomainsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tenantsDomainsDestroy>>,
+        TError,
+        TenantsDomainsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTenantsDomainsDestroyMutationOptions(options), queryClient);
+    }
+
+export type tenantsDomainsMakePrimaryCreateResponse200 = {
+  data: Domain
+  status: 200
+}
+
+export type tenantsDomainsMakePrimaryCreateResponseSuccess = (tenantsDomainsMakePrimaryCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tenantsDomainsMakePrimaryCreateResponse = (tenantsDomainsMakePrimaryCreateResponseSuccess)
+
+export const getTenantsDomainsMakePrimaryCreateUrl = (id: string,
+    domainId: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${id}/domains/${domainId}/make-primary`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsDomainsMakePrimaryCreate = async (id: string,
+    domainId: string, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsDomainsMakePrimaryCreateResponse> => {
+
+  return apiFetch<tenantsDomainsMakePrimaryCreateResponse>(getTenantsDomainsMakePrimaryCreateUrl(id,domainId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTenantsDomainsMakePrimaryCreateMutationKey = () => ['tenantsDomainsMakePrimaryCreate'] as const;
+
+export const getTenantsDomainsMakePrimaryCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsMakePrimaryCreate>>, TError,TenantsDomainsMakePrimaryCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsMakePrimaryCreate>>, TError,TenantsDomainsMakePrimaryCreateMutationVariables, TContext> => {
+
+const mutationKey = getTenantsDomainsMakePrimaryCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tenantsDomainsMakePrimaryCreate>>, TenantsDomainsMakePrimaryCreateMutationVariables> = (props) => {
+          const {id,domainId} = props ?? {};
+
+          return  tenantsDomainsMakePrimaryCreate(id,domainId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TenantsDomainsMakePrimaryCreateMutationResult = NonNullable<Awaited<ReturnType<typeof tenantsDomainsMakePrimaryCreate>>>
+
+    export type TenantsDomainsMakePrimaryCreateMutationError = ErrorType<unknown>
+    export type TenantsDomainsMakePrimaryCreateMutationVariables = {id: string;domainId: string}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const useTenantsDomainsMakePrimaryCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsMakePrimaryCreate>>, TError,TenantsDomainsMakePrimaryCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tenantsDomainsMakePrimaryCreate>>,
+        TError,
+        TenantsDomainsMakePrimaryCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTenantsDomainsMakePrimaryCreateMutationOptions(options), queryClient);
+    }
+
+export type tenantsDomainsVerifyCreateResponse200 = {
+  data: Domain
+  status: 200
+}
+
+export type tenantsDomainsVerifyCreateResponseSuccess = (tenantsDomainsVerifyCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tenantsDomainsVerifyCreateResponse = (tenantsDomainsVerifyCreateResponseSuccess)
+
+export const getTenantsDomainsVerifyCreateUrl = (id: string,
+    domainId: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${id}/domains/${domainId}/verify`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsDomainsVerifyCreate = async (id: string,
+    domainId: string, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsDomainsVerifyCreateResponse> => {
+
+  return apiFetch<tenantsDomainsVerifyCreateResponse>(getTenantsDomainsVerifyCreateUrl(id,domainId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTenantsDomainsVerifyCreateMutationKey = () => ['tenantsDomainsVerifyCreate'] as const;
+
+export const getTenantsDomainsVerifyCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsVerifyCreate>>, TError,TenantsDomainsVerifyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsVerifyCreate>>, TError,TenantsDomainsVerifyCreateMutationVariables, TContext> => {
+
+const mutationKey = getTenantsDomainsVerifyCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tenantsDomainsVerifyCreate>>, TenantsDomainsVerifyCreateMutationVariables> = (props) => {
+          const {id,domainId} = props ?? {};
+
+          return  tenantsDomainsVerifyCreate(id,domainId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TenantsDomainsVerifyCreateMutationResult = NonNullable<Awaited<ReturnType<typeof tenantsDomainsVerifyCreate>>>
+
+    export type TenantsDomainsVerifyCreateMutationError = ErrorType<unknown>
+    export type TenantsDomainsVerifyCreateMutationVariables = {id: string;domainId: string}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const useTenantsDomainsVerifyCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsDomainsVerifyCreate>>, TError,TenantsDomainsVerifyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tenantsDomainsVerifyCreate>>,
+        TError,
+        TenantsDomainsVerifyCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTenantsDomainsVerifyCreateMutationOptions(options), queryClient);
+    }
+
+export type tenantsStatusCreateResponse200 = {
+  data: Tenant
+  status: 200
+}
+
+export type tenantsStatusCreateResponseSuccess = (tenantsStatusCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tenantsStatusCreateResponse = (tenantsStatusCreateResponseSuccess)
+
+export const getTenantsStatusCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${id}/status`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsStatusCreate = async (id: string,
+    tenantStatusRequest: TenantStatusRequest, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsStatusCreateResponse> => {
+
+  return apiFetch<tenantsStatusCreateResponse>(getTenantsStatusCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(tenantStatusRequest)
+  }
+);}
+
+
+
+
+
+export const getTenantsStatusCreateMutationKey = () => ['tenantsStatusCreate'] as const;
+
+export const getTenantsStatusCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsStatusCreate>>, TError,TenantsStatusCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tenantsStatusCreate>>, TError,TenantsStatusCreateMutationVariables, TContext> => {
+
+const mutationKey = getTenantsStatusCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tenantsStatusCreate>>, TenantsStatusCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  tenantsStatusCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TenantsStatusCreateMutationResult = NonNullable<Awaited<ReturnType<typeof tenantsStatusCreate>>>
+    export type TenantsStatusCreateMutationBody = TenantStatusRequest
+    export type TenantsStatusCreateMutationError = ErrorType<unknown>
+    export type TenantsStatusCreateMutationVariables = {id: string;data: TenantStatusRequest}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const useTenantsStatusCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsStatusCreate>>, TError,TenantsStatusCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tenantsStatusCreate>>,
+        TError,
+        TenantsStatusCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTenantsStatusCreateMutationOptions(options), queryClient);
+    }
+
+export type tenantsSubscriptionRetrieveResponse200 = {
+  data: SubscriptionSummary
+  status: 200
+}
+
+export type tenantsSubscriptionRetrieveResponseSuccess = (tenantsSubscriptionRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tenantsSubscriptionRetrieveResponse = (tenantsSubscriptionRetrieveResponseSuccess)
+
+export const getTenantsSubscriptionRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${id}/subscription`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsSubscriptionRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsSubscriptionRetrieveResponse> => {
+
+  return apiFetch<tenantsSubscriptionRetrieveResponse>(getTenantsSubscriptionRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTenantsSubscriptionRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/platform/tenants/${id}/subscription`
+    ] as const;
+    }
+
+
+export const getTenantsSubscriptionRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTenantsSubscriptionRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>> = ({ signal }) => tenantsSubscriptionRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TenantsSubscriptionRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>>
+export type TenantsSubscriptionRetrieveQueryError = ErrorType<unknown>
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsSubscriptionRetrieve<TData = Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsSubscriptionRetrieve<TData = Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsSubscriptionRetrieve<TData = Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsSubscriptionRetrieve<TData = Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsSubscriptionRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTenantsSubscriptionRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type tenantsSubscriptionCreateResponse200 = {
+  data: SubscriptionSummary
+  status: 200
+}
+
+export type tenantsSubscriptionCreateResponseSuccess = (tenantsSubscriptionCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tenantsSubscriptionCreateResponse = (tenantsSubscriptionCreateResponseSuccess)
+
+export const getTenantsSubscriptionCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${id}/subscription`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsSubscriptionCreate = async (id: string,
+    assignPlanRequest: AssignPlanRequest, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsSubscriptionCreateResponse> => {
+
+  return apiFetch<tenantsSubscriptionCreateResponse>(getTenantsSubscriptionCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(assignPlanRequest)
+  }
+);}
+
+
+
+
+
+export const getTenantsSubscriptionCreateMutationKey = () => ['tenantsSubscriptionCreate'] as const;
+
+export const getTenantsSubscriptionCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsSubscriptionCreate>>, TError,TenantsSubscriptionCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tenantsSubscriptionCreate>>, TError,TenantsSubscriptionCreateMutationVariables, TContext> => {
+
+const mutationKey = getTenantsSubscriptionCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tenantsSubscriptionCreate>>, TenantsSubscriptionCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  tenantsSubscriptionCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TenantsSubscriptionCreateMutationResult = NonNullable<Awaited<ReturnType<typeof tenantsSubscriptionCreate>>>
+    export type TenantsSubscriptionCreateMutationBody = AssignPlanRequest
+    export type TenantsSubscriptionCreateMutationError = ErrorType<unknown>
+    export type TenantsSubscriptionCreateMutationVariables = {id: string;data: AssignPlanRequest}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const useTenantsSubscriptionCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsSubscriptionCreate>>, TError,TenantsSubscriptionCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tenantsSubscriptionCreate>>,
+        TError,
+        TenantsSubscriptionCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTenantsSubscriptionCreateMutationOptions(options), queryClient);
+    }
+
+export type tenantsSubscriptionCancelCreateResponse200 = {
+  data: SubscriptionSummary
+  status: 200
+}
+
+export type tenantsSubscriptionCancelCreateResponseSuccess = (tenantsSubscriptionCancelCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tenantsSubscriptionCancelCreateResponse = (tenantsSubscriptionCancelCreateResponseSuccess)
+
+export const getTenantsSubscriptionCancelCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${id}/subscription/cancel`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsSubscriptionCancelCreate = async (id: string,
+    cancelSubscriptionRequest?: CancelSubscriptionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsSubscriptionCancelCreateResponse> => {
+
+  return apiFetch<tenantsSubscriptionCancelCreateResponse>(getTenantsSubscriptionCancelCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(cancelSubscriptionRequest)
+  }
+);}
+
+
+
+
+
+export const getTenantsSubscriptionCancelCreateMutationKey = () => ['tenantsSubscriptionCancelCreate'] as const;
+
+export const getTenantsSubscriptionCancelCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsSubscriptionCancelCreate>>, TError,TenantsSubscriptionCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof tenantsSubscriptionCancelCreate>>, TError,TenantsSubscriptionCancelCreateMutationVariables, TContext> => {
+
+const mutationKey = getTenantsSubscriptionCancelCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof tenantsSubscriptionCancelCreate>>, TenantsSubscriptionCancelCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  tenantsSubscriptionCancelCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TenantsSubscriptionCancelCreateMutationResult = NonNullable<Awaited<ReturnType<typeof tenantsSubscriptionCancelCreate>>>
+    export type TenantsSubscriptionCancelCreateMutationBody = CancelSubscriptionRequest | undefined
+    export type TenantsSubscriptionCancelCreateMutationError = ErrorType<unknown>
+    export type TenantsSubscriptionCancelCreateMutationVariables = {id: string;data?: CancelSubscriptionRequest}
+
+    /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const useTenantsSubscriptionCancelCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof tenantsSubscriptionCancelCreate>>, TError,TenantsSubscriptionCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof tenantsSubscriptionCancelCreate>>,
+        TError,
+        TenantsSubscriptionCancelCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTenantsSubscriptionCancelCreateMutationOptions(options), queryClient);
+    }
+
+export type tenantsUsageListResponse200 = {
+  data: PaginatedUsageLineList
+  status: 200
+}
+
+export type tenantsUsageListResponseSuccess = (tenantsUsageListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type tenantsUsageListResponse = (tenantsUsageListResponseSuccess)
+
+export const getTenantsUsageListUrl = (id: string,
+    params?: TenantsUsageListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/platform/tenants/${id}/usage?${stringifiedParams}` : `/api/v1/platform/tenants/${id}/usage`
+}
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsUsageList = async (id: string,
+    params?: TenantsUsageListParams, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsUsageListResponse> => {
+
+  return apiFetch<tenantsUsageListResponse>(getTenantsUsageListUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTenantsUsageListQueryKey = (id: string,
+    params?: TenantsUsageListParams,) => {
+    return [
+    `/api/v1/platform/tenants/${id}/usage`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getTenantsUsageListQueryOptions = <TData = Awaited<ReturnType<typeof tenantsUsageList>>, TError = ErrorType<unknown>>(id: string,
+    params?: TenantsUsageListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTenantsUsageListQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tenantsUsageList>>> = ({ signal }) => tenantsUsageList(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TenantsUsageListQueryResult = NonNullable<Awaited<ReturnType<typeof tenantsUsageList>>>
+export type TenantsUsageListQueryError = ErrorType<unknown>
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsUsageList<TData = Awaited<ReturnType<typeof tenantsUsageList>>, TError = ErrorType<unknown>>(
+ id: string,
+    params: undefined |  TenantsUsageListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tenantsUsageList>>,
+          TError,
+          Awaited<ReturnType<typeof tenantsUsageList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsUsageList<TData = Awaited<ReturnType<typeof tenantsUsageList>>, TError = ErrorType<unknown>>(
+ id: string,
+    params?: TenantsUsageListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof tenantsUsageList>>,
+          TError,
+          Awaited<ReturnType<typeof tenantsUsageList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsUsageList<TData = Awaited<ReturnType<typeof tenantsUsageList>>, TError = ErrorType<unknown>>(
+ id: string,
+    params?: TenantsUsageListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export function useTenantsUsageList<TData = Awaited<ReturnType<typeof tenantsUsageList>>, TError = ErrorType<unknown>>(
+ id: string,
+    params?: TenantsUsageListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTenantsUsageListQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

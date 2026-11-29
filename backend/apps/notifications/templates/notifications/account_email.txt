@@ -1,6 +1,6 @@
 {% autoescape off %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
 
-{% if purpose == "email_verify" %}Please confirm your email address for {{ store }} by opening this link:{% else %}We received a request to reset your {{ store }} password. Open this link to choose a new one:{% endif %}
+{% if invite %}You have been invited to manage {{ store }}. Open this link to choose your password and sign in:{% elif purpose == "email_verify" %}Please confirm your email address for {{ store }} by opening this link:{% else %}We received a request to reset your {{ store }} password. Open this link to choose a new one:{% endif %}
 
 {{ link }}
 

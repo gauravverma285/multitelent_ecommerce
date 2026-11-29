@@ -5,8 +5,12 @@ for action in ("view", "create", "edit", "delete"):
     platform_permission("platform", "role", action, f"{action.title()} platform roles")
 platform_permission("platform", "staff", "view", "View platform staff")
 platform_permission("platform", "staff", "create", "Create platform staff")
+platform_permission("platform", "audit", "view", "View the platform audit log")
+platform_permission("platform", "analytics", "view", "View platform analytics and usage")
+platform_permission("platform", "setting", "manage_settings", "Change platform settings")
 
 # Tenant permissions
 for action in ("view", "create", "edit", "delete"):
     tenant_permission("rbac", "role", action, f"{action.title()} roles")
     tenant_permission("staff", "user", action, f"{action.title()} staff members")
+tenant_permission("audit", "log", "view", "View this store's audit log")

@@ -7,6 +7,50 @@
 import * as zod from 'zod';
 
 /**
+ * Active announcements for this store. Visible to every staff member.
+ */
+export const AnnouncementsListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "severity": zod.enum(['info', 'warning', 'critical']).describe('* `info` - Information\n* `warning` - Warning\n* `critical` - Critical'),
+  "starts_at": zod.iso.datetime({"offset":true}),
+  "ends_at": zod.iso.datetime({"offset":true}).nullable()
+})
+export const AnnouncementsListResponse = zod.array(AnnouncementsListResponseItem)
+
+
+/**
+ * Only the current tenant's entries (tenant-scoped manager + RLS).
+ */
+export const AuditLogsListQueryParams = zod.object({
+  "action": zod.string().optional().describe('Exact action or prefix ending in \'*\''),
+  "actor": zod.string().optional().describe('Actor user id'),
+  "cursor": zod.string().optional().describe('The pagination cursor value.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "since": zod.string().optional().describe('ISO 8601 datetime'),
+  "until": zod.string().optional().describe('ISO 8601 datetime')
+})
+
+export const AuditLogsListResponse = zod.object({
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "action": zod.string(),
+  "actor_type": zod.enum(['user', 'system', 'anonymous']).describe('* `user` - User\n* `system` - System\n* `anonymous` - Anonymous'),
+  "actor_user_id": zod.uuid().nullable(),
+  "target_type": zod.string(),
+  "target_id": zod.string(),
+  "changes": zod.unknown(),
+  "ip_address": zod.string().nullable(),
+  "request_id": zod.string()
+}))
+})
+
+
+/**
  * Unauthenticated auth endpoint (login, refresh...).
  */
 export const authLoginCreateBodyEmailMin = 1;
@@ -36,6 +80,7 @@ export const AuthLoginCreateResponse = zod.object({
   "phone": zod.string(),
   "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
   "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 })
 })
@@ -67,6 +112,7 @@ export const AuthMeRetrieveResponse = zod.object({
   "phone": zod.string(),
   "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
   "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 }),
   "tenant": zod.union([zod.object({
@@ -98,6 +144,40 @@ export const AuthPasswordChangeCreateResponse = zod.void()
 /**
  * Unauthenticated auth endpoint (login, refresh...).
  */
+export const authPasswordForgotCreateBodyEmailMin = 1;
+export const authPasswordForgotCreateBodyEmailMax = 254;
+
+
+
+export const AuthPasswordForgotCreateBody = zod.object({
+  "email": zod.email().min(authPasswordForgotCreateBodyEmailMin).max(authPasswordForgotCreateBodyEmailMax)
+})
+
+export const AuthPasswordForgotCreateResponse = zod.void()
+
+
+/**
+ * Unauthenticated auth endpoint (login, refresh...).
+ */
+export const authPasswordResetCreateBodyTokenMin = 1;
+export const authPasswordResetCreateBodyTokenMax = 256;
+
+export const authPasswordResetCreateBodyNewPasswordMin = 1;
+export const authPasswordResetCreateBodyNewPasswordMax = 256;
+
+
+
+export const AuthPasswordResetCreateBody = zod.object({
+  "token": zod.string().min(authPasswordResetCreateBodyTokenMin).max(authPasswordResetCreateBodyTokenMax),
+  "new_password": zod.string().min(authPasswordResetCreateBodyNewPasswordMin).max(authPasswordResetCreateBodyNewPasswordMax)
+})
+
+export const AuthPasswordResetCreateResponse = zod.void()
+
+
+/**
+ * Unauthenticated auth endpoint (login, refresh...).
+ */
 export const authRefreshCreateBodyRefreshTokenMax = 512;
 
 
@@ -119,6 +199,145 @@ export const AuthRefreshCreateResponse = zod.object({
   "phone": zod.string(),
   "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
   "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 })
+})
+
+
+export const ModulesListResponseItem = zod.object({
+  "code": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "is_core": zod.boolean(),
+  "entitled": zod.boolean(),
+  "enabled": zod.boolean()
+})
+export const ModulesListResponse = zod.array(ModulesListResponseItem)
+
+
+export const ModulesPartialUpdateParams = zod.object({
+  "code": zod.string()
+})
+
+export const ModulesPartialUpdateBody = zod.object({
+  "enabled": zod.boolean().optional()
+})
+
+export const ModulesPartialUpdateResponseItem = zod.object({
+  "code": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "is_core": zod.boolean(),
+  "entitled": zod.boolean(),
+  "enabled": zod.boolean()
+})
+export const ModulesPartialUpdateResponse = zod.array(ModulesPartialUpdateResponseItem)
+
+
+export const SubscriptionRetrieveResponse = zod.object({
+  "plan_code": zod.string().nullable(),
+  "plan_name": zod.string().nullable(),
+  "status": zod.string().nullable(),
+  "trial_ends_at": zod.iso.datetime({"offset":true}).nullable(),
+  "current_period_end": zod.iso.datetime({"offset":true}).nullable(),
+  "cancel_at_period_end": zod.boolean(),
+  "usage": zod.array(zod.object({
+  "resource": zod.string(),
+  "used": zod.int(),
+  "limit": zod.int().nullable(),
+  "exceeded": zod.boolean()
+}))
+})
+
+
+export const SupportTicketsListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "status": zod.enum(['closed', 'open', 'pending', 'resolved']).optional()
+})
+
+export const SupportTicketsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "subject": zod.string(),
+  "status": zod.enum(['open', 'pending', 'resolved', 'closed']).describe('* `open` - Open\n* `pending` - Waiting on store\n* `resolved` - Resolved\n* `closed` - Closed'),
+  "priority": zod.enum(['low', 'normal', 'high', 'urgent']).describe('* `low` - Low\n* `normal` - Normal\n* `high` - High\n* `urgent` - Urgent'),
+  "category": zod.enum(['general', 'billing', 'technical', 'account']).describe('* `general` - General\n* `billing` - Billing\n* `technical` - Technical\n* `account` - Account'),
+  "created_by_email": zod.email(),
+  "last_message_at": zod.iso.datetime({"offset":true}),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const supportTicketsCreateBodySubjectMin = 1;
+export const supportTicketsCreateBodySubjectMax = 200;
+
+export const supportTicketsCreateBodyBodyMin = 1;
+export const supportTicketsCreateBodyBodyMax = 10000;
+
+export const supportTicketsCreateBodyCategoryDefault = `general`;
+export const supportTicketsCreateBodyPriorityDefault = `normal`;
+
+export const SupportTicketsCreateBody = zod.object({
+  "subject": zod.string().min(supportTicketsCreateBodySubjectMin).max(supportTicketsCreateBodySubjectMax),
+  "body": zod.string().min(supportTicketsCreateBodyBodyMin).max(supportTicketsCreateBodyBodyMax),
+  "category": zod.enum(['general', 'billing', 'technical', 'account']).describe('* `general` - General\n* `billing` - Billing\n* `technical` - Technical\n* `account` - Account').default(supportTicketsCreateBodyCategoryDefault),
+  "priority": zod.enum(['low', 'normal', 'high', 'urgent']).describe('* `low` - Low\n* `normal` - Normal\n* `high` - High\n* `urgent` - Urgent').default(supportTicketsCreateBodyPriorityDefault)
+})
+
+export const SupportTicketsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "subject": zod.string(),
+  "status": zod.enum(['open', 'pending', 'resolved', 'closed']).describe('* `open` - Open\n* `pending` - Waiting on store\n* `resolved` - Resolved\n* `closed` - Closed'),
+  "priority": zod.enum(['low', 'normal', 'high', 'urgent']).describe('* `low` - Low\n* `normal` - Normal\n* `high` - High\n* `urgent` - Urgent'),
+  "category": zod.enum(['general', 'billing', 'technical', 'account']).describe('* `general` - General\n* `billing` - Billing\n* `technical` - Technical\n* `account` - Account'),
+  "created_by_email": zod.email(),
+  "last_message_at": zod.iso.datetime({"offset":true}),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "messages": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
+export const SupportTicketsRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this ticket.')
+})
+
+export const SupportTicketsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "subject": zod.string(),
+  "status": zod.enum(['open', 'pending', 'resolved', 'closed']).describe('* `open` - Open\n* `pending` - Waiting on store\n* `resolved` - Resolved\n* `closed` - Closed'),
+  "priority": zod.enum(['low', 'normal', 'high', 'urgent']).describe('* `low` - Low\n* `normal` - Normal\n* `high` - High\n* `urgent` - Urgent'),
+  "category": zod.enum(['general', 'billing', 'technical', 'account']).describe('* `general` - General\n* `billing` - Billing\n* `technical` - Technical\n* `account` - Account'),
+  "created_by_email": zod.email(),
+  "last_message_at": zod.iso.datetime({"offset":true}),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "messages": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
+export const SupportTicketsMessagesCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this ticket.')
+})
+
+export const supportTicketsMessagesCreateBodyBodyMin = 1;
+export const supportTicketsMessagesCreateBodyBodyMax = 10000;
+
+
+
+export const SupportTicketsMessagesCreateBody = zod.object({
+  "body": zod.string().min(supportTicketsMessagesCreateBodyBodyMin).max(supportTicketsMessagesCreateBodyBodyMax)
+})
+
+export const SupportTicketsMessagesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "author_name": zod.string(),
+  "side": zod.enum(['tenant', 'platform']).describe('* `tenant` - Store\n* `platform` - Platform support'),
+  "body": zod.string(),
+  "is_internal": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
 })

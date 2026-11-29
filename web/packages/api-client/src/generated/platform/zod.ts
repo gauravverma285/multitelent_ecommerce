@@ -7,6 +7,313 @@
 import * as zod from 'zod';
 
 /**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const AnalyticsOverviewRetrieveResponse = zod.object({
+  "tenants_total": zod.int(),
+  "tenants_by_status": zod.array(zod.object({
+  "key": zod.string(),
+  "count": zod.int()
+})),
+  "tenants_created_last_30_days": zod.array(zod.object({
+  "date": zod.iso.date(),
+  "count": zod.int()
+})),
+  "users_by_type": zod.array(zod.object({
+  "key": zod.string(),
+  "count": zod.int()
+})),
+  "subscriptions_by_plan": zod.array(zod.object({
+  "key": zod.string(),
+  "count": zod.int()
+})),
+  "monthly_recurring_revenue_minor": zod.record(zod.string(), zod.int()),
+  "open_support_tickets": zod.int()
+})
+
+
+export const AnnouncementsListQueryParams = zod.object({
+  "cursor": zod.string().optional().describe('The pagination cursor value.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const announcementsListResponseResultsItemTitleMax = 150;
+
+export const announcementsListResponseResultsItemBodyMax = 5000;
+
+
+
+export const AnnouncementsListResponse = zod.object({
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().max(announcementsListResponseResultsItemTitleMax),
+  "body": zod.string().max(announcementsListResponseResultsItemBodyMax),
+  "severity": zod.enum(['info', 'warning', 'critical']).optional().describe('* `info` - Information\n* `warning` - Warning\n* `critical` - Critical'),
+  "audience": zod.enum(['all', 'plans']).optional().describe('* `all` - All tenants\n* `plans` - Tenants on selected plans'),
+  "plans": zod.array(zod.string()).optional(),
+  "starts_at": zod.iso.datetime({"offset":true}),
+  "ends_at": zod.iso.datetime({"offset":true}).nullish(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const announcementsCreateBodyTitleMin = 1;
+export const announcementsCreateBodyTitleMax = 150;
+
+export const announcementsCreateBodyBodyMin = 1;
+export const announcementsCreateBodyBodyMax = 5000;
+
+export const announcementsCreateBodyPlansItemMin = 1;
+
+
+
+export const AnnouncementsCreateBody = zod.object({
+  "title": zod.string().min(announcementsCreateBodyTitleMin).max(announcementsCreateBodyTitleMax),
+  "body": zod.string().min(announcementsCreateBodyBodyMin).max(announcementsCreateBodyBodyMax),
+  "severity": zod.enum(['info', 'warning', 'critical']).optional().describe('* `info` - Information\n* `warning` - Warning\n* `critical` - Critical'),
+  "audience": zod.enum(['all', 'plans']).optional().describe('* `all` - All tenants\n* `plans` - Tenants on selected plans'),
+  "plans": zod.array(zod.string().min(announcementsCreateBodyPlansItemMin)).optional(),
+  "starts_at": zod.iso.datetime({"offset":true}),
+  "ends_at": zod.iso.datetime({"offset":true}).nullish()
+})
+
+export const announcementsCreateResponseTitleMax = 150;
+
+export const announcementsCreateResponseBodyMax = 5000;
+
+
+
+export const AnnouncementsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().max(announcementsCreateResponseTitleMax),
+  "body": zod.string().max(announcementsCreateResponseBodyMax),
+  "severity": zod.enum(['info', 'warning', 'critical']).optional().describe('* `info` - Information\n* `warning` - Warning\n* `critical` - Critical'),
+  "audience": zod.enum(['all', 'plans']).optional().describe('* `all` - All tenants\n* `plans` - Tenants on selected plans'),
+  "plans": zod.array(zod.string()).optional(),
+  "starts_at": zod.iso.datetime({"offset":true}),
+  "ends_at": zod.iso.datetime({"offset":true}).nullish(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const AnnouncementsRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this announcement.')
+})
+
+export const announcementsRetrieveResponseTitleMax = 150;
+
+export const announcementsRetrieveResponseBodyMax = 5000;
+
+
+
+export const AnnouncementsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().max(announcementsRetrieveResponseTitleMax),
+  "body": zod.string().max(announcementsRetrieveResponseBodyMax),
+  "severity": zod.enum(['info', 'warning', 'critical']).optional().describe('* `info` - Information\n* `warning` - Warning\n* `critical` - Critical'),
+  "audience": zod.enum(['all', 'plans']).optional().describe('* `all` - All tenants\n* `plans` - Tenants on selected plans'),
+  "plans": zod.array(zod.string()).optional(),
+  "starts_at": zod.iso.datetime({"offset":true}),
+  "ends_at": zod.iso.datetime({"offset":true}).nullish(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const AnnouncementsUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this announcement.')
+})
+
+export const announcementsUpdateBodyTitleMin = 1;
+export const announcementsUpdateBodyTitleMax = 150;
+
+export const announcementsUpdateBodyBodyMin = 1;
+export const announcementsUpdateBodyBodyMax = 5000;
+
+export const announcementsUpdateBodyPlansItemMin = 1;
+
+
+
+export const AnnouncementsUpdateBody = zod.object({
+  "title": zod.string().min(announcementsUpdateBodyTitleMin).max(announcementsUpdateBodyTitleMax),
+  "body": zod.string().min(announcementsUpdateBodyBodyMin).max(announcementsUpdateBodyBodyMax),
+  "severity": zod.enum(['info', 'warning', 'critical']).optional().describe('* `info` - Information\n* `warning` - Warning\n* `critical` - Critical'),
+  "audience": zod.enum(['all', 'plans']).optional().describe('* `all` - All tenants\n* `plans` - Tenants on selected plans'),
+  "plans": zod.array(zod.string().min(announcementsUpdateBodyPlansItemMin)).optional(),
+  "starts_at": zod.iso.datetime({"offset":true}),
+  "ends_at": zod.iso.datetime({"offset":true}).nullish()
+})
+
+export const announcementsUpdateResponseTitleMax = 150;
+
+export const announcementsUpdateResponseBodyMax = 5000;
+
+
+
+export const AnnouncementsUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().max(announcementsUpdateResponseTitleMax),
+  "body": zod.string().max(announcementsUpdateResponseBodyMax),
+  "severity": zod.enum(['info', 'warning', 'critical']).optional().describe('* `info` - Information\n* `warning` - Warning\n* `critical` - Critical'),
+  "audience": zod.enum(['all', 'plans']).optional().describe('* `all` - All tenants\n* `plans` - Tenants on selected plans'),
+  "plans": zod.array(zod.string()).optional(),
+  "starts_at": zod.iso.datetime({"offset":true}),
+  "ends_at": zod.iso.datetime({"offset":true}).nullish(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const AnnouncementsPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this announcement.')
+})
+
+export const announcementsPartialUpdateBodyTitleMin = 1;
+export const announcementsPartialUpdateBodyTitleMax = 150;
+
+export const announcementsPartialUpdateBodyBodyMin = 1;
+export const announcementsPartialUpdateBodyBodyMax = 5000;
+
+export const announcementsPartialUpdateBodyPlansItemMin = 1;
+
+
+
+export const AnnouncementsPartialUpdateBody = zod.object({
+  "title": zod.string().min(announcementsPartialUpdateBodyTitleMin).max(announcementsPartialUpdateBodyTitleMax).optional(),
+  "body": zod.string().min(announcementsPartialUpdateBodyBodyMin).max(announcementsPartialUpdateBodyBodyMax).optional(),
+  "severity": zod.enum(['info', 'warning', 'critical']).optional().describe('* `info` - Information\n* `warning` - Warning\n* `critical` - Critical'),
+  "audience": zod.enum(['all', 'plans']).optional().describe('* `all` - All tenants\n* `plans` - Tenants on selected plans'),
+  "plans": zod.array(zod.string().min(announcementsPartialUpdateBodyPlansItemMin)).optional(),
+  "starts_at": zod.iso.datetime({"offset":true}).optional(),
+  "ends_at": zod.iso.datetime({"offset":true}).nullish()
+})
+
+export const announcementsPartialUpdateResponseTitleMax = 150;
+
+export const announcementsPartialUpdateResponseBodyMax = 5000;
+
+
+
+export const AnnouncementsPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().max(announcementsPartialUpdateResponseTitleMax),
+  "body": zod.string().max(announcementsPartialUpdateResponseBodyMax),
+  "severity": zod.enum(['info', 'warning', 'critical']).optional().describe('* `info` - Information\n* `warning` - Warning\n* `critical` - Critical'),
+  "audience": zod.enum(['all', 'plans']).optional().describe('* `all` - All tenants\n* `plans` - Tenants on selected plans'),
+  "plans": zod.array(zod.string()).optional(),
+  "starts_at": zod.iso.datetime({"offset":true}),
+  "ends_at": zod.iso.datetime({"offset":true}).nullish(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const AnnouncementsDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this announcement.')
+})
+
+export const AnnouncementsDestroyResponse = zod.void()
+
+
+export const AnnouncementsPublishCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this announcement.')
+})
+
+export const announcementsPublishCreateResponseTitleMax = 150;
+
+export const announcementsPublishCreateResponseBodyMax = 5000;
+
+
+
+export const AnnouncementsPublishCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().max(announcementsPublishCreateResponseTitleMax),
+  "body": zod.string().max(announcementsPublishCreateResponseBodyMax),
+  "severity": zod.enum(['info', 'warning', 'critical']).optional().describe('* `info` - Information\n* `warning` - Warning\n* `critical` - Critical'),
+  "audience": zod.enum(['all', 'plans']).optional().describe('* `all` - All tenants\n* `plans` - Tenants on selected plans'),
+  "plans": zod.array(zod.string()).optional(),
+  "starts_at": zod.iso.datetime({"offset":true}),
+  "ends_at": zod.iso.datetime({"offset":true}).nullish(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const AnnouncementsUnpublishCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this announcement.')
+})
+
+export const announcementsUnpublishCreateResponseTitleMax = 150;
+
+export const announcementsUnpublishCreateResponseBodyMax = 5000;
+
+
+
+export const AnnouncementsUnpublishCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().max(announcementsUnpublishCreateResponseTitleMax),
+  "body": zod.string().max(announcementsUnpublishCreateResponseBodyMax),
+  "severity": zod.enum(['info', 'warning', 'critical']).optional().describe('* `info` - Information\n* `warning` - Warning\n* `critical` - Critical'),
+  "audience": zod.enum(['all', 'plans']).optional().describe('* `all` - All tenants\n* `plans` - Tenants on selected plans'),
+  "plans": zod.array(zod.string()).optional(),
+  "starts_at": zod.iso.datetime({"offset":true}),
+  "ends_at": zod.iso.datetime({"offset":true}).nullish(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const AuditLogsListQueryParams = zod.object({
+  "action": zod.string().optional().describe('Exact action or prefix ending in \'*\''),
+  "actor": zod.string().optional().describe('Actor user id'),
+  "cursor": zod.string().optional().describe('The pagination cursor value.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "since": zod.string().optional().describe('ISO 8601 datetime'),
+  "tenant": zod.string().optional().describe('Slug or \'platform\''),
+  "until": zod.string().optional().describe('ISO 8601 datetime')
+})
+
+export const AuditLogsListResponse = zod.object({
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "action": zod.string(),
+  "actor_type": zod.enum(['user', 'system', 'anonymous']).describe('* `user` - User\n* `system` - System\n* `anonymous` - Anonymous'),
+  "actor_user_id": zod.uuid().nullable(),
+  "target_type": zod.string(),
+  "target_id": zod.string(),
+  "changes": zod.unknown(),
+  "ip_address": zod.string().nullable(),
+  "request_id": zod.string(),
+  "tenant_id": zod.uuid().nullable()
+}))
+})
+
+
+/**
  * Unauthenticated auth endpoint (login, refresh...).
  */
 export const authLoginCreateBodyEmailMin = 1;
@@ -36,6 +343,7 @@ export const AuthLoginCreateResponse = zod.object({
   "phone": zod.string(),
   "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
   "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 })
 })
@@ -67,6 +375,7 @@ export const AuthMeRetrieveResponse = zod.object({
   "phone": zod.string(),
   "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
   "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 }),
   "tenant": zod.union([zod.object({
@@ -76,6 +385,108 @@ export const AuthMeRetrieveResponse = zod.object({
 }),zod.null()]),
   "permissions": zod.array(zod.string()),
   "modules": zod.array(zod.string())
+})
+
+
+export const authMfaDisableCreateBodyPasswordMin = 1;
+export const authMfaDisableCreateBodyPasswordMax = 256;
+
+export const authMfaDisableCreateBodyCodeMin = 1;
+export const authMfaDisableCreateBodyCodeMax = 32;
+
+
+
+export const AuthMfaDisableCreateBody = zod.object({
+  "password": zod.string().min(authMfaDisableCreateBodyPasswordMin).max(authMfaDisableCreateBodyPasswordMax),
+  "code": zod.string().min(authMfaDisableCreateBodyCodeMin).max(authMfaDisableCreateBodyCodeMax)
+})
+
+export const AuthMfaDisableCreateResponse = zod.void()
+
+
+export const authMfaEnrollConfirmCreateBodyMfaTokenMax = 2048;
+
+export const authMfaEnrollConfirmCreateBodyCodeMin = 1;
+export const authMfaEnrollConfirmCreateBodyCodeMax = 32;
+
+export const authMfaEnrollConfirmCreateBodyTokenTransportDefault = `cookie`;
+
+export const AuthMfaEnrollConfirmCreateBody = zod.object({
+  "mfa_token": zod.string().max(authMfaEnrollConfirmCreateBodyMfaTokenMax).optional(),
+  "code": zod.string().min(authMfaEnrollConfirmCreateBodyCodeMin).max(authMfaEnrollConfirmCreateBodyCodeMax),
+  "token_transport": zod.enum(['cookie', 'body']).describe('* `cookie` - cookie\n* `body` - body').default(authMfaEnrollConfirmCreateBodyTokenTransportDefault)
+})
+
+export const AuthMfaEnrollConfirmCreateResponse = zod.object({
+  "recovery_codes": zod.array(zod.string()),
+  "token_type": zod.string().optional(),
+  "expires_in": zod.int().optional(),
+  "access_token": zod.string().optional(),
+  "refresh_token": zod.string().optional(),
+  "user": zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "first_name": zod.string(),
+  "last_name": zod.string(),
+  "phone": zod.string(),
+  "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
+  "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}).optional()
+})
+
+
+/**
+ * Begin enrolment: signed in, or with an enrolment mfa_token from login.
+ */
+export const authMfaEnrollStartCreateBodyMfaTokenMax = 2048;
+
+
+
+export const AuthMfaEnrollStartCreateBody = zod.object({
+  "mfa_token": zod.string().max(authMfaEnrollStartCreateBodyMfaTokenMax).optional()
+})
+
+export const AuthMfaEnrollStartCreateResponse = zod.object({
+  "secret": zod.string(),
+  "otpauth_uri": zod.string()
+})
+
+
+/**
+ * Second step of sign-in for users with MFA enabled.
+ */
+export const authMfaVerifyCreateBodyMfaTokenMin = 1;
+export const authMfaVerifyCreateBodyMfaTokenMax = 2048;
+
+export const authMfaVerifyCreateBodyCodeMin = 1;
+export const authMfaVerifyCreateBodyCodeMax = 32;
+
+export const authMfaVerifyCreateBodyTokenTransportDefault = `cookie`;
+
+export const AuthMfaVerifyCreateBody = zod.object({
+  "mfa_token": zod.string().min(authMfaVerifyCreateBodyMfaTokenMin).max(authMfaVerifyCreateBodyMfaTokenMax),
+  "code": zod.string().min(authMfaVerifyCreateBodyCodeMin).max(authMfaVerifyCreateBodyCodeMax),
+  "token_transport": zod.enum(['cookie', 'body']).describe('* `cookie` - cookie\n* `body` - body').default(authMfaVerifyCreateBodyTokenTransportDefault)
+})
+
+export const AuthMfaVerifyCreateResponse = zod.object({
+  "token_type": zod.string(),
+  "expires_in": zod.int(),
+  "access_token": zod.string().optional(),
+  "refresh_token": zod.string().optional(),
+  "user": zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "first_name": zod.string(),
+  "last_name": zod.string(),
+  "phone": zod.string(),
+  "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
+  "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
 })
 
 
@@ -119,6 +530,1178 @@ export const AuthRefreshCreateResponse = zod.object({
   "phone": zod.string(),
   "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
   "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 })
+})
+
+
+export const ModulesListResponseItem = zod.object({
+  "code": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "is_core": zod.boolean(),
+  "default_enabled": zod.boolean(),
+  "is_active": zod.boolean()
+})
+export const ModulesListResponse = zod.array(ModulesListResponseItem)
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const plansListResponseCodeMax = 50;
+
+
+export const plansListResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const plansListResponseNameMax = 100;
+
+export const plansListResponseDescriptionMax = 500;
+
+export const plansListResponsePriceMinorMin = 0;
+export const plansListResponsePriceMinorMax = 9223372036854776000;
+
+export const plansListResponseCurrencyMax = 3;
+
+export const plansListResponseTrialDaysMin = 0;
+export const plansListResponseTrialDaysMax = 32767;
+
+export const plansListResponseMaxStaffMin = 0;
+export const plansListResponseMaxStaffMax = 2147483647;
+
+export const plansListResponseMaxProductsMin = 0;
+export const plansListResponseMaxProductsMax = 2147483647;
+
+export const plansListResponseMaxStorageMbMin = 0;
+export const plansListResponseMaxStorageMbMax = 2147483647;
+
+export const plansListResponseSortOrderMin = 0;
+export const plansListResponseSortOrderMax = 32767;
+
+export const plansListResponseActiveSubscriptionsDefault = 0;
+
+export const PlansListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(plansListResponseCodeMax).regex(plansListResponseCodeRegExp),
+  "name": zod.string().max(plansListResponseNameMax),
+  "description": zod.string().max(plansListResponseDescriptionMax).optional(),
+  "price_minor": zod.int().min(plansListResponsePriceMinorMin).max(plansListResponsePriceMinorMax).optional(),
+  "currency": zod.string().max(plansListResponseCurrencyMax).optional(),
+  "interval": zod.enum(['month', 'year']).optional().describe('* `month` - Monthly\n* `year` - Yearly'),
+  "trial_days": zod.int().min(plansListResponseTrialDaysMin).max(plansListResponseTrialDaysMax).optional(),
+  "max_staff": zod.int().min(plansListResponseMaxStaffMin).max(plansListResponseMaxStaffMax).nullish(),
+  "max_products": zod.int().min(plansListResponseMaxProductsMin).max(plansListResponseMaxProductsMax).nullish(),
+  "max_storage_mb": zod.int().min(plansListResponseMaxStorageMbMin).max(plansListResponseMaxStorageMbMax).nullish(),
+  "modules": zod.array(zod.string()).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_public": zod.boolean().optional(),
+  "sort_order": zod.int().min(plansListResponseSortOrderMin).max(plansListResponseSortOrderMax).optional(),
+  "active_subscriptions": zod.int().default(plansListResponseActiveSubscriptionsDefault),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+export const PlansListResponse = zod.array(PlansListResponseItem)
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const plansCreateBodyCodeMin = 1;
+export const plansCreateBodyCodeMax = 50;
+
+
+export const plansCreateBodyCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const plansCreateBodyNameMin = 1;
+export const plansCreateBodyNameMax = 100;
+
+export const plansCreateBodyDescriptionMax = 500;
+
+export const plansCreateBodyPriceMinorMin = 0;
+export const plansCreateBodyPriceMinorMax = 9223372036854776000;
+
+export const plansCreateBodyCurrencyMin = 1;
+export const plansCreateBodyCurrencyMax = 3;
+
+export const plansCreateBodyTrialDaysMin = 0;
+export const plansCreateBodyTrialDaysMax = 32767;
+
+export const plansCreateBodyMaxStaffMin = 0;
+export const plansCreateBodyMaxStaffMax = 2147483647;
+
+export const plansCreateBodyMaxProductsMin = 0;
+export const plansCreateBodyMaxProductsMax = 2147483647;
+
+export const plansCreateBodyMaxStorageMbMin = 0;
+export const plansCreateBodyMaxStorageMbMax = 2147483647;
+
+export const plansCreateBodyModulesItemMin = 1;
+
+export const plansCreateBodySortOrderMin = 0;
+export const plansCreateBodySortOrderMax = 32767;
+
+
+
+export const PlansCreateBody = zod.object({
+  "code": zod.string().min(plansCreateBodyCodeMin).max(plansCreateBodyCodeMax).regex(plansCreateBodyCodeRegExp),
+  "name": zod.string().min(plansCreateBodyNameMin).max(plansCreateBodyNameMax),
+  "description": zod.string().max(plansCreateBodyDescriptionMax).optional(),
+  "price_minor": zod.int().min(plansCreateBodyPriceMinorMin).max(plansCreateBodyPriceMinorMax).optional(),
+  "currency": zod.string().min(plansCreateBodyCurrencyMin).max(plansCreateBodyCurrencyMax).optional(),
+  "interval": zod.enum(['month', 'year']).optional().describe('* `month` - Monthly\n* `year` - Yearly'),
+  "trial_days": zod.int().min(plansCreateBodyTrialDaysMin).max(plansCreateBodyTrialDaysMax).optional(),
+  "max_staff": zod.int().min(plansCreateBodyMaxStaffMin).max(plansCreateBodyMaxStaffMax).nullish(),
+  "max_products": zod.int().min(plansCreateBodyMaxProductsMin).max(plansCreateBodyMaxProductsMax).nullish(),
+  "max_storage_mb": zod.int().min(plansCreateBodyMaxStorageMbMin).max(plansCreateBodyMaxStorageMbMax).nullish(),
+  "modules": zod.array(zod.string().min(plansCreateBodyModulesItemMin)).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_public": zod.boolean().optional(),
+  "sort_order": zod.int().min(plansCreateBodySortOrderMin).max(plansCreateBodySortOrderMax).optional()
+})
+
+export const plansCreateResponseCodeMax = 50;
+
+
+export const plansCreateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const plansCreateResponseNameMax = 100;
+
+export const plansCreateResponseDescriptionMax = 500;
+
+export const plansCreateResponsePriceMinorMin = 0;
+export const plansCreateResponsePriceMinorMax = 9223372036854776000;
+
+export const plansCreateResponseCurrencyMax = 3;
+
+export const plansCreateResponseTrialDaysMin = 0;
+export const plansCreateResponseTrialDaysMax = 32767;
+
+export const plansCreateResponseMaxStaffMin = 0;
+export const plansCreateResponseMaxStaffMax = 2147483647;
+
+export const plansCreateResponseMaxProductsMin = 0;
+export const plansCreateResponseMaxProductsMax = 2147483647;
+
+export const plansCreateResponseMaxStorageMbMin = 0;
+export const plansCreateResponseMaxStorageMbMax = 2147483647;
+
+export const plansCreateResponseSortOrderMin = 0;
+export const plansCreateResponseSortOrderMax = 32767;
+
+export const plansCreateResponseActiveSubscriptionsDefault = 0;
+
+export const PlansCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(plansCreateResponseCodeMax).regex(plansCreateResponseCodeRegExp),
+  "name": zod.string().max(plansCreateResponseNameMax),
+  "description": zod.string().max(plansCreateResponseDescriptionMax).optional(),
+  "price_minor": zod.int().min(plansCreateResponsePriceMinorMin).max(plansCreateResponsePriceMinorMax).optional(),
+  "currency": zod.string().max(plansCreateResponseCurrencyMax).optional(),
+  "interval": zod.enum(['month', 'year']).optional().describe('* `month` - Monthly\n* `year` - Yearly'),
+  "trial_days": zod.int().min(plansCreateResponseTrialDaysMin).max(plansCreateResponseTrialDaysMax).optional(),
+  "max_staff": zod.int().min(plansCreateResponseMaxStaffMin).max(plansCreateResponseMaxStaffMax).nullish(),
+  "max_products": zod.int().min(plansCreateResponseMaxProductsMin).max(plansCreateResponseMaxProductsMax).nullish(),
+  "max_storage_mb": zod.int().min(plansCreateResponseMaxStorageMbMin).max(plansCreateResponseMaxStorageMbMax).nullish(),
+  "modules": zod.array(zod.string()).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_public": zod.boolean().optional(),
+  "sort_order": zod.int().min(plansCreateResponseSortOrderMin).max(plansCreateResponseSortOrderMax).optional(),
+  "active_subscriptions": zod.int().default(plansCreateResponseActiveSubscriptionsDefault),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const PlansRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this plan.')
+})
+
+export const plansRetrieveResponseCodeMax = 50;
+
+
+export const plansRetrieveResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const plansRetrieveResponseNameMax = 100;
+
+export const plansRetrieveResponseDescriptionMax = 500;
+
+export const plansRetrieveResponsePriceMinorMin = 0;
+export const plansRetrieveResponsePriceMinorMax = 9223372036854776000;
+
+export const plansRetrieveResponseCurrencyMax = 3;
+
+export const plansRetrieveResponseTrialDaysMin = 0;
+export const plansRetrieveResponseTrialDaysMax = 32767;
+
+export const plansRetrieveResponseMaxStaffMin = 0;
+export const plansRetrieveResponseMaxStaffMax = 2147483647;
+
+export const plansRetrieveResponseMaxProductsMin = 0;
+export const plansRetrieveResponseMaxProductsMax = 2147483647;
+
+export const plansRetrieveResponseMaxStorageMbMin = 0;
+export const plansRetrieveResponseMaxStorageMbMax = 2147483647;
+
+export const plansRetrieveResponseSortOrderMin = 0;
+export const plansRetrieveResponseSortOrderMax = 32767;
+
+export const plansRetrieveResponseActiveSubscriptionsDefault = 0;
+
+export const PlansRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(plansRetrieveResponseCodeMax).regex(plansRetrieveResponseCodeRegExp),
+  "name": zod.string().max(plansRetrieveResponseNameMax),
+  "description": zod.string().max(plansRetrieveResponseDescriptionMax).optional(),
+  "price_minor": zod.int().min(plansRetrieveResponsePriceMinorMin).max(plansRetrieveResponsePriceMinorMax).optional(),
+  "currency": zod.string().max(plansRetrieveResponseCurrencyMax).optional(),
+  "interval": zod.enum(['month', 'year']).optional().describe('* `month` - Monthly\n* `year` - Yearly'),
+  "trial_days": zod.int().min(plansRetrieveResponseTrialDaysMin).max(plansRetrieveResponseTrialDaysMax).optional(),
+  "max_staff": zod.int().min(plansRetrieveResponseMaxStaffMin).max(plansRetrieveResponseMaxStaffMax).nullish(),
+  "max_products": zod.int().min(plansRetrieveResponseMaxProductsMin).max(plansRetrieveResponseMaxProductsMax).nullish(),
+  "max_storage_mb": zod.int().min(plansRetrieveResponseMaxStorageMbMin).max(plansRetrieveResponseMaxStorageMbMax).nullish(),
+  "modules": zod.array(zod.string()).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_public": zod.boolean().optional(),
+  "sort_order": zod.int().min(plansRetrieveResponseSortOrderMin).max(plansRetrieveResponseSortOrderMax).optional(),
+  "active_subscriptions": zod.int().default(plansRetrieveResponseActiveSubscriptionsDefault),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const PlansUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this plan.')
+})
+
+export const plansUpdateBodyCodeMin = 1;
+export const plansUpdateBodyCodeMax = 50;
+
+
+export const plansUpdateBodyCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const plansUpdateBodyNameMin = 1;
+export const plansUpdateBodyNameMax = 100;
+
+export const plansUpdateBodyDescriptionMax = 500;
+
+export const plansUpdateBodyPriceMinorMin = 0;
+export const plansUpdateBodyPriceMinorMax = 9223372036854776000;
+
+export const plansUpdateBodyCurrencyMin = 1;
+export const plansUpdateBodyCurrencyMax = 3;
+
+export const plansUpdateBodyTrialDaysMin = 0;
+export const plansUpdateBodyTrialDaysMax = 32767;
+
+export const plansUpdateBodyMaxStaffMin = 0;
+export const plansUpdateBodyMaxStaffMax = 2147483647;
+
+export const plansUpdateBodyMaxProductsMin = 0;
+export const plansUpdateBodyMaxProductsMax = 2147483647;
+
+export const plansUpdateBodyMaxStorageMbMin = 0;
+export const plansUpdateBodyMaxStorageMbMax = 2147483647;
+
+export const plansUpdateBodyModulesItemMin = 1;
+
+export const plansUpdateBodySortOrderMin = 0;
+export const plansUpdateBodySortOrderMax = 32767;
+
+
+
+export const PlansUpdateBody = zod.object({
+  "code": zod.string().min(plansUpdateBodyCodeMin).max(plansUpdateBodyCodeMax).regex(plansUpdateBodyCodeRegExp),
+  "name": zod.string().min(plansUpdateBodyNameMin).max(plansUpdateBodyNameMax),
+  "description": zod.string().max(plansUpdateBodyDescriptionMax).optional(),
+  "price_minor": zod.int().min(plansUpdateBodyPriceMinorMin).max(plansUpdateBodyPriceMinorMax).optional(),
+  "currency": zod.string().min(plansUpdateBodyCurrencyMin).max(plansUpdateBodyCurrencyMax).optional(),
+  "interval": zod.enum(['month', 'year']).optional().describe('* `month` - Monthly\n* `year` - Yearly'),
+  "trial_days": zod.int().min(plansUpdateBodyTrialDaysMin).max(plansUpdateBodyTrialDaysMax).optional(),
+  "max_staff": zod.int().min(plansUpdateBodyMaxStaffMin).max(plansUpdateBodyMaxStaffMax).nullish(),
+  "max_products": zod.int().min(plansUpdateBodyMaxProductsMin).max(plansUpdateBodyMaxProductsMax).nullish(),
+  "max_storage_mb": zod.int().min(plansUpdateBodyMaxStorageMbMin).max(plansUpdateBodyMaxStorageMbMax).nullish(),
+  "modules": zod.array(zod.string().min(plansUpdateBodyModulesItemMin)).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_public": zod.boolean().optional(),
+  "sort_order": zod.int().min(plansUpdateBodySortOrderMin).max(plansUpdateBodySortOrderMax).optional()
+})
+
+export const plansUpdateResponseCodeMax = 50;
+
+
+export const plansUpdateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const plansUpdateResponseNameMax = 100;
+
+export const plansUpdateResponseDescriptionMax = 500;
+
+export const plansUpdateResponsePriceMinorMin = 0;
+export const plansUpdateResponsePriceMinorMax = 9223372036854776000;
+
+export const plansUpdateResponseCurrencyMax = 3;
+
+export const plansUpdateResponseTrialDaysMin = 0;
+export const plansUpdateResponseTrialDaysMax = 32767;
+
+export const plansUpdateResponseMaxStaffMin = 0;
+export const plansUpdateResponseMaxStaffMax = 2147483647;
+
+export const plansUpdateResponseMaxProductsMin = 0;
+export const plansUpdateResponseMaxProductsMax = 2147483647;
+
+export const plansUpdateResponseMaxStorageMbMin = 0;
+export const plansUpdateResponseMaxStorageMbMax = 2147483647;
+
+export const plansUpdateResponseSortOrderMin = 0;
+export const plansUpdateResponseSortOrderMax = 32767;
+
+export const plansUpdateResponseActiveSubscriptionsDefault = 0;
+
+export const PlansUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(plansUpdateResponseCodeMax).regex(plansUpdateResponseCodeRegExp),
+  "name": zod.string().max(plansUpdateResponseNameMax),
+  "description": zod.string().max(plansUpdateResponseDescriptionMax).optional(),
+  "price_minor": zod.int().min(plansUpdateResponsePriceMinorMin).max(plansUpdateResponsePriceMinorMax).optional(),
+  "currency": zod.string().max(plansUpdateResponseCurrencyMax).optional(),
+  "interval": zod.enum(['month', 'year']).optional().describe('* `month` - Monthly\n* `year` - Yearly'),
+  "trial_days": zod.int().min(plansUpdateResponseTrialDaysMin).max(plansUpdateResponseTrialDaysMax).optional(),
+  "max_staff": zod.int().min(plansUpdateResponseMaxStaffMin).max(plansUpdateResponseMaxStaffMax).nullish(),
+  "max_products": zod.int().min(plansUpdateResponseMaxProductsMin).max(plansUpdateResponseMaxProductsMax).nullish(),
+  "max_storage_mb": zod.int().min(plansUpdateResponseMaxStorageMbMin).max(plansUpdateResponseMaxStorageMbMax).nullish(),
+  "modules": zod.array(zod.string()).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_public": zod.boolean().optional(),
+  "sort_order": zod.int().min(plansUpdateResponseSortOrderMin).max(plansUpdateResponseSortOrderMax).optional(),
+  "active_subscriptions": zod.int().default(plansUpdateResponseActiveSubscriptionsDefault),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const PlansPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this plan.')
+})
+
+export const plansPartialUpdateBodyCodeMin = 1;
+export const plansPartialUpdateBodyCodeMax = 50;
+
+
+export const plansPartialUpdateBodyCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const plansPartialUpdateBodyNameMin = 1;
+export const plansPartialUpdateBodyNameMax = 100;
+
+export const plansPartialUpdateBodyDescriptionMax = 500;
+
+export const plansPartialUpdateBodyPriceMinorMin = 0;
+export const plansPartialUpdateBodyPriceMinorMax = 9223372036854776000;
+
+export const plansPartialUpdateBodyCurrencyMin = 1;
+export const plansPartialUpdateBodyCurrencyMax = 3;
+
+export const plansPartialUpdateBodyTrialDaysMin = 0;
+export const plansPartialUpdateBodyTrialDaysMax = 32767;
+
+export const plansPartialUpdateBodyMaxStaffMin = 0;
+export const plansPartialUpdateBodyMaxStaffMax = 2147483647;
+
+export const plansPartialUpdateBodyMaxProductsMin = 0;
+export const plansPartialUpdateBodyMaxProductsMax = 2147483647;
+
+export const plansPartialUpdateBodyMaxStorageMbMin = 0;
+export const plansPartialUpdateBodyMaxStorageMbMax = 2147483647;
+
+export const plansPartialUpdateBodyModulesItemMin = 1;
+
+export const plansPartialUpdateBodySortOrderMin = 0;
+export const plansPartialUpdateBodySortOrderMax = 32767;
+
+
+
+export const PlansPartialUpdateBody = zod.object({
+  "code": zod.string().min(plansPartialUpdateBodyCodeMin).max(plansPartialUpdateBodyCodeMax).regex(plansPartialUpdateBodyCodeRegExp).optional(),
+  "name": zod.string().min(plansPartialUpdateBodyNameMin).max(plansPartialUpdateBodyNameMax).optional(),
+  "description": zod.string().max(plansPartialUpdateBodyDescriptionMax).optional(),
+  "price_minor": zod.int().min(plansPartialUpdateBodyPriceMinorMin).max(plansPartialUpdateBodyPriceMinorMax).optional(),
+  "currency": zod.string().min(plansPartialUpdateBodyCurrencyMin).max(plansPartialUpdateBodyCurrencyMax).optional(),
+  "interval": zod.enum(['month', 'year']).optional().describe('* `month` - Monthly\n* `year` - Yearly'),
+  "trial_days": zod.int().min(plansPartialUpdateBodyTrialDaysMin).max(plansPartialUpdateBodyTrialDaysMax).optional(),
+  "max_staff": zod.int().min(plansPartialUpdateBodyMaxStaffMin).max(plansPartialUpdateBodyMaxStaffMax).nullish(),
+  "max_products": zod.int().min(plansPartialUpdateBodyMaxProductsMin).max(plansPartialUpdateBodyMaxProductsMax).nullish(),
+  "max_storage_mb": zod.int().min(plansPartialUpdateBodyMaxStorageMbMin).max(plansPartialUpdateBodyMaxStorageMbMax).nullish(),
+  "modules": zod.array(zod.string().min(plansPartialUpdateBodyModulesItemMin)).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_public": zod.boolean().optional(),
+  "sort_order": zod.int().min(plansPartialUpdateBodySortOrderMin).max(plansPartialUpdateBodySortOrderMax).optional()
+})
+
+export const plansPartialUpdateResponseCodeMax = 50;
+
+
+export const plansPartialUpdateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const plansPartialUpdateResponseNameMax = 100;
+
+export const plansPartialUpdateResponseDescriptionMax = 500;
+
+export const plansPartialUpdateResponsePriceMinorMin = 0;
+export const plansPartialUpdateResponsePriceMinorMax = 9223372036854776000;
+
+export const plansPartialUpdateResponseCurrencyMax = 3;
+
+export const plansPartialUpdateResponseTrialDaysMin = 0;
+export const plansPartialUpdateResponseTrialDaysMax = 32767;
+
+export const plansPartialUpdateResponseMaxStaffMin = 0;
+export const plansPartialUpdateResponseMaxStaffMax = 2147483647;
+
+export const plansPartialUpdateResponseMaxProductsMin = 0;
+export const plansPartialUpdateResponseMaxProductsMax = 2147483647;
+
+export const plansPartialUpdateResponseMaxStorageMbMin = 0;
+export const plansPartialUpdateResponseMaxStorageMbMax = 2147483647;
+
+export const plansPartialUpdateResponseSortOrderMin = 0;
+export const plansPartialUpdateResponseSortOrderMax = 32767;
+
+export const plansPartialUpdateResponseActiveSubscriptionsDefault = 0;
+
+export const PlansPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(plansPartialUpdateResponseCodeMax).regex(plansPartialUpdateResponseCodeRegExp),
+  "name": zod.string().max(plansPartialUpdateResponseNameMax),
+  "description": zod.string().max(plansPartialUpdateResponseDescriptionMax).optional(),
+  "price_minor": zod.int().min(plansPartialUpdateResponsePriceMinorMin).max(plansPartialUpdateResponsePriceMinorMax).optional(),
+  "currency": zod.string().max(plansPartialUpdateResponseCurrencyMax).optional(),
+  "interval": zod.enum(['month', 'year']).optional().describe('* `month` - Monthly\n* `year` - Yearly'),
+  "trial_days": zod.int().min(plansPartialUpdateResponseTrialDaysMin).max(plansPartialUpdateResponseTrialDaysMax).optional(),
+  "max_staff": zod.int().min(plansPartialUpdateResponseMaxStaffMin).max(plansPartialUpdateResponseMaxStaffMax).nullish(),
+  "max_products": zod.int().min(plansPartialUpdateResponseMaxProductsMin).max(plansPartialUpdateResponseMaxProductsMax).nullish(),
+  "max_storage_mb": zod.int().min(plansPartialUpdateResponseMaxStorageMbMin).max(plansPartialUpdateResponseMaxStorageMbMax).nullish(),
+  "modules": zod.array(zod.string()).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_public": zod.boolean().optional(),
+  "sort_order": zod.int().min(plansPartialUpdateResponseSortOrderMin).max(plansPartialUpdateResponseSortOrderMax).optional(),
+  "active_subscriptions": zod.int().default(plansPartialUpdateResponseActiveSubscriptionsDefault),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const PlansDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this plan.')
+})
+
+export const PlansDestroyResponse = zod.void()
+
+
+export const SettingsListResponseItem = zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "kind": zod.string(),
+  "value": zod.unknown()
+})
+export const SettingsListResponse = zod.array(SettingsListResponseItem)
+
+
+export const SettingsPartialUpdateBody = zod.record(zod.string(), zod.unknown())
+
+export const SettingsPartialUpdateResponseItem = zod.object({
+  "key": zod.string(),
+  "label": zod.string(),
+  "description": zod.string(),
+  "kind": zod.string(),
+  "value": zod.unknown()
+})
+export const SettingsPartialUpdateResponse = zod.array(SettingsPartialUpdateResponseItem)
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const SupportTicketsListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "status": zod.enum(['closed', 'open', 'pending', 'resolved']).optional(),
+  "tenant": zod.string().optional()
+})
+
+export const SupportTicketsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "subject": zod.string(),
+  "status": zod.enum(['open', 'pending', 'resolved', 'closed']).describe('* `open` - Open\n* `pending` - Waiting on store\n* `resolved` - Resolved\n* `closed` - Closed'),
+  "priority": zod.enum(['low', 'normal', 'high', 'urgent']).describe('* `low` - Low\n* `normal` - Normal\n* `high` - High\n* `urgent` - Urgent'),
+  "category": zod.enum(['general', 'billing', 'technical', 'account']).describe('* `general` - General\n* `billing` - Billing\n* `technical` - Technical\n* `account` - Account'),
+  "created_by_email": zod.email(),
+  "last_message_at": zod.iso.datetime({"offset":true}),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "tenant_slug": zod.string(),
+  "assigned_to_id": zod.uuid().nullable()
+}))
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const SupportTicketsRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this ticket.')
+})
+
+export const SupportTicketsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "subject": zod.string(),
+  "status": zod.enum(['open', 'pending', 'resolved', 'closed']).describe('* `open` - Open\n* `pending` - Waiting on store\n* `resolved` - Resolved\n* `closed` - Closed'),
+  "priority": zod.enum(['low', 'normal', 'high', 'urgent']).describe('* `low` - Low\n* `normal` - Normal\n* `high` - High\n* `urgent` - Urgent'),
+  "category": zod.enum(['general', 'billing', 'technical', 'account']).describe('* `general` - General\n* `billing` - Billing\n* `technical` - Technical\n* `account` - Account'),
+  "created_by_email": zod.email(),
+  "last_message_at": zod.iso.datetime({"offset":true}),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "messages": zod.array(zod.record(zod.string(), zod.unknown())),
+  "tenant_slug": zod.string(),
+  "assigned_to_id": zod.uuid().nullable()
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const SupportTicketsPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this ticket.')
+})
+
+export const SupportTicketsPartialUpdateBody = zod.object({
+  "status": zod.enum(['open', 'pending', 'resolved', 'closed']).optional().describe('* `open` - Open\n* `pending` - Waiting on store\n* `resolved` - Resolved\n* `closed` - Closed'),
+  "priority": zod.enum(['low', 'normal', 'high', 'urgent']).optional().describe('* `low` - Low\n* `normal` - Normal\n* `high` - High\n* `urgent` - Urgent'),
+  "assigned_to_id": zod.uuid().nullish()
+})
+
+export const SupportTicketsPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "subject": zod.string(),
+  "status": zod.enum(['open', 'pending', 'resolved', 'closed']).describe('* `open` - Open\n* `pending` - Waiting on store\n* `resolved` - Resolved\n* `closed` - Closed'),
+  "priority": zod.enum(['low', 'normal', 'high', 'urgent']).describe('* `low` - Low\n* `normal` - Normal\n* `high` - High\n* `urgent` - Urgent'),
+  "category": zod.enum(['general', 'billing', 'technical', 'account']).describe('* `general` - General\n* `billing` - Billing\n* `technical` - Technical\n* `account` - Account'),
+  "created_by_email": zod.email(),
+  "last_message_at": zod.iso.datetime({"offset":true}),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "tenant_slug": zod.string(),
+  "assigned_to_id": zod.uuid().nullable()
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const SupportTicketsMessagesCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this ticket.')
+})
+
+export const supportTicketsMessagesCreateBodyBodyMin = 1;
+export const supportTicketsMessagesCreateBodyBodyMax = 10000;
+
+export const supportTicketsMessagesCreateBodyIsInternalDefault = false;
+
+export const SupportTicketsMessagesCreateBody = zod.object({
+  "body": zod.string().min(supportTicketsMessagesCreateBodyBodyMin).max(supportTicketsMessagesCreateBodyBodyMax),
+  "is_internal": zod.boolean().default(supportTicketsMessagesCreateBodyIsInternalDefault)
+})
+
+export const SupportTicketsMessagesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "author_name": zod.string(),
+  "side": zod.enum(['tenant', 'platform']).describe('* `tenant` - Store\n* `platform` - Platform support'),
+  "body": zod.string(),
+  "is_internal": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const TenantsListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "q": zod.string().optional().describe('Search slug, name or domain'),
+  "status": zod.enum(['active', 'deactivated', 'pending', 'suspended']).optional()
+})
+
+export const tenantsListResponseResultsItemNameMax = 200;
+
+export const tenantsListResponseResultsItemDefaultCurrencyMax = 3;
+
+export const tenantsListResponseResultsItemDefaultLocaleMax = 16;
+
+export const tenantsListResponseResultsItemTimezoneMax = 64;
+
+
+
+export const TenantsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "name": zod.string().max(tenantsListResponseResultsItemNameMax),
+  "status": zod.enum(['pending', 'active', 'suspended', 'deactivated']).describe('* `pending` - Pending\n* `active` - Active\n* `suspended` - Suspended\n* `deactivated` - Deactivated'),
+  "default_currency": zod.string().max(tenantsListResponseResultsItemDefaultCurrencyMax).optional(),
+  "default_locale": zod.string().max(tenantsListResponseResultsItemDefaultLocaleMax).optional(),
+  "timezone": zod.string().max(tenantsListResponseResultsItemTimezoneMax).optional(),
+  "activated_at": zod.iso.datetime({"offset":true}).nullable(),
+  "suspended_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "primary_domain": zod.string().nullable(),
+  "subscription": zod.union([zod.object({
+  "id": zod.uuid(),
+  "plan_code": zod.string(),
+  "plan_name": zod.string(),
+  "status": zod.string(),
+  "trial_ends_at": zod.iso.datetime({"offset":true}).nullable(),
+  "current_period_start": zod.iso.datetime({"offset":true}),
+  "current_period_end": zod.iso.datetime({"offset":true}),
+  "cancel_at_period_end": zod.boolean()
+}),zod.null()])
+}))
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsCreateBodySlugMin = 1;
+export const tenantsCreateBodySlugMax = 63;
+
+export const tenantsCreateBodyNameMin = 1;
+export const tenantsCreateBodyNameMax = 200;
+
+export const tenantsCreateBodyOwnerEmailMin = 1;
+export const tenantsCreateBodyOwnerEmailMax = 254;
+
+export const tenantsCreateBodyOwnerFirstNameMax = 100;
+
+export const tenantsCreateBodyOwnerLastNameMax = 100;
+
+export const tenantsCreateBodyPlanCodeOneMax = 50;
+
+
+export const tenantsCreateBodyPlanCodeOneRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const tenantsCreateBodyPlanCodeTwoMax = 0;
+
+export const tenantsCreateBodyActivateDefault = true;
+
+export const TenantsCreateBody = zod.object({
+  "slug": zod.string().min(tenantsCreateBodySlugMin).max(tenantsCreateBodySlugMax),
+  "name": zod.string().min(tenantsCreateBodyNameMin).max(tenantsCreateBodyNameMax),
+  "owner_email": zod.email().min(tenantsCreateBodyOwnerEmailMin).max(tenantsCreateBodyOwnerEmailMax),
+  "owner_first_name": zod.string().max(tenantsCreateBodyOwnerFirstNameMax).optional(),
+  "owner_last_name": zod.string().max(tenantsCreateBodyOwnerLastNameMax).optional(),
+  "plan_code": zod.union([zod.string().max(tenantsCreateBodyPlanCodeOneMax).regex(tenantsCreateBodyPlanCodeOneRegExp),zod.string().max(tenantsCreateBodyPlanCodeTwoMax)]).optional(),
+  "activate": zod.boolean().default(tenantsCreateBodyActivateDefault)
+})
+
+export const tenantsCreateResponseNameMax = 200;
+
+export const tenantsCreateResponseDefaultCurrencyMax = 3;
+
+export const tenantsCreateResponseDefaultLocaleMax = 16;
+
+export const tenantsCreateResponseTimezoneMax = 64;
+
+
+
+export const TenantsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "name": zod.string().max(tenantsCreateResponseNameMax),
+  "status": zod.enum(['pending', 'active', 'suspended', 'deactivated']).describe('* `pending` - Pending\n* `active` - Active\n* `suspended` - Suspended\n* `deactivated` - Deactivated'),
+  "default_currency": zod.string().max(tenantsCreateResponseDefaultCurrencyMax).optional(),
+  "default_locale": zod.string().max(tenantsCreateResponseDefaultLocaleMax).optional(),
+  "timezone": zod.string().max(tenantsCreateResponseTimezoneMax).optional(),
+  "activated_at": zod.iso.datetime({"offset":true}).nullable(),
+  "suspended_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "primary_domain": zod.string().nullable(),
+  "subscription": zod.union([zod.object({
+  "id": zod.uuid(),
+  "plan_code": zod.string(),
+  "plan_name": zod.string(),
+  "status": zod.string(),
+  "trial_ends_at": zod.iso.datetime({"offset":true}).nullable(),
+  "current_period_start": zod.iso.datetime({"offset":true}),
+  "current_period_end": zod.iso.datetime({"offset":true}),
+  "cancel_at_period_end": zod.boolean()
+}),zod.null()])
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const TenantsRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const tenantsRetrieveResponseNameMax = 200;
+
+export const tenantsRetrieveResponseDefaultCurrencyMax = 3;
+
+export const tenantsRetrieveResponseDefaultLocaleMax = 16;
+
+export const tenantsRetrieveResponseTimezoneMax = 64;
+
+
+
+export const TenantsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "name": zod.string().max(tenantsRetrieveResponseNameMax),
+  "status": zod.enum(['pending', 'active', 'suspended', 'deactivated']).describe('* `pending` - Pending\n* `active` - Active\n* `suspended` - Suspended\n* `deactivated` - Deactivated'),
+  "default_currency": zod.string().max(tenantsRetrieveResponseDefaultCurrencyMax).optional(),
+  "default_locale": zod.string().max(tenantsRetrieveResponseDefaultLocaleMax).optional(),
+  "timezone": zod.string().max(tenantsRetrieveResponseTimezoneMax).optional(),
+  "activated_at": zod.iso.datetime({"offset":true}).nullable(),
+  "suspended_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "primary_domain": zod.string().nullable(),
+  "subscription": zod.union([zod.object({
+  "id": zod.uuid(),
+  "plan_code": zod.string(),
+  "plan_name": zod.string(),
+  "status": zod.string(),
+  "trial_ends_at": zod.iso.datetime({"offset":true}).nullable(),
+  "current_period_start": zod.iso.datetime({"offset":true}),
+  "current_period_end": zod.iso.datetime({"offset":true}),
+  "cancel_at_period_end": zod.boolean()
+}),zod.null()])
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const TenantsPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const tenantsPartialUpdateBodyNameMin = 1;
+export const tenantsPartialUpdateBodyNameMax = 200;
+
+export const tenantsPartialUpdateBodyDefaultCurrencyMin = 1;
+export const tenantsPartialUpdateBodyDefaultCurrencyMax = 3;
+
+export const tenantsPartialUpdateBodyDefaultLocaleMin = 1;
+export const tenantsPartialUpdateBodyDefaultLocaleMax = 16;
+
+export const tenantsPartialUpdateBodyTimezoneMin = 1;
+export const tenantsPartialUpdateBodyTimezoneMax = 64;
+
+
+
+export const TenantsPartialUpdateBody = zod.object({
+  "name": zod.string().min(tenantsPartialUpdateBodyNameMin).max(tenantsPartialUpdateBodyNameMax).optional(),
+  "default_currency": zod.string().min(tenantsPartialUpdateBodyDefaultCurrencyMin).max(tenantsPartialUpdateBodyDefaultCurrencyMax).optional(),
+  "default_locale": zod.string().min(tenantsPartialUpdateBodyDefaultLocaleMin).max(tenantsPartialUpdateBodyDefaultLocaleMax).optional(),
+  "timezone": zod.string().min(tenantsPartialUpdateBodyTimezoneMin).max(tenantsPartialUpdateBodyTimezoneMax).optional()
+})
+
+export const tenantsPartialUpdateResponseNameMax = 200;
+
+export const tenantsPartialUpdateResponseDefaultCurrencyMax = 3;
+
+export const tenantsPartialUpdateResponseDefaultLocaleMax = 16;
+
+export const tenantsPartialUpdateResponseTimezoneMax = 64;
+
+
+
+export const TenantsPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "name": zod.string().max(tenantsPartialUpdateResponseNameMax),
+  "status": zod.enum(['pending', 'active', 'suspended', 'deactivated']).describe('* `pending` - Pending\n* `active` - Active\n* `suspended` - Suspended\n* `deactivated` - Deactivated'),
+  "default_currency": zod.string().max(tenantsPartialUpdateResponseDefaultCurrencyMax).optional(),
+  "default_locale": zod.string().max(tenantsPartialUpdateResponseDefaultLocaleMax).optional(),
+  "timezone": zod.string().max(tenantsPartialUpdateResponseTimezoneMax).optional(),
+  "activated_at": zod.iso.datetime({"offset":true}).nullable(),
+  "suspended_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "primary_domain": zod.string().nullable(),
+  "subscription": zod.union([zod.object({
+  "id": zod.uuid(),
+  "plan_code": zod.string(),
+  "plan_name": zod.string(),
+  "status": zod.string(),
+  "trial_ends_at": zod.iso.datetime({"offset":true}).nullable(),
+  "current_period_start": zod.iso.datetime({"offset":true}),
+  "current_period_end": zod.iso.datetime({"offset":true}),
+  "cancel_at_period_end": zod.boolean()
+}),zod.null()])
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const TenantsDomainsListParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const TenantsDomainsListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const TenantsDomainsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "domain": zod.string(),
+  "kind": zod.enum(['subdomain', 'custom']).describe('* `subdomain` - Platform subdomain\n* `custom` - Custom domain'),
+  "is_primary": zod.boolean(),
+  "verification_status": zod.enum(['pending', 'verified', 'failed']).describe('* `pending` - Pending\n* `verified` - Verified\n* `failed` - Failed'),
+  "verified_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_checked_at": zod.iso.datetime({"offset":true}).nullable(),
+  "verification_record": zod.union([zod.object({
+  "type": zod.string(),
+  "name": zod.string(),
+  "value": zod.string()
+}),zod.null()]),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const TenantsDomainsCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const tenantsDomainsCreateBodyDomainMin = 1;
+export const tenantsDomainsCreateBodyDomainMax = 253;
+
+
+
+export const TenantsDomainsCreateBody = zod.object({
+  "domain": zod.string().min(tenantsDomainsCreateBodyDomainMin).max(tenantsDomainsCreateBodyDomainMax)
+})
+
+export const TenantsDomainsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "domain": zod.string(),
+  "kind": zod.enum(['subdomain', 'custom']).describe('* `subdomain` - Platform subdomain\n* `custom` - Custom domain'),
+  "is_primary": zod.boolean(),
+  "verification_status": zod.enum(['pending', 'verified', 'failed']).describe('* `pending` - Pending\n* `verified` - Verified\n* `failed` - Failed'),
+  "verified_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_checked_at": zod.iso.datetime({"offset":true}).nullable(),
+  "verification_record": zod.union([zod.object({
+  "type": zod.string(),
+  "name": zod.string(),
+  "value": zod.string()
+}),zod.null()]),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsDomainsDestroyPathDomainIdRegExp = new RegExp('^[0-9a-f-]{36}$');
+
+
+export const TenantsDomainsDestroyParams = zod.object({
+  "domain_id": zod.string().regex(tenantsDomainsDestroyPathDomainIdRegExp),
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const TenantsDomainsDestroyResponse = zod.void()
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsDomainsMakePrimaryCreatePathDomainIdRegExp = new RegExp('^[0-9a-f-]{36}$');
+
+
+export const TenantsDomainsMakePrimaryCreateParams = zod.object({
+  "domain_id": zod.string().regex(tenantsDomainsMakePrimaryCreatePathDomainIdRegExp),
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const TenantsDomainsMakePrimaryCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "domain": zod.string(),
+  "kind": zod.enum(['subdomain', 'custom']).describe('* `subdomain` - Platform subdomain\n* `custom` - Custom domain'),
+  "is_primary": zod.boolean(),
+  "verification_status": zod.enum(['pending', 'verified', 'failed']).describe('* `pending` - Pending\n* `verified` - Verified\n* `failed` - Failed'),
+  "verified_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_checked_at": zod.iso.datetime({"offset":true}).nullable(),
+  "verification_record": zod.union([zod.object({
+  "type": zod.string(),
+  "name": zod.string(),
+  "value": zod.string()
+}),zod.null()]),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const tenantsDomainsVerifyCreatePathDomainIdRegExp = new RegExp('^[0-9a-f-]{36}$');
+
+
+export const TenantsDomainsVerifyCreateParams = zod.object({
+  "domain_id": zod.string().regex(tenantsDomainsVerifyCreatePathDomainIdRegExp),
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const TenantsDomainsVerifyCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "domain": zod.string(),
+  "kind": zod.enum(['subdomain', 'custom']).describe('* `subdomain` - Platform subdomain\n* `custom` - Custom domain'),
+  "is_primary": zod.boolean(),
+  "verification_status": zod.enum(['pending', 'verified', 'failed']).describe('* `pending` - Pending\n* `verified` - Verified\n* `failed` - Failed'),
+  "verified_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_checked_at": zod.iso.datetime({"offset":true}).nullable(),
+  "verification_record": zod.union([zod.object({
+  "type": zod.string(),
+  "name": zod.string(),
+  "value": zod.string()
+}),zod.null()]),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const TenantsStatusCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const tenantsStatusCreateBodyReasonMax = 500;
+
+
+
+export const TenantsStatusCreateBody = zod.object({
+  "status": zod.enum(['active', 'suspended', 'deactivated']).describe('* `active` - active\n* `suspended` - suspended\n* `deactivated` - deactivated'),
+  "reason": zod.string().max(tenantsStatusCreateBodyReasonMax).optional()
+})
+
+export const tenantsStatusCreateResponseNameMax = 200;
+
+export const tenantsStatusCreateResponseDefaultCurrencyMax = 3;
+
+export const tenantsStatusCreateResponseDefaultLocaleMax = 16;
+
+export const tenantsStatusCreateResponseTimezoneMax = 64;
+
+
+
+export const TenantsStatusCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string(),
+  "name": zod.string().max(tenantsStatusCreateResponseNameMax),
+  "status": zod.enum(['pending', 'active', 'suspended', 'deactivated']).describe('* `pending` - Pending\n* `active` - Active\n* `suspended` - Suspended\n* `deactivated` - Deactivated'),
+  "default_currency": zod.string().max(tenantsStatusCreateResponseDefaultCurrencyMax).optional(),
+  "default_locale": zod.string().max(tenantsStatusCreateResponseDefaultLocaleMax).optional(),
+  "timezone": zod.string().max(tenantsStatusCreateResponseTimezoneMax).optional(),
+  "activated_at": zod.iso.datetime({"offset":true}).nullable(),
+  "suspended_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "primary_domain": zod.string().nullable(),
+  "subscription": zod.union([zod.object({
+  "id": zod.uuid(),
+  "plan_code": zod.string(),
+  "plan_name": zod.string(),
+  "status": zod.string(),
+  "trial_ends_at": zod.iso.datetime({"offset":true}).nullable(),
+  "current_period_start": zod.iso.datetime({"offset":true}),
+  "current_period_end": zod.iso.datetime({"offset":true}),
+  "cancel_at_period_end": zod.boolean()
+}),zod.null()])
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const TenantsSubscriptionRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const TenantsSubscriptionRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "plan_code": zod.string(),
+  "plan_name": zod.string(),
+  "status": zod.string(),
+  "trial_ends_at": zod.iso.datetime({"offset":true}).nullable(),
+  "current_period_start": zod.iso.datetime({"offset":true}),
+  "current_period_end": zod.iso.datetime({"offset":true}),
+  "cancel_at_period_end": zod.boolean()
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const TenantsSubscriptionCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const tenantsSubscriptionCreateBodyPlanCodeMin = 1;
+export const tenantsSubscriptionCreateBodyPlanCodeMax = 50;
+
+
+export const tenantsSubscriptionCreateBodyPlanCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const tenantsSubscriptionCreateBodyWithTrialDefault = true;
+
+export const TenantsSubscriptionCreateBody = zod.object({
+  "plan_code": zod.string().min(tenantsSubscriptionCreateBodyPlanCodeMin).max(tenantsSubscriptionCreateBodyPlanCodeMax).regex(tenantsSubscriptionCreateBodyPlanCodeRegExp),
+  "with_trial": zod.boolean().default(tenantsSubscriptionCreateBodyWithTrialDefault)
+})
+
+export const TenantsSubscriptionCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "plan_code": zod.string(),
+  "plan_name": zod.string(),
+  "status": zod.string(),
+  "trial_ends_at": zod.iso.datetime({"offset":true}).nullable(),
+  "current_period_start": zod.iso.datetime({"offset":true}),
+  "current_period_end": zod.iso.datetime({"offset":true}),
+  "cancel_at_period_end": zod.boolean()
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const TenantsSubscriptionCancelCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const tenantsSubscriptionCancelCreateBodyAtPeriodEndDefault = true;
+
+export const TenantsSubscriptionCancelCreateBody = zod.object({
+  "at_period_end": zod.boolean().default(tenantsSubscriptionCancelCreateBodyAtPeriodEndDefault)
+})
+
+export const TenantsSubscriptionCancelCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "plan_code": zod.string(),
+  "plan_name": zod.string(),
+  "status": zod.string(),
+  "trial_ends_at": zod.iso.datetime({"offset":true}).nullable(),
+  "current_period_start": zod.iso.datetime({"offset":true}),
+  "current_period_end": zod.iso.datetime({"offset":true}),
+  "cancel_at_period_end": zod.boolean()
+})
+
+
+/**
+ * For platform views that read or write tenant-owned rows.
+ *
+ * Row Level Security is bypassed only for the handler, i.e. AFTER host,
+ * authentication and permission checks have passed, and only for the request.
+ */
+export const TenantsUsageListParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this tenant.')
+})
+
+export const TenantsUsageListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const TenantsUsageListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "resource": zod.string(),
+  "used": zod.int(),
+  "limit": zod.int().nullable(),
+  "exceeded": zod.boolean()
+}))
 })

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
@@ -132,7 +133,7 @@ def register_customer(
 # ---------------------------------------------------------------------------
 # One-time tokens (email verification, password reset)
 # ---------------------------------------------------------------------------
-def issue_one_time_token(user: User, purpose: str) -> str:
+def issue_one_time_token(user: User, purpose: str, *, ttl: timedelta | None = None) -> str:
     raw = secrets.token_urlsafe(32)
     OneTimeToken.objects.filter(user=user, purpose=purpose, used_at__isnull=True).update(
         used_at=timezone.now()
@@ -142,7 +143,7 @@ def issue_one_time_token(user: User, purpose: str) -> str:
         tenant_id=user.tenant_id,
         purpose=purpose,
         token_hash=hash_token(raw),
-        expires_at=timezone.now() + settings.ONE_TIME_TOKEN_TTL[purpose],
+        expires_at=timezone.now() + (ttl or settings.ONE_TIME_TOKEN_TTL[purpose]),
     )
     return raw
 

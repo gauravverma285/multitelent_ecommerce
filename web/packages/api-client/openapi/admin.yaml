@@ -3,6 +3,71 @@ info:
   title: Commerce Platform API
   version: 1.0.0
 paths:
+  /api/v1/admin/announcements:
+    get:
+      operationId: announcements_list
+      description: Active announcements for this store. Visible to every staff member.
+      tags:
+      - announcements
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TenantAnnouncement'
+          description: ''
+  /api/v1/admin/audit-logs:
+    get:
+      operationId: audit_logs_list
+      description: Only the current tenant's entries (tenant-scoped manager + RLS).
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+        description: Exact action or prefix ending in '*'
+      - in: query
+        name: actor
+        schema:
+          type: string
+        description: Actor user id
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: since
+        schema:
+          type: string
+        description: ISO 8601 datetime
+      - in: query
+        name: until
+        schema:
+          type: string
+        description: ISO 8601 datetime
+      tags:
+      - audit-logs
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditLogList'
+          description: ''
   /api/v1/admin/auth/login:
     post:
       operationId: auth_login_create
@@ -80,6 +145,40 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/admin/auth/password/forgot:
+    post:
+      operationId: auth_password_forgot_create
+      description: Unauthenticated auth endpoint (login, refresh...).
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          description: No response body
+  /api/v1/admin/auth/password/reset:
+    post:
+      operationId: auth_password_reset_create
+      description: Unauthenticated auth endpoint (login, refresh...).
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/v1/admin/auth/refresh:
     post:
       operationId: auth_refresh_create
@@ -100,8 +199,251 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenResponse'
           description: ''
+  /api/v1/admin/modules:
+    get:
+      operationId: modules_list
+      tags:
+      - modules
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TenantModule'
+          description: ''
+  /api/v1/admin/modules/{code}:
+    patch:
+      operationId: modules_partial_update
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - modules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedModuleToggleRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TenantModule'
+          description: ''
+  /api/v1/admin/subscription:
+    get:
+      operationId: subscription_retrieve
+      tags:
+      - subscription
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MySubscription'
+          description: ''
+  /api/v1/admin/support/tickets:
+    get:
+      operationId: support_tickets_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - closed
+          - open
+          - pending
+          - resolved
+      tags:
+      - support
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTicketList'
+          description: ''
+    post:
+      operationId: support_tickets_create
+      tags:
+      - support
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketCreateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/admin/support/tickets/{id}:
+    get:
+      operationId: support_tickets_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this ticket.
+        required: true
+      tags:
+      - support
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/admin/support/tickets/{id}/messages:
+    post:
+      operationId: support_tickets_messages_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this ticket.
+        required: true
+      tags:
+      - support
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
 components:
   schemas:
+    ActorTypeEnum:
+      enum:
+      - user
+      - system
+      - anonymous
+      type: string
+      description: |-
+        * `user` - User
+        * `system` - System
+        * `anonymous` - Anonymous
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        action:
+          type: string
+          readOnly: true
+        actor_type:
+          allOf:
+          - $ref: '#/components/schemas/ActorTypeEnum'
+          readOnly: true
+        actor_user_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        target_type:
+          type: string
+          readOnly: true
+        target_id:
+          type: string
+          readOnly: true
+        changes:
+          readOnly: true
+        ip_address:
+          type: string
+          readOnly: true
+          nullable: true
+        request_id:
+          type: string
+          readOnly: true
+      required:
+      - action
+      - actor_type
+      - actor_user_id
+      - changes
+      - created_at
+      - id
+      - ip_address
+      - request_id
+      - target_id
+      - target_type
+    CategoryEnum:
+      enum:
+      - general
+      - billing
+      - technical
+      - account
+      type: string
+      description: |-
+        * `general` - General
+        * `billing` - Billing
+        * `technical` - Technical
+        * `account` - Account
+    EmailRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+      required:
+      - email
     LoginRequest:
       type: object
       properties:
@@ -148,6 +490,113 @@ components:
       - permissions
       - tenant
       - user
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author_name:
+          type: string
+          readOnly: true
+        side:
+          allOf:
+          - $ref: '#/components/schemas/SideEnum'
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        is_internal:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_name
+      - body
+      - created_at
+      - id
+      - is_internal
+      - side
+    MySubscription:
+      type: object
+      properties:
+        plan_code:
+          type: string
+          nullable: true
+        plan_name:
+          type: string
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        trial_ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        current_period_end:
+          type: string
+          format: date-time
+          nullable: true
+        cancel_at_period_end:
+          type: boolean
+        usage:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanLimit'
+      required:
+      - cancel_at_period_end
+      - current_period_end
+      - plan_code
+      - plan_name
+      - status
+      - trial_ends_at
+      - usage
+    PaginatedAuditLogList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+    PaginatedTicketList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
     PasswordChangeRequest:
       type: object
       properties:
@@ -162,6 +611,42 @@ components:
       required:
       - current_password
       - new_password
+    PasswordResetRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 256
+        new_password:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+      - new_password
+      - token
+    PatchedModuleToggleRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+    PlanLimit:
+      type: object
+      properties:
+        resource:
+          type: string
+        used:
+          type: integer
+        limit:
+          type: integer
+          nullable: true
+        exceeded:
+          type: boolean
+      required:
+      - exceeded
+      - limit
+      - resource
+      - used
     PrincipalTypeEnum:
       enum:
       - platform_staff
@@ -174,6 +659,18 @@ components:
         * `tenant_staff` - Tenant staff
         * `customer` - Customer
         * `seller` - Seller
+    PriorityEnum:
+      enum:
+      - low
+      - normal
+      - high
+      - urgent
+      type: string
+      description: |-
+        * `low` - Low
+        * `normal` - Normal
+        * `high` - High
+        * `urgent` - Urgent
     RefreshRequest:
       type: object
       properties:
@@ -182,6 +679,88 @@ components:
           description: Mobile clients send the refresh token here; browsers rely on
             the cookie.
           maxLength: 512
+    ReplyRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 10000
+      required:
+      - body
+    SeverityEnum:
+      enum:
+      - info
+      - warning
+      - critical
+      type: string
+      description: |-
+        * `info` - Information
+        * `warning` - Warning
+        * `critical` - Critical
+    SideEnum:
+      enum:
+      - tenant
+      - platform
+      type: string
+      description: |-
+        * `tenant` - Store
+        * `platform` - Platform support
+    TenantAnnouncement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - body
+      - ends_at
+      - id
+      - severity
+      - starts_at
+      - title
+    TenantModule:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        is_core:
+          type: boolean
+        entitled:
+          type: boolean
+        enabled:
+          type: boolean
+      required:
+      - code
+      - description
+      - enabled
+      - entitled
+      - is_core
+      - name
     TenantSummary:
       type: object
       properties:
@@ -196,6 +775,133 @@ components:
       - id
       - name
       - slug
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        created_by_email:
+          type: string
+          format: email
+          readOnly: true
+        last_message_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - created_by_email
+      - id
+      - last_message_at
+      - priority
+      - status
+      - subject
+    TicketCreateRequest:
+      type: object
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          default: general
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          default: normal
+      required:
+      - body
+      - subject
+    TicketDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        created_by_email:
+          type: string
+          format: email
+          readOnly: true
+        last_message_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        messages:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - created_by_email
+      - id
+      - last_message_at
+      - messages
+      - priority
+      - status
+      - subject
+    TicketStatusEnum:
+      enum:
+      - open
+      - pending
+      - resolved
+      - closed
+      type: string
+      description: |-
+        * `open` - Open
+        * `pending` - Waiting on store
+        * `resolved` - Resolved
+        * `closed` - Closed
     TokenResponse:
       type: object
       properties:
@@ -248,6 +954,9 @@ components:
         email_verified:
           type: boolean
           readOnly: true
+        mfa_enabled:
+          type: boolean
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -259,6 +968,7 @@ components:
       - first_name
       - id
       - last_name
+      - mfa_enabled
       - phone
       - principal_type
   securitySchemes:

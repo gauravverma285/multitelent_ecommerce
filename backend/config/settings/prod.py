@@ -17,3 +17,9 @@ if TRUST_X_FORWARDED_HOST:  # noqa: F405
     from django.core.exceptions import ImproperlyConfigured
 
     raise ImproperlyConfigured("TRUST_X_FORWARDED_HOST must never be enabled in production.")
+
+PLATFORM_MFA_REQUIRED_DEFAULT = env.bool("PLATFORM_MFA_REQUIRED_DEFAULT", default=True)
+if not MFA_ENCRYPTION_KEY:  # noqa: F405
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("MFA_ENCRYPTION_KEY is required in production.")

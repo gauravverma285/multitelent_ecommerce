@@ -97,6 +97,7 @@ export interface User {
   readonly phone: string;
   readonly principal_type: PrincipalTypeEnum;
   readonly email_verified: boolean;
+  readonly mfa_enabled: boolean;
   readonly created_at: string;
 }
 

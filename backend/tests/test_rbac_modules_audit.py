@@ -167,8 +167,14 @@ def test_multivendor_is_never_enabled_automatically(tenant_a) -> None:
         assert enabled_module_codes() == frozenset({"core"})
 
 
-def test_requires_module_gate(tenant_a, tenant_b) -> None:
+def test_requires_module_gate(tenant_a, tenant_b, make_plan) -> None:
+    from apps.modules.services import ModuleNotEntitled
+    from apps.subscriptions.services import assign_plan
+
     gate = RequiresModule("multivendor")()
+    with tenant_context(tenant_b.tenant), pytest.raises(ModuleNotEntitled):
+        set_module_enabled("multivendor", True)  # no plan includes it
+    assign_plan(tenant_a.tenant, make_plan("market", modules=("multivendor",)))
     with tenant_context(tenant_a.tenant):
         assert not gate.has_permission(_drf_request(tenant_a.owner, tenant_a.tenant), None)
         set_module_enabled("multivendor", True)

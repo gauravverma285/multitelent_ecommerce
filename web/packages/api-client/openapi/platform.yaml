@@ -3,6 +3,264 @@ info:
   title: Commerce Platform API
   version: 1.0.0
 paths:
+  /api/v1/platform/analytics/overview:
+    get:
+      operationId: analytics_overview_retrieve
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      tags:
+      - analytics
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+          description: ''
+  /api/v1/platform/announcements:
+    get:
+      operationId: announcements_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - announcements
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAnnouncementList'
+          description: ''
+    post:
+      operationId: announcements_create
+      tags:
+      - announcements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+  /api/v1/platform/announcements/{id}:
+    get:
+      operationId: announcements_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this announcement.
+        required: true
+      tags:
+      - announcements
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+    put:
+      operationId: announcements_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this announcement.
+        required: true
+      tags:
+      - announcements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+    patch:
+      operationId: announcements_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this announcement.
+        required: true
+      tags:
+      - announcements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAnnouncementRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+    delete:
+      operationId: announcements_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this announcement.
+        required: true
+      tags:
+      - announcements
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/announcements/{id}/publish:
+    post:
+      operationId: announcements_publish_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this announcement.
+        required: true
+      tags:
+      - announcements
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+  /api/v1/platform/announcements/{id}/unpublish:
+    post:
+      operationId: announcements_unpublish_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this announcement.
+        required: true
+      tags:
+      - announcements
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+          description: ''
+  /api/v1/platform/audit-logs:
+    get:
+      operationId: audit_logs_list
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+        description: Exact action or prefix ending in '*'
+      - in: query
+        name: actor
+        schema:
+          type: string
+        description: Actor user id
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: since
+        schema:
+          type: string
+        description: ISO 8601 datetime
+      - in: query
+        name: tenant
+        schema:
+          type: string
+        description: Slug or 'platform'
+      - in: query
+        name: until
+        schema:
+          type: string
+        description: ISO 8601 datetime
+      tags:
+      - audit-logs
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformAuditLogList'
+          description: ''
   /api/v1/platform/auth/login:
     post:
       operationId: auth_login_create
@@ -64,6 +322,86 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+  /api/v1/platform/auth/mfa/disable:
+    post:
+      operationId: auth_mfa_disable_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaDisableRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/auth/mfa/enroll/confirm:
+    post:
+      operationId: auth_mfa_enroll_confirm_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaEnrollConfirmRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaEnrollConfirmResponse'
+          description: ''
+  /api/v1/platform/auth/mfa/enroll/start:
+    post:
+      operationId: auth_mfa_enroll_start_create
+      description: 'Begin enrolment: signed in, or with an enrolment mfa_token from
+        login.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaEnrollStartRequest'
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaEnrollStartResponse'
+          description: ''
+  /api/v1/platform/auth/mfa/verify:
+    post:
+      operationId: auth_mfa_verify_create
+      description: Second step of sign-in for users with MFA enabled.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
   /api/v1/platform/auth/password/change:
     post:
       operationId: auth_password_change_create
@@ -100,8 +438,1058 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenResponse'
           description: ''
+  /api/v1/platform/modules:
+    get:
+      operationId: modules_list
+      tags:
+      - modules
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Module'
+          description: ''
+  /api/v1/platform/plans:
+    get:
+      operationId: plans_list
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      tags:
+      - plans
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Plan'
+          description: ''
+    post:
+      operationId: plans_create
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      tags:
+      - plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+  /api/v1/platform/plans/{id}:
+    get:
+      operationId: plans_retrieve
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this plan.
+        required: true
+      tags:
+      - plans
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+    put:
+      operationId: plans_update
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this plan.
+        required: true
+      tags:
+      - plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+    patch:
+      operationId: plans_partial_update
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this plan.
+        required: true
+      tags:
+      - plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPlanRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+          description: ''
+    delete:
+      operationId: plans_destroy
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this plan.
+        required: true
+      tags:
+      - plans
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/settings:
+    get:
+      operationId: settings_list
+      tags:
+      - settings
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SettingItem'
+          description: ''
+    patch:
+      operationId: settings_partial_update
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SettingItem'
+          description: ''
+  /api/v1/platform/support/tickets:
+    get:
+      operationId: support_tickets_list
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - closed
+          - open
+          - pending
+          - resolved
+      - in: query
+        name: tenant
+        schema:
+          type: string
+      tags:
+      - support
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlatformTicketList'
+          description: ''
+  /api/v1/platform/support/tickets/{id}:
+    get:
+      operationId: support_tickets_retrieve
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this ticket.
+        required: true
+      tags:
+      - support
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformTicketDetail'
+          description: ''
+    patch:
+      operationId: support_tickets_partial_update
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this ticket.
+        required: true
+      tags:
+      - support
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformTicket'
+          description: ''
+  /api/v1/platform/support/tickets/{id}/messages:
+    post:
+      operationId: support_tickets_messages_create
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this ticket.
+        required: true
+      tags:
+      - support
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformReplyRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
+  /api/v1/platform/tenants:
+    get:
+      operationId: tenants_list
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Search slug, name or domain
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - deactivated
+          - pending
+          - suspended
+      tags:
+      - tenants
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTenantList'
+          description: ''
+    post:
+      operationId: tenants_create
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      tags:
+      - tenants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantCreateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+          description: ''
+  /api/v1/platform/tenants/{id}:
+    get:
+      operationId: tenants_retrieve
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      tags:
+      - tenants
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+          description: ''
+    patch:
+      operationId: tenants_partial_update
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      tags:
+      - tenants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTenantUpdateRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+          description: ''
+  /api/v1/platform/tenants/{id}/domains:
+    get:
+      operationId: tenants_domains_list
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - tenants
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDomainList'
+          description: ''
+    post:
+      operationId: tenants_domains_create
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      tags:
+      - tenants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DomainCreateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
+          description: ''
+  /api/v1/platform/tenants/{id}/domains/{domain_id}:
+    delete:
+      operationId: tenants_domains_destroy
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: domain_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      tags:
+      - tenants
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/tenants/{id}/domains/{domain_id}/make-primary:
+    post:
+      operationId: tenants_domains_make_primary_create
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: domain_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      tags:
+      - tenants
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
+          description: ''
+  /api/v1/platform/tenants/{id}/domains/{domain_id}/verify:
+    post:
+      operationId: tenants_domains_verify_create
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: domain_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      tags:
+      - tenants
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
+          description: ''
+  /api/v1/platform/tenants/{id}/status:
+    post:
+      operationId: tenants_status_create
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      tags:
+      - tenants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantStatusRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+          description: ''
+  /api/v1/platform/tenants/{id}/subscription:
+    get:
+      operationId: tenants_subscription_retrieve
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      tags:
+      - tenants
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionSummary'
+          description: ''
+    post:
+      operationId: tenants_subscription_create
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      tags:
+      - tenants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignPlanRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionSummary'
+          description: ''
+  /api/v1/platform/tenants/{id}/subscription/cancel:
+    post:
+      operationId: tenants_subscription_cancel_create
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      tags:
+      - tenants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelSubscriptionRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionSummary'
+          description: ''
+  /api/v1/platform/tenants/{id}/usage:
+    get:
+      operationId: tenants_usage_list
+      description: |-
+        For platform views that read or write tenant-owned rows.
+
+        Row Level Security is bypassed only for the handler, i.e. AFTER host,
+        authentication and permission checks have passed, and only for the request.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this tenant.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - tenants
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUsageLineList'
+          description: ''
 components:
   schemas:
+    ActorTypeEnum:
+      enum:
+      - user
+      - system
+      - anonymous
+      type: string
+      description: |-
+        * `user` - User
+        * `system` - System
+        * `anonymous` - Anonymous
+    Announcement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 150
+        body:
+          type: string
+          maxLength: 5000
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        audience:
+          $ref: '#/components/schemas/AudienceEnum'
+        plans:
+          type: array
+          items:
+            type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_published:
+          type: boolean
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - body
+      - created_at
+      - id
+      - is_published
+      - published_at
+      - starts_at
+      - title
+    AnnouncementRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        body:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        audience:
+          $ref: '#/components/schemas/AudienceEnum'
+        plans:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - body
+      - starts_at
+      - title
+    AssignPlanRequest:
+      type: object
+      properties:
+        plan_code:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        with_trial:
+          type: boolean
+          default: true
+      required:
+      - plan_code
+    AudienceEnum:
+      enum:
+      - all
+      - plans
+      type: string
+      description: |-
+        * `all` - All tenants
+        * `plans` - Tenants on selected plans
+    CancelSubscriptionRequest:
+      type: object
+      properties:
+        at_period_end:
+          type: boolean
+          default: true
+    CategoryEnum:
+      enum:
+      - general
+      - billing
+      - technical
+      - account
+      type: string
+      description: |-
+        * `general` - General
+        * `billing` - Billing
+        * `technical` - Technical
+        * `account` - Account
+    CountItem:
+      type: object
+      properties:
+        key:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - key
+    DailyPoint:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        count:
+          type: integer
+      required:
+      - count
+      - date
+    DnsRecord:
+      type: object
+      properties:
+        type:
+          type: string
+        name:
+          type: string
+        value:
+          type: string
+      required:
+      - name
+      - type
+      - value
+    Domain:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        domain:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/KindEnum'
+          readOnly: true
+        is_primary:
+          type: boolean
+          readOnly: true
+        verification_status:
+          allOf:
+          - $ref: '#/components/schemas/DomainVerificationStatusEnum'
+          readOnly: true
+        verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        last_checked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        verification_record:
+          allOf:
+          - $ref: '#/components/schemas/DnsRecord'
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - domain
+      - id
+      - is_primary
+      - kind
+      - last_checked_at
+      - verification_record
+      - verification_status
+      - verified_at
+    DomainCreateRequest:
+      type: object
+      properties:
+        domain:
+          type: string
+          minLength: 1
+          maxLength: 253
+      required:
+      - domain
+    DomainVerificationStatusEnum:
+      enum:
+      - pending
+      - verified
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `verified` - Verified
+        * `failed` - Failed
+    IntervalEnum:
+      enum:
+      - month
+      - year
+      type: string
+      description: |-
+        * `month` - Monthly
+        * `year` - Yearly
+    KindEnum:
+      enum:
+      - subdomain
+      - custom
+      type: string
+      description: |-
+        * `subdomain` - Platform subdomain
+        * `custom` - Custom domain
     LoginRequest:
       type: object
       properties:
@@ -148,6 +1536,313 @@ components:
       - permissions
       - tenant
       - user
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author_name:
+          type: string
+          readOnly: true
+        side:
+          allOf:
+          - $ref: '#/components/schemas/SideEnum'
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        is_internal:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_name
+      - body
+      - created_at
+      - id
+      - is_internal
+      - side
+    MfaDisableRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+      required:
+      - code
+      - password
+    MfaEnrollConfirmRequest:
+      type: object
+      properties:
+        mfa_token:
+          type: string
+          maxLength: 2048
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+        token_transport:
+          allOf:
+          - $ref: '#/components/schemas/TokenTransportEnum'
+          default: cookie
+      required:
+      - code
+    MfaEnrollConfirmResponse:
+      type: object
+      properties:
+        recovery_codes:
+          type: array
+          items:
+            type: string
+        token_type:
+          type: string
+        expires_in:
+          type: integer
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+      required:
+      - recovery_codes
+    MfaEnrollStartRequest:
+      type: object
+      properties:
+        mfa_token:
+          type: string
+          maxLength: 2048
+    MfaEnrollStartResponse:
+      type: object
+      properties:
+        secret:
+          type: string
+        otpauth_uri:
+          type: string
+      required:
+      - otpauth_uri
+      - secret
+    MfaVerifyRequest:
+      type: object
+      properties:
+        mfa_token:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+        token_transport:
+          allOf:
+          - $ref: '#/components/schemas/TokenTransportEnum'
+          default: cookie
+      required:
+      - code
+      - mfa_token
+    Module:
+      type: object
+      properties:
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        is_core:
+          type: boolean
+          readOnly: true
+        default_enabled:
+          type: boolean
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+      required:
+      - code
+      - default_enabled
+      - description
+      - is_active
+      - is_core
+      - name
+    Overview:
+      type: object
+      properties:
+        tenants_total:
+          type: integer
+        tenants_by_status:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountItem'
+        tenants_created_last_30_days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyPoint'
+        users_by_type:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountItem'
+        subscriptions_by_plan:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountItem'
+        monthly_recurring_revenue_minor:
+          type: object
+          additionalProperties:
+            type: integer
+        open_support_tickets:
+          type: integer
+      required:
+      - monthly_recurring_revenue_minor
+      - open_support_tickets
+      - subscriptions_by_plan
+      - tenants_by_status
+      - tenants_created_last_30_days
+      - tenants_total
+      - users_by_type
+    PaginatedAnnouncementList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Announcement'
+    PaginatedDomainList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Domain'
+    PaginatedPlatformAuditLogList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformAuditLog'
+    PaginatedPlatformTicketList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformTicket'
+    PaginatedTenantList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tenant'
+    PaginatedUsageLineList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageLine'
     PasswordChangeRequest:
       type: object
       properties:
@@ -162,6 +1857,434 @@ components:
       required:
       - current_password
       - new_password
+    PatchedAnnouncementRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        body:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        severity:
+          $ref: '#/components/schemas/SeverityEnum'
+        audience:
+          $ref: '#/components/schemas/AudienceEnum'
+        plans:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+    PatchedPlanRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        price_minor:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        currency:
+          type: string
+          minLength: 1
+          maxLength: 3
+        interval:
+          $ref: '#/components/schemas/IntervalEnum'
+        trial_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        max_staff:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_products:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_storage_mb:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        modules:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        is_active:
+          type: boolean
+        is_public:
+          type: boolean
+        sort_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+    PatchedTenantUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        default_currency:
+          type: string
+          minLength: 1
+          maxLength: 3
+        default_locale:
+          type: string
+          minLength: 1
+          maxLength: 16
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+    PatchedTicketUpdateRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/TicketStatusEnum'
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        assigned_to_id:
+          type: string
+          format: uuid
+          nullable: true
+    Plan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        price_minor:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        currency:
+          type: string
+          maxLength: 3
+        interval:
+          $ref: '#/components/schemas/IntervalEnum'
+        trial_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        max_staff:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_products:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_storage_mb:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        modules:
+          type: array
+          items:
+            type: string
+        is_active:
+          type: boolean
+        is_public:
+          type: boolean
+        sort_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        active_subscriptions:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - active_subscriptions
+      - code
+      - created_at
+      - id
+      - name
+    PlanRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        price_minor:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        currency:
+          type: string
+          minLength: 1
+          maxLength: 3
+        interval:
+          $ref: '#/components/schemas/IntervalEnum'
+        trial_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        max_staff:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_products:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        max_storage_mb:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        modules:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        is_active:
+          type: boolean
+        is_public:
+          type: boolean
+        sort_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+      required:
+      - code
+      - name
+    PlatformAuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        action:
+          type: string
+          readOnly: true
+        actor_type:
+          allOf:
+          - $ref: '#/components/schemas/ActorTypeEnum'
+          readOnly: true
+        actor_user_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        target_type:
+          type: string
+          readOnly: true
+        target_id:
+          type: string
+          readOnly: true
+        changes:
+          readOnly: true
+        ip_address:
+          type: string
+          readOnly: true
+          nullable: true
+        request_id:
+          type: string
+          readOnly: true
+        tenant_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+      required:
+      - action
+      - actor_type
+      - actor_user_id
+      - changes
+      - created_at
+      - id
+      - ip_address
+      - request_id
+      - target_id
+      - target_type
+      - tenant_id
+    PlatformReplyRequest:
+      type: object
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        is_internal:
+          type: boolean
+          default: false
+      required:
+      - body
+    PlatformTicket:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        created_by_email:
+          type: string
+          format: email
+          readOnly: true
+        last_message_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        tenant_slug:
+          type: string
+          readOnly: true
+        assigned_to_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+      required:
+      - assigned_to_id
+      - category
+      - created_at
+      - created_by_email
+      - id
+      - last_message_at
+      - priority
+      - status
+      - subject
+      - tenant_slug
+    PlatformTicketDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        created_by_email:
+          type: string
+          format: email
+          readOnly: true
+        last_message_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        messages:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        tenant_slug:
+          type: string
+          readOnly: true
+        assigned_to_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+      required:
+      - assigned_to_id
+      - category
+      - created_at
+      - created_by_email
+      - id
+      - last_message_at
+      - messages
+      - priority
+      - status
+      - subject
+      - tenant_slug
     PrincipalTypeEnum:
       enum:
       - platform_staff
@@ -174,6 +2297,18 @@ components:
         * `tenant_staff` - Tenant staff
         * `customer` - Customer
         * `seller` - Seller
+    PriorityEnum:
+      enum:
+      - low
+      - normal
+      - high
+      - urgent
+      type: string
+      description: |-
+        * `low` - Low
+        * `normal` - Normal
+        * `high` - High
+        * `urgent` - Urgent
     RefreshRequest:
       type: object
       properties:
@@ -182,6 +2317,202 @@ components:
           description: Mobile clients send the refresh token here; browsers rely on
             the cookie.
           maxLength: 512
+    SettingItem:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+        kind:
+          type: string
+        value: {}
+      required:
+      - description
+      - key
+      - kind
+      - label
+      - value
+    SeverityEnum:
+      enum:
+      - info
+      - warning
+      - critical
+      type: string
+      description: |-
+        * `info` - Information
+        * `warning` - Warning
+        * `critical` - Critical
+    SideEnum:
+      enum:
+      - tenant
+      - platform
+      type: string
+      description: |-
+        * `tenant` - Store
+        * `platform` - Platform support
+    SubscriptionSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        plan_code:
+          type: string
+        plan_name:
+          type: string
+        status:
+          type: string
+        trial_ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        current_period_start:
+          type: string
+          format: date-time
+        current_period_end:
+          type: string
+          format: date-time
+        cancel_at_period_end:
+          type: boolean
+      required:
+      - cancel_at_period_end
+      - current_period_end
+      - current_period_start
+      - id
+      - plan_code
+      - plan_name
+      - status
+      - trial_ends_at
+    Tenant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TenantStatusEnum'
+          readOnly: true
+        default_currency:
+          type: string
+          maxLength: 3
+        default_locale:
+          type: string
+          maxLength: 16
+        timezone:
+          type: string
+          maxLength: 64
+        activated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        suspended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        primary_domain:
+          type: string
+          nullable: true
+          readOnly: true
+        subscription:
+          allOf:
+          - $ref: '#/components/schemas/SubscriptionSummary'
+          nullable: true
+          readOnly: true
+      required:
+      - activated_at
+      - created_at
+      - id
+      - name
+      - primary_domain
+      - slug
+      - status
+      - subscription
+      - suspended_at
+    TenantCreateRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 63
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        owner_email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        owner_first_name:
+          type: string
+          maxLength: 100
+        owner_last_name:
+          type: string
+          maxLength: 100
+        plan_code:
+          oneOf:
+          - type: string
+            maxLength: 50
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        activate:
+          type: boolean
+          default: true
+      required:
+      - name
+      - owner_email
+      - slug
+    TenantStatusEnum:
+      enum:
+      - pending
+      - active
+      - suspended
+      - deactivated
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `active` - Active
+        * `suspended` - Suspended
+        * `deactivated` - Deactivated
+    TenantStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/TenantStatusStatusEnum'
+        reason:
+          type: string
+          maxLength: 500
+      required:
+      - status
+    TenantStatusStatusEnum:
+      enum:
+      - active
+      - suspended
+      - deactivated
+      type: string
+      description: |-
+        * `active` - active
+        * `suspended` - suspended
+        * `deactivated` - deactivated
     TenantSummary:
       type: object
       properties:
@@ -196,6 +2527,18 @@ components:
       - id
       - name
       - slug
+    TicketStatusEnum:
+      enum:
+      - open
+      - pending
+      - resolved
+      - closed
+      type: string
+      description: |-
+        * `open` - Open
+        * `pending` - Waiting on store
+        * `resolved` - Resolved
+        * `closed` - Closed
     TokenResponse:
       type: object
       properties:
@@ -221,6 +2564,23 @@ components:
       description: |-
         * `cookie` - cookie
         * `body` - body
+    UsageLine:
+      type: object
+      properties:
+        resource:
+          type: string
+        used:
+          type: integer
+        limit:
+          type: integer
+          nullable: true
+        exceeded:
+          type: boolean
+      required:
+      - exceeded
+      - limit
+      - resource
+      - used
     User:
       type: object
       properties:
@@ -248,6 +2608,9 @@ components:
         email_verified:
           type: boolean
           readOnly: true
+        mfa_enabled:
+          type: boolean
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -259,6 +2622,7 @@ components:
       - first_name
       - id
       - last_name
+      - mfa_enabled
       - phone
       - principal_type
   securitySchemes:

@@ -178,8 +178,15 @@ class LoginView(_PublicAuthView):
             )
         except services.AuthError as exc:
             return problem(_STATUS_FOR.get(exc.code, 401), exc.code, exc.detail)
+        challenge = self.second_factor_challenge(user)
+        if challenge is not None:
+            return challenge
         session, raw = create_session(user, self.spec, request._request)
         return token_response(self.spec, user, session, raw, data.validated_data["token_transport"])
+
+    def second_factor_challenge(self, user: User) -> Response | None:
+        """Realms with MFA return a challenge instead of tokens (see PlatformLoginView)."""
+        return None
 
 
 class RefreshView(_PublicAuthView):
@@ -330,7 +337,7 @@ class CustomerVerifyEmailView(_PublicAuthView, StoreAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class CustomerForgotPasswordView(_PublicAuthView, StoreAPIView):
+class ForgotPasswordView(_PublicAuthView):
     throttle_scope = "auth_password"
 
     @extend_schema(request=s.EmailSerializer, responses={202: None})
@@ -341,7 +348,7 @@ class CustomerForgotPasswordView(_PublicAuthView, StoreAPIView):
         return Response(status=status.HTTP_202_ACCEPTED)
 
 
-class CustomerResetPasswordView(_PublicAuthView, StoreAPIView):
+class ResetPasswordView(_PublicAuthView):
     throttle_scope = "auth_password"
 
     @extend_schema(request=s.PasswordResetSerializer, responses={204: None})
@@ -366,7 +373,25 @@ class CustomerResetPasswordView(_PublicAuthView, StoreAPIView):
 # ---------------------------------------------------------------------------
 # Realm bindings
 # ---------------------------------------------------------------------------
-class PlatformLoginView(LoginView, PlatformAPIView): ...
+class PlatformLoginView(LoginView, PlatformAPIView):
+    def second_factor_challenge(self, user: User) -> Response | None:
+        from apps.accounts import mfa
+
+        if user.mfa_enabled:
+            purpose, flag = "verify", "mfa_required"
+        elif mfa.mfa_required_for(user):
+            purpose, flag = "enroll", "mfa_enrollment_required"
+        else:
+            return None
+        response = Response(
+            {
+                flag: True,
+                "mfa_token": mfa.issue_mfa_token(user, self.spec, purpose),
+                "expires_in": settings.MFA_TOKEN_TTL_SECONDS,
+            }
+        )
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class PlatformRefreshView(RefreshView, PlatformAPIView): ...
@@ -415,6 +440,18 @@ class CustomerLogoutAllView(LogoutAllView, StoreAPIView): ...
 
 
 class CustomerPasswordChangeView(PasswordChangeView, StoreAPIView): ...
+
+
+class CustomerForgotPasswordView(ForgotPasswordView, StoreAPIView): ...
+
+
+class CustomerResetPasswordView(ResetPasswordView, StoreAPIView): ...
+
+
+class StaffForgotPasswordView(ForgotPasswordView, TenantAdminAPIView): ...
+
+
+class StaffResetPasswordView(ResetPasswordView, TenantAdminAPIView): ...
 
 
 class CustomerMeView(MeView, StoreAPIView):

@@ -36,6 +36,7 @@ export const AuthLoginCreateResponse = zod.object({
   "phone": zod.string(),
   "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
   "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 })
 })
@@ -67,6 +68,7 @@ export const AuthMeRetrieveResponse = zod.object({
   "phone": zod.string(),
   "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
   "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 }),
   "tenant": zod.union([zod.object({
@@ -153,6 +155,7 @@ export const AuthRefreshCreateResponse = zod.object({
   "phone": zod.string(),
   "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
   "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 })
 })
@@ -202,6 +205,7 @@ export const AuthRegisterCreateResponse = zod.object({
   "phone": zod.string(),
   "principal_type": zod.enum(['platform_staff', 'tenant_staff', 'customer', 'seller']).describe('* `platform_staff` - Platform staff\n* `tenant_staff` - Tenant staff\n* `customer` - Customer\n* `seller` - Seller'),
   "email_verified": zod.boolean(),
+  "mfa_enabled": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 })
 })

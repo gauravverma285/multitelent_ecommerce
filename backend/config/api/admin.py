@@ -1,8 +1,16 @@
 """Tenant admin API. Served only on tenant hosts, for tenant staff."""
 
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
 
 from apps.accounts.api import views as auth
+from apps.audit.api import TenantAuditLogViewSet
+from apps.support.api.views import TenantTicketViewSet
+from apps.tenancy.api import admin as store_admin
+
+router = SimpleRouter(trailing_slash=False)
+router.register("support/tickets", TenantTicketViewSet, basename="ticket")
+router.register("audit-logs", TenantAuditLogViewSet, basename="audit-log")
 
 app_name = "admin"
 
@@ -16,5 +24,30 @@ urlpatterns = [
         auth.StaffPasswordChangeView.as_view(),
         name="auth-password-change",
     ),
+    path(
+        "api/v1/admin/auth/password/forgot",
+        auth.StaffForgotPasswordView.as_view(),
+        name="auth-password-forgot",
+    ),
+    path(
+        "api/v1/admin/auth/password/reset",
+        auth.StaffResetPasswordView.as_view(),
+        name="auth-password-reset",
+    ),
     path("api/v1/admin/auth/me", auth.StaffMeView.as_view(), name="auth-me"),
+    path(
+        "api/v1/admin/subscription", store_admin.MySubscriptionView.as_view(), name="subscription"
+    ),
+    path("api/v1/admin/modules", store_admin.TenantModulesView.as_view(), name="modules"),
+    path(
+        "api/v1/admin/modules/<slug:code>",
+        store_admin.TenantModuleToggleView.as_view(),
+        name="module-toggle",
+    ),
+    path(
+        "api/v1/admin/announcements",
+        store_admin.TenantAnnouncementsView.as_view(),
+        name="announcements",
+    ),
+    path("api/v1/admin/", include(router.urls)),
 ]

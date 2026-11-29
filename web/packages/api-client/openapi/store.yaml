@@ -461,6 +461,9 @@ components:
         email_verified:
           type: boolean
           readOnly: true
+        mfa_enabled:
+          type: boolean
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -472,6 +475,7 @@ components:
       - first_name
       - id
       - last_name
+      - mfa_enabled
       - phone
       - principal_type
   securitySchemes:

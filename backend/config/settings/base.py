@@ -70,6 +70,9 @@ INSTALLED_APPS = [
     "apps.modules",
     "apps.audit",
     "apps.notifications",
+    "apps.subscriptions",
+    "apps.platform_ops",
+    "apps.support",
 ]
 
 MIDDLEWARE = [
@@ -158,6 +161,12 @@ ONE_TIME_TOKEN_TTL = {
 AUTH_COOKIE_SECURE = env.bool("AUTH_COOKIE_SECURE", default=True)
 AUTH_COOKIE_SAMESITE = "Lax"
 LOGIN_LOCKOUT_THRESHOLD = env.int("LOGIN_LOCKOUT_THRESHOLD", default=5)
+# Default for the platform setting "security.platform_mfa_required" (prod overrides to True).
+PLATFORM_MFA_REQUIRED_DEFAULT = env.bool("PLATFORM_MFA_REQUIRED_DEFAULT", default=False)
+# Fernet key (urlsafe base64, 32 bytes) for encrypting TOTP secrets at rest.
+# If unset, a key is derived from SECRET_KEY (development only; prod requires it).
+MFA_ENCRYPTION_KEY = env("MFA_ENCRYPTION_KEY", default="")
+MFA_TOKEN_TTL_SECONDS = 300
 LOGIN_LOCKOUT_WINDOW = timedelta(minutes=env.int("LOGIN_LOCKOUT_MINUTES", default=15))
 
 # ---------------------------------------------------------------------------
@@ -191,7 +200,17 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "SCHEMA_PATH_PREFIX": r"/api/v1/(platform|admin|store)",
-    "ENUM_NAME_OVERRIDES": {},
+    "ENUM_NAME_OVERRIDES": {
+        "TenantStatusEnum": "apps.tenancy.models.Tenant.Status",
+        "TenantStatusChangeEnum": [
+            ("active", "Active"),
+            ("suspended", "Suspended"),
+            ("deactivated", "Deactivated"),
+        ],
+        "TicketStatusEnum": "apps.support.models.Ticket.Status",
+        "SubscriptionStatusEnum": "apps.subscriptions.models.Subscription.Status",
+        "DomainVerificationStatusEnum": "apps.tenancy.models.TenantDomain.Verification",
+    },
 }
 
 # ---------------------------------------------------------------------------
