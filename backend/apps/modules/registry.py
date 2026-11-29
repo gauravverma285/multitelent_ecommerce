@@ -1,0 +1,33 @@
+"""Code-defined module catalog.
+
+Only modules that exist (or whose gate must exist) are listed. Descriptions
+state honestly when the functionality ships.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class ModuleDef:
+    code: str
+    name: str
+    description: str
+    is_core: bool = False
+    default_enabled: bool = False
+
+
+MODULES: tuple[ModuleDef, ...] = (
+    ModuleDef(
+        "core",
+        "Core platform",
+        "Authentication, staff, roles and store settings.",
+        is_core=True,
+        default_enabled=True,
+    ),
+    ModuleDef(
+        "multivendor",
+        "Multi-vendor marketplace",
+        "Seller onboarding, commissions and payouts. Functionality ships in Phase 9; "
+        "never enabled automatically.",
+    ),
+)

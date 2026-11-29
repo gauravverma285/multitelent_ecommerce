@@ -1,0 +1,14 @@
+name: commerce_mobile
+publish_to: none
+description: Pub workspace for the Flutter customer and seller apps and their shared core.
+
+environment:
+  sdk: ^3.13.0
+
+workspace:
+  - packages/commerce_core
+  - apps/customer_app
+  - apps/seller_app
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

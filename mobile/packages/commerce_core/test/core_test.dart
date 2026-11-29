@@ -1,0 +1,267 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:commerce_core/commerce_core.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Scripted HTTP adapter: maps "METHOD path" to a handler.
+class FakeAdapter implements HttpClientAdapter {
+  FakeAdapter(this.handler);
+
+  final Future<(int, Object?)> Function(RequestOptions options) handler;
+  final List<RequestOptions> requests = [];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    final (status, body) = await handler(options);
+    return ResponseBody.fromString(
+      body == null ? '' : jsonEncode(body),
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+Map<String, dynamic> _user() => {
+  'id': '0190f2c4-0000-7000-8000-000000000001',
+  'email': 'shopper@example.com',
+  'first_name': 'Asha',
+  'last_name': '',
+  'phone': '',
+  'principal_type': 'customer',
+  'email_verified': false,
+  'created_at': '2026-11-29T00:00:00Z',
+};
+
+void main() {
+  final config = TenantConfig(
+    tenantHost: 'demo.localhost',
+    apiBaseUrl: Uri.parse('http://10.0.2.2:8000'),
+  );
+
+  group('TenantConfig', () {
+    test('defaults the API origin to the tenant host over HTTPS', () {
+      final c = TenantConfig(tenantHost: 'shop.example.com');
+      expect(c.apiBaseUrl.toString(), 'https://shop.example.com');
+      expect(c.overridesHostHeader, isFalse);
+    });
+
+    test('rejects malformed hosts', () {
+      expect(() => TenantConfig(tenantHost: 'bad host/'), throwsArgumentError);
+    });
+
+    test('sends the tenant Host header when the API origin differs', () {
+      final client = ApiClient(
+        config: config,
+        realm: AppRealm.customer,
+        tokenStore: InMemoryTokenStore(),
+      );
+      expect(client.dio.options.headers['Host'], 'demo.localhost');
+    });
+  });
+
+  group('AuthRepository', () {
+    test('login stores tokens and me() sends the bearer token', () async {
+      final store = InMemoryTokenStore();
+      final adapter = FakeAdapter((o) async {
+        if (o.path.endsWith('/auth/login')) {
+          expect((o.data as Map)['token_transport'], 'body');
+          return (
+            200,
+            {
+              'access_token': 'a1',
+              'refresh_token': 'r1',
+              'user': _user(),
+              'token_type': 'Bearer',
+              'expires_in': 600,
+            },
+          );
+        }
+        expect(o.headers['Authorization'], 'Bearer a1');
+        return (
+          200,
+          {'user': _user(), 'tenant': null, 'permissions': <String>[], 'modules': <String>[]},
+        );
+      });
+      final repo = AuthRepository(
+        ApiClient(config: config, realm: AppRealm.customer, tokenStore: store, adapter: adapter),
+      );
+      final user = await repo.login(email: 'shopper@example.com', password: 'x');
+      expect(user.displayName, 'Asha');
+      expect((await store.read())!.refreshToken, 'r1');
+      expect((await repo.me()).email, 'shopper@example.com');
+      expect(adapter.requests.first.path, '/api/v1/store/auth/login');
+    });
+
+    test('maps the backend error envelope to ApiException', () async {
+      final adapter = FakeAdapter(
+        (o) async => (
+          401,
+          {
+            'code': 'invalid_credentials',
+            'detail': 'Invalid email or password.',
+            'fields': {},
+            'request_id': 'rid',
+          },
+        ),
+      );
+      final repo = AuthRepository(
+        ApiClient(
+          config: config,
+          realm: AppRealm.customer,
+          tokenStore: InMemoryTokenStore(),
+          adapter: adapter,
+        ),
+      );
+      await expectLater(
+        repo.login(email: 'a@b.co', password: 'x'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.code, 'code', 'invalid_credentials')
+              .having((e) => e.requestId, 'requestId', 'rid'),
+        ),
+      );
+    });
+
+    test('logout clears tokens even when the server is unreachable', () async {
+      final store = InMemoryTokenStore()
+        ..write(const TokenPair(accessToken: 'a', refreshToken: 'r'));
+      final adapter = FakeAdapter(
+        (o) async => throw DioException.connectionError(requestOptions: o, reason: 'offline'),
+      );
+      final repo = AuthRepository(
+        ApiClient(config: config, realm: AppRealm.customer, tokenStore: store, adapter: adapter),
+      );
+      await repo.logout();
+      expect(await store.read(), isNull);
+    });
+  });
+
+  group('AuthInterceptor', () {
+    test('concurrent 401s trigger exactly one refresh, then retry', () async {
+      final store = InMemoryTokenStore()
+        ..write(const TokenPair(accessToken: 'old', refreshToken: 'r-old'));
+      var refreshCalls = 0;
+      final adapter = FakeAdapter((o) async {
+        if (o.path.endsWith('/auth/refresh')) {
+          refreshCalls++;
+          expect((o.data as Map)['refresh_token'], 'r-old');
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          return (
+            200,
+            {
+              'access_token': 'new',
+              'refresh_token': 'r-new',
+              'user': _user(),
+              'token_type': 'Bearer',
+              'expires_in': 600,
+            },
+          );
+        }
+        if (o.headers['Authorization'] == 'Bearer new') return (200, {'ok': true});
+        return (401, {'code': 'token_expired', 'detail': 'expired', 'fields': {}});
+      });
+      final client = ApiClient(
+        config: config,
+        realm: AppRealm.customer,
+        tokenStore: store,
+        adapter: adapter,
+      );
+      final results = await Future.wait([
+        client.dio.get<Map<String, dynamic>>('/api/v1/store/orders'),
+        client.dio.get<Map<String, dynamic>>('/api/v1/store/wishlist'),
+        client.dio.get<Map<String, dynamic>>('/api/v1/store/addresses'),
+      ]);
+      expect(results.every((r) => r.data!['ok'] == true), isTrue);
+      expect(refreshCalls, 1);
+      expect((await store.read())!.refreshToken, 'r-new');
+    });
+
+    test('failed refresh clears the session and notifies', () async {
+      final store = InMemoryTokenStore()
+        ..write(const TokenPair(accessToken: 'old', refreshToken: 'r-old'));
+      var expired = 0;
+      final adapter = FakeAdapter(
+        (o) async => (401, {'code': 'refresh_revoked', 'detail': 'x', 'fields': {}}),
+      );
+      final client = ApiClient(
+        config: config,
+        realm: AppRealm.customer,
+        tokenStore: store,
+        adapter: adapter,
+        onSessionExpired: () => expired++,
+      );
+      await expectLater(client.dio.get<void>('/api/v1/store/orders'), throwsA(isA<DioException>()));
+      expect(await store.read(), isNull);
+      expect(expired, 1);
+    });
+
+    test('auth endpoints are never refreshed', () async {
+      final store = InMemoryTokenStore()
+        ..write(const TokenPair(accessToken: 'old', refreshToken: 'r'));
+      final adapter = FakeAdapter(
+        (o) async => (401, {'code': 'invalid_credentials', 'detail': 'x', 'fields': {}}),
+      );
+      final client = ApiClient(
+        config: config,
+        realm: AppRealm.customer,
+        tokenStore: store,
+        adapter: adapter,
+      );
+      await expectLater(
+        client.dio.post<void>('/api/v1/store/auth/login'),
+        throwsA(isA<DioException>()),
+      );
+      expect(adapter.requests, hasLength(1));
+    });
+  });
+
+  group('theme', () {
+    test('parses safe hex colours only', () {
+      expect(parseHexColor('#fff', Colors.black), const Color(0xFFFFFFFF));
+      expect(parseHexColor('#111827', Colors.black), const Color(0xFF111827));
+      expect(parseHexColor('red', Colors.black), Colors.black);
+    });
+
+    test('builds a theme from branding', () {
+      final theme = buildTenantTheme(
+        const StoreBranding(storeName: 'Demo', primaryColor: '#0055ff', secondaryColor: '#ffaa00'),
+      );
+      expect(theme.colorScheme.primary, const Color(0xFF0055FF));
+    });
+
+    test('parses the bootstrap payload', () {
+      final b = StoreBootstrap.fromJson({
+        'tenant': {
+          'id': 't1',
+          'slug': 'demo',
+          'name': 'Demo',
+          'currency': 'INR',
+          'locale': 'en',
+          'timezone': 'Asia/Kolkata',
+        },
+        'branding': {
+          'store_name': 'Demo',
+          'logo_url': null,
+          'primary_color': '#111827',
+          'secondary_color': '#f59e0b',
+        },
+        'modules': ['core'],
+      });
+      expect(b.hasModule('core'), isTrue);
+      expect(b.hasModule('multivendor'), isFalse);
+    });
+  });
+}

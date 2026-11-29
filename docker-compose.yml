@@ -1,0 +1,149 @@
+# Single-host Docker stack for SERVERS (local development runs without Docker; see README).
+#   cp .env.example .env && docker compose up --build
+#   docker compose exec backend python manage.py seed_dev
+# Then open http://console.localhost/admin, http://demo.localhost, http://demo.localhost/admin
+name: commerce
+
+x-backend-env: &backend-env
+  # Configuration comes only from here; a developer's backend/.env (bind-mounted) is ignored.
+  DJANGO_SKIP_DOTENV: "1"
+  DJANGO_SETTINGS_MODULE: config.settings.dev
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set in .env}
+  DJANGO_DEBUG: "true"
+  DATABASE_URL: postgres://commerce_app:${COMMERCE_APP_PASSWORD}@postgres:5432/commerce
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/1
+  EMAIL_URL: smtp://mailpit:1025
+  S3_ENDPOINT_URL: http://s3:8333
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY}
+  S3_BUCKET: commerce-media
+  JWT_SIGNING_KEY_PATH: /keys/jwt.pem
+  PLATFORM_ROOT_DOMAIN: localhost
+  TRUSTED_PROXY_COUNT: "1"
+  AUTH_COOKIE_SECURE: "false"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set in .env}
+      POSTGRES_DB: postgres
+      COMMERCE_MIGRATOR_PASSWORD: ${COMMERCE_MIGRATOR_PASSWORD}
+      COMMERCE_APP_PASSWORD: ${COMMERCE_APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+      - ./infra/postgres/roles.sql:/docker-entrypoint-initdb.d/roles.sql.inc:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  # S3-compatible object storage for development (SeaweedFS; MinIO images are no longer public).
+  s3:
+    image: chrislusf/seaweedfs:4.55
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set in .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set in .env}
+    volumes:
+      - s3data:/data
+      - ./infra/seaweedfs/entrypoint.sh:/entrypoint.sh:ro
+
+  s3-init:
+    image: chrislusf/seaweedfs:4.55
+    depends_on: [s3]
+    entrypoint: ["/bin/sh", "/create-bucket.sh"]
+    volumes:
+      - ./infra/seaweedfs/create-bucket.sh:/create-bucket.sh:ro
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["8025:8025"]
+
+  # One-shot: migrations run as the schema owner, never as the app role.
+  migrate:
+    build: { context: ., dockerfile: infra/docker/backend.Dockerfile, target: dev }
+    environment:
+      <<: *backend-env
+      DATABASE_URL: postgres://commerce_migrator:${COMMERCE_MIGRATOR_PASSWORD}@postgres:5432/commerce
+    command: >
+      sh -c "(test -f /keys/jwt.pem || python manage.py generate_jwt_keys --path /keys/jwt.pem)
+             && chown app:app /keys/jwt.pem /keys/jwt.pub.pem && chmod 600 /keys/jwt.pem
+             && python manage.py migrate --noinput"
+    volumes: [./backend:/app, jwtkeys:/keys]
+    user: root
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  backend:
+    build: { context: ., dockerfile: infra/docker/backend.Dockerfile, target: dev }
+    environment: *backend-env
+    volumes: [./backend:/app, jwtkeys:/keys:ro]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: { context: ., dockerfile: infra/docker/backend.Dockerfile, target: dev }
+    environment: *backend-env
+    command: celery -A config worker -l info
+    volumes: [./backend:/app, jwtkeys:/keys:ro]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  beat:
+    build: { context: ., dockerfile: infra/docker/backend.Dockerfile, target: dev }
+    environment: *backend-env
+    command: celery -A config beat -l info --schedule /tmp/celerybeat-schedule
+    volumes: [./backend:/app]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  admin:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+      target: dev
+      args: { APP: admin }
+    environment:
+      PLATFORM_CONSOLE_HOSTS: console.localhost
+    volumes:
+      - ./web/apps/admin/src:/repo/web/apps/admin/src
+      - ./web/packages/ui/src:/repo/web/packages/ui/src
+      - ./web/packages/api-client/src:/repo/web/packages/api-client/src
+
+  storefront:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+      target: dev
+      args: { APP: storefront }
+    environment:
+      INTERNAL_API_URL: http://backend:8000
+    volumes:
+      - ./web/apps/storefront/src:/repo/web/apps/storefront/src
+      - ./web/packages/ui/src:/repo/web/packages/ui/src
+      - ./web/packages/api-client/src:/repo/web/packages/api-client/src
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["80:80"]
+    volumes:
+      - ./infra/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [backend, admin, storefront]
+
+volumes:
+  pgdata:
+  s3data:
+  jwtkeys:

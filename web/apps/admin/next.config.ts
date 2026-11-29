@@ -1,0 +1,40 @@
+import { fileURLToPath } from "node:url";
+
+import type { NextConfig } from "next";
+
+/**
+ * The admin app is always served under /admin:
+ *   console.<root>/admin/...   -> Super Admin (rewritten to /console/... by src/proxy.ts)
+ *   <tenant-host>/admin/...    -> Tenant Admin (rewritten to /tenant/...)
+ *
+ * In Docker/production Nginx routes /api to Django. For local development
+ * without Nginx, DEV_API_ORIGIN proxies /api to the backend (which must then
+ * run with TRUST_X_FORWARDED_HOST=true, development only).
+ */
+const devApiOrigin = process.env.DEV_API_ORIGIN;
+
+const securityHeaders = [
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
+const config: NextConfig = {
+  basePath: "/admin",
+  output: "standalone",
+  // Monorepo root, so the standalone bundle includes workspace packages.
+  outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
+  poweredByHeader: false,
+  reactStrictMode: true,
+  transpilePackages: ["@platform/ui", "@platform/api-client"],
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  async rewrites() {
+    if (!devApiOrigin) return [];
+    return [{ source: "/api/:path*", destination: `${devApiOrigin}/api/:path*`, basePath: false }];
+  },
+};
+
+export default config;

@@ -1,0 +1,9 @@
+{% autoescape off %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
+
+{% if purpose == "email_verify" %}Please confirm your email address for {{ store }} by opening this link:{% else %}We received a request to reset your {{ store }} password. Open this link to choose a new one:{% endif %}
+
+{{ link }}
+
+If you did not request this, you can ignore this email.
+
+{{ store }}{% endautoescape %}

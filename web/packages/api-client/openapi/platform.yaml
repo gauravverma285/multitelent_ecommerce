@@ -1,0 +1,271 @@
+openapi: 3.0.3
+info:
+  title: Commerce Platform API
+  version: 1.0.0
+paths:
+  /api/v1/platform/auth/login:
+    post:
+      operationId: auth_login_create
+      description: Unauthenticated auth endpoint (login, refresh...).
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
+  /api/v1/platform/auth/logout:
+    post:
+      operationId: auth_logout_create
+      description: Unauthenticated auth endpoint (login, refresh...).
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/auth/logout-all:
+    post:
+      operationId: auth_logout_all_create
+      tags:
+      - auth
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/auth/me:
+    get:
+      operationId: auth_me_retrieve
+      tags:
+      - auth
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/platform/auth/password/change:
+    post:
+      operationId: auth_password_change_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/auth/refresh:
+    post:
+      operationId: auth_refresh_create
+      description: Unauthenticated auth endpoint (login, refresh...).
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
+components:
+  schemas:
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+        token_transport:
+          allOf:
+          - $ref: '#/components/schemas/TokenTransportEnum'
+          default: cookie
+          description: |-
+            'cookie' for browsers (HttpOnly cookies), 'body' for mobile apps.
+
+            * `cookie` - cookie
+            * `body` - body
+      required:
+      - email
+      - password
+    Me:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        tenant:
+          allOf:
+          - $ref: '#/components/schemas/TenantSummary'
+          nullable: true
+        permissions:
+          type: array
+          items:
+            type: string
+        modules:
+          type: array
+          items:
+            type: string
+      required:
+      - modules
+      - permissions
+      - tenant
+      - user
+    PasswordChangeRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 256
+        new_password:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+      - current_password
+      - new_password
+    PrincipalTypeEnum:
+      enum:
+      - platform_staff
+      - tenant_staff
+      - customer
+      - seller
+      type: string
+      description: |-
+        * `platform_staff` - Platform staff
+        * `tenant_staff` - Tenant staff
+        * `customer` - Customer
+        * `seller` - Seller
+    RefreshRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          description: Mobile clients send the refresh token here; browsers rely on
+            the cookie.
+          maxLength: 512
+    TenantSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - name
+      - slug
+    TokenResponse:
+      type: object
+      properties:
+        token_type:
+          type: string
+        expires_in:
+          type: integer
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+      required:
+      - expires_in
+      - token_type
+      - user
+    TokenTransportEnum:
+      enum:
+      - cookie
+      - body
+      type: string
+      description: |-
+        * `cookie` - cookie
+        * `body` - body
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        principal_type:
+          allOf:
+          - $ref: '#/components/schemas/PrincipalTypeEnum'
+          readOnly: true
+        email_verified:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - email_verified
+      - first_name
+      - id
+      - last_name
+      - phone
+      - principal_type
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'Mobile clients send `Authorization: Bearer <token>`. Browsers
+        use the HttpOnly `at_<realm>` cookie plus the `X-CSRF-Token` header (value
+        of the `csrf_token` cookie) on unsafe methods.'

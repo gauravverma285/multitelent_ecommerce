@@ -1,0 +1,60 @@
+# End-to-end smoke tests (Playwright)
+
+These tests drive real browsers against a **running** stack; they do not start servers.
+
+## Without Docker
+
+1. Backend (`backend/.env` from `.env.example`, plus a file email backend):
+
+   ```sh
+   # backend/.env
+   TRUST_X_FORWARDED_HOST=true
+   EMAIL_URL=filemail://
+   EMAIL_FILE_PATH=/absolute/path/to/mail   # an explicit path; URL parsing drops Windows drive letters
+
+   cd backend
+   DATABASE_URL=postgres://commerce_migrator:...@127.0.0.1:5432/commerce_dev uv run python manage.py migrate
+   SEED_PASSWORD='Dev-Pass-2026!' uv run python manage.py seed_dev
+   uv run python manage.py runserver 127.0.0.1:8000 --noreload
+   ```
+
+   `--noreload` matters when `USE_LOCMEM_CACHE=true`: the reloader would run a second process
+   with its own cache.
+
+2. Web apps:
+
+   ```sh
+   cd web/apps/storefront && DEV_API_ORIGIN=http://127.0.0.1:8000 INTERNAL_API_URL=http://127.0.0.1:8000 pnpm dev
+   cd web/apps/admin      && DEV_API_ORIGIN=http://127.0.0.1:8000 pnpm dev
+   ```
+
+3. Tests:
+
+   ```sh
+   cd web/e2e
+   pnpm exec playwright install chromium   # once
+   E2E_MAIL_DIR=/absolute/path/to/mail E2E_PASSWORD='Dev-Pass-2026!' pnpm e2e
+   ```
+
+## With Docker Compose
+
+Point the suite at Nginx instead:
+
+```sh
+E2E_STORE_ORIGIN_TEMPLATE='http://{slug}.localhost' \
+E2E_ADMIN_ORIGIN_TEMPLATE='http://{slug}.localhost' \
+E2E_MAILPIT_URL=http://localhost:8025 \
+pnpm e2e
+```
+
+Verification emails are read from Mailpit's API (`E2E_MAILPIT_URL`) or from the file email
+backend directory (`E2E_MAIL_DIR`).
+
+## What is covered
+
+| Spec | Flows |
+| --- | --- |
+| `admin.spec.ts` | Console sign-in/out with platform-only permissions; store credentials rejected on the console; store owner sign-in, reload persistence, account page, sign-out; generic wrong-password error; owner of one store rejected by another; a session on one store is not valid on another; protected-page redirect; internal route groups return 404 |
+| `storefront.spec.ts` | Each host renders its own store; unknown host refused; customer register → email verification link → verified → sign out → sign in; a customer of one store does not exist in another; weak password field error |
+
+Tests create unique emails, so they can be re-run against the same database.

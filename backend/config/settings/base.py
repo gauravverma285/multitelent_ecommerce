@@ -1,0 +1,273 @@
+"""Base settings shared by every environment.
+
+All secrets and environment-specific values come from environment variables.
+Nothing tenant-specific is configured here: tenants live in the database.
+"""
+
+from datetime import timedelta
+from pathlib import Path
+
+import environ
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+env = environ.Env()
+# Tests set DJANGO_SKIP_DOTENV so a developer's local .env can never change what is tested.
+if not env.bool("DJANGO_SKIP_DOTENV", default=False):
+    environ.Env.read_env(BASE_DIR / ".env", overwrite=False)
+
+SECRET_KEY = env("DJANGO_SECRET_KEY")
+DEBUG = env.bool("DJANGO_DEBUG", default=False)
+
+# Host validation is performed by core.middleware.tenant.TenantContextMiddleware,
+# which only accepts the console host(s) and verified TenantDomain rows. Django's
+# own ALLOWED_HOSTS check cannot know about tenant custom domains, so it is
+# opened here and the tenant resolver acts as the allow-list.
+ALLOWED_HOSTS = ["*"]
+
+# ---------------------------------------------------------------------------
+# Platform domain configuration
+# ---------------------------------------------------------------------------
+PLATFORM_ROOT_DOMAIN = env("PLATFORM_ROOT_DOMAIN", default="localhost")
+PLATFORM_CONSOLE_HOSTS = env.list(
+    "PLATFORM_CONSOLE_HOSTS", default=[f"console.{PLATFORM_ROOT_DOMAIN}"]
+)
+# Subdomains a tenant can never claim.
+RESERVED_TENANT_SLUGS = {
+    "admin",
+    "api",
+    "app",
+    "auth",
+    "cdn",
+    "console",
+    "dashboard",
+    "docs",
+    "help",
+    "mail",
+    "platform",
+    "root",
+    "seller",
+    "sellers",
+    "static",
+    "status",
+    "support",
+    "www",
+}
+# Scheme used when building links in emails (verification, password reset).
+PUBLIC_URL_SCHEME = env("PUBLIC_URL_SCHEME", default="https")
+
+INSTALLED_APPS = [
+    "django.contrib.contenttypes",
+    "django.contrib.auth",  # AbstractBaseUser + password hashing only
+    "django.contrib.staticfiles",
+    "rest_framework",
+    "django_filters",
+    "drf_spectacular",
+    "core",
+    "apps.tenancy",
+    "apps.accounts",
+    "apps.rbac",
+    "apps.modules",
+    "apps.audit",
+    "apps.notifications",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "core.middleware.request_id.RequestIDMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "core.middleware.tenant.TenantContextMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+    }
+]
+
+# ---------------------------------------------------------------------------
+# Database
+# ---------------------------------------------------------------------------
+# The application role MUST NOT be a superuser and MUST NOT have BYPASSRLS.
+# Row Level Security is FORCEd on tenant tables, so even the table owner is
+# subject to the tenant policies. See docs/adr/0003-row-level-security.md.
+DATABASES = {"default": env.db("DATABASE_URL")}
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# ---------------------------------------------------------------------------
+# Cache / Redis
+# ---------------------------------------------------------------------------
+REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": REDIS_URL,
+        "KEY_PREFIX": "commerce",
+        "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+    }
+}
+
+# ---------------------------------------------------------------------------
+# Auth
+# ---------------------------------------------------------------------------
+AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS: list[str] = []  # Django's session auth is not used.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
+    },
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+# Email uniqueness is enforced per (tenant, principal_type) with partial unique
+# constraints, which Django's auth check cannot see.
+SILENCED_SYSTEM_CHECKS = ["auth.W004"]
+
+JWT_ISSUER = env("JWT_ISSUER", default="commerce-platform")
+JWT_ALGORITHM = "RS256"
+# Active signing key: PEM text in JWT_SIGNING_KEY, or a file at JWT_SIGNING_KEY_PATH.
+JWT_SIGNING_KEY = env("JWT_SIGNING_KEY", default="")
+JWT_SIGNING_KEY_PATH = env("JWT_SIGNING_KEY_PATH", default=str(BASE_DIR / ".keys" / "jwt.pem"))
+JWT_SIGNING_KEY_ID = env("JWT_SIGNING_KEY_ID", default="dev-1")
+# Additional public keys still accepted for verification during rotation:
+# JSON object {"kid": "/path/to/public.pem"}.
+JWT_VERIFICATION_KEYS = env.json("JWT_VERIFICATION_KEYS", default={})
+ACCESS_TOKEN_TTL = timedelta(minutes=env.int("ACCESS_TOKEN_TTL_MINUTES", default=10))
+REFRESH_TOKEN_TTL = timedelta(days=env.int("REFRESH_TOKEN_TTL_DAYS", default=30))
+REFRESH_FAMILY_MAX_AGE = timedelta(days=env.int("REFRESH_FAMILY_MAX_AGE_DAYS", default=90))
+ONE_TIME_TOKEN_TTL = {
+    "email_verify": timedelta(hours=48),
+    "password_reset": timedelta(hours=1),
+}
+AUTH_COOKIE_SECURE = env.bool("AUTH_COOKIE_SECURE", default=True)
+AUTH_COOKIE_SAMESITE = "Lax"
+LOGIN_LOCKOUT_THRESHOLD = env.int("LOGIN_LOCKOUT_THRESHOLD", default=5)
+LOGIN_LOCKOUT_WINDOW = timedelta(minutes=env.int("LOGIN_LOCKOUT_MINUTES", default=15))
+
+# ---------------------------------------------------------------------------
+# DRF / OpenAPI
+# ---------------------------------------------------------------------------
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.JWTAuthentication"],
+    # Deny by default: public endpoints must opt in with AllowAny.
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PAGINATION_CLASS": "core.api.pagination.DefaultCursorPagination",
+    "PAGE_SIZE": 25,
+    "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "core.api.exceptions.api_exception_handler",
+    "DEFAULT_THROTTLE_RATES": {
+        "auth_login": env("THROTTLE_AUTH_LOGIN", default="20/min"),
+        "auth_register": env("THROTTLE_AUTH_REGISTER", default="10/hour"),
+        "auth_refresh": env("THROTTLE_AUTH_REFRESH", default="60/min"),
+        "auth_password": env("THROTTLE_AUTH_PASSWORD", default="10/hour"),
+    },
+    "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
+    "TEST_REQUEST_DEFAULT_FORMAT": "json",
+}
+
+API_DOCS_ENABLED = env.bool("API_DOCS_ENABLED", default=DEBUG)
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Commerce Platform API",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": r"/api/v1/(platform|admin|store)",
+    "ENUM_NAME_OVERRIDES": {},
+}
+
+# ---------------------------------------------------------------------------
+# Celery
+# ---------------------------------------------------------------------------
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL)
+CELERY_RESULT_BACKEND = None
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_SERIALIZER = "json"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TIMEZONE = "UTC"
+
+# ---------------------------------------------------------------------------
+# Email
+# ---------------------------------------------------------------------------
+EMAIL_CONFIG = env.email_url("EMAIL_URL", default="consolemail://")
+vars().update(EMAIL_CONFIG)
+# File email backend (development): an explicit path, because URL parsing drops
+# Windows drive letters (filemail://E:/... would lose "E:").
+if env("EMAIL_FILE_PATH", default=None):
+    EMAIL_FILE_PATH = env("EMAIL_FILE_PATH")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@platform.local")
+
+# ---------------------------------------------------------------------------
+# Object storage (S3 compatible). Tenant files are prefixed tenants/{tenant_id}/
+# ---------------------------------------------------------------------------
+STORAGES = {
+    "default": {
+        "BACKEND": env("DEFAULT_FILE_STORAGE_BACKEND", default="storages.backends.s3.S3Storage"),
+        "OPTIONS": {
+            "bucket_name": env("S3_BUCKET", default="commerce-media"),
+            "endpoint_url": env("S3_ENDPOINT_URL", default=None),
+            "access_key": env("S3_ACCESS_KEY", default=None),
+            "secret_key": env("S3_SECRET_KEY", default=None),
+            "region_name": env("S3_REGION", default="us-east-1"),
+            "default_acl": None,
+            "querystring_auth": True,
+            "querystring_expire": 300,
+            "file_overwrite": False,
+        },
+    },
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# ---------------------------------------------------------------------------
+# I18N
+# ---------------------------------------------------------------------------
+LANGUAGE_CODE = "en"
+TIME_ZONE = "UTC"
+USE_I18N = True
+USE_TZ = True
+
+# ---------------------------------------------------------------------------
+# Security headers
+# ---------------------------------------------------------------------------
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+X_FRAME_OPTIONS = "DENY"
+# Only trust X-Forwarded-Proto from the reverse proxy (Nginx sets it).
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = False
+# Development only: trust X-Forwarded-Host for tenant resolution (Next.js dev proxy).
+TRUST_X_FORWARDED_HOST = env.bool("TRUST_X_FORWARDED_HOST", default=False)
+# Number of reverse proxies in front of Django whose X-Forwarded-For entries are trusted.
+TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=0)
+
+# ---------------------------------------------------------------------------
+# Logging (structured JSON via structlog)
+# ---------------------------------------------------------------------------
+LOG_LEVEL = env("LOG_LEVEL", default="INFO")
+LOG_JSON = env.bool("LOG_JSON", default=not DEBUG)
+
+from core.logging import build_logging_config  # noqa: E402
+
+LOGGING = build_logging_config(level=LOG_LEVEL, json=LOG_JSON)

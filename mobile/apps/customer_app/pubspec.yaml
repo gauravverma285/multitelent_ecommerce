@@ -1,0 +1,27 @@
+name: customer_app
+description: "Tenant-branded customer shopping app."
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  commerce_core:
+    path: ../../packages/commerce_core
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.4
+
+dev_dependencies:
+  integration_test:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  dio: ^5.11.1
+
+flutter:
+  uses-material-design: true

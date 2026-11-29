@@ -1,0 +1,42 @@
+"""Storefront / customer API. Served only on tenant hosts."""
+
+from django.urls import path
+
+from apps.accounts.api import views as auth
+from apps.tenancy.api.views import StoreBootstrapView
+
+app_name = "store"
+
+urlpatterns = [
+    path("api/v1/store/bootstrap", StoreBootstrapView.as_view(), name="bootstrap"),
+    path("api/v1/store/auth/register", auth.CustomerRegisterView.as_view(), name="auth-register"),
+    path("api/v1/store/auth/login", auth.CustomerLoginView.as_view(), name="auth-login"),
+    path("api/v1/store/auth/refresh", auth.CustomerRefreshView.as_view(), name="auth-refresh"),
+    path("api/v1/store/auth/logout", auth.CustomerLogoutView.as_view(), name="auth-logout"),
+    path(
+        "api/v1/store/auth/logout-all",
+        auth.CustomerLogoutAllView.as_view(),
+        name="auth-logout-all",
+    ),
+    path(
+        "api/v1/store/auth/verify-email",
+        auth.CustomerVerifyEmailView.as_view(),
+        name="auth-verify-email",
+    ),
+    path(
+        "api/v1/store/auth/password/forgot",
+        auth.CustomerForgotPasswordView.as_view(),
+        name="auth-password-forgot",
+    ),
+    path(
+        "api/v1/store/auth/password/reset",
+        auth.CustomerResetPasswordView.as_view(),
+        name="auth-password-reset",
+    ),
+    path(
+        "api/v1/store/auth/password/change",
+        auth.CustomerPasswordChangeView.as_view(),
+        name="auth-password-change",
+    ),
+    path("api/v1/store/auth/me", auth.CustomerMeView.as_view(), name="auth-me"),
+]

@@ -1,0 +1,36 @@
+{
+  "name": "@platform/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./http": "./src/http.ts",
+    "./platform": "./src/generated/platform/index.ts",
+    "./platform/zod": "./src/generated/platform/zod.ts",
+    "./admin": "./src/generated/admin/index.ts",
+    "./admin/zod": "./src/generated/admin/zod.ts",
+    "./store": "./src/generated/store/index.ts",
+    "./store/zod": "./src/generated/store/zod.ts"
+  },
+  "scripts": {
+    "generate": "orval --config ./orval.config.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.4",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@platform/config": "workspace:*",
+    "@types/react": "19.3.3",
+    "orval": "8.50.0",
+    "react": "19.3.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

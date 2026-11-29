@@ -1,0 +1,181 @@
+name: CI
+
+# Lint, type-check, test and build. This workflow never deploys.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      # Tests MUST run as a role that is neither superuser nor BYPASSRLS.
+      DATABASE_URL: postgres://commerce:commerce@localhost:5432/commerce
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { python-version: "3.12" }
+      - name: Create non-superuser test role
+        run: |
+          psql "postgres://postgres:postgres@localhost:5432/postgres" -v ON_ERROR_STOP=1 -c \
+            "CREATE ROLE commerce LOGIN PASSWORD 'commerce' NOSUPERUSER NOBYPASSRLS CREATEDB;" -c \
+            "CREATE DATABASE commerce OWNER commerce;"
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run python manage.py check --settings=config.settings.test
+      - run: uv run python manage.py makemigrations --check --dry-run --settings=config.settings.test
+      - run: uv run pytest --cov --cov-report=term
+
+  api-contract:
+    # Fails when the committed OpenAPI documents or generated clients are stale.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { python-version: "3.12" }
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: uv run sh scripts/export_openapi.sh
+        working-directory: backend
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: corepack enable && pnpm install --frozen-lockfile
+        working-directory: web
+      - run: pnpm --filter @platform/api-client generate
+        working-directory: web
+      - run: git diff --exit-code -- web/packages/api-client
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: "3.47.5" }
+      - run: flutter pub get
+      - run: dart format --line-length 100 --output=none --set-exit-if-changed packages/commerce_core/lib packages/commerce_core/test apps/customer_app/lib apps/customer_app/test apps/customer_app/integration_test apps/seller_app/lib apps/seller_app/test
+      - run: flutter analyze packages/commerce_core apps/customer_app apps/seller_app
+      - run: (cd packages/commerce_core && flutter test)
+      - run: (cd apps/customer_app && flutter test)
+      - run: (cd apps/seller_app && flutter test)
+
+  e2e:
+    # Full stack without Docker: Postgres service, Django, both Next.js apps, Playwright.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      PGPASSWORD: postgres
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DJANGO_SECRET_KEY: ci-only-not-a-secret
+      DJANGO_DEBUG: "true"
+      DATABASE_URL: postgres://commerce_app:commerce@127.0.0.1:5432/commerce
+      USE_LOCMEM_CACHE: "true"
+      CELERY_EAGER: "true"
+      TRUST_X_FORWARDED_HOST: "true"
+      EMAIL_URL: filemail://
+      EMAIL_FILE_PATH: /tmp/mail
+      SEED_PASSWORD: Dev-Pass-2026!
+      E2E_PASSWORD: Dev-Pass-2026!
+      E2E_MAIL_DIR: /tmp/mail
+      DEV_API_ORIGIN: http://127.0.0.1:8000
+      INTERNAL_API_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Database roles (non-superuser, no BYPASSRLS)
+        run: >
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1
+          -v migrator_password=commerce -v app_password=commerce -f infra/postgres/roles.sql
+      - name: Backend
+        working-directory: backend
+        run: |
+          mkdir -p /tmp/mail
+          uv sync --frozen
+          uv run python manage.py generate_jwt_keys
+          DATABASE_URL=postgres://commerce_migrator:commerce@127.0.0.1:5432/commerce \
+            uv run python manage.py migrate --noinput
+          uv run python manage.py seed_dev
+          nohup uv run python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/backend.log 2>&1 &
+      - name: Web apps
+        working-directory: web
+        run: |
+          corepack enable && pnpm install --frozen-lockfile
+          (cd e2e && pnpm exec playwright install --with-deps chromium)
+          nohup pnpm --filter @platform/storefront dev > /tmp/storefront.log 2>&1 &
+          nohup pnpm --filter @platform/admin dev > /tmp/admin.log 2>&1 &
+      - name: Wait for the stack
+        run: |
+          for url in http://127.0.0.1:8000/healthz http://127.0.0.1:3000/ http://127.0.0.1:3001/admin/login; do
+            for i in $(seq 1 120); do curl -sf -o /dev/null "$url" && break; sleep 1; done
+          done
+          curl -sf -H "Host: demo.localhost" http://127.0.0.1:8000/api/v1/store/bootstrap
+      - name: Playwright
+        working-directory: web/e2e
+        run: pnpm e2e
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: |
+            web/e2e/test-results
+            /tmp/*.log
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build backend image
+        run: docker build -f infra/docker/backend.Dockerfile --target prod -t commerce-backend:ci .
+      - name: Build admin image
+        run: docker build -f infra/docker/web.Dockerfile --target prod --build-arg APP=admin -t commerce-admin:ci .
+      - name: Build storefront image
+        run: docker build -f infra/docker/web.Dockerfile --target prod --build-arg APP=storefront -t commerce-storefront:ci .
