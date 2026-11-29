@@ -389,15 +389,6 @@ export interface PaginatedAnnouncementList {
   results: Announcement[];
 }
 
-export interface PaginatedDomainList {
-  count: number;
-  /** @nullable */
-  next?: string | null;
-  /** @nullable */
-  previous?: string | null;
-  results: Domain[];
-}
-
 export interface PlatformAuditLog {
   readonly id: string;
   readonly created_at: string;
@@ -535,23 +526,6 @@ export interface PaginatedTenantList {
   /** @nullable */
   previous?: string | null;
   results: Tenant[];
-}
-
-export interface UsageLine {
-  resource: string;
-  used: number;
-  /** @nullable */
-  limit: number | null;
-  exceeded: boolean;
-}
-
-export interface PaginatedUsageLineList {
-  count: number;
-  /** @nullable */
-  next?: string | null;
-  /** @nullable */
-  previous?: string | null;
-  results: UsageLine[];
 }
 
 export interface PasswordChangeRequest {
@@ -798,8 +772,6 @@ export interface PlatformReplyRequest {
   is_internal?: boolean;
 }
 
-export type PlatformTicketDetailMessagesItem = {[key: string]: unknown};
-
 export interface PlatformTicketDetail {
   readonly id: string;
   readonly subject: string;
@@ -809,7 +781,7 @@ export interface PlatformTicketDetail {
   readonly created_by_email: string;
   readonly last_message_at: string;
   readonly created_at: string;
-  readonly messages: readonly PlatformTicketDetailMessagesItem[];
+  readonly messages: readonly Message[];
   readonly tenant_slug: string;
   /** @nullable */
   readonly assigned_to_id: string | null;
@@ -883,6 +855,14 @@ export interface TokenResponse {
   user: User;
 }
 
+export interface UsageLine {
+  resource: string;
+  used: number;
+  /** @nullable */
+  limit: number | null;
+  exceeded: boolean;
+}
+
 export type AnnouncementsListParams = {
   /** The pagination cursor value. */
   cursor?: string;
@@ -947,20 +927,6 @@ export const TenantsListStatus = {
   pending: 'pending',
   suspended: 'suspended',
 } as const;
-
-export type TenantsDomainsListParams = {
-  /** A page number within the paginated result set. */
-  page?: number;
-  /** Number of results to return per page. */
-  page_size?: number;
-};
-
-export type TenantsUsageListParams = {
-  /** A page number within the paginated result set. */
-  page?: number;
-  /** Number of results to return per page. */
-  page_size?: number;
-};
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -4691,7 +4657,7 @@ export const useTenantsPartialUpdate = <TError = ErrorType<unknown>,
     }
 
 export type tenantsDomainsListResponse200 = {
-  data: PaginatedDomainList
+  data: Domain[]
   status: 200
 }
 
@@ -4702,20 +4668,12 @@ export type tenantsDomainsListResponseSuccess = (tenantsDomainsListResponse200) 
 
 export type tenantsDomainsListResponse = (tenantsDomainsListResponseSuccess)
 
-export const getTenantsDomainsListUrl = (id: string,
-    params?: TenantsDomainsListParams,) => {
-  const normalizedParams = new URLSearchParams();
+export const getTenantsDomainsListUrl = (id: string,) => {
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
 
-  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/v1/platform/tenants/${id}/domains?${stringifiedParams}` : `/api/v1/platform/tenants/${id}/domains`
+  return `/api/v1/platform/tenants/${id}/domains`
 }
 
 /**
@@ -4724,10 +4682,9 @@ export const getTenantsDomainsListUrl = (id: string,
  * Row Level Security is bypassed only for the handler, i.e. AFTER host,
  * authentication and permission checks have passed, and only for the request.
  */
-export const tenantsDomainsList = async (id: string,
-    params?: TenantsDomainsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsDomainsListResponse> => {
+export const tenantsDomainsList = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsDomainsListResponse> => {
 
-  return apiFetch<tenantsDomainsListResponse>(getTenantsDomainsListUrl(id,params),
+  return apiFetch<tenantsDomainsListResponse>(getTenantsDomainsListUrl(id),
   {
     ...options,
     method: 'GET'
@@ -4740,25 +4697,23 @@ export const tenantsDomainsList = async (id: string,
 
 
 
-export const getTenantsDomainsListQueryKey = (id: string,
-    params?: TenantsDomainsListParams,) => {
+export const getTenantsDomainsListQueryKey = (id: string,) => {
     return [
-    `/api/v1/platform/tenants/${id}/domains`, ...(params ? [params] : [])
+    `/api/v1/platform/tenants/${id}/domains`
     ] as const;
     }
 
 
-export const getTenantsDomainsListQueryOptions = <TData = Awaited<ReturnType<typeof tenantsDomainsList>>, TError = ErrorType<unknown>>(id: string,
-    params?: TenantsDomainsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getTenantsDomainsListQueryOptions = <TData = Awaited<ReturnType<typeof tenantsDomainsList>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getTenantsDomainsListQueryKey(id,params);
+  const queryKey =  queryOptions?.queryKey ?? getTenantsDomainsListQueryKey(id);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof tenantsDomainsList>>> = ({ signal }) => tenantsDomainsList(id,params, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tenantsDomainsList>>> = ({ signal }) => tenantsDomainsList(id, { signal, ...requestOptions });
 
 
 
@@ -4778,8 +4733,7 @@ export type TenantsDomainsListQueryError = ErrorType<unknown>
  * authentication and permission checks have passed, and only for the request.
  */
 export function useTenantsDomainsList<TData = Awaited<ReturnType<typeof tenantsDomainsList>>, TError = ErrorType<unknown>>(
- id: string,
-    params: undefined |  TenantsDomainsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>> & Pick<
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof tenantsDomainsList>>,
           TError,
@@ -4795,8 +4749,7 @@ export function useTenantsDomainsList<TData = Awaited<ReturnType<typeof tenantsD
  * authentication and permission checks have passed, and only for the request.
  */
 export function useTenantsDomainsList<TData = Awaited<ReturnType<typeof tenantsDomainsList>>, TError = ErrorType<unknown>>(
- id: string,
-    params?: TenantsDomainsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>> & Pick<
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof tenantsDomainsList>>,
           TError,
@@ -4812,8 +4765,7 @@ export function useTenantsDomainsList<TData = Awaited<ReturnType<typeof tenantsD
  * authentication and permission checks have passed, and only for the request.
  */
 export function useTenantsDomainsList<TData = Awaited<ReturnType<typeof tenantsDomainsList>>, TError = ErrorType<unknown>>(
- id: string,
-    params?: TenantsDomainsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -4823,12 +4775,11 @@ export function useTenantsDomainsList<TData = Awaited<ReturnType<typeof tenantsD
  * authentication and permission checks have passed, and only for the request.
  */
 export function useTenantsDomainsList<TData = Awaited<ReturnType<typeof tenantsDomainsList>>, TError = ErrorType<unknown>>(
- id: string,
-    params?: TenantsDomainsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsDomainsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getTenantsDomainsListQueryOptions(id,params,options)
+  const queryOptions = getTenantsDomainsListQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -5632,7 +5583,7 @@ export const useTenantsSubscriptionCancelCreate = <TError = ErrorType<unknown>,
     }
 
 export type tenantsUsageListResponse200 = {
-  data: PaginatedUsageLineList
+  data: UsageLine[]
   status: 200
 }
 
@@ -5643,20 +5594,12 @@ export type tenantsUsageListResponseSuccess = (tenantsUsageListResponse200) & {
 
 export type tenantsUsageListResponse = (tenantsUsageListResponseSuccess)
 
-export const getTenantsUsageListUrl = (id: string,
-    params?: TenantsUsageListParams,) => {
-  const normalizedParams = new URLSearchParams();
+export const getTenantsUsageListUrl = (id: string,) => {
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
 
-  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/v1/platform/tenants/${id}/usage?${stringifiedParams}` : `/api/v1/platform/tenants/${id}/usage`
+  return `/api/v1/platform/tenants/${id}/usage`
 }
 
 /**
@@ -5665,10 +5608,9 @@ export const getTenantsUsageListUrl = (id: string,
  * Row Level Security is bypassed only for the handler, i.e. AFTER host,
  * authentication and permission checks have passed, and only for the request.
  */
-export const tenantsUsageList = async (id: string,
-    params?: TenantsUsageListParams, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsUsageListResponse> => {
+export const tenantsUsageList = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<tenantsUsageListResponse> => {
 
-  return apiFetch<tenantsUsageListResponse>(getTenantsUsageListUrl(id,params),
+  return apiFetch<tenantsUsageListResponse>(getTenantsUsageListUrl(id),
   {
     ...options,
     method: 'GET'
@@ -5681,25 +5623,23 @@ export const tenantsUsageList = async (id: string,
 
 
 
-export const getTenantsUsageListQueryKey = (id: string,
-    params?: TenantsUsageListParams,) => {
+export const getTenantsUsageListQueryKey = (id: string,) => {
     return [
-    `/api/v1/platform/tenants/${id}/usage`, ...(params ? [params] : [])
+    `/api/v1/platform/tenants/${id}/usage`
     ] as const;
     }
 
 
-export const getTenantsUsageListQueryOptions = <TData = Awaited<ReturnType<typeof tenantsUsageList>>, TError = ErrorType<unknown>>(id: string,
-    params?: TenantsUsageListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getTenantsUsageListQueryOptions = <TData = Awaited<ReturnType<typeof tenantsUsageList>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getTenantsUsageListQueryKey(id,params);
+  const queryKey =  queryOptions?.queryKey ?? getTenantsUsageListQueryKey(id);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof tenantsUsageList>>> = ({ signal }) => tenantsUsageList(id,params, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof tenantsUsageList>>> = ({ signal }) => tenantsUsageList(id, { signal, ...requestOptions });
 
 
 
@@ -5719,8 +5659,7 @@ export type TenantsUsageListQueryError = ErrorType<unknown>
  * authentication and permission checks have passed, and only for the request.
  */
 export function useTenantsUsageList<TData = Awaited<ReturnType<typeof tenantsUsageList>>, TError = ErrorType<unknown>>(
- id: string,
-    params: undefined |  TenantsUsageListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>> & Pick<
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof tenantsUsageList>>,
           TError,
@@ -5736,8 +5675,7 @@ export function useTenantsUsageList<TData = Awaited<ReturnType<typeof tenantsUsa
  * authentication and permission checks have passed, and only for the request.
  */
 export function useTenantsUsageList<TData = Awaited<ReturnType<typeof tenantsUsageList>>, TError = ErrorType<unknown>>(
- id: string,
-    params?: TenantsUsageListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>> & Pick<
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof tenantsUsageList>>,
           TError,
@@ -5753,8 +5691,7 @@ export function useTenantsUsageList<TData = Awaited<ReturnType<typeof tenantsUsa
  * authentication and permission checks have passed, and only for the request.
  */
 export function useTenantsUsageList<TData = Awaited<ReturnType<typeof tenantsUsageList>>, TError = ErrorType<unknown>>(
- id: string,
-    params?: TenantsUsageListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -5764,12 +5701,11 @@ export function useTenantsUsageList<TData = Awaited<ReturnType<typeof tenantsUsa
  * authentication and permission checks have passed, and only for the request.
  */
 export function useTenantsUsageList<TData = Awaited<ReturnType<typeof tenantsUsageList>>, TError = ErrorType<unknown>>(
- id: string,
-    params?: TenantsUsageListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof tenantsUsageList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getTenantsUsageListQueryOptions(id,params,options)
+  const queryOptions = getTenantsUsageListQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

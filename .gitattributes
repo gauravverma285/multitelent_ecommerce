@@ -1,0 +1,8 @@
+# Normalise line endings: LF in the repository and working tree (CI and servers are Linux).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.jar binary
+*.bat text eol=crlf
+*.cmd text eol=crlf

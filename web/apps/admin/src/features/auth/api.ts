@@ -40,16 +40,66 @@ export function useMe(surface: Surface) {
   });
 }
 
+/** Login either signs in, or (console) asks for a second factor. */
+export type LoginOutcome =
+  | { kind: "signed_in" }
+  | { kind: "mfa_required"; mfaToken: string }
+  | { kind: "mfa_enrollment_required"; mfaToken: string };
+
 export function useLogin(surface: Surface) {
   const api = clients[surface];
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (values: { email: string; password: string }) =>
-      (await api.login({ ...values, token_transport: "cookie" })).data,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: api.meKey() });
+    mutationFn: async (values: { email: string; password: string }): Promise<LoginOutcome> => {
+      const data = (await api.login({ ...values, token_transport: "cookie" })).data as unknown as
+        Record<string, unknown>;
+      if (data.mfa_required) return { kind: "mfa_required", mfaToken: String(data.mfa_token) };
+      if (data.mfa_enrollment_required) {
+        return { kind: "mfa_enrollment_required", mfaToken: String(data.mfa_token) };
+      }
+      return { kind: "signed_in" };
+    },
+    onSuccess: async (outcome) => {
+      if (outcome.kind === "signed_in") {
+        await queryClient.invalidateQueries({ queryKey: api.meKey() });
+      }
     },
   });
+}
+
+/** Completes a console sign-in that required MFA. */
+export function useMfaSignIn() {
+  const queryClient = useQueryClient();
+  return {
+    verify: useMutation({
+      mutationFn: (v: { mfaToken: string; code: string }) =>
+        platformApi.authMfaVerifyCreate({
+          mfa_token: v.mfaToken,
+          code: v.code,
+          token_transport: "cookie",
+        }),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: platformApi.getAuthMeRetrieveQueryKey() }),
+    }),
+    startEnrollment: useMutation({
+      mutationFn: async (mfaToken?: string) =>
+        (await platformApi.authMfaEnrollStartCreate(mfaToken ? { mfa_token: mfaToken } : {})).data,
+    }),
+    confirmEnrollment: useMutation({
+      mutationFn: async (v: { code: string; mfaToken?: string }) =>
+        (
+          await platformApi.authMfaEnrollConfirmCreate({
+            code: v.code,
+            ...(v.mfaToken ? { mfa_token: v.mfaToken } : {}),
+            token_transport: "cookie",
+          })
+        ).data,
+      // No session refresh here: the caller refreshes after the user has saved the recovery
+      // codes; refreshing now would swap the UI and hide the codes.
+    }),
+    disable: useMutation({
+      mutationFn: (v: { password: string; code: string }) => platformApi.authMfaDisableCreate(v),
+    }),
+  };
 }
 
 export function useLogout(surface: Surface, { everywhere = false } = {}) {

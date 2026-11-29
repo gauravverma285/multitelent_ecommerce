@@ -3,9 +3,8 @@
 Django REST API · Next.js admin + storefront · Flutter customer + seller apps · PostgreSQL (RLS) ·
 Redis · Celery.
 
-**Current status: Phase 1 (foundation, authentication, tenant isolation).** See
-[docs/phase-1-report.md](docs/phase-1-report.md) for what is done, what is verified and what is
-deferred.
+**Current status: Phase 2 complete (Super Admin and tenant management).** Reports:
+[Phase 1](docs/phase-1-report.md) · [Phase 2](docs/phase-2-report.md).
 
 ## Repository layout
 
@@ -13,7 +12,8 @@ deferred.
 backend/            Django + DRF API (only backend)
   config/           settings (base/dev/test/prod), urls, celery
   core/             shared kernel: tenant context, fail-closed managers, RLS ops, cache, tasks
-  apps/             tenancy, accounts, rbac, modules, audit, notifications
+  apps/             tenancy, accounts, rbac, modules, audit, notifications,
+                    subscriptions, platform_ops (settings, announcements), support
   tests/            isolation, RLS, auth-flow, tenancy, RBAC suites
 web/                pnpm + Turborepo workspace
   apps/admin        Super Admin (console host) + Tenant Admin (tenant host /admin)

@@ -349,8 +349,6 @@ export interface TicketCreateRequest {
   priority?: PriorityEnum;
 }
 
-export type TicketDetailMessagesItem = {[key: string]: unknown};
-
 export interface TicketDetail {
   readonly id: string;
   readonly subject: string;
@@ -360,7 +358,7 @@ export interface TicketDetail {
   readonly created_by_email: string;
   readonly last_message_at: string;
   readonly created_at: string;
-  readonly messages: readonly TicketDetailMessagesItem[];
+  readonly messages: readonly Message[];
 }
 
 export interface TokenResponse {

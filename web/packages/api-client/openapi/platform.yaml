@@ -928,18 +928,6 @@ paths:
           format: uuid
         description: A UUID string identifying this tenant.
         required: true
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
-      - name: page_size
-        required: false
-        in: query
-        description: Number of results to return per page.
-        schema:
-          type: integer
       tags:
       - tenants
       security:
@@ -949,7 +937,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedDomainList'
+                type: array
+                items:
+                  $ref: '#/components/schemas/Domain'
           description: ''
     post:
       operationId: tenants_domains_create
@@ -1218,18 +1208,6 @@ paths:
           format: uuid
         description: A UUID string identifying this tenant.
         required: true
-      - name: page
-        required: false
-        in: query
-        description: A page number within the paginated result set.
-        schema:
-          type: integer
-      - name: page_size
-        required: false
-        in: query
-        description: Number of results to return per page.
-        schema:
-          type: integer
       tags:
       - tenants
       security:
@@ -1239,7 +1217,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedUsageLineList'
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsageLine'
           description: ''
 components:
   schemas:
@@ -1732,29 +1712,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Announcement'
-    PaginatedDomainList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=2
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/Domain'
     PaginatedPlatformAuditLogList:
       type: object
       required:
@@ -1820,29 +1777,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Tenant'
-    PaginatedUsageLineList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=2
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/UsageLine'
     PasswordChangeRequest:
       type: object
       properties:
@@ -2262,8 +2196,7 @@ components:
         messages:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/Message'
           readOnly: true
         tenant_slug:
           type: string

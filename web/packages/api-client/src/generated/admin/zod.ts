@@ -299,7 +299,14 @@ export const SupportTicketsCreateResponse = zod.object({
   "created_by_email": zod.email(),
   "last_message_at": zod.iso.datetime({"offset":true}),
   "created_at": zod.iso.datetime({"offset":true}),
-  "messages": zod.array(zod.record(zod.string(), zod.unknown()))
+  "messages": zod.array(zod.object({
+  "id": zod.uuid(),
+  "author_name": zod.string(),
+  "side": zod.enum(['tenant', 'platform']).describe('* `tenant` - Store\n* `platform` - Platform support'),
+  "body": zod.string(),
+  "is_internal": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
 })
 
 
@@ -316,7 +323,14 @@ export const SupportTicketsRetrieveResponse = zod.object({
   "created_by_email": zod.email(),
   "last_message_at": zod.iso.datetime({"offset":true}),
   "created_at": zod.iso.datetime({"offset":true}),
-  "messages": zod.array(zod.record(zod.string(), zod.unknown()))
+  "messages": zod.array(zod.object({
+  "id": zod.uuid(),
+  "author_name": zod.string(),
+  "side": zod.enum(['tenant', 'platform']).describe('* `tenant` - Store\n* `platform` - Platform support'),
+  "body": zod.string(),
+  "is_internal": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
 })
 
 

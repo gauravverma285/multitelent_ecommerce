@@ -877,8 +877,7 @@ components:
         messages:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/Message'
           readOnly: true
       required:
       - category

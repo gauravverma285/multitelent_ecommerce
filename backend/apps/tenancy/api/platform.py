@@ -268,7 +268,7 @@ class TenantViewSet(
 
     # --- domains ------------------------------------------------------------
     @extend_schema(responses={200: DomainSerializer(many=True)})
-    @action(detail=True, methods=["get"])
+    @action(detail=True, methods=["get"], pagination_class=None)
     def domains(self, request: Request, pk: str | None = None) -> Response:
         tenant = self.get_object()
         items = TenantDomain.objects.filter(tenant=tenant).order_by("-is_primary", "domain")
@@ -328,7 +328,7 @@ class TenantViewSet(
 
     # --- usage & subscription ----------------------------------------------
     @extend_schema(responses={200: UsageLineSerializer(many=True)})
-    @action(detail=True, methods=["get"])
+    @action(detail=True, methods=["get"], pagination_class=None)
     def usage(self, request: Request, pk: str | None = None) -> Response:
         lines = tenant_usage(self.get_object())
         return Response(

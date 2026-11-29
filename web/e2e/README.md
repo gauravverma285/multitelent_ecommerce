@@ -55,6 +55,7 @@ backend directory (`E2E_MAIL_DIR`).
 | Spec | Flows |
 | --- | --- |
 | `admin.spec.ts` | Console sign-in/out with platform-only permissions; store credentials rejected on the console; store owner sign-in, reload persistence, account page, sign-out; generic wrong-password error; owner of one store rejected by another; a session on one store is not valid on another; protected-page redirect; internal route groups return 404 |
+| `console.spec.ts` | Phase 2 console: overview; create plan with a module; create store → owner invitation email → set password → owner signs in → plan visible → module enabled; custom domain DNS record + failed verification; support ticket with internal note (hidden from the store); published announcement shown in store admin; suspension takes the store offline and is audited; MFA enrol → sign in with code → turn off |
 | `storefront.spec.ts` | Each host renders its own store; unknown host refused; customer register → email verification link → verified → sign out → sign in; a customer of one store does not exist in another; weak password field error |
 
 Tests create unique emails, so they can be re-run against the same database.

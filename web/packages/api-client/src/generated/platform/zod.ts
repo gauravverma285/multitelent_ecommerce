@@ -1087,7 +1087,14 @@ export const SupportTicketsRetrieveResponse = zod.object({
   "created_by_email": zod.email(),
   "last_message_at": zod.iso.datetime({"offset":true}),
   "created_at": zod.iso.datetime({"offset":true}),
-  "messages": zod.array(zod.record(zod.string(), zod.unknown())),
+  "messages": zod.array(zod.object({
+  "id": zod.uuid(),
+  "author_name": zod.string(),
+  "side": zod.enum(['tenant', 'platform']).describe('* `tenant` - Store\n* `platform` - Platform support'),
+  "body": zod.string(),
+  "is_internal": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+})),
   "tenant_slug": zod.string(),
   "assigned_to_id": zod.uuid().nullable()
 })
@@ -1399,16 +1406,7 @@ export const TenantsDomainsListParams = zod.object({
   "id": zod.uuid().describe('A UUID string identifying this tenant.')
 })
 
-export const TenantsDomainsListQueryParams = zod.object({
-  "page": zod.int().optional().describe('A page number within the paginated result set.'),
-  "page_size": zod.int().optional().describe('Number of results to return per page.')
-})
-
-export const TenantsDomainsListResponse = zod.object({
-  "count": zod.int(),
-  "next": zod.url().nullish(),
-  "previous": zod.url().nullish(),
-  "results": zod.array(zod.object({
+export const TenantsDomainsListResponseItem = zod.object({
   "id": zod.uuid(),
   "domain": zod.string(),
   "kind": zod.enum(['subdomain', 'custom']).describe('* `subdomain` - Platform subdomain\n* `custom` - Custom domain'),
@@ -1422,8 +1420,8 @@ export const TenantsDomainsListResponse = zod.object({
   "value": zod.string()
 }),zod.null()]),
   "created_at": zod.iso.datetime({"offset":true})
-}))
 })
+export const TenantsDomainsListResponse = zod.array(TenantsDomainsListResponseItem)
 
 
 /**
@@ -1689,19 +1687,10 @@ export const TenantsUsageListParams = zod.object({
   "id": zod.uuid().describe('A UUID string identifying this tenant.')
 })
 
-export const TenantsUsageListQueryParams = zod.object({
-  "page": zod.int().optional().describe('A page number within the paginated result set.'),
-  "page_size": zod.int().optional().describe('Number of results to return per page.')
-})
-
-export const TenantsUsageListResponse = zod.object({
-  "count": zod.int(),
-  "next": zod.url().nullish(),
-  "previous": zod.url().nullish(),
-  "results": zod.array(zod.object({
+export const TenantsUsageListResponseItem = zod.object({
   "resource": zod.string(),
   "used": zod.int(),
   "limit": zod.int().nullable(),
   "exceeded": zod.boolean()
-}))
 })
+export const TenantsUsageListResponse = zod.array(TenantsUsageListResponseItem)

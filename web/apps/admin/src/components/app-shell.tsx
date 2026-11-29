@@ -12,10 +12,25 @@ import { useUiStore } from "@/stores/ui-store";
 export interface NavItem {
   href: string;
   label: string;
+  /** Hidden unless the user holds this permission (the API enforces it regardless). */
+  permission?: string;
 }
 
-export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNode }) {
+function isActive(current: string, href: string): boolean {
+  return href === "/" ? current === "/" : current === href || current.startsWith(`${href}/`);
+}
+
+export function AppShell({
+  nav,
+  banner,
+  children,
+}: {
+  nav: NavItem[];
+  banner?: ReactNode;
+  children: ReactNode;
+}) {
   const { me, surface } = useSession();
+  const visibleNav = nav.filter((i) => !i.permission || me.permissions.includes(i.permission));
   const router = useRouter();
   const pathname = usePathname();
   const logout = useLogout(surface);
@@ -38,15 +53,15 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
       >
         <div className="mb-6 text-lg font-semibold">{heading}</div>
         <nav className="grid gap-1" aria-label="Main">
-          {nav.map((item) => (
+          {visibleNav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               onClick={closeSidebar}
-              aria-current={current === item.href ? "page" : undefined}
+              aria-current={isActive(current, item.href) ? "page" : undefined}
               className={cn(
                 "rounded-md px-3 py-2 text-sm hover:bg-muted",
-                current === item.href && "bg-muted font-medium",
+                isActive(current, item.href) && "bg-muted font-medium",
               )}
             >
               {item.label}
@@ -64,6 +79,7 @@ export function AppShell({ nav, children }: { nav: NavItem[]; children: ReactNod
             Sign out
           </Button>
         </header>
+        {banner}
         <main className="p-6">{children}</main>
       </div>
     </div>

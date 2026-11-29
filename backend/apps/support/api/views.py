@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 from django.db.models import Prefetch, QuerySet
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import mixins, serializers, status
 from rest_framework.decorators import action
 from rest_framework.request import Request
@@ -51,6 +51,7 @@ class TicketDetailSerializer(TicketSerializer):
         fields = [*TicketSerializer.Meta.fields, "messages"]
         read_only_fields = fields
 
+    @extend_schema_field(MessageSerializer(many=True))
     def get_messages(self, obj: Ticket) -> list[dict[str, Any]]:
         msgs = obj.messages.all()
         if not self.context.get("include_internal"):

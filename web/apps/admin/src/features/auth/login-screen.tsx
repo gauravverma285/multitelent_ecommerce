@@ -12,12 +12,16 @@ import {
   CardTitle,
   FormField,
 } from "@platform/ui";
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import type { Surface } from "@/lib/host";
 
-import { useLogin } from "./api";
+import { type LoginOutcome, useLogin } from "./api";
+import { MfaCodeStep, MfaEnrollment } from "./mfa-panels";
 import { loginSchema, type LoginValues } from "./schemas";
 
 const COPY: Record<Surface, { title: string; description: string }> = {
@@ -34,18 +38,45 @@ export function LoginScreen({ surface }: { surface: Surface }) {
   const router = useRouter();
   const params = useSearchParams();
   const login = useLogin(surface);
+  const queryClient = useQueryClient();
   const form = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
+  const [challenge, setChallenge] = useState<LoginOutcome | null>(null);
+
+  const finish = async () => {
+    await queryClient.invalidateQueries();
+    router.replace(safeNext(params.get("next")));
+  };
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
-      await login.mutateAsync(values);
-      router.replace(safeNext(params.get("next")));
+      const outcome = await login.mutateAsync(values);
+      if (outcome.kind === "signed_in") await finish();
+      else setChallenge(outcome);
     } catch {
       /* surfaced below */
     }
   });
 
   const error = login.error instanceof ApiError ? login.error : null;
+
+  if (challenge && challenge.kind !== "signed_in") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-muted p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>Two-step sign-in</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {challenge.kind === "mfa_required" ? (
+              <MfaCodeStep mfaToken={challenge.mfaToken} onDone={finish} />
+            ) : (
+              <MfaEnrollment mfaToken={challenge.mfaToken} onDone={finish} />
+            )}
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted p-4">
@@ -74,6 +105,11 @@ export function LoginScreen({ surface }: { surface: Surface }) {
             <Button type="submit" disabled={login.isPending}>
               {login.isPending ? "Signing in…" : "Sign in"}
             </Button>
+            {surface === "tenant" ? (
+              <Link href="/forgot-password" className="text-center text-sm underline">
+                Forgot password?
+              </Link>
+            ) : null}
           </form>
         </CardContent>
       </Card>

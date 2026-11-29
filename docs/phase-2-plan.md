@@ -1,6 +1,6 @@
 # Phase 2 plan — Super Admin and tenant management
 
-Status: in progress (started 2026-11-30). Decided autonomously per owner instruction.
+Status: complete (2026-11-30) — see [phase-2-report.md](phase-2-report.md). Decided autonomously per owner instruction.
 
 ## Scope
 

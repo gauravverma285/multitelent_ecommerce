@@ -1,10 +1,16 @@
 import type { ReactNode } from "react";
 
-import { AppShell } from "@/components/app-shell";
+import { AppShell, type NavItem } from "@/components/app-shell";
 import { RequireSession } from "@/features/auth/require-session";
 
-const NAV = [
-  { href: "/", label: "Dashboard" },
+const NAV: NavItem[] = [
+  { href: "/", label: "Overview", permission: "platform.analytics.view" },
+  { href: "/tenants", label: "Stores", permission: "platform.tenant.view" },
+  { href: "/plans", label: "Plans", permission: "platform.plan.view" },
+  { href: "/announcements", label: "Announcements", permission: "platform.announcement.view" },
+  { href: "/support", label: "Support", permission: "platform.support.view" },
+  { href: "/audit", label: "Audit log", permission: "platform.audit.view" },
+  { href: "/settings", label: "Settings", permission: "platform.setting.manage_settings" },
   { href: "/account", label: "Account" },
 ];
 

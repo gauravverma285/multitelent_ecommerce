@@ -1,7 +1,7 @@
-import { DashboardScreen } from "@/features/dashboard/dashboard-screen";
+import { ConsoleOverview } from "@/features/console/overview";
 
-export const metadata = { title: "Dashboard" };
+export const metadata = { title: "Overview" };
 
 export default function Page() {
-  return <DashboardScreen />;
+  return <ConsoleOverview />;
 }

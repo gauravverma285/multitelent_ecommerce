@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 
 import { useChangePassword, useLogout } from "./api";
+import { MfaSettingsCard } from "./mfa-settings";
 import { useSession } from "./require-session";
 import { changePasswordSchema, type ChangePasswordValues } from "./schemas";
 
@@ -97,6 +98,8 @@ export function AccountScreen() {
           </form>
         </CardContent>
       </Card>
+
+      {surface === "console" ? <MfaSettingsCard /> : null}
 
       <Card>
         <CardHeader>

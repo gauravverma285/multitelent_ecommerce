@@ -1,17 +1,24 @@
 import type { ReactNode } from "react";
 
-import { AppShell } from "@/components/app-shell";
+import { AppShell, type NavItem } from "@/components/app-shell";
 import { RequireSession } from "@/features/auth/require-session";
+import { AnnouncementsBanner } from "@/features/store/plan-and-modules";
 
-const NAV = [
+const NAV: NavItem[] = [
   { href: "/", label: "Dashboard" },
+  { href: "/plan", label: "Plan & usage", permission: "tenant.subscription.view" },
+  { href: "/modules", label: "Modules", permission: "tenant.module.view" },
+  { href: "/support", label: "Support", permission: "support.ticket.view" },
+  { href: "/audit", label: "Audit log", permission: "audit.log.view" },
   { href: "/account", label: "Account" },
 ];
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <RequireSession surface="tenant">
-      <AppShell nav={NAV}>{children}</AppShell>
+      <AppShell nav={NAV} banner={<AnnouncementsBanner />}>
+        {children}
+      </AppShell>
     </RequireSession>
   );
 }

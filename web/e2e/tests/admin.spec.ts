@@ -15,8 +15,9 @@ test.describe("Super Admin console", () => {
     await signIn(page, PLATFORM_ADMIN);
 
     await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
-    await expect(page.getByText("platform.role.view")).toBeVisible();
-    await expect(page.getByText("staff.user.view")).toHaveCount(0);
+    // Platform navigation only; no store-level sections.
+    await expect(page.getByRole("link", { name: "Stores" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Modules" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/login/);
