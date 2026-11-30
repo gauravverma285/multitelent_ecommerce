@@ -1,0 +1,1094 @@
+"""Orders API: storefront (/api/v1/store/...) and store admin (/api/v1/admin/...)."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any, ClassVar
+
+from django.conf import settings
+from django.db.models import Q
+from django.http import FileResponse, HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
+from rest_framework import mixins, permissions, serializers
+from rest_framework.decorators import action
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+from apps.accounts.api.base import StoreAPIView, TenantAdminAPIView, TenantAdminModelViewSet
+from apps.catalog.models import Product
+from apps.customers.api import StoreViewSet
+from apps.orders import services
+from apps.orders.documents import invoice_pdf, packing_slip_pdf
+from apps.orders.models import Order, ReturnRequest, Review, Shipment
+from apps.payments import services as payments
+from apps.payments.gateway import signature, simulator_enabled
+from apps.payments.models import Payment
+from apps.rbac.permissions import HasPermission
+from core.api.exceptions import ApiError
+from core.api.pagination import SmallPagePagination
+
+CART_COOKIE = "cart_token"
+
+
+def _raise(exc: services.OrderError | payments.PaymentError) -> None:
+    if exc.fields and exc.status == 400:
+        raise serializers.ValidationError({k: [v] for k, v in exc.fields.items()}) from exc
+    raise ApiError(exc.detail, exc.code, exc.status) from exc
+
+
+def _body(request: Request) -> dict[str, Any]:
+    if not isinstance(request.data, dict):
+        raise serializers.ValidationError({"non_field_errors": ["Expected an object."]})
+    return dict(request.data)
+
+
+def _customer(request: Request):  # type: ignore[no-untyped-def]
+    user = request.user
+    return user if user and user.is_authenticated and user.principal_type == "customer" else None
+
+
+# ---------------------------------------------------------------------------
+# Serializers
+# ---------------------------------------------------------------------------
+class CartCustomizationSerializer(serializers.Serializer):
+    label = serializers.CharField()
+    value = serializers.CharField()
+
+
+class CartLineSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    variant = serializers.UUIDField()
+    product_slug = serializers.CharField()
+    product_name = serializers.CharField()
+    variant_label = serializers.CharField()
+    sku = serializers.CharField()
+    unit_price = serializers.DecimalField(max_digits=12, decimal_places=2)
+    quantity = serializers.IntegerField()
+    line_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    status = serializers.ChoiceField(choices=["ok", "unavailable", "out_of_stock"])
+    customization = CartCustomizationSerializer(many=True)
+    image_url = serializers.CharField(allow_null=True)
+
+
+class CartProblemSerializer(serializers.Serializer):
+    line = serializers.CharField()
+    problem = serializers.CharField()
+
+
+class CartSerializer(serializers.Serializer):
+    lines = CartLineSerializer(many=True)
+    subtotal = serializers.DecimalField(max_digits=12, decimal_places=2)
+    shipping_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    problems = CartProblemSerializer(many=True)
+    item_count = serializers.IntegerField()
+    cart_token = serializers.CharField(
+        required=False, help_text="Mobile clients only (X-Cart-Client: mobile)."
+    )
+
+
+class AddToCartSerializer(serializers.Serializer):
+    variant = serializers.UUIDField()
+    quantity = serializers.IntegerField(default=1)
+    customization = serializers.DictField(
+        child=serializers.CharField(allow_blank=True), required=False
+    )
+
+
+class QuantitySerializer(serializers.Serializer):
+    quantity = serializers.IntegerField()
+
+
+class CheckoutOptionsSerializer(serializers.Serializer):
+    cod_available = serializers.BooleanField()
+    cod_max_amount = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
+    online_available = serializers.BooleanField()
+    simulator = serializers.BooleanField()
+    shipping_fee = serializers.DecimalField(max_digits=10, decimal_places=2)
+    free_shipping_threshold = serializers.DecimalField(
+        max_digits=12, decimal_places=2, allow_null=True
+    )
+    return_window_days = serializers.IntegerField()
+
+
+class CheckoutAddressSerializer(serializers.Serializer):
+    full_name = serializers.CharField(required=False, allow_blank=True)
+    phone = serializers.CharField(required=False, allow_blank=True)
+    line1 = serializers.CharField(required=False, allow_blank=True)
+    line2 = serializers.CharField(required=False, allow_blank=True)
+    landmark = serializers.CharField(required=False, allow_blank=True)
+    city = serializers.CharField(required=False, allow_blank=True)
+    state = serializers.CharField(required=False, allow_blank=True)
+    postal_code = serializers.CharField(required=False, allow_blank=True)
+    country = serializers.CharField(required=False, allow_blank=True)
+
+
+class CheckoutSerializer(serializers.Serializer):
+    payment_method = serializers.ChoiceField(choices=Order.PaymentMethod.choices)
+    address_id = serializers.UUIDField(required=False, allow_null=True)
+    address = CheckoutAddressSerializer(required=False)
+    save_address = serializers.BooleanField(required=False)
+    note = serializers.CharField(required=False, allow_blank=True)
+
+
+class PaymentParamsSerializer(serializers.Serializer):
+    key_id = serializers.CharField()
+    order_id = serializers.CharField()
+    amount = serializers.IntegerField(help_text="Minor units (paise)")
+    currency = serializers.CharField()
+    simulated = serializers.BooleanField()
+    expires_at = serializers.DateTimeField(allow_null=True)
+
+
+class OrderLineSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    product_name = serializers.CharField()
+    variant_label = serializers.CharField()
+    sku = serializers.CharField()
+    product_slug = serializers.CharField(source="product.slug", default=None)
+    unit_price = serializers.DecimalField(max_digits=12, decimal_places=2)
+    quantity = serializers.IntegerField()
+    line_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    shipped_quantity = serializers.IntegerField()
+    returned_quantity = serializers.IntegerField()
+    customization = CartCustomizationSerializer(many=True)
+    is_downloadable = serializers.BooleanField()
+    requires_shipping = serializers.BooleanField()
+
+
+class OrderEventSerializer(serializers.Serializer):
+    created_at = serializers.DateTimeField()
+    kind = serializers.CharField()
+    message = serializers.CharField()
+    is_internal = serializers.BooleanField()
+    to_status = serializers.CharField()
+
+
+class ShipmentLineSerializer(serializers.Serializer):
+    order_line = serializers.UUIDField(source="order_line_id")
+    quantity = serializers.IntegerField()
+
+
+class ShipmentSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.CharField()
+    carrier = serializers.CharField()
+    tracking_number = serializers.CharField()
+    tracking_url = serializers.CharField()
+    status = serializers.CharField()
+    created_at = serializers.DateTimeField()
+    delivered_at = serializers.DateTimeField(allow_null=True)
+    lines = ShipmentLineSerializer(many=True)
+
+
+class ReturnLineSerializer(serializers.Serializer):
+    order_line = serializers.UUIDField(source="order_line_id")
+    product_name = serializers.CharField(source="order_line.product_name")
+    quantity = serializers.IntegerField()
+
+
+class ReturnSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.CharField()
+    status = serializers.CharField()
+    reason = serializers.CharField()
+    customer_note = serializers.CharField()
+    staff_note = serializers.CharField()
+    refund_amount = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
+    created_at = serializers.DateTimeField()
+    lines = ReturnLineSerializer(many=True)
+    order_number = serializers.CharField(source="order.number")
+
+
+class DownloadSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    size = serializers.IntegerField()
+
+
+class OrderSummarySerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.CharField()
+    status = serializers.CharField()
+    status_label = serializers.CharField(source="get_status_display")
+    payment_method = serializers.CharField()
+    payment_status = serializers.CharField()
+    total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    currency = serializers.CharField()
+    created_at = serializers.DateTimeField()
+    item_count = serializers.SerializerMethodField()
+    email = serializers.CharField()
+    customer_name = serializers.SerializerMethodField()
+
+    def get_item_count(self, obj: Order) -> int:
+        return sum(ln.quantity for ln in obj.lines.all())
+
+    def get_customer_name(self, obj: Order) -> str:
+        return str((obj.shipping_address or {}).get("full_name", ""))
+
+
+class OrderDetailSerializer(OrderSummarySerializer):
+    payment_status_label = serializers.CharField(source="get_payment_status_display")
+    subtotal = serializers.DecimalField(max_digits=12, decimal_places=2)
+    shipping_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    refunded_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    phone = serializers.CharField()
+    shipping_address = serializers.DictField()
+    billing_address = serializers.DictField()
+    customer_note = serializers.CharField()
+    reservation_expires_at = serializers.DateTimeField(allow_null=True)
+    paid_at = serializers.DateTimeField(allow_null=True)
+    delivered_at = serializers.DateTimeField(allow_null=True)
+    lines = OrderLineSerializer(many=True)
+    events = serializers.SerializerMethodField()
+    shipments = ShipmentSerializer(many=True)
+    returns = ReturnSerializer(many=True)
+    downloads = serializers.SerializerMethodField()
+    can_cancel = serializers.SerializerMethodField()
+    can_return = serializers.SerializerMethodField()
+
+    @extend_schema_field(OrderEventSerializer(many=True))
+    def get_events(self, obj: Order) -> list[dict[str, Any]]:
+        staff = self.context.get("staff", False)
+        events = [e for e in obj.events.all() if staff or not e.is_internal]
+        return OrderEventSerializer(events, many=True).data
+
+    @extend_schema_field(DownloadSerializer(many=True))
+    def get_downloads(self, obj: Order) -> list[dict[str, Any]]:
+        if obj.payment_status != Order.PaymentStatus.PAID or obj.status == Order.Status.CANCELLED:
+            return []
+        from apps.catalog.models import ProductFile
+
+        products = [ln.product_id for ln in obj.lines.all() if ln.is_downloadable and ln.product_id]
+        return [
+            {"id": f.pk, "name": f.name, "size": f.size}
+            for f in ProductFile.objects.filter(product_id__in=products)
+        ]
+
+    def get_can_cancel(self, obj: Order) -> bool:
+        return obj.status in (Order.Status.PENDING_PAYMENT, Order.Status.CONFIRMED)
+
+    def get_can_return(self, obj: Order) -> bool:
+        if obj.status != Order.Status.DELIVERED or obj.delivered_at is None:
+            return False
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        window = services.checkout_settings().return_window_days
+        return timezone.now() <= obj.delivered_at + timedelta(days=window) and any(
+            q > 0 for q in services._returnable(obj).values()
+        )
+
+
+def _order_qs():  # type: ignore[no-untyped-def]
+    return Order.objects.prefetch_related(
+        "lines__product", "events", "shipments__lines", "returns__lines__order_line", "payments"
+    )
+
+
+class CheckoutResultSerializer(serializers.Serializer):
+    order = OrderDetailSerializer()
+    payment = PaymentParamsSerializer(allow_null=True)
+
+
+class VerifyPaymentSerializer(serializers.Serializer):
+    razorpay_order_id = serializers.CharField()
+    razorpay_payment_id = serializers.CharField()
+    razorpay_signature = serializers.CharField()
+
+
+class SimulatedPaymentSerializer(serializers.Serializer):
+    razorpay_order_id = serializers.CharField()
+    razorpay_payment_id = serializers.CharField()
+    razorpay_signature = serializers.CharField()
+
+
+class ReturnRequestWriteSerializer(serializers.Serializer):
+    reason = serializers.ChoiceField(choices=sorted(services.RETURN_REASONS))
+    lines = serializers.DictField(
+        child=serializers.IntegerField(), help_text="{order line id: quantity}"
+    )
+    note = serializers.CharField(required=False, allow_blank=True)
+
+
+class CancelSerializer(serializers.Serializer):
+    reason = serializers.CharField(required=False, allow_blank=True)
+
+
+class ReviewSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    rating = serializers.IntegerField()
+    title = serializers.CharField()
+    body = serializers.CharField()
+    author_name = serializers.CharField()
+    created_at = serializers.DateTimeField()
+
+
+class ReviewPageSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    average = serializers.FloatField(allow_null=True)
+    can_review = serializers.BooleanField()
+    reviews = ReviewSerializer(many=True)
+
+
+class ReviewWriteSerializer(serializers.Serializer):
+    rating = serializers.IntegerField()
+    title = serializers.CharField(required=False, allow_blank=True)
+    body = serializers.CharField(required=False, allow_blank=True)
+
+
+# ---------------------------------------------------------------------------
+# Storefront: cart and checkout
+# ---------------------------------------------------------------------------
+class _PublicOrCustomer(StoreAPIView):
+    """Open to guests; a signed-in customer is recognised when a session is present."""
+
+    permission_classes: ClassVar[list] = [permissions.AllowAny]
+
+
+def _cart_response(request: Request, cart, new_token: str | None, code: int = 200) -> Response:  # type: ignore[no-untyped-def]
+    body = services.price_cart(cart)
+    mobile = request.headers.get("X-Cart-Client") == "mobile"
+    if new_token and mobile:
+        body["cart_token"] = new_token
+    resp = Response(CartSerializer(body).data, status=code)
+    if new_token and not mobile:
+        resp.set_cookie(
+            CART_COOKIE,
+            new_token,
+            max_age=60 * 60 * 24 * 30,
+            httponly=True,
+            samesite="Lax",
+            secure=getattr(settings, "AUTH_COOKIE_SECURE", True),
+            path="/",
+        )
+    return resp
+
+
+def _token(request: Request) -> str | None:
+    return request.headers.get("X-Cart-Token") or request.COOKIES.get(CART_COOKIE)
+
+
+class CartView(_PublicOrCustomer):
+    @extend_schema(responses={200: CartSerializer})
+    def get(self, request: Request) -> Response:
+        customer = _customer(request)
+        if customer is not None and _token(request):
+            services.merge_guest_cart(customer, _token(request))  # guest cart joins after sign-in
+        cart = services.find_cart(customer, _token(request))
+        if cart is None:
+            return Response(
+                CartSerializer(
+                    {
+                        "lines": [],
+                        "subtotal": 0,
+                        "shipping_total": 0,
+                        "total": 0,
+                        "problems": [],
+                        "item_count": 0,
+                    }
+                ).data
+            )
+        resp = _cart_response(request, cart, None)
+        if customer is not None and request.COOKIES.get(CART_COOKIE):
+            resp.delete_cookie(CART_COOKIE, path="/")
+        return resp
+
+
+class CartLinesView(_PublicOrCustomer):
+    @extend_schema(request=AddToCartSerializer, responses={201: CartSerializer})
+    def post(self, request: Request) -> Response:
+        data = AddToCartSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        cart, token = services.get_or_create_cart(_customer(request), _token(request))
+        try:
+            services.add_to_cart(
+                cart,
+                data.validated_data["variant"],
+                data.validated_data["quantity"],
+                data.validated_data.get("customization") or {},
+            )
+        except services.OrderError as exc:
+            _raise(exc)
+        return _cart_response(request, cart, token, 201)
+
+
+class CartLineView(_PublicOrCustomer):
+    def _cart(self, request: Request):  # type: ignore[no-untyped-def]
+        cart = services.find_cart(_customer(request), _token(request))
+        if cart is None:
+            raise ApiError("Your cart is empty.", "not_found", 404)
+        return cart
+
+    @extend_schema(request=QuantitySerializer, responses={200: CartSerializer})
+    def patch(self, request: Request, line_id: uuid.UUID) -> Response:
+        data = QuantitySerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        cart = self._cart(request)
+        try:
+            services.set_quantity(cart, line_id, data.validated_data["quantity"])
+        except services.OrderError as exc:
+            _raise(exc)
+        return _cart_response(request, cart, None)
+
+    @extend_schema(responses={200: CartSerializer})
+    def delete(self, request: Request, line_id: uuid.UUID) -> Response:
+        cart = self._cart(request)
+        try:
+            services.set_quantity(cart, line_id, 0)
+        except services.OrderError as exc:
+            _raise(exc)
+        return _cart_response(request, cart, None)
+
+
+class CheckoutOptionsView(_PublicOrCustomer):
+    authentication_classes: ClassVar[list] = []
+
+    @extend_schema(responses={200: CheckoutOptionsSerializer})
+    def get(self, request: Request) -> Response:
+        pay = payments.settings_for_tenant()
+        s = services.checkout_settings()
+        return Response(
+            CheckoutOptionsSerializer(
+                {
+                    "cod_available": pay.cod_enabled,
+                    "cod_max_amount": pay.cod_max_amount,
+                    "online_available": payments.online_payments_available(pay),
+                    "simulator": simulator_enabled(),
+                    "shipping_fee": s.shipping_fee,
+                    "free_shipping_threshold": s.free_shipping_threshold,
+                    "return_window_days": s.return_window_days,
+                }
+            ).data
+        )
+
+
+class CheckoutView(StoreAPIView):
+    """Signed-in customers only (guest checkout is a known gap)."""
+
+    @extend_schema(request=CheckoutSerializer, responses={201: CheckoutResultSerializer})
+    def post(self, request: Request) -> Response:
+        CheckoutSerializer(data=request.data).is_valid(raise_exception=True)
+        cart = services.find_cart(request.user, None)
+        if cart is None:
+            raise ApiError("Your cart is empty.", "empty_cart", 400)
+        try:
+            order, params = services.checkout(request.user, cart, _body(request))
+        except (services.OrderError, payments.PaymentError) as exc:
+            _raise(exc)
+        return Response(
+            {
+                "order": OrderDetailSerializer(_order_qs().get(pk=order.pk)).data,
+                "payment": PaymentParamsSerializer(params).data if params else None,
+            },
+            status=201,
+        )
+
+
+# ---------------------------------------------------------------------------
+# Storefront: customer orders, payments, returns, downloads
+# ---------------------------------------------------------------------------
+class CustomerOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, StoreViewSet):
+    lookup_field = "number"
+    lookup_value_regex = "[A-Z]+-[0-9]{4,}"
+    pagination_class = SmallPagePagination
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]
+        if getattr(self, "swagger_fake_view", False):
+            return Order.objects.none()
+        return services.customer_orders(self.request.user).prefetch_related(
+            "lines__product", "events", "shipments__lines", "returns__lines__order_line", "payments"
+        )
+
+    def get_serializer_class(self):  # type: ignore[no-untyped-def]
+        return OrderSummarySerializer if self.action == "list" else OrderDetailSerializer
+
+    def _detail(self, order: Order, code: int = 200) -> Response:
+        return Response(
+            OrderDetailSerializer(self.get_queryset().get(pk=order.pk)).data, status=code
+        )
+
+    @extend_schema(request=None, responses={200: PaymentParamsSerializer})
+    @action(detail=True, methods=["post"])
+    def pay(self, request: Request, number: str | None = None) -> Response:
+        """Checkout parameters to (re)open online payment for an order awaiting payment."""
+        try:
+            params = services.start_online_payment(self.get_object())
+        except (services.OrderError, payments.PaymentError) as exc:
+            _raise(exc)
+        return Response(PaymentParamsSerializer(params).data)
+
+    @extend_schema(request=VerifyPaymentSerializer, responses={200: OrderDetailSerializer})
+    @action(detail=True, methods=["post"], url_path="verify-payment")
+    def verify_payment(self, request: Request, number: str | None = None) -> Response:
+        VerifyPaymentSerializer(data=request.data).is_valid(raise_exception=True)
+        try:
+            order = services.verify_payment(self.get_object(), _body(request))
+        except (services.OrderError, payments.PaymentError) as exc:
+            _raise(exc)
+        return self._detail(order)
+
+    @extend_schema(request=None, responses={200: SimulatedPaymentSerializer})
+    @action(detail=True, methods=["post"], url_path="simulate-payment")
+    def simulate_payment(self, request: Request, number: str | None = None) -> Response:
+        """Development / CI only: what Razorpay Checkout returns after a successful payment."""
+        if not simulator_enabled():
+            raise ApiError("Not found.", "not_found", 404)
+        order = self.get_object()
+        payment = order.payments.filter(
+            method=Payment.Method.RAZORPAY, simulated=True, status=Payment.Status.CREATED
+        ).first()
+        if payment is None:
+            raise ApiError("No simulated payment is waiting for this order.", "not_found", 404)
+        payment_id = f"pay_sim_{uuid.uuid4().hex[:14]}"
+        sig = signature(payments.simulator_secret(), f"{payment.provider_order_id}|{payment_id}")
+        return Response(
+            {
+                "razorpay_order_id": payment.provider_order_id,
+                "razorpay_payment_id": payment_id,
+                "razorpay_signature": sig,
+            }
+        )
+
+    @extend_schema(request=CancelSerializer, responses={200: OrderDetailSerializer})
+    @action(detail=True, methods=["post"])
+    def cancel(self, request: Request, number: str | None = None) -> Response:
+        try:
+            order = services.cancel_order(
+                request.user,
+                self.get_object(),
+                str(request.data.get("reason") or "Cancelled by the customer")[:200],
+                by_customer=True,
+            )
+        except services.OrderError as exc:
+            _raise(exc)
+        return self._detail(order)
+
+    @extend_schema(request=ReturnRequestWriteSerializer, responses={201: OrderDetailSerializer})
+    @action(detail=True, methods=["post"])
+    def returns(self, request: Request, number: str | None = None) -> Response:
+        ReturnRequestWriteSerializer(data=request.data).is_valid(raise_exception=True)
+        order = self.get_object()
+        try:
+            services.request_return(request.user, order, _body(request))
+        except services.OrderError as exc:
+            _raise(exc)
+        return self._detail(order, 201)
+
+    @extend_schema(responses={(200, "application/octet-stream"): OpenApiTypes.BINARY})
+    @action(detail=True, methods=["get"], url_path=r"downloads/(?P<file_id>[0-9a-f-]{36})")
+    def download(
+        self, request: Request, number: str | None = None, file_id: str = ""
+    ) -> FileResponse:
+        try:
+            f = services.download_for(request.user, self.get_object(), file_id)
+        except services.OrderError as exc:
+            _raise(exc)
+        return FileResponse(
+            f.file.open("rb"), as_attachment=True, filename=f.name, content_type=f.content_type
+        )
+
+    @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
+    @action(detail=True, methods=["get"])
+    def invoice(self, request: Request, number: str | None = None) -> HttpResponse:
+        order = self.get_object()
+        if order.status == Order.Status.PENDING_PAYMENT:
+            raise ApiError(
+                "The invoice is available once the order is confirmed.", "not_ready", 409
+            )
+        return _pdf(invoice_pdf(order, request.user.tenant.name), f"invoice-{order.number}.pdf")
+
+
+def _pdf(data: bytes, filename: str) -> HttpResponse:
+    resp = HttpResponse(data, content_type="application/pdf")
+    resp["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return resp
+
+
+class RazorpayWebhookView(StoreAPIView):
+    """Razorpay → us. Authenticated by the webhook signature over the raw body (no session)."""
+
+    authentication_classes: ClassVar[list] = []
+    permission_classes: ClassVar[list] = [permissions.AllowAny]
+
+    @extend_schema(request=None, responses={200: None})
+    def post(self, request: Request) -> Response:
+        raw = request._request.body  # raw bytes, exactly as signed
+        try:
+            result = services.handle_webhook(
+                raw,
+                request.headers.get("X-Razorpay-Signature", ""),
+                request.headers.get("X-Razorpay-Event-Id", ""),
+            )
+        except (services.OrderError, payments.PaymentError) as exc:
+            _raise(exc)
+        return Response({"result": result})
+
+
+class ProductReviewsView(_PublicOrCustomer):
+    def _product(self, slug: str) -> Product:
+        from apps.catalog.api import visible_categories, visible_products
+
+        product = visible_products(visible_categories()).filter(slug=slug).first()
+        if product is None:
+            raise ApiError("Product not found.", "not_found", 404)
+        return product
+
+    @extend_schema(responses={200: ReviewPageSerializer})
+    def get(self, request: Request, slug: str) -> Response:
+        product = self._product(slug)
+        customer = _customer(request)
+        summary = services.review_summary(product)
+        reviews = Review.objects.filter(product=product, status=Review.Status.PUBLISHED)[:50]
+        already = (
+            customer is not None
+            and Review.objects.filter(product=product, customer=customer).exists()
+        )
+        return Response(
+            ReviewPageSerializer(
+                {
+                    **summary,
+                    "reviews": reviews,
+                    "can_review": bool(customer)
+                    and not already
+                    and services.can_review(customer, product),
+                }
+            ).data
+        )
+
+    @extend_schema(request=ReviewWriteSerializer, responses={201: ReviewSerializer})
+    def post(self, request: Request, slug: str) -> Response:
+        customer = _customer(request)
+        if customer is None:
+            raise ApiError("Sign in to write a review.", "not_authenticated", 401)
+        ReviewWriteSerializer(data=request.data).is_valid(raise_exception=True)
+        try:
+            review = services.submit_review(customer, self._product(slug), _body(request))
+        except services.OrderError as exc:
+            _raise(exc)
+        return Response(ReviewSerializer(review).data, status=201)
+
+
+# ---------------------------------------------------------------------------
+# Store admin
+# ---------------------------------------------------------------------------
+class PaymentRecordSerializer(serializers.Serializer):
+    method = serializers.CharField()
+    status = serializers.CharField()
+    amount = serializers.CharField()
+    refunded_amount = serializers.CharField()
+    provider_payment_id = serializers.CharField()
+    simulated = serializers.BooleanField()
+    created_at = serializers.DateTimeField()
+
+
+class AdminOrderDetailSerializer(OrderDetailSerializer):
+    payments = serializers.SerializerMethodField()
+
+    @extend_schema_field(PaymentRecordSerializer(many=True))
+    def get_payments(self, obj: Order) -> list[dict[str, Any]]:
+        return [
+            {
+                "method": p.method,
+                "status": p.status,
+                "amount": str(p.amount),
+                "refunded_amount": str(p.refunded_amount),
+                "provider_payment_id": p.provider_payment_id,
+                "simulated": p.simulated,
+                "created_at": p.created_at,
+            }
+            for p in obj.payments.all()
+        ]
+
+
+class StatusWriteSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=Order.Status.choices)
+    note = serializers.CharField(required=False, allow_blank=True)
+
+
+class ShipmentWriteSerializer(serializers.Serializer):
+    lines = serializers.DictField(
+        child=serializers.IntegerField(),
+        required=False,
+        help_text="{order line id: quantity}; omit to ship everything left",
+    )
+    carrier = serializers.CharField(required=False, allow_blank=True)
+    tracking_number = serializers.CharField(required=False, allow_blank=True)
+    tracking_url = serializers.CharField(required=False, allow_blank=True)
+
+
+class ShipmentStatusSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=[("out_for_delivery", "Out for delivery"), ("delivered", "Delivered")]
+    )
+
+
+class NoteWriteSerializer(serializers.Serializer):
+    message = serializers.CharField()
+    internal = serializers.BooleanField(default=True)
+
+
+class RefundWriteSerializer(serializers.Serializer):
+    amount = serializers.CharField()
+    reason = serializers.CharField(required=False, allow_blank=True)
+
+
+class BulkStatusSerializer(serializers.Serializer):
+    ids = serializers.ListField(child=serializers.UUIDField(), min_length=1, max_length=100)
+    status = serializers.ChoiceField(choices=Order.Status.choices)
+
+
+class BulkStatusResultSerializer(serializers.Serializer):
+    updated = serializers.ListField(child=serializers.CharField())
+    skipped = serializers.ListField(child=serializers.DictField())
+
+
+class AdminOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, TenantAdminModelViewSet):
+    pagination_class = SmallPagePagination
+    action_permissions: ClassVar[dict[str, str]] = {
+        "list": "orders.order.view",
+        "retrieve": "orders.order.view",
+        "invoice": "orders.order.view",
+        "packing_slip": "orders.order.view",
+        "set_status": "orders.order.edit",
+        "cancel": "orders.order.edit",
+        "ship": "orders.order.edit",
+        "shipment_status": "orders.order.edit",
+        "note": "orders.order.edit",
+        "bulk_status": "orders.order.edit",
+        "refund": "orders.order.refund",
+    }
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]
+        qs = _order_qs()
+        p = self.request.query_params
+        if p.get("status") in Order.Status.values:
+            qs = qs.filter(status=p["status"])
+        if p.get("payment_status") in Order.PaymentStatus.values:
+            qs = qs.filter(payment_status=p["payment_status"])
+        q = (p.get("q") or "").strip()[:100]
+        if q:
+            qs = qs.filter(
+                Q(number__iexact=q)
+                | Q(email__icontains=q)
+                | Q(shipping_address__full_name__icontains=q)
+                | Q(lines__sku__iexact=q)
+            ).distinct()
+        return qs.order_by("-created_at")
+
+    def get_serializer_class(self):  # type: ignore[no-untyped-def]
+        return OrderSummarySerializer if self.action == "list" else AdminOrderDetailSerializer
+
+    def get_serializer_context(self) -> dict[str, Any]:
+        return {**super().get_serializer_context(), "staff": True}
+
+    def _detail(self, order: Order) -> Response:
+        return Response(
+            AdminOrderDetailSerializer(_order_qs().get(pk=order.pk), context={"staff": True}).data
+        )
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("status", OpenApiTypes.STR),
+            OpenApiParameter("payment_status", OpenApiTypes.STR),
+            OpenApiParameter("q", OpenApiTypes.STR),
+            OpenApiParameter("page", OpenApiTypes.INT),
+        ],
+        responses={200: OrderSummarySerializer(many=True)},
+    )
+    def list(self, request: Request) -> Response:
+        return super().list(request)
+
+    @extend_schema(request=StatusWriteSerializer, responses={200: AdminOrderDetailSerializer})
+    @action(detail=True, methods=["post"], url_path="status")
+    def set_status(self, request: Request, pk: str | None = None) -> Response:
+        data = StatusWriteSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            order = services.set_status(
+                request.user,
+                self.get_object(),
+                data.validated_data["status"],
+                data.validated_data.get("note", ""),
+            )
+        except (services.OrderError, payments.PaymentError) as exc:
+            _raise(exc)
+        return self._detail(order)
+
+    @extend_schema(request=CancelSerializer, responses={200: AdminOrderDetailSerializer})
+    @action(detail=True, methods=["post"])
+    def cancel(self, request: Request, pk: str | None = None) -> Response:
+        try:
+            order = services.cancel_order(
+                request.user,
+                self.get_object(),
+                str(request.data.get("reason") or "Cancelled by the store")[:200],
+            )
+        except (services.OrderError, payments.PaymentError) as exc:
+            _raise(exc)
+        return self._detail(order)
+
+    @extend_schema(request=ShipmentWriteSerializer, responses={201: AdminOrderDetailSerializer})
+    @action(detail=True, methods=["post"], url_path="shipments")
+    def ship(self, request: Request, pk: str | None = None) -> Response:
+        ShipmentWriteSerializer(data=request.data).is_valid(raise_exception=True)
+        order = self.get_object()
+        try:
+            services.create_shipment(request.user, order, _body(request))
+        except services.OrderError as exc:
+            _raise(exc)
+        resp = self._detail(order)
+        resp.status_code = 201
+        return resp
+
+    @extend_schema(request=ShipmentStatusSerializer, responses={200: AdminOrderDetailSerializer})
+    @action(detail=True, methods=["patch"], url_path=r"shipments/(?P<shipment_id>[0-9a-f-]{36})")
+    def shipment_status(
+        self, request: Request, pk: str | None = None, shipment_id: str = ""
+    ) -> Response:
+        data = ShipmentStatusSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        order = self.get_object()
+        shipment = Shipment.objects.filter(order=order, pk=shipment_id).first()
+        if shipment is None:
+            raise ApiError("Shipment not found.", "not_found", 404)
+        try:
+            services.update_shipment(request.user, shipment, data.validated_data["status"])
+        except services.OrderError as exc:
+            _raise(exc)
+        return self._detail(order)
+
+    @extend_schema(request=NoteWriteSerializer, responses={201: AdminOrderDetailSerializer})
+    @action(detail=True, methods=["post"], url_path="notes")
+    def note(self, request: Request, pk: str | None = None) -> Response:
+        data = NoteWriteSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        order = self.get_object()
+        try:
+            services.add_note(
+                request.user, order, data.validated_data["message"], data.validated_data["internal"]
+            )
+        except services.OrderError as exc:
+            _raise(exc)
+        resp = self._detail(order)
+        resp.status_code = 201
+        return resp
+
+    @extend_schema(request=RefundWriteSerializer, responses={200: AdminOrderDetailSerializer})
+    @action(detail=True, methods=["post"])
+    def refund(self, request: Request, pk: str | None = None) -> Response:
+        data = RefundWriteSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            order = services.manual_refund(
+                request.user,
+                self.get_object(),
+                data.validated_data["amount"],
+                data.validated_data.get("reason", ""),
+            )
+        except services.OrderError as exc:
+            _raise(exc)
+        return self._detail(order)
+
+    @extend_schema(request=BulkStatusSerializer, responses={200: BulkStatusResultSerializer})
+    @action(detail=False, methods=["post"], url_path="bulk-status")
+    def bulk_status(self, request: Request) -> Response:
+        data = BulkStatusSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        orders = list(Order.objects.filter(pk__in=data.validated_data["ids"]))
+        return Response(services.bulk_status(request.user, orders, data.validated_data["status"]))
+
+    @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
+    @action(detail=True, methods=["get"])
+    def invoice(self, request: Request, pk: str | None = None) -> HttpResponse:
+        order = self.get_object()
+        return _pdf(invoice_pdf(order, request.user.tenant.name), f"invoice-{order.number}.pdf")
+
+    @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
+    @action(detail=True, methods=["get"], url_path="packing-slip")
+    def packing_slip(self, request: Request, pk: str | None = None) -> HttpResponse:
+        order = self.get_object()
+        return _pdf(
+            packing_slip_pdf(order, request.user.tenant.name), f"packing-slip-{order.number}.pdf"
+        )
+
+
+class ReturnDecisionSerializer(serializers.Serializer):
+    note = serializers.CharField(required=False, allow_blank=True)
+
+
+class ReceiveReturnSerializer(serializers.Serializer):
+    restock = serializers.BooleanField(default=True)
+
+
+class ReturnRefundSerializer(serializers.Serializer):
+    amount = serializers.CharField(required=False, allow_blank=True)
+
+
+class AdminReturnViewSet(mixins.ListModelMixin, TenantAdminModelViewSet):
+    serializer_class = ReturnSerializer
+    pagination_class = SmallPagePagination
+    action_permissions: ClassVar[dict[str, str]] = {
+        "list": "orders.return.view",
+        "approve": "orders.return.approve",
+        "reject": "orders.return.approve",
+        "receive": "orders.return.approve",
+        "refund": "orders.order.refund",
+    }
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("status", OpenApiTypes.STR),
+            OpenApiParameter("page", OpenApiTypes.INT),
+        ],
+        responses={200: ReturnSerializer(many=True)},
+    )
+    def list(self, request: Request) -> Response:
+        return super().list(request)
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]
+        qs = ReturnRequest.objects.select_related("order").prefetch_related("lines__order_line")
+        st = self.request.query_params.get("status")
+        return qs.filter(status=st) if st in ReturnRequest.Status.values else qs
+
+    def _do(self, fn: Any, *args: Any) -> Response:
+        try:
+            rr = fn(self.request.user, self.get_object(), *args)
+        except services.OrderError as exc:
+            _raise(exc)
+        return Response(ReturnSerializer(self.get_queryset().get(pk=rr.pk)).data)
+
+    @extend_schema(request=ReturnDecisionSerializer, responses={200: ReturnSerializer})
+    @action(detail=True, methods=["post"])
+    def approve(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(services.decide_return, True, str(request.data.get("note") or ""))
+
+    @extend_schema(request=ReturnDecisionSerializer, responses={200: ReturnSerializer})
+    @action(detail=True, methods=["post"])
+    def reject(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(services.decide_return, False, str(request.data.get("note") or ""))
+
+    @extend_schema(request=ReceiveReturnSerializer, responses={200: ReturnSerializer})
+    @action(detail=True, methods=["post"])
+    def receive(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(services.receive_return, request.data.get("restock", True) is not False)
+
+    @extend_schema(request=ReturnRefundSerializer, responses={200: ReturnSerializer})
+    @action(detail=True, methods=["post"])
+    def refund(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(services.refund_return, request.data.get("amount"))
+
+
+class AdminReviewSerializer(ReviewSerializer):
+    status = serializers.CharField()
+    product_name = serializers.CharField(source="product.name")
+
+
+class ReviewStatusSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=Review.Status.choices)
+
+
+class AdminReviewViewSet(mixins.ListModelMixin, TenantAdminModelViewSet):
+    serializer_class = AdminReviewSerializer
+    pagination_class = SmallPagePagination
+    action_permissions: ClassVar[dict[str, str]] = {
+        "list": "orders.review.view",
+        "partial_update": "orders.review.edit",
+    }
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]
+        return Review.objects.select_related("product")
+
+    @extend_schema(request=ReviewStatusSerializer, responses={200: AdminReviewSerializer})
+    def partial_update(self, request: Request, pk: str | None = None) -> Response:
+        data = ReviewStatusSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        review = self.get_object()
+        review.status = data.validated_data["status"]
+        review.save(update_fields=["status", "updated_at"])
+        return Response(AdminReviewSerializer(review).data)
+
+
+class PaymentSettingsSerializer(serializers.Serializer):
+    razorpay_enabled = serializers.BooleanField()
+    razorpay_key_id = serializers.CharField(allow_blank=True)
+    razorpay_key_secret_set = serializers.BooleanField()
+    razorpay_webhook_secret_set = serializers.BooleanField()
+    cod_enabled = serializers.BooleanField()
+    cod_max_amount = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
+    simulator = serializers.BooleanField()
+
+
+class PaymentSettingsWriteSerializer(serializers.Serializer):
+    razorpay_enabled = serializers.BooleanField(required=False)
+    razorpay_key_id = serializers.CharField(required=False, allow_blank=True)
+    razorpay_key_secret = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    razorpay_webhook_secret = serializers.CharField(
+        required=False, allow_blank=True, write_only=True
+    )
+    cod_enabled = serializers.BooleanField(required=False)
+    cod_max_amount = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+
+
+class PaymentSettingsView(TenantAdminAPIView):
+    def get_permissions(self):  # type: ignore[no-untyped-def]
+        return [*super().get_permissions(), HasPermission("payments.settings.manage_settings")()]
+
+    @extend_schema(responses={200: PaymentSettingsSerializer})
+    def get(self, request: Request) -> Response:
+        return Response(
+            PaymentSettingsSerializer(payments.public_settings(payments.settings_for_tenant())).data
+        )
+
+    @extend_schema(
+        request=PaymentSettingsWriteSerializer, responses={200: PaymentSettingsSerializer}
+    )
+    def patch(self, request: Request) -> Response:
+        PaymentSettingsWriteSerializer(data=request.data, partial=True).is_valid(
+            raise_exception=True
+        )
+        try:
+            s = payments.update_settings(request.user, _body(request))
+        except payments.PaymentError as exc:
+            _raise(exc)
+        return Response(PaymentSettingsSerializer(payments.public_settings(s)).data)
+
+
+class CheckoutSettingsSerializer(serializers.Serializer):
+    shipping_fee = serializers.DecimalField(max_digits=10, decimal_places=2)
+    free_shipping_threshold = serializers.DecimalField(
+        max_digits=12, decimal_places=2, allow_null=True
+    )
+    return_window_days = serializers.IntegerField()
+
+
+class CheckoutSettingsWriteSerializer(serializers.Serializer):
+    shipping_fee = serializers.CharField(required=False)
+    free_shipping_threshold = serializers.CharField(
+        required=False, allow_blank=True, allow_null=True
+    )
+    return_window_days = serializers.IntegerField(required=False)
+
+
+class CheckoutSettingsView(TenantAdminAPIView):
+    def get_permissions(self):  # type: ignore[no-untyped-def]
+        return [*super().get_permissions(), HasPermission("orders.settings.manage_settings")()]
+
+    @extend_schema(responses={200: CheckoutSettingsSerializer})
+    def get(self, request: Request) -> Response:
+        return Response(CheckoutSettingsSerializer(services.checkout_settings()).data)
+
+    @extend_schema(
+        request=CheckoutSettingsWriteSerializer, responses={200: CheckoutSettingsSerializer}
+    )
+    def patch(self, request: Request) -> Response:
+        CheckoutSettingsWriteSerializer(data=request.data, partial=True).is_valid(
+            raise_exception=True
+        )
+        try:
+            s = services.update_checkout_settings(request.user, _body(request))
+        except services.OrderError as exc:
+            _raise(exc)
+        return Response(CheckoutSettingsSerializer(s).data)

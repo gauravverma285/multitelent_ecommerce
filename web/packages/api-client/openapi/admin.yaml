@@ -2290,6 +2290,302 @@ paths:
                 items:
                   $ref: '#/components/schemas/TenantModule'
           description: ''
+  /api/v1/admin/orders:
+    get:
+      operationId: orders_list
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: payment_status
+        schema:
+          type: string
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrderSummaryList'
+          description: ''
+  /api/v1/admin/orders/{id}:
+    get:
+      operationId: orders_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this order.
+        required: true
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{id}/cancel:
+    post:
+      operationId: orders_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this order.
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{id}/invoice:
+    get:
+      operationId: orders_invoice_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this order.
+        required: true
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/admin/orders/{id}/notes:
+    post:
+      operationId: orders_notes_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this order.
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{id}/packing-slip:
+    get:
+      operationId: orders_packing_slip_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this order.
+        required: true
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/admin/orders/{id}/refund:
+    post:
+      operationId: orders_refund_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this order.
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{id}/shipments:
+    post:
+      operationId: orders_shipments_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this order.
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShipmentWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{id}/shipments/{shipment_id}:
+    patch:
+      operationId: orders_shipments_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this order.
+        required: true
+      - in: path
+        name: shipment_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedShipmentStatusRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{id}/status:
+    post:
+      operationId: orders_status_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this order.
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/bulk-status:
+    post:
+      operationId: orders_bulk_status_create
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkStatusRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkStatusResult'
+          description: ''
   /api/v1/admin/permissions:
     get:
       operationId: permissions_list
@@ -2305,6 +2601,197 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Permission'
+          description: ''
+  /api/v1/admin/returns:
+    get:
+      operationId: returns_list
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - returns
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReturnList'
+          description: ''
+  /api/v1/admin/returns/{id}/approve:
+    post:
+      operationId: returns_approve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - returns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Return'
+          description: ''
+  /api/v1/admin/returns/{id}/receive:
+    post:
+      operationId: returns_receive_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - returns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiveReturnRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Return'
+          description: ''
+  /api/v1/admin/returns/{id}/refund:
+    post:
+      operationId: returns_refund_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - returns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnRefundRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Return'
+          description: ''
+  /api/v1/admin/returns/{id}/reject:
+    post:
+      operationId: returns_reject_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - returns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnDecisionRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Return'
+          description: ''
+  /api/v1/admin/reviews:
+    get:
+      operationId: reviews_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - reviews
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdminReviewList'
+          description: ''
+  /api/v1/admin/reviews/{id}:
+    patch:
+      operationId: reviews_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this review.
+        required: true
+      tags:
+      - reviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReviewStatusRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReview'
           description: ''
   /api/v1/admin/roles:
     get:
@@ -2406,6 +2893,70 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/admin/settings/checkout:
+    get:
+      operationId: settings_checkout_retrieve
+      tags:
+      - settings
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutSettings'
+          description: ''
+    patch:
+      operationId: settings_checkout_partial_update
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCheckoutSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutSettings'
+          description: ''
+  /api/v1/admin/settings/payments:
+    get:
+      operationId: settings_payments_retrieve
+      tags:
+      - settings
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSettings'
+          description: ''
+    patch:
+      operationId: settings_payments_partial_update
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPaymentSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSettings'
+          description: ''
   /api/v1/admin/staff:
     get:
       operationId: staff_list
@@ -2841,6 +3392,170 @@ components:
         * `user` - User
         * `system` - System
         * `anonymous` - Anonymous
+    AdminOrderDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        payment_method:
+          type: string
+        payment_status:
+          type: string
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        item_count:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+        customer_name:
+          type: string
+          readOnly: true
+        payment_status_label:
+          type: string
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        refunded_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        phone:
+          type: string
+        shipping_address:
+          type: object
+          additionalProperties: {}
+        billing_address:
+          type: object
+          additionalProperties: {}
+        customer_note:
+          type: string
+        reservation_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderEvent'
+          readOnly: true
+        shipments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Shipment'
+        returns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Return'
+        downloads:
+          type: array
+          items:
+            $ref: '#/components/schemas/Download'
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+        can_return:
+          type: boolean
+          readOnly: true
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentRecord'
+          readOnly: true
+      required:
+      - billing_address
+      - can_cancel
+      - can_return
+      - created_at
+      - currency
+      - customer_name
+      - customer_note
+      - delivered_at
+      - downloads
+      - email
+      - events
+      - id
+      - item_count
+      - lines
+      - number
+      - paid_at
+      - payment_method
+      - payment_status
+      - payment_status_label
+      - payments
+      - phone
+      - refunded_total
+      - reservation_expires_at
+      - returns
+      - shipments
+      - shipping_address
+      - shipping_total
+      - status
+      - status_label
+      - subtotal
+      - total
+    AdminReview:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+        title:
+          type: string
+        body:
+          type: string
+        author_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+        product_name:
+          type: string
+      required:
+      - author_name
+      - body
+      - created_at
+      - id
+      - product_name
+      - rating
+      - status
+      - title
     ApplyTemplateRequest:
       type: object
       properties:
@@ -3057,6 +3772,36 @@ components:
           type: integer
       required:
       - count
+    BulkStatusRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          minItems: 1
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+      required:
+      - ids
+      - status
+    BulkStatusResult:
+      type: object
+      properties:
+        updated:
+          type: array
+          items:
+            type: string
+        skipped:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - skipped
+      - updated
     BundleItemOut:
       type: object
       properties:
@@ -3085,6 +3830,21 @@ components:
       required:
       - quantity
       - variant
+    CancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+    CartCustomization:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+      required:
+      - label
+      - value
     Category:
       type: object
       properties:
@@ -3193,6 +3953,24 @@ components:
           type: string
         is_active:
           type: boolean
+    CheckoutSettings:
+      type: object
+      properties:
+        shipping_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        free_shipping_threshold:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        return_window_days:
+          type: integer
+      required:
+      - free_shipping_threshold
+      - return_window_days
+      - shipping_fee
     Count:
       type: object
       properties:
@@ -3369,6 +4147,20 @@ components:
       - name
       - size
       - url
+    Download:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        size:
+          type: integer
+      required:
+      - id
+      - name
+      - size
     DraftRequest:
       type: object
       properties:
@@ -3881,6 +4673,17 @@ components:
       - status
       - trial_ends_at
       - usage
+    NoteWriteRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          minLength: 1
+        internal:
+          type: boolean
+          default: true
+      required:
+      - message
     Option:
       type: object
       properties:
@@ -3906,6 +4709,147 @@ components:
           type: string
       required:
       - label
+    OrderEvent:
+      type: object
+      properties:
+        created_at:
+          type: string
+          format: date-time
+        kind:
+          type: string
+        message:
+          type: string
+        is_internal:
+          type: boolean
+        to_status:
+          type: string
+      required:
+      - created_at
+      - is_internal
+      - kind
+      - message
+      - to_status
+    OrderLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        variant_label:
+          type: string
+        sku:
+          type: string
+        product_slug:
+          type: string
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        quantity:
+          type: integer
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipped_quantity:
+          type: integer
+        returned_quantity:
+          type: integer
+        customization:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartCustomization'
+        is_downloadable:
+          type: boolean
+        requires_shipping:
+          type: boolean
+      required:
+      - customization
+      - id
+      - is_downloadable
+      - line_total
+      - product_name
+      - quantity
+      - requires_shipping
+      - returned_quantity
+      - shipped_quantity
+      - sku
+      - unit_price
+      - variant_label
+    OrderStatusEnum:
+      enum:
+      - pending_payment
+      - confirmed
+      - processing
+      - packed
+      - partially_fulfilled
+      - shipped
+      - out_for_delivery
+      - delivered
+      - cancelled
+      - returned
+      - refunded
+      type: string
+      description: |-
+        * `pending_payment` - Awaiting payment
+        * `confirmed` - Confirmed
+        * `processing` - Processing
+        * `packed` - Packed
+        * `partially_fulfilled` - Partially shipped
+        * `shipped` - Shipped
+        * `out_for_delivery` - Out for delivery
+        * `delivered` - Delivered
+        * `cancelled` - Cancelled
+        * `returned` - Returned
+        * `refunded` - Refunded
+    OrderSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        payment_method:
+          type: string
+        payment_status:
+          type: string
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        item_count:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+        customer_name:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - currency
+      - customer_name
+      - email
+      - id
+      - item_count
+      - number
+      - payment_method
+      - payment_status
+      - status
+      - status_label
+      - total
     Override:
       type: object
       properties:
@@ -4127,6 +5071,29 @@ components:
       - source_template
       - title
       - updated_at
+    PaginatedAdminReviewList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReview'
     PaginatedAuditLogList:
       type: object
       required:
@@ -4238,6 +5205,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Movement'
+    PaginatedOrderSummaryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSummary'
     PaginatedProductListList:
       type: object
       required:
@@ -4284,6 +5274,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PurchaseOrder'
+    PaginatedReturnList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Return'
     PaginatedStaffList:
       type: object
       required:
@@ -4486,6 +5499,17 @@ components:
           type: string
         is_active:
           type: boolean
+    PatchedCheckoutSettingsWriteRequest:
+      type: object
+      properties:
+        shipping_fee:
+          type: string
+          minLength: 1
+        free_shipping_threshold:
+          type: string
+          nullable: true
+        return_window_days:
+          type: integer
     PatchedLocationWriteRequest:
       type: object
       properties:
@@ -4538,6 +5562,29 @@ components:
         seo_description:
           type: string
           maxLength: 160
+    PatchedPaymentSettingsWriteRequest:
+      type: object
+      properties:
+        razorpay_enabled:
+          type: boolean
+        razorpay_key_id:
+          type: string
+        razorpay_key_secret:
+          type: string
+          writeOnly: true
+        razorpay_webhook_secret:
+          type: string
+          writeOnly: true
+        cod_enabled:
+          type: boolean
+        cod_max_amount:
+          type: string
+          nullable: true
+    PatchedReviewStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ReviewStatusEnum'
     PatchedRoleWriteRequest:
       type: object
       properties:
@@ -4553,6 +5600,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GrantRequest'
+    PatchedShipmentStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ShipmentUpdateStatusEnum'
     PatchedStaffUpdateRequest:
       type: object
       properties:
@@ -4628,6 +5680,60 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReorderRuleRequest'
+    PaymentRecord:
+      type: object
+      properties:
+        method:
+          type: string
+        status:
+          type: string
+        amount:
+          type: string
+        refunded_amount:
+          type: string
+        provider_payment_id:
+          type: string
+        simulated:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - amount
+      - created_at
+      - method
+      - provider_payment_id
+      - refunded_amount
+      - simulated
+      - status
+    PaymentSettings:
+      type: object
+      properties:
+        razorpay_enabled:
+          type: boolean
+        razorpay_key_id:
+          type: string
+        razorpay_key_secret_set:
+          type: boolean
+        razorpay_webhook_secret_set:
+          type: boolean
+        cod_enabled:
+          type: boolean
+        cod_max_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        simulator:
+          type: boolean
+      required:
+      - cod_enabled
+      - cod_max_amount
+      - razorpay_enabled
+      - razorpay_key_id
+      - razorpay_key_secret_set
+      - razorpay_webhook_secret_set
+      - simulator
     Permission:
       type: object
       properties:
@@ -5205,6 +6311,12 @@ components:
             $ref: '#/components/schemas/ReceiveLineWriteRequest'
       required:
       - lines
+    ReceiveReturnRequest:
+      type: object
+      properties:
+        restock:
+          type: boolean
+          default: true
     ReceiveTransferRequest:
       type: object
       properties:
@@ -5222,6 +6334,16 @@ components:
           description: Mobile clients send the refresh token here; browsers rely on
             the cookie.
           maxLength: 512
+    RefundWriteRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          minLength: 1
+        reason:
+          type: string
+      required:
+      - amount
     ReorderRule:
       type: object
       properties:
@@ -5259,6 +6381,79 @@ components:
           maxLength: 10000
       required:
       - body
+    Return:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        status:
+          type: string
+        reason:
+          type: string
+        customer_note:
+          type: string
+        staff_note:
+          type: string
+        refund_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnLine'
+        order_number:
+          type: string
+      required:
+      - created_at
+      - customer_note
+      - id
+      - lines
+      - number
+      - order_number
+      - reason
+      - refund_amount
+      - staff_note
+      - status
+    ReturnDecisionRequest:
+      type: object
+      properties:
+        note:
+          type: string
+    ReturnLine:
+      type: object
+      properties:
+        order_line:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        quantity:
+          type: integer
+      required:
+      - order_line
+      - product_name
+      - quantity
+    ReturnRefundRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+    ReviewStatusEnum:
+      enum:
+      - published
+      - hidden
+      type: string
+      description: |-
+        * `published` - Published
+        * `hidden` - Hidden
     Role:
       type: object
       properties:
@@ -5390,6 +6585,76 @@ components:
         * `info` - Information
         * `warning` - Warning
         * `critical` - Critical
+    Shipment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        carrier:
+          type: string
+        tracking_number:
+          type: string
+        tracking_url:
+          type: string
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipmentLine'
+      required:
+      - carrier
+      - created_at
+      - delivered_at
+      - id
+      - lines
+      - number
+      - status
+      - tracking_number
+      - tracking_url
+    ShipmentLine:
+      type: object
+      properties:
+        order_line:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+      required:
+      - order_line
+      - quantity
+    ShipmentUpdateStatusEnum:
+      enum:
+      - out_for_delivery
+      - delivered
+      type: string
+      description: |-
+        * `out_for_delivery` - Out for delivery
+        * `delivered` - Delivered
+    ShipmentWriteRequest:
+      type: object
+      properties:
+        lines:
+          type: object
+          additionalProperties:
+            type: integer
+          description: '{order line id: quantity}; omit to ship everything left'
+        carrier:
+          type: string
+        tracking_number:
+          type: string
+        tracking_url:
+          type: string
     SideEnum:
       enum:
       - tenant
@@ -5490,6 +6755,15 @@ components:
       properties:
         status:
           $ref: '#/components/schemas/UserStatusEnum'
+      required:
+      - status
+    StatusWriteRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        note:
+          type: string
       required:
       - status
     StockDetail:

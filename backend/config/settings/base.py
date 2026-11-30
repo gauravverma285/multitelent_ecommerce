@@ -78,6 +78,8 @@ INSTALLED_APPS = [
     "apps.catalog",
     "apps.inventory",
     "apps.customers",
+    "apps.payments",
+    "apps.orders",
 ]
 
 MIDDLEWARE = [
@@ -172,6 +174,12 @@ PLATFORM_MFA_REQUIRED_DEFAULT = env.bool("PLATFORM_MFA_REQUIRED_DEFAULT", defaul
 # If unset, a key is derived from SECRET_KEY (development only; prod requires it).
 MFA_ENCRYPTION_KEY = env("MFA_ENCRYPTION_KEY", default="")
 MFA_TOKEN_TTL_SECONDS = 300
+# Fernet key for payment-provider secrets at rest (Razorpay key / webhook secrets).
+# If unset, a key is derived from SECRET_KEY (development only; prod requires it).
+PAYMENT_ENCRYPTION_KEY = env("PAYMENT_ENCRYPTION_KEY", default="")
+# Development / CI payment simulator (drives the real signature checks without Razorpay keys).
+# Production refuses to start with it enabled.
+PAYMENTS_SIMULATOR = env.bool("PAYMENTS_SIMULATOR", default=False)
 LOGIN_LOCKOUT_WINDOW = timedelta(minutes=env.int("LOGIN_LOCKOUT_MINUTES", default=15))
 
 # ---------------------------------------------------------------------------
@@ -220,6 +228,12 @@ SPECTACULAR_SETTINGS = {
         "ProductTypeEnum": "apps.catalog.models.Product.Type",
         "AttributeTypeEnum": "apps.catalog.models.Attribute.Type",
         "CustomizationKindEnum": "apps.catalog.models.CustomizationField.Kind",
+        "OrderStatusEnum": "apps.orders.models.Order.Status",
+        "ReviewStatusEnum": "apps.orders.models.Review.Status",
+        "ShipmentUpdateStatusEnum": [
+            ("out_for_delivery", "Out for delivery"),
+            ("delivered", "Delivered"),
+        ],
     },
 }
 
@@ -241,6 +255,10 @@ CELERY_BEAT_SCHEDULE = {
     },
     "release-expired-reservations": {
         "task": "apps.inventory.tasks.release_expired_reservations",
+        "schedule": 60.0,
+    },
+    "cancel-unpaid-orders": {
+        "task": "apps.orders.tasks.cancel_unpaid_orders",
         "schedule": 60.0,
     },
     "low-stock-digest": {

@@ -1,0 +1,192 @@
+"use client";
+
+import * as storeApi from "@platform/api-client/store";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+
+import { useCustomer } from "@/features/auth/hooks";
+import { useStore } from "@/features/store/store-context";
+
+import { ORDERS_KEY, STATUS_LABEL, apiErrorText, formatMoney, useOrder, useOrders } from "./hooks";
+import { paySimulated, payWithRazorpay } from "./payment";
+
+const date = (v: string) => new Date(v).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+
+export function OrdersView() {
+  const store = useStore();
+  const { customer, isLoading, signedOut } = useCustomer();
+  const orders = useOrders();
+  if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (signedOut || !customer) return <p><Link className="underline" href="/login?next=/account/orders">Sign in</Link> to see your orders.</p>;
+  const rows = orders.data?.results ?? [];
+  return (
+    <div className="grid gap-6">
+      <h1 className="text-3xl font-bold tracking-tight">Orders</h1>
+      {orders.isSuccess && rows.length === 0 ? <p className="text-muted-foreground">No orders yet. <Link className="underline" href="/search">Start shopping</Link></p> : null}
+      <ul aria-label="Orders" className="grid gap-3">
+        {rows.map((o) => (
+          <li key={o.id}>
+            <Link href={`/account/orders/${o.number}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4 text-sm hover:bg-muted/40">
+              <span className="font-medium">{o.number}</span>
+              <span>{date(o.created_at)}</span>
+              <span>{o.item_count} item{o.item_count === 1 ? "" : "s"}</span>
+              <span className="rounded-full bg-muted px-2 py-0.5">{STATUS_LABEL[o.status] ?? o.status}</span>
+              <span className="font-medium">{formatMoney(o.total, store.tenant.currency)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const REASONS = [
+  ["damaged", "Arrived damaged"], ["wrong_item", "Wrong item"], ["not_as_described", "Not as described"],
+  ["size_fit", "Size or fit"], ["changed_mind", "Changed my mind"], ["other", "Other"],
+] as const;
+
+export function OrderView({ number }: { number: string }) {
+  const store = useStore();
+  const currency = store.tenant.currency;
+  const params = useSearchParams();
+  const qc = useQueryClient();
+  const { customer } = useCustomer();
+  const order = useOrder(number);
+  const [returning, setReturning] = useState(false);
+  const refresh = (o: storeApi.OrderDetail) => {
+    qc.setQueryData([...ORDERS_KEY, number], o);
+    void qc.invalidateQueries({ queryKey: ORDERS_KEY });
+  };
+  const cancel = useMutation({ mutationFn: async () => (await storeApi.accountOrdersCancelCreate(number, { reason: "Cancelled by the customer" })).data, onSuccess: refresh });
+  const pay = useMutation({
+    mutationFn: async () => {
+      const p = (await storeApi.accountOrdersPayCreate(number)).data;
+      return p.simulated ? paySimulated(number) : payWithRazorpay(number, p, { storeName: store.branding.store_name, email: customer?.email });
+    },
+    onSuccess: refresh,
+  });
+  if (order.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (order.isError || !order.data) return <p>Order not found. <Link className="underline" href="/account/orders">Your orders</Link></p>;
+  const o = order.data;
+  const a = o.shipping_address as Record<string, string>;
+  return (
+    <div className="grid gap-6">
+      <div>
+        <Link href="/account/orders" className="text-sm text-muted-foreground underline">← Orders</Link>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight">Order {o.number}</h1>
+        <p className="text-sm text-muted-foreground">Placed {date(o.created_at)}</p>
+      </div>
+      {params.get("placed") && o.status !== "pending_payment" ? <p role="status" className="rounded-md bg-green-50 p-3 text-green-800">Thank you! Your order is confirmed.</p> : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium" data-testid="order-status">{STATUS_LABEL[o.status] ?? o.status}</span>
+        <span className="text-sm">Payment: {o.payment_status_label}</span>
+        {o.status === "pending_payment" ? (
+          <button type="button" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" disabled={pay.isPending} onClick={() => pay.mutate()}>
+            Pay {formatMoney(o.total, currency)} now
+          </button>
+        ) : null}
+        {o.can_cancel ? (
+          <button type="button" className="rounded-md border border-border px-4 py-2 text-sm" disabled={cancel.isPending}
+            onClick={() => { if (window.confirm("Cancel this order?")) cancel.mutate(); }}>Cancel order</button>
+        ) : null}
+        {o.can_return && !returning ? <button type="button" className="rounded-md border border-border px-4 py-2 text-sm" onClick={() => setReturning(true)}>Return items</button> : null}
+        {o.status !== "pending_payment" ? <a className="text-sm underline" href={`/api/v1/store/account/orders/${o.number}/invoice`}>Invoice (PDF)</a> : null}
+      </div>
+      {pay.error || cancel.error ? <p role="alert" className="text-sm text-red-700">{apiErrorText(pay.error ?? cancel.error)}</p> : null}
+      {returning ? <ReturnForm order={o} onDone={(d) => { setReturning(false); if (d) refresh(d); }} /> : null}
+      <section className="grid gap-2">
+        <h2 className="text-lg font-semibold">Items</h2>
+        <ul className="grid gap-2 text-sm" aria-label="Order items">
+          {o.lines.map((ln) => (
+            <li key={ln.id} className="flex justify-between gap-3 rounded-md border border-border p-3">
+              <span>
+                {ln.quantity} × {ln.product_slug ? <Link className="underline" href={`/p/${ln.product_slug}`}>{ln.product_name}</Link> : ln.product_name}
+                {ln.variant_label ? ` (${ln.variant_label})` : ""}
+                {ln.customization.map((c) => <span key={c.label} className="block text-xs">{c.label}: {c.value}</span>)}
+                {ln.returned_quantity ? <span className="block text-xs">Returned: {ln.returned_quantity}</span> : null}
+              </span>
+              <span>{formatMoney(ln.line_total, currency)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="ml-auto grid w-64 gap-1 text-sm">
+          <div className="flex justify-between"><span>Subtotal</span><span>{formatMoney(o.subtotal, currency)}</span></div>
+          <div className="flex justify-between"><span>Shipping</span><span>{formatMoney(o.shipping_total, currency)}</span></div>
+          <div className="flex justify-between font-semibold"><span>Total</span><span>{formatMoney(o.total, currency)}</span></div>
+          {Number(o.refunded_total) ? <div className="flex justify-between text-green-700"><span>Refunded</span><span>{formatMoney(o.refunded_total, currency)}</span></div> : null}
+        </div>
+      </section>
+      {o.downloads.length ? (
+        <section className="grid gap-2">
+          <h2 className="text-lg font-semibold">Downloads</h2>
+          {o.downloads.map((d) => <a key={d.id} className="text-sm underline" href={`/api/v1/store/account/orders/${o.number}/downloads/${d.id}`}>{d.name}</a>)}
+        </section>
+      ) : null}
+      {o.shipments.length ? (
+        <section className="grid gap-2">
+          <h2 className="text-lg font-semibold">Shipments</h2>
+          {o.shipments.map((s) => (
+            <p key={s.id} className="text-sm">
+              <strong>{s.number}</strong> · {s.status.replace(/_/g, " ")}{s.carrier ? ` · ${s.carrier}` : ""}
+              {s.tracking_number ? ` · ${s.tracking_number}` : ""}
+              {s.tracking_url ? <> · <a className="underline" href={s.tracking_url} target="_blank" rel="noopener noreferrer">Track</a></> : null}
+            </p>
+          ))}
+        </section>
+      ) : null}
+      <section className="grid gap-2">
+        <h2 className="text-lg font-semibold">Tracking</h2>
+        <ol aria-label="Order timeline" className="grid gap-2 border-l border-border pl-4 text-sm">
+          {o.events.map((e, i) => (
+            <li key={i}><span className="text-muted-foreground">{date(e.created_at)}</span> · {e.message}</li>
+          ))}
+        </ol>
+      </section>
+      <section className="grid gap-1 text-sm">
+        <h2 className="text-lg font-semibold">Delivery address</h2>
+        <p>{a.full_name}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ""}<br />{a.city}, {a.state} {a.postal_code}<br />{a.phone}</p>
+      </section>
+    </div>
+  );
+}
+
+function ReturnForm({ order, onDone }: { order: storeApi.OrderDetail; onDone: (o: storeApi.OrderDetail | null) => void }) {
+  const shippable = order.lines.filter((l) => l.requires_shipping && l.quantity > l.returned_quantity);
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const [reason, setReason] = useState("damaged");
+  const [note, setNote] = useState("");
+  const submit = useMutation({
+    mutationFn: async () => (await storeApi.accountOrdersReturnsCreate(order.number, {
+      reason: reason as storeApi.ReturnRequestWriteRequest["reason"], note,
+      lines: Object.fromEntries(Object.entries(qty).filter(([, q]) => q > 0)),
+    })).data,
+    onSuccess: (o) => onDone(o),
+  });
+  return (
+    <form className="grid gap-3 rounded-lg border border-border p-4 text-sm" onSubmit={(e) => { e.preventDefault(); submit.mutate(); }}>
+      <h2 className="text-lg font-semibold">Return items</h2>
+      {shippable.map((l) => (
+        <label key={l.id} className="flex items-center justify-between gap-3">
+          <span>{l.product_name}{l.variant_label ? ` (${l.variant_label})` : ""}</span>
+          <select aria-label={`Return quantity of ${l.product_name}`} value={qty[l.id] ?? 0} onChange={(e) => setQty((s) => ({ ...s, [l.id]: Number(e.target.value) }))} className="rounded-md border border-border px-2 py-1">
+            {Array.from({ length: l.quantity - l.returned_quantity + 1 }, (_, i) => <option key={i} value={i}>{i}</option>)}
+          </select>
+        </label>
+      ))}
+      <label className="grid gap-1">
+        <span>Reason</span>
+        <select value={reason} onChange={(e) => setReason(e.target.value)} className="rounded-md border border-border px-2 py-2">
+          {REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </label>
+      <label className="grid gap-1"><span>Details (optional)</span><textarea maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className="rounded-md border border-border px-3 py-2" /></label>
+      {submit.error ? <p role="alert" className="text-red-700">{apiErrorText(submit.error)}</p> : null}
+      <div className="flex gap-3">
+        <button type="submit" disabled={submit.isPending} className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground">Request return</button>
+        <button type="button" className="underline" onClick={() => onDone(null)}>Cancel</button>
+      </div>
+    </form>
+  );
+}

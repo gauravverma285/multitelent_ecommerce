@@ -1,0 +1,172 @@
+"use client";
+
+import { ApiError } from "@platform/api-client/http";
+import * as storeApi from "@platform/api-client/store";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { useCustomer } from "@/features/auth/hooks";
+import { useStore } from "@/features/store/store-context";
+
+import { CART_KEY, ORDERS_KEY, apiErrorText, formatMoney, useCart, useCheckoutOptions } from "./hooks";
+import { paySimulated, payWithRazorpay } from "./payment";
+
+const EMPTY = { full_name: "", phone: "", line1: "", line2: "", city: "", state: "", postal_code: "", country: "IN" };
+
+export function CheckoutView() {
+  const store = useStore();
+  const currency = store.tenant.currency;
+  const router = useRouter();
+  const qc = useQueryClient();
+  const { customer, isLoading, signedOut } = useCustomer();
+  const cart = useCart();
+  const options = useCheckoutOptions();
+  const addresses = useQuery({
+    queryKey: ["/api/v1/store/account/addresses"],
+    queryFn: async ({ signal }) => (await storeApi.accountAddressesList({ signal })).data,
+    enabled: Boolean(customer),
+  });
+  const states = useQuery({
+    queryKey: ["indian-states"],
+    queryFn: async ({ signal }) => (await storeApi.geoIndianStatesRetrieve({ signal })).data.states,
+    staleTime: Infinity,
+  });
+  const [addressId, setAddressId] = useState<string | null>(null);
+  const [address, setAddress] = useState(EMPTY);
+  const [save, setSave] = useState(true);
+  const [method, setMethod] = useState<"cod" | "razorpay" | null>(null);
+  const [note, setNote] = useState("");
+  const [payError, setPayError] = useState<string | null>(null);
+
+  const saved = addresses.data ?? [];
+  const chosen = addressId ?? saved.find((a) => a.is_default_shipping)?.id ?? (saved[0]?.id || null);
+  const useNew = chosen === null || addressId === "new";
+  const opts = options.data;
+  const payMethod = method ?? (opts?.online_available ? "razorpay" : "cod");
+
+  const place = useMutation({
+    mutationFn: async () => {
+      const body: storeApi.CheckoutRequest = {
+        payment_method: payMethod,
+        note,
+        ...(useNew ? { address, save_address: save } : { address_id: chosen! }),
+      };
+      return (await storeApi.checkoutCreate(body)).data;
+    },
+    onSuccess: async (res) => {
+      const number = res.order.number;
+      void qc.invalidateQueries({ queryKey: ORDERS_KEY });
+      if (res.payment) {
+        try {
+          if (res.payment.simulated) await paySimulated(number);
+          else await payWithRazorpay(number, res.payment, { storeName: store.branding.store_name, email: customer?.email, name: address.full_name, phone: address.phone });
+        } catch (err) {
+          setPayError(err instanceof Error ? err.message : "Payment was not completed.");
+          router.push(`/account/orders/${number}?payment=pending`);
+          return;
+        }
+      }
+      void qc.invalidateQueries({ queryKey: CART_KEY });
+      router.push(`/account/orders/${number}?placed=1`);
+    },
+  });
+
+  if (isLoading || cart.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (signedOut || !customer) return <p><Link className="underline" href="/login?next=/checkout">Sign in</Link> to check out.</p>;
+  if (!cart.data || cart.data.lines.length === 0) return <p>Your cart is empty. <Link className="underline" href="/search">Browse products</Link></p>;
+
+  const fieldErrors = place.error instanceof ApiError ? place.error.fields : {};
+  const err = (k: string) => fieldErrors[`address.${k}`]?.join(" ");
+  const input = (k: keyof typeof EMPTY, label: string, extra: Record<string, unknown> = {}) => (
+    <label className="grid gap-1 text-sm">
+      <span>{label}</span>
+      <input className="rounded-md border border-border px-3 py-2" value={address[k]} aria-invalid={err(k) ? true : undefined}
+        onChange={(e) => setAddress((s) => ({ ...s, [k]: e.target.value }))} {...extra} />
+      {err(k) ? <span className="text-xs text-red-700">{err(k)}</span> : null}
+    </label>
+  );
+  const c = cart.data;
+  const codOk = opts?.cod_available && (opts.cod_max_amount == null || Number(c.total) <= Number(opts.cod_max_amount));
+
+  return (
+    <form className="grid gap-8 md:grid-cols-[1fr_320px]" onSubmit={(e) => { e.preventDefault(); setPayError(null); place.mutate(); }}>
+      <div className="grid content-start gap-6">
+        <h1 className="text-3xl font-bold tracking-tight">Checkout</h1>
+        <fieldset className="grid gap-3">
+          <legend className="mb-2 text-lg font-semibold">Delivery address</legend>
+          {saved.map((a) => (
+            <label key={a.id} className="flex gap-3 rounded-md border border-border p-3 text-sm">
+              <input type="radio" name="address" checked={!useNew && chosen === a.id} onChange={() => setAddressId(a.id)} />
+              <span><strong>{a.full_name}</strong> · {a.line1}, {a.city}, {a.state} {a.postal_code} · {a.phone}</span>
+            </label>
+          ))}
+          {saved.length ? (
+            <label className="flex gap-3 text-sm">
+              <input type="radio" name="address" checked={useNew} onChange={() => setAddressId("new")} /> Use a new address
+            </label>
+          ) : null}
+          {useNew ? (
+            <div className="grid gap-3 md:grid-cols-2">
+              {input("full_name", "Full name", { autoComplete: "name" })}
+              {input("phone", "Mobile number", { autoComplete: "tel", inputMode: "tel" })}
+              {input("line1", "House / flat, street", { autoComplete: "address-line1" })}
+              {input("line2", "Area, locality (optional)", { autoComplete: "address-line2" })}
+              {input("city", "City", { autoComplete: "address-level2" })}
+              <label className="grid gap-1 text-sm">
+                <span>State</span>
+                <select className="rounded-md border border-border px-3 py-2" value={address.state} onChange={(e) => setAddress((s) => ({ ...s, state: e.target.value }))}>
+                  <option value="">Choose…</option>
+                  {(states.data ?? []).map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+                {err("state") ? <span className="text-xs text-red-700">{err("state")}</span> : null}
+              </label>
+              {input("postal_code", "PIN code", { autoComplete: "postal-code", inputMode: "numeric" })}
+              <label className="flex items-center gap-2 self-end text-sm">
+                <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} /> Save to my addresses
+              </label>
+            </div>
+          ) : null}
+        </fieldset>
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 text-lg font-semibold">Payment</legend>
+          {opts?.online_available ? (
+            <label className="flex gap-3 rounded-md border border-border p-3 text-sm">
+              <input type="radio" name="payment" checked={payMethod === "razorpay"} onChange={() => setMethod("razorpay")} />
+              <span>Pay online (UPI, cards, netbanking)
+                {opts.simulator ? <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs text-amber-900">test mode: simulated payment</span> : null}
+              </span>
+            </label>
+          ) : null}
+          {opts?.cod_available ? (
+            <label className={`flex gap-3 rounded-md border border-border p-3 text-sm ${codOk ? "" : "opacity-50"}`}>
+              <input type="radio" name="payment" disabled={!codOk} checked={payMethod === "cod"} onChange={() => setMethod("cod")} />
+              <span>Cash on delivery{!codOk && opts.cod_max_amount ? ` (up to ${formatMoney(opts.cod_max_amount, currency)})` : ""}</span>
+            </label>
+          ) : null}
+          <p className="text-xs text-muted-foreground">Card and UPI details are entered on Razorpay&apos;s secure page; this store never sees them.</p>
+        </fieldset>
+        <label className="grid gap-1 text-sm">
+          <span>Note for the store (optional)</span>
+          <textarea maxLength={500} className="rounded-md border border-border px-3 py-2" value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+      </div>
+      <aside className="grid content-start gap-3 rounded-lg border border-border p-5 text-sm" aria-label="Order summary">
+        <h2 className="text-lg font-semibold">Order summary</h2>
+        {c.lines.map((ln) => (
+          <div key={ln.id} className="flex justify-between gap-3"><span>{ln.quantity} × {ln.product_name}</span><span>{formatMoney(ln.line_total, currency)}</span></div>
+        ))}
+        <div className="flex justify-between border-t border-border pt-3"><span>Shipping</span><span>{Number(c.shipping_total) ? formatMoney(c.shipping_total, currency) : "Free"}</span></div>
+        <div className="flex justify-between text-base font-semibold"><span>Total</span><span>{formatMoney(c.total, currency)}</span></div>
+        {place.error && !Object.keys(fieldErrors).length ? <p role="alert" className="text-red-700">{apiErrorText(place.error)}</p> : null}
+        {place.error && Object.keys(fieldErrors).length ? <p role="alert" className="text-red-700">Please check the highlighted fields.</p> : null}
+        {payError ? <p role="alert" className="text-red-700">{payError}</p> : null}
+        <button type="submit" disabled={place.isPending || c.problems.length > 0}
+          className="rounded-md bg-primary px-4 py-2.5 font-medium text-primary-foreground disabled:opacity-50">
+          {place.isPending ? "Placing order…" : payMethod === "cod" ? "Place order" : `Pay ${formatMoney(c.total, currency)}`}
+        </button>
+      </aside>
+    </form>
+  );
+}

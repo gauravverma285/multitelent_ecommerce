@@ -25,6 +25,14 @@ import type {
 
 import { apiFetch } from '../../http';
 import type { ErrorType } from '../../http';
+export type AddToCartRequestCustomization = {[key: string]: string};
+
+export interface AddToCartRequest {
+  variant: string;
+  quantity?: number;
+  customization?: AddToCartRequestCustomization;
+}
+
 export interface Address {
   readonly id: string;
   /** @maxLength 40 */
@@ -86,6 +94,251 @@ export interface Branding {
   logo_url: string | null;
   primary_color: string;
   secondary_color: string;
+}
+
+export interface CancelRequest {
+  reason?: string;
+}
+
+/**
+ * * `ok` - ok
+ * * `unavailable` - unavailable
+ * * `out_of_stock` - out_of_stock
+ */
+export type StatusEnum = typeof StatusEnum[keyof typeof StatusEnum];
+
+
+export const StatusEnum = {
+  ok: 'ok',
+  unavailable: 'unavailable',
+  out_of_stock: 'out_of_stock',
+} as const;
+
+export interface CartCustomization {
+  label: string;
+  value: string;
+}
+
+export interface CartLine {
+  id: string;
+  variant: string;
+  product_slug: string;
+  product_name: string;
+  variant_label: string;
+  sku: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  unit_price: string;
+  quantity: number;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  line_total: string;
+  status: StatusEnum;
+  customization: CartCustomization[];
+  /** @nullable */
+  image_url: string | null;
+}
+
+export interface CartProblem {
+  line: string;
+  problem: string;
+}
+
+export interface Cart {
+  lines: CartLine[];
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  subtotal: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  shipping_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  total: string;
+  problems: CartProblem[];
+  item_count: number;
+  /** Mobile clients only (X-Cart-Client: mobile). */
+  cart_token?: string;
+}
+
+export interface CheckoutAddressRequest {
+  full_name?: string;
+  phone?: string;
+  line1?: string;
+  line2?: string;
+  landmark?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+}
+
+export interface CheckoutOptions {
+  cod_available: boolean;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  cod_max_amount: string | null;
+  online_available: boolean;
+  simulator: boolean;
+  /** @pattern ^-?\d{0,8}(?:\.\d{0,2})?$ */
+  shipping_fee: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  free_shipping_threshold: string | null;
+  return_window_days: number;
+}
+
+/**
+ * * `razorpay` - Online (Razorpay)
+ * * `cod` - Cash on delivery
+ */
+export type PaymentMethodEnum = typeof PaymentMethodEnum[keyof typeof PaymentMethodEnum];
+
+
+export const PaymentMethodEnum = {
+  razorpay: 'razorpay',
+  cod: 'cod',
+} as const;
+
+export interface CheckoutRequest {
+  payment_method: PaymentMethodEnum;
+  /** @nullable */
+  address_id?: string | null;
+  address?: CheckoutAddressRequest;
+  save_address?: boolean;
+  note?: string;
+}
+
+export interface OrderLine {
+  id: string;
+  product_name: string;
+  variant_label: string;
+  sku: string;
+  product_slug?: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  unit_price: string;
+  quantity: number;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  line_total: string;
+  shipped_quantity: number;
+  returned_quantity: number;
+  customization: CartCustomization[];
+  is_downloadable: boolean;
+  requires_shipping: boolean;
+}
+
+export interface OrderEvent {
+  created_at: string;
+  kind: string;
+  message: string;
+  is_internal: boolean;
+  to_status: string;
+}
+
+export interface ShipmentLine {
+  order_line: string;
+  quantity: number;
+}
+
+export interface Shipment {
+  id: string;
+  number: string;
+  carrier: string;
+  tracking_number: string;
+  tracking_url: string;
+  status: string;
+  created_at: string;
+  /** @nullable */
+  delivered_at: string | null;
+  lines: ShipmentLine[];
+}
+
+export interface ReturnLine {
+  order_line: string;
+  product_name: string;
+  quantity: number;
+}
+
+export interface Return {
+  id: string;
+  number: string;
+  status: string;
+  reason: string;
+  customer_note: string;
+  staff_note: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  refund_amount: string | null;
+  created_at: string;
+  lines: ReturnLine[];
+  order_number: string;
+}
+
+export interface Download {
+  id: string;
+  name: string;
+  size: number;
+}
+
+export type OrderDetailShippingAddress = {[key: string]: unknown};
+
+export type OrderDetailBillingAddress = {[key: string]: unknown};
+
+export interface OrderDetail {
+  id: string;
+  number: string;
+  status: string;
+  status_label: string;
+  payment_method: string;
+  payment_status: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  total: string;
+  currency: string;
+  created_at: string;
+  readonly item_count: number;
+  email: string;
+  readonly customer_name: string;
+  payment_status_label: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  subtotal: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  shipping_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  refunded_total: string;
+  phone: string;
+  shipping_address: OrderDetailShippingAddress;
+  billing_address: OrderDetailBillingAddress;
+  customer_note: string;
+  /** @nullable */
+  reservation_expires_at: string | null;
+  /** @nullable */
+  paid_at: string | null;
+  /** @nullable */
+  delivered_at: string | null;
+  lines: OrderLine[];
+  readonly events: readonly OrderEvent[];
+  shipments: Shipment[];
+  returns: Return[];
+  readonly downloads: readonly Download[];
+  readonly can_cancel: boolean;
+  readonly can_return: boolean;
+}
+
+export interface PaymentParams {
+  key_id: string;
+  order_id: string;
+  /** Minor units (paise) */
+  amount: number;
+  currency: string;
+  simulated: boolean;
+  /** @nullable */
+  expires_at: string | null;
+}
+
+export interface CheckoutResult {
+  order: OrderDetail;
+  payment: PaymentParams | null;
 }
 
 export interface Crumb {
@@ -215,6 +468,31 @@ export interface NewsletterRequest {
   email: string;
 }
 
+export interface OrderSummary {
+  id: string;
+  number: string;
+  status: string;
+  status_label: string;
+  payment_method: string;
+  payment_status: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  total: string;
+  currency: string;
+  created_at: string;
+  readonly item_count: number;
+  email: string;
+  readonly customer_name: string;
+}
+
+export interface PaginatedOrderSummaryList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: OrderSummary[];
+}
+
 export interface PasswordChangeRequest {
   /**
      * @minLength 1
@@ -254,6 +532,10 @@ export interface PatchedAddressWriteRequest {
   country?: string;
   is_default_shipping?: boolean;
   is_default_billing?: boolean;
+}
+
+export interface PatchedQuantityRequest {
+  quantity?: number;
 }
 
 export interface PublicBundleItem {
@@ -416,6 +698,26 @@ export interface PublicTenant {
   timezone: string;
 }
 
+/**
+ * * `changed_mind` - changed_mind
+ * * `damaged` - damaged
+ * * `not_as_described` - not_as_described
+ * * `other` - other
+ * * `size_fit` - size_fit
+ * * `wrong_item` - wrong_item
+ */
+export type ReasonEnum = typeof ReasonEnum[keyof typeof ReasonEnum];
+
+
+export const ReasonEnum = {
+  changed_mind: 'changed_mind',
+  damaged: 'damaged',
+  not_as_described: 'not_as_described',
+  other: 'other',
+  size_fit: 'size_fit',
+  wrong_item: 'wrong_item',
+} as const;
+
 export interface RefreshRequest {
   /**
      * Mobile clients send the refresh token here; browsers rely on the cookie.
@@ -447,6 +749,47 @@ export interface RegisterRequest {
   /** @maxLength 100 */
   last_name?: string;
   phone?: string;
+}
+
+/**
+ * {order line id: quantity}
+ */
+export type ReturnRequestWriteRequestLines = {[key: string]: number};
+
+export interface ReturnRequestWriteRequest {
+  reason: ReasonEnum;
+  /** {order line id: quantity} */
+  lines: ReturnRequestWriteRequestLines;
+  note?: string;
+}
+
+export interface Review {
+  id: string;
+  rating: number;
+  title: string;
+  body: string;
+  author_name: string;
+  created_at: string;
+}
+
+export interface ReviewPage {
+  count: number;
+  /** @nullable */
+  average: number | null;
+  can_review: boolean;
+  reviews: Review[];
+}
+
+export interface ReviewWriteRequest {
+  rating: number;
+  title?: string;
+  body?: string;
+}
+
+export interface SimulatedPayment {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
 }
 
 export interface SitemapEntry {
@@ -484,6 +827,15 @@ export interface TokenResponse {
   user: User;
 }
 
+export interface VerifyPaymentRequest {
+  /** @minLength 1 */
+  razorpay_order_id: string;
+  /** @minLength 1 */
+  razorpay_payment_id: string;
+  /** @minLength 1 */
+  razorpay_signature: string;
+}
+
 export interface WishlistAddRequest {
   /**
      * Product id or address (slug)
@@ -496,6 +848,13 @@ export interface WishlistItem {
   added_at: string;
   product: PublicProductCard;
 }
+
+export type AccountOrdersListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+};
 
 export type CatalogProductsListParams = {
   /** Category slug (includes sub-categories) */
@@ -909,6 +1268,856 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getAccountAddressesDestroyMutationOptions(options), queryClient);
+    }
+
+export type accountOrdersListResponse200 = {
+  data: PaginatedOrderSummaryList
+  status: 200
+}
+
+export type accountOrdersListResponseSuccess = (accountOrdersListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountOrdersListResponse = (accountOrdersListResponseSuccess)
+
+export const getAccountOrdersListUrl = (params?: AccountOrdersListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/account/orders?${stringifiedParams}` : `/api/v1/store/account/orders`
+}
+
+export const accountOrdersList = async (params?: AccountOrdersListParams, options?: Parameters<typeof apiFetch>[1]): Promise<accountOrdersListResponse> => {
+
+  return apiFetch<accountOrdersListResponse>(getAccountOrdersListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountOrdersListQueryKey = (params?: AccountOrdersListParams,) => {
+    return [
+    `/api/v1/store/account/orders`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAccountOrdersListQueryOptions = <TData = Awaited<ReturnType<typeof accountOrdersList>>, TError = ErrorType<unknown>>(params?: AccountOrdersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountOrdersListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountOrdersList>>> = ({ signal }) => accountOrdersList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountOrdersList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountOrdersListQueryResult = NonNullable<Awaited<ReturnType<typeof accountOrdersList>>>
+export type AccountOrdersListQueryError = ErrorType<unknown>
+
+
+export function useAccountOrdersList<TData = Awaited<ReturnType<typeof accountOrdersList>>, TError = ErrorType<unknown>>(
+ params: undefined |  AccountOrdersListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountOrdersList>>,
+          TError,
+          Awaited<ReturnType<typeof accountOrdersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersList<TData = Awaited<ReturnType<typeof accountOrdersList>>, TError = ErrorType<unknown>>(
+ params?: AccountOrdersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountOrdersList>>,
+          TError,
+          Awaited<ReturnType<typeof accountOrdersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersList<TData = Awaited<ReturnType<typeof accountOrdersList>>, TError = ErrorType<unknown>>(
+ params?: AccountOrdersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersList<TData = Awaited<ReturnType<typeof accountOrdersList>>, TError = ErrorType<unknown>>(
+ params?: AccountOrdersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountOrdersListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountOrdersRetrieveResponse200 = {
+  data: OrderDetail
+  status: 200
+}
+
+export type accountOrdersRetrieveResponseSuccess = (accountOrdersRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountOrdersRetrieveResponse = (accountOrdersRetrieveResponseSuccess)
+
+export const getAccountOrdersRetrieveUrl = (number: string,) => {
+
+
+
+
+  return `/api/v1/store/account/orders/${number}`
+}
+
+export const accountOrdersRetrieve = async (number: string, options?: Parameters<typeof apiFetch>[1]): Promise<accountOrdersRetrieveResponse> => {
+
+  return apiFetch<accountOrdersRetrieveResponse>(getAccountOrdersRetrieveUrl(number),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountOrdersRetrieveQueryKey = (number: string,) => {
+    return [
+    `/api/v1/store/account/orders/${number}`
+    ] as const;
+    }
+
+
+export const getAccountOrdersRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof accountOrdersRetrieve>>, TError = ErrorType<unknown>>(number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountOrdersRetrieveQueryKey(number);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountOrdersRetrieve>>> = ({ signal }) => accountOrdersRetrieve(number, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: number !== null && number !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountOrdersRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountOrdersRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof accountOrdersRetrieve>>>
+export type AccountOrdersRetrieveQueryError = ErrorType<unknown>
+
+
+export function useAccountOrdersRetrieve<TData = Awaited<ReturnType<typeof accountOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ number: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountOrdersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountOrdersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersRetrieve<TData = Awaited<ReturnType<typeof accountOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountOrdersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountOrdersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersRetrieve<TData = Awaited<ReturnType<typeof accountOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersRetrieve<TData = Awaited<ReturnType<typeof accountOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountOrdersRetrieveQueryOptions(number,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountOrdersCancelCreateResponse200 = {
+  data: OrderDetail
+  status: 200
+}
+
+export type accountOrdersCancelCreateResponseSuccess = (accountOrdersCancelCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountOrdersCancelCreateResponse = (accountOrdersCancelCreateResponseSuccess)
+
+export const getAccountOrdersCancelCreateUrl = (number: string,) => {
+
+
+
+
+  return `/api/v1/store/account/orders/${number}/cancel`
+}
+
+export const accountOrdersCancelCreate = async (number: string,
+    cancelRequest?: CancelRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountOrdersCancelCreateResponse> => {
+
+  return apiFetch<accountOrdersCancelCreateResponse>(getAccountOrdersCancelCreateUrl(number),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(cancelRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountOrdersCancelCreateMutationKey = () => ['accountOrdersCancelCreate'] as const;
+
+export const getAccountOrdersCancelCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountOrdersCancelCreate>>, TError,AccountOrdersCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountOrdersCancelCreate>>, TError,AccountOrdersCancelCreateMutationVariables, TContext> => {
+
+const mutationKey = getAccountOrdersCancelCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountOrdersCancelCreate>>, AccountOrdersCancelCreateMutationVariables> = (props) => {
+          const {number,data} = props ?? {};
+
+          return  accountOrdersCancelCreate(number,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountOrdersCancelCreateMutationResult = NonNullable<Awaited<ReturnType<typeof accountOrdersCancelCreate>>>
+    export type AccountOrdersCancelCreateMutationBody = CancelRequest | undefined
+    export type AccountOrdersCancelCreateMutationError = ErrorType<unknown>
+    export type AccountOrdersCancelCreateMutationVariables = {number: string;data?: CancelRequest}
+
+    export const useAccountOrdersCancelCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountOrdersCancelCreate>>, TError,AccountOrdersCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountOrdersCancelCreate>>,
+        TError,
+        AccountOrdersCancelCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountOrdersCancelCreateMutationOptions(options), queryClient);
+    }
+
+export type accountOrdersDownloadsRetrieveResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type accountOrdersDownloadsRetrieveResponseSuccess = (accountOrdersDownloadsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountOrdersDownloadsRetrieveResponse = (accountOrdersDownloadsRetrieveResponseSuccess)
+
+export const getAccountOrdersDownloadsRetrieveUrl = (number: string,
+    fileId: string,) => {
+
+
+
+
+  return `/api/v1/store/account/orders/${number}/downloads/${fileId}`
+}
+
+export const accountOrdersDownloadsRetrieve = async (number: string,
+    fileId: string, options?: Parameters<typeof apiFetch>[1]): Promise<accountOrdersDownloadsRetrieveResponse> => {
+
+  return apiFetch<accountOrdersDownloadsRetrieveResponse>(getAccountOrdersDownloadsRetrieveUrl(number,fileId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountOrdersDownloadsRetrieveQueryKey = (number: string,
+    fileId: string,) => {
+    return [
+    `/api/v1/store/account/orders/${number}/downloads/${fileId}`
+    ] as const;
+    }
+
+
+export const getAccountOrdersDownloadsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>, TError = ErrorType<unknown>>(number: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountOrdersDownloadsRetrieveQueryKey(number,fileId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>> = ({ signal }) => accountOrdersDownloadsRetrieve(number,fileId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: number !== null && number !== undefined && fileId !== null && fileId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountOrdersDownloadsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>>
+export type AccountOrdersDownloadsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useAccountOrdersDownloadsRetrieve<TData = Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    fileId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersDownloadsRetrieve<TData = Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersDownloadsRetrieve<TData = Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersDownloadsRetrieve<TData = Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersDownloadsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountOrdersDownloadsRetrieveQueryOptions(number,fileId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountOrdersInvoiceRetrieveResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type accountOrdersInvoiceRetrieveResponseSuccess = (accountOrdersInvoiceRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountOrdersInvoiceRetrieveResponse = (accountOrdersInvoiceRetrieveResponseSuccess)
+
+export const getAccountOrdersInvoiceRetrieveUrl = (number: string,) => {
+
+
+
+
+  return `/api/v1/store/account/orders/${number}/invoice`
+}
+
+export const accountOrdersInvoiceRetrieve = async (number: string, options?: Parameters<typeof apiFetch>[1]): Promise<accountOrdersInvoiceRetrieveResponse> => {
+
+  return apiFetch<accountOrdersInvoiceRetrieveResponse>(getAccountOrdersInvoiceRetrieveUrl(number),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountOrdersInvoiceRetrieveQueryKey = (number: string,) => {
+    return [
+    `/api/v1/store/account/orders/${number}/invoice`
+    ] as const;
+    }
+
+
+export const getAccountOrdersInvoiceRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>, TError = ErrorType<unknown>>(number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountOrdersInvoiceRetrieveQueryKey(number);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>> = ({ signal }) => accountOrdersInvoiceRetrieve(number, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: number !== null && number !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountOrdersInvoiceRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>>
+export type AccountOrdersInvoiceRetrieveQueryError = ErrorType<unknown>
+
+
+export function useAccountOrdersInvoiceRetrieve<TData = Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>, TError = ErrorType<unknown>>(
+ number: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersInvoiceRetrieve<TData = Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>, TError = ErrorType<unknown>>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersInvoiceRetrieve<TData = Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>, TError = ErrorType<unknown>>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersInvoiceRetrieve<TData = Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>, TError = ErrorType<unknown>>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersInvoiceRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountOrdersInvoiceRetrieveQueryOptions(number,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountOrdersPayCreateResponse200 = {
+  data: PaymentParams
+  status: 200
+}
+
+export type accountOrdersPayCreateResponseSuccess = (accountOrdersPayCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountOrdersPayCreateResponse = (accountOrdersPayCreateResponseSuccess)
+
+export const getAccountOrdersPayCreateUrl = (number: string,) => {
+
+
+
+
+  return `/api/v1/store/account/orders/${number}/pay`
+}
+
+/**
+ * Checkout parameters to (re)open online payment for an order awaiting payment.
+ */
+export const accountOrdersPayCreate = async (number: string, options?: Parameters<typeof apiFetch>[1]): Promise<accountOrdersPayCreateResponse> => {
+
+  return apiFetch<accountOrdersPayCreateResponse>(getAccountOrdersPayCreateUrl(number),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountOrdersPayCreateMutationKey = () => ['accountOrdersPayCreate'] as const;
+
+export const getAccountOrdersPayCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountOrdersPayCreate>>, TError,AccountOrdersPayCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountOrdersPayCreate>>, TError,AccountOrdersPayCreateMutationVariables, TContext> => {
+
+const mutationKey = getAccountOrdersPayCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountOrdersPayCreate>>, AccountOrdersPayCreateMutationVariables> = (props) => {
+          const {number} = props ?? {};
+
+          return  accountOrdersPayCreate(number,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountOrdersPayCreateMutationResult = NonNullable<Awaited<ReturnType<typeof accountOrdersPayCreate>>>
+
+    export type AccountOrdersPayCreateMutationError = ErrorType<unknown>
+    export type AccountOrdersPayCreateMutationVariables = {number: string}
+
+    /** Checkout parameters to (re)open online payment for an order awaiting payment. */
+export const useAccountOrdersPayCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountOrdersPayCreate>>, TError,AccountOrdersPayCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountOrdersPayCreate>>,
+        TError,
+        AccountOrdersPayCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountOrdersPayCreateMutationOptions(options), queryClient);
+    }
+
+export type accountOrdersReturnsCreateResponse201 = {
+  data: OrderDetail
+  status: 201
+}
+
+export type accountOrdersReturnsCreateResponseSuccess = (accountOrdersReturnsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type accountOrdersReturnsCreateResponse = (accountOrdersReturnsCreateResponseSuccess)
+
+export const getAccountOrdersReturnsCreateUrl = (number: string,) => {
+
+
+
+
+  return `/api/v1/store/account/orders/${number}/returns`
+}
+
+export const accountOrdersReturnsCreate = async (number: string,
+    returnRequestWriteRequest: ReturnRequestWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountOrdersReturnsCreateResponse> => {
+
+  return apiFetch<accountOrdersReturnsCreateResponse>(getAccountOrdersReturnsCreateUrl(number),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(returnRequestWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountOrdersReturnsCreateMutationKey = () => ['accountOrdersReturnsCreate'] as const;
+
+export const getAccountOrdersReturnsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountOrdersReturnsCreate>>, TError,AccountOrdersReturnsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountOrdersReturnsCreate>>, TError,AccountOrdersReturnsCreateMutationVariables, TContext> => {
+
+const mutationKey = getAccountOrdersReturnsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountOrdersReturnsCreate>>, AccountOrdersReturnsCreateMutationVariables> = (props) => {
+          const {number,data} = props ?? {};
+
+          return  accountOrdersReturnsCreate(number,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountOrdersReturnsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof accountOrdersReturnsCreate>>>
+    export type AccountOrdersReturnsCreateMutationBody = ReturnRequestWriteRequest
+    export type AccountOrdersReturnsCreateMutationError = ErrorType<unknown>
+    export type AccountOrdersReturnsCreateMutationVariables = {number: string;data: ReturnRequestWriteRequest}
+
+    export const useAccountOrdersReturnsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountOrdersReturnsCreate>>, TError,AccountOrdersReturnsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountOrdersReturnsCreate>>,
+        TError,
+        AccountOrdersReturnsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountOrdersReturnsCreateMutationOptions(options), queryClient);
+    }
+
+export type accountOrdersSimulatePaymentCreateResponse200 = {
+  data: SimulatedPayment
+  status: 200
+}
+
+export type accountOrdersSimulatePaymentCreateResponseSuccess = (accountOrdersSimulatePaymentCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountOrdersSimulatePaymentCreateResponse = (accountOrdersSimulatePaymentCreateResponseSuccess)
+
+export const getAccountOrdersSimulatePaymentCreateUrl = (number: string,) => {
+
+
+
+
+  return `/api/v1/store/account/orders/${number}/simulate-payment`
+}
+
+/**
+ * Development / CI only: what Razorpay Checkout returns after a successful payment.
+ */
+export const accountOrdersSimulatePaymentCreate = async (number: string, options?: Parameters<typeof apiFetch>[1]): Promise<accountOrdersSimulatePaymentCreateResponse> => {
+
+  return apiFetch<accountOrdersSimulatePaymentCreateResponse>(getAccountOrdersSimulatePaymentCreateUrl(number),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountOrdersSimulatePaymentCreateMutationKey = () => ['accountOrdersSimulatePaymentCreate'] as const;
+
+export const getAccountOrdersSimulatePaymentCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountOrdersSimulatePaymentCreate>>, TError,AccountOrdersSimulatePaymentCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountOrdersSimulatePaymentCreate>>, TError,AccountOrdersSimulatePaymentCreateMutationVariables, TContext> => {
+
+const mutationKey = getAccountOrdersSimulatePaymentCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountOrdersSimulatePaymentCreate>>, AccountOrdersSimulatePaymentCreateMutationVariables> = (props) => {
+          const {number} = props ?? {};
+
+          return  accountOrdersSimulatePaymentCreate(number,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountOrdersSimulatePaymentCreateMutationResult = NonNullable<Awaited<ReturnType<typeof accountOrdersSimulatePaymentCreate>>>
+
+    export type AccountOrdersSimulatePaymentCreateMutationError = ErrorType<unknown>
+    export type AccountOrdersSimulatePaymentCreateMutationVariables = {number: string}
+
+    /** Development / CI only: what Razorpay Checkout returns after a successful payment. */
+export const useAccountOrdersSimulatePaymentCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountOrdersSimulatePaymentCreate>>, TError,AccountOrdersSimulatePaymentCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountOrdersSimulatePaymentCreate>>,
+        TError,
+        AccountOrdersSimulatePaymentCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountOrdersSimulatePaymentCreateMutationOptions(options), queryClient);
+    }
+
+export type accountOrdersVerifyPaymentCreateResponse200 = {
+  data: OrderDetail
+  status: 200
+}
+
+export type accountOrdersVerifyPaymentCreateResponseSuccess = (accountOrdersVerifyPaymentCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountOrdersVerifyPaymentCreateResponse = (accountOrdersVerifyPaymentCreateResponseSuccess)
+
+export const getAccountOrdersVerifyPaymentCreateUrl = (number: string,) => {
+
+
+
+
+  return `/api/v1/store/account/orders/${number}/verify-payment`
+}
+
+export const accountOrdersVerifyPaymentCreate = async (number: string,
+    verifyPaymentRequest: VerifyPaymentRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountOrdersVerifyPaymentCreateResponse> => {
+
+  return apiFetch<accountOrdersVerifyPaymentCreateResponse>(getAccountOrdersVerifyPaymentCreateUrl(number),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(verifyPaymentRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountOrdersVerifyPaymentCreateMutationKey = () => ['accountOrdersVerifyPaymentCreate'] as const;
+
+export const getAccountOrdersVerifyPaymentCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountOrdersVerifyPaymentCreate>>, TError,AccountOrdersVerifyPaymentCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountOrdersVerifyPaymentCreate>>, TError,AccountOrdersVerifyPaymentCreateMutationVariables, TContext> => {
+
+const mutationKey = getAccountOrdersVerifyPaymentCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountOrdersVerifyPaymentCreate>>, AccountOrdersVerifyPaymentCreateMutationVariables> = (props) => {
+          const {number,data} = props ?? {};
+
+          return  accountOrdersVerifyPaymentCreate(number,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountOrdersVerifyPaymentCreateMutationResult = NonNullable<Awaited<ReturnType<typeof accountOrdersVerifyPaymentCreate>>>
+    export type AccountOrdersVerifyPaymentCreateMutationBody = VerifyPaymentRequest
+    export type AccountOrdersVerifyPaymentCreateMutationError = ErrorType<unknown>
+    export type AccountOrdersVerifyPaymentCreateMutationVariables = {number: string;data: VerifyPaymentRequest}
+
+    export const useAccountOrdersVerifyPaymentCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountOrdersVerifyPaymentCreate>>, TError,AccountOrdersVerifyPaymentCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountOrdersVerifyPaymentCreate>>,
+        TError,
+        AccountOrdersVerifyPaymentCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountOrdersVerifyPaymentCreateMutationOptions(options), queryClient);
     }
 
 export type accountWishlistListResponse200 = {
@@ -2159,6 +3368,372 @@ export function useBootstrapRetrieve<TData = Awaited<ReturnType<typeof bootstrap
 
 
 
+export type cartRetrieveResponse200 = {
+  data: Cart
+  status: 200
+}
+
+export type cartRetrieveResponseSuccess = (cartRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type cartRetrieveResponse = (cartRetrieveResponseSuccess)
+
+export const getCartRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/store/cart`
+}
+
+/**
+ * Open to guests; a signed-in customer is recognised when a session is present.
+ */
+export const cartRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<cartRetrieveResponse> => {
+
+  return apiFetch<cartRetrieveResponse>(getCartRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCartRetrieveQueryKey = () => {
+    return [
+    `/api/v1/store/cart`
+    ] as const;
+    }
+
+
+export const getCartRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof cartRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cartRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCartRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof cartRetrieve>>> = ({ signal }) => cartRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cartRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CartRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof cartRetrieve>>>
+export type CartRetrieveQueryError = ErrorType<unknown>
+
+
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCartRetrieve<TData = Awaited<ReturnType<typeof cartRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cartRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cartRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof cartRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCartRetrieve<TData = Awaited<ReturnType<typeof cartRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cartRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cartRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof cartRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCartRetrieve<TData = Awaited<ReturnType<typeof cartRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cartRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCartRetrieve<TData = Awaited<ReturnType<typeof cartRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cartRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCartRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type cartLinesCreateResponse201 = {
+  data: Cart
+  status: 201
+}
+
+export type cartLinesCreateResponseSuccess = (cartLinesCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type cartLinesCreateResponse = (cartLinesCreateResponseSuccess)
+
+export const getCartLinesCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/cart/lines`
+}
+
+/**
+ * Open to guests; a signed-in customer is recognised when a session is present.
+ */
+export const cartLinesCreate = async (addToCartRequest: AddToCartRequest, options?: Parameters<typeof apiFetch>[1]): Promise<cartLinesCreateResponse> => {
+
+  return apiFetch<cartLinesCreateResponse>(getCartLinesCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(addToCartRequest)
+  }
+);}
+
+
+
+
+
+export const getCartLinesCreateMutationKey = () => ['cartLinesCreate'] as const;
+
+export const getCartLinesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartLinesCreate>>, TError,CartLinesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cartLinesCreate>>, TError,CartLinesCreateMutationVariables, TContext> => {
+
+const mutationKey = getCartLinesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cartLinesCreate>>, CartLinesCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  cartLinesCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CartLinesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof cartLinesCreate>>>
+    export type CartLinesCreateMutationBody = AddToCartRequest
+    export type CartLinesCreateMutationError = ErrorType<unknown>
+    export type CartLinesCreateMutationVariables = {data: AddToCartRequest}
+
+    /** Open to guests; a signed-in customer is recognised when a session is present. */
+export const useCartLinesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartLinesCreate>>, TError,CartLinesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cartLinesCreate>>,
+        TError,
+        CartLinesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCartLinesCreateMutationOptions(options), queryClient);
+    }
+
+export type cartLinesPartialUpdateResponse200 = {
+  data: Cart
+  status: 200
+}
+
+export type cartLinesPartialUpdateResponseSuccess = (cartLinesPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type cartLinesPartialUpdateResponse = (cartLinesPartialUpdateResponseSuccess)
+
+export const getCartLinesPartialUpdateUrl = (lineId: string,) => {
+
+
+
+
+  return `/api/v1/store/cart/lines/${lineId}`
+}
+
+/**
+ * Open to guests; a signed-in customer is recognised when a session is present.
+ */
+export const cartLinesPartialUpdate = async (lineId: string,
+    patchedQuantityRequest?: PatchedQuantityRequest, options?: Parameters<typeof apiFetch>[1]): Promise<cartLinesPartialUpdateResponse> => {
+
+  return apiFetch<cartLinesPartialUpdateResponse>(getCartLinesPartialUpdateUrl(lineId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedQuantityRequest)
+  }
+);}
+
+
+
+
+
+export const getCartLinesPartialUpdateMutationKey = () => ['cartLinesPartialUpdate'] as const;
+
+export const getCartLinesPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartLinesPartialUpdate>>, TError,CartLinesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cartLinesPartialUpdate>>, TError,CartLinesPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getCartLinesPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cartLinesPartialUpdate>>, CartLinesPartialUpdateMutationVariables> = (props) => {
+          const {lineId,data} = props ?? {};
+
+          return  cartLinesPartialUpdate(lineId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CartLinesPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof cartLinesPartialUpdate>>>
+    export type CartLinesPartialUpdateMutationBody = PatchedQuantityRequest | undefined
+    export type CartLinesPartialUpdateMutationError = ErrorType<unknown>
+    export type CartLinesPartialUpdateMutationVariables = {lineId: string;data?: PatchedQuantityRequest}
+
+    /** Open to guests; a signed-in customer is recognised when a session is present. */
+export const useCartLinesPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartLinesPartialUpdate>>, TError,CartLinesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cartLinesPartialUpdate>>,
+        TError,
+        CartLinesPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCartLinesPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type cartLinesDestroyResponse200 = {
+  data: Cart
+  status: 200
+}
+
+export type cartLinesDestroyResponseSuccess = (cartLinesDestroyResponse200) & {
+  headers: Headers;
+};
+;
+
+export type cartLinesDestroyResponse = (cartLinesDestroyResponseSuccess)
+
+export const getCartLinesDestroyUrl = (lineId: string,) => {
+
+
+
+
+  return `/api/v1/store/cart/lines/${lineId}`
+}
+
+/**
+ * Open to guests; a signed-in customer is recognised when a session is present.
+ */
+export const cartLinesDestroy = async (lineId: string, options?: Parameters<typeof apiFetch>[1]): Promise<cartLinesDestroyResponse> => {
+
+  return apiFetch<cartLinesDestroyResponse>(getCartLinesDestroyUrl(lineId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCartLinesDestroyMutationKey = () => ['cartLinesDestroy'] as const;
+
+export const getCartLinesDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartLinesDestroy>>, TError,CartLinesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cartLinesDestroy>>, TError,CartLinesDestroyMutationVariables, TContext> => {
+
+const mutationKey = getCartLinesDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cartLinesDestroy>>, CartLinesDestroyMutationVariables> = (props) => {
+          const {lineId} = props ?? {};
+
+          return  cartLinesDestroy(lineId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CartLinesDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof cartLinesDestroy>>>
+
+    export type CartLinesDestroyMutationError = ErrorType<unknown>
+    export type CartLinesDestroyMutationVariables = {lineId: string}
+
+    /** Open to guests; a signed-in customer is recognised when a session is present. */
+export const useCartLinesDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartLinesDestroy>>, TError,CartLinesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cartLinesDestroy>>,
+        TError,
+        CartLinesDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCartLinesDestroyMutationOptions(options), queryClient);
+    }
+
 export type catalogCategoriesListResponse200 = {
   data: PublicCategory[]
   status: 200
@@ -2597,6 +4172,401 @@ export function useCatalogProductsRetrieve<TData = Awaited<ReturnType<typeof cat
 
 
 
+export type catalogProductsReviewsRetrieveResponse200 = {
+  data: ReviewPage
+  status: 200
+}
+
+export type catalogProductsReviewsRetrieveResponseSuccess = (catalogProductsReviewsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsReviewsRetrieveResponse = (catalogProductsReviewsRetrieveResponseSuccess)
+
+export const getCatalogProductsReviewsRetrieveUrl = (slug: string,) => {
+
+
+
+
+  return `/api/v1/store/catalog/products/${slug}/reviews`
+}
+
+/**
+ * Open to guests; a signed-in customer is recognised when a session is present.
+ */
+export const catalogProductsReviewsRetrieve = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsReviewsRetrieveResponse> => {
+
+  return apiFetch<catalogProductsReviewsRetrieveResponse>(getCatalogProductsReviewsRetrieveUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsReviewsRetrieveQueryKey = (slug: string,) => {
+    return [
+    `/api/v1/store/catalog/products/${slug}/reviews`
+    ] as const;
+    }
+
+
+export const getCatalogProductsReviewsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>, TError = ErrorType<unknown>>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogProductsReviewsRetrieveQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>> = ({ signal }) => catalogProductsReviewsRetrieve(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogProductsReviewsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>>
+export type CatalogProductsReviewsRetrieveQueryError = ErrorType<unknown>
+
+
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCatalogProductsReviewsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCatalogProductsReviewsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCatalogProductsReviewsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCatalogProductsReviewsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsReviewsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogProductsReviewsRetrieveQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogProductsReviewsCreateResponse201 = {
+  data: Review
+  status: 201
+}
+
+export type catalogProductsReviewsCreateResponseSuccess = (catalogProductsReviewsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsReviewsCreateResponse = (catalogProductsReviewsCreateResponseSuccess)
+
+export const getCatalogProductsReviewsCreateUrl = (slug: string,) => {
+
+
+
+
+  return `/api/v1/store/catalog/products/${slug}/reviews`
+}
+
+/**
+ * Open to guests; a signed-in customer is recognised when a session is present.
+ */
+export const catalogProductsReviewsCreate = async (slug: string,
+    reviewWriteRequest: ReviewWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsReviewsCreateResponse> => {
+
+  return apiFetch<catalogProductsReviewsCreateResponse>(getCatalogProductsReviewsCreateUrl(slug),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reviewWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsReviewsCreateMutationKey = () => ['catalogProductsReviewsCreate'] as const;
+
+export const getCatalogProductsReviewsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsReviewsCreate>>, TError,CatalogProductsReviewsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogProductsReviewsCreate>>, TError,CatalogProductsReviewsCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogProductsReviewsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogProductsReviewsCreate>>, CatalogProductsReviewsCreateMutationVariables> = (props) => {
+          const {slug,data} = props ?? {};
+
+          return  catalogProductsReviewsCreate(slug,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogProductsReviewsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogProductsReviewsCreate>>>
+    export type CatalogProductsReviewsCreateMutationBody = ReviewWriteRequest
+    export type CatalogProductsReviewsCreateMutationError = ErrorType<unknown>
+    export type CatalogProductsReviewsCreateMutationVariables = {slug: string;data: ReviewWriteRequest}
+
+    /** Open to guests; a signed-in customer is recognised when a session is present. */
+export const useCatalogProductsReviewsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsReviewsCreate>>, TError,CatalogProductsReviewsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogProductsReviewsCreate>>,
+        TError,
+        CatalogProductsReviewsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogProductsReviewsCreateMutationOptions(options), queryClient);
+    }
+
+export type checkoutCreateResponse201 = {
+  data: CheckoutResult
+  status: 201
+}
+
+export type checkoutCreateResponseSuccess = (checkoutCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type checkoutCreateResponse = (checkoutCreateResponseSuccess)
+
+export const getCheckoutCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/checkout`
+}
+
+/**
+ * Signed-in customers only (guest checkout is a known gap).
+ */
+export const checkoutCreate = async (checkoutRequest: CheckoutRequest, options?: Parameters<typeof apiFetch>[1]): Promise<checkoutCreateResponse> => {
+
+  return apiFetch<checkoutCreateResponse>(getCheckoutCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(checkoutRequest)
+  }
+);}
+
+
+
+
+
+export const getCheckoutCreateMutationKey = () => ['checkoutCreate'] as const;
+
+export const getCheckoutCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkoutCreate>>, TError,CheckoutCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkoutCreate>>, TError,CheckoutCreateMutationVariables, TContext> => {
+
+const mutationKey = getCheckoutCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkoutCreate>>, CheckoutCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  checkoutCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckoutCreateMutationResult = NonNullable<Awaited<ReturnType<typeof checkoutCreate>>>
+    export type CheckoutCreateMutationBody = CheckoutRequest
+    export type CheckoutCreateMutationError = ErrorType<unknown>
+    export type CheckoutCreateMutationVariables = {data: CheckoutRequest}
+
+    /** Signed-in customers only (guest checkout is a known gap). */
+export const useCheckoutCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkoutCreate>>, TError,CheckoutCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkoutCreate>>,
+        TError,
+        CheckoutCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCheckoutCreateMutationOptions(options), queryClient);
+    }
+
+export type checkoutOptionsRetrieveResponse200 = {
+  data: CheckoutOptions
+  status: 200
+}
+
+export type checkoutOptionsRetrieveResponseSuccess = (checkoutOptionsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type checkoutOptionsRetrieveResponse = (checkoutOptionsRetrieveResponseSuccess)
+
+export const getCheckoutOptionsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/store/checkout/options`
+}
+
+/**
+ * Open to guests; a signed-in customer is recognised when a session is present.
+ */
+export const checkoutOptionsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<checkoutOptionsRetrieveResponse> => {
+
+  return apiFetch<checkoutOptionsRetrieveResponse>(getCheckoutOptionsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCheckoutOptionsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/store/checkout/options`
+    ] as const;
+    }
+
+
+export const getCheckoutOptionsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof checkoutOptionsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkoutOptionsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCheckoutOptionsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof checkoutOptionsRetrieve>>> = ({ signal }) => checkoutOptionsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof checkoutOptionsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CheckoutOptionsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof checkoutOptionsRetrieve>>>
+export type CheckoutOptionsRetrieveQueryError = ErrorType<unknown>
+
+
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCheckoutOptionsRetrieve<TData = Awaited<ReturnType<typeof checkoutOptionsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkoutOptionsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof checkoutOptionsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof checkoutOptionsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCheckoutOptionsRetrieve<TData = Awaited<ReturnType<typeof checkoutOptionsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkoutOptionsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof checkoutOptionsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof checkoutOptionsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCheckoutOptionsRetrieve<TData = Awaited<ReturnType<typeof checkoutOptionsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkoutOptionsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Open to guests; a signed-in customer is recognised when a session is present. */
+export function useCheckoutOptionsRetrieve<TData = Awaited<ReturnType<typeof checkoutOptionsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof checkoutOptionsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCheckoutOptionsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type geoIndianStatesRetrieveResponse200 = {
   data: States
   status: 200
@@ -2895,6 +4865,90 @@ export function usePagesRetrieve<TData = Awaited<ReturnType<typeof pagesRetrieve
 
 
 
+
+export type paymentsRazorpayWebhookCreateResponse200 = {
+  data: void
+  status: 200
+}
+
+export type paymentsRazorpayWebhookCreateResponseSuccess = (paymentsRazorpayWebhookCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type paymentsRazorpayWebhookCreateResponse = (paymentsRazorpayWebhookCreateResponseSuccess)
+
+export const getPaymentsRazorpayWebhookCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/payments/razorpay/webhook`
+}
+
+/**
+ * Razorpay → us. Authenticated by the webhook signature over the raw body (no session).
+ */
+export const paymentsRazorpayWebhookCreate = async ( options?: Parameters<typeof apiFetch>[1]): Promise<paymentsRazorpayWebhookCreateResponse> => {
+
+  return apiFetch<paymentsRazorpayWebhookCreateResponse>(getPaymentsRazorpayWebhookCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPaymentsRazorpayWebhookCreateMutationKey = () => ['paymentsRazorpayWebhookCreate'] as const;
+
+export const getPaymentsRazorpayWebhookCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paymentsRazorpayWebhookCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof paymentsRazorpayWebhookCreate>>, TError,void, TContext> => {
+
+const mutationKey = getPaymentsRazorpayWebhookCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof paymentsRazorpayWebhookCreate>>, void> = () => {
+
+
+          return  paymentsRazorpayWebhookCreate(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PaymentsRazorpayWebhookCreateMutationResult = NonNullable<Awaited<ReturnType<typeof paymentsRazorpayWebhookCreate>>>
+
+    export type PaymentsRazorpayWebhookCreateMutationError = ErrorType<unknown>
+
+
+    /** Razorpay → us. Authenticated by the webhook signature over the raw body (no session). */
+export const usePaymentsRazorpayWebhookCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paymentsRazorpayWebhookCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof paymentsRazorpayWebhookCreate>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getPaymentsRazorpayWebhookCreateMutationOptions(options), queryClient);
+    }
 
 export type sitemapRetrieveResponse200 = {
   data: Sitemap

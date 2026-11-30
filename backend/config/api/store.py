@@ -7,11 +7,13 @@ from apps.accounts.api import views as auth
 from apps.builder.api import NewsletterView, PublicPageView
 from apps.catalog import api as catalog
 from apps.customers import api as customers
+from apps.orders import api as orders
 from apps.tenancy.api.views import StoreBootstrapView
 
 router = SimpleRouter(trailing_slash=False)
 router.register("account/addresses", customers.AddressViewSet, basename="address")
 router.register("account/wishlist", customers.WishlistViewSet, basename="wishlist")
+router.register("account/orders", orders.CustomerOrderViewSet, basename="order")
 
 app_name = "store"
 
@@ -70,6 +72,25 @@ urlpatterns = [
     ),
     path("api/v1/store/auth/me", auth.CustomerMeView.as_view(), name="auth-me"),
     path("api/v1/store/sitemap", customers.SitemapView.as_view(), name="sitemap"),
+    path("api/v1/store/cart", orders.CartView.as_view(), name="cart"),
+    path("api/v1/store/cart/lines", orders.CartLinesView.as_view(), name="cart-lines"),
+    path("api/v1/store/cart/lines/<uuid:line_id>", orders.CartLineView.as_view(), name="cart-line"),
+    path("api/v1/store/checkout", orders.CheckoutView.as_view(), name="checkout"),
+    path(
+        "api/v1/store/checkout/options",
+        orders.CheckoutOptionsView.as_view(),
+        name="checkout-options",
+    ),
+    path(
+        "api/v1/store/payments/razorpay/webhook",
+        orders.RazorpayWebhookView.as_view(),
+        name="razorpay-webhook",
+    ),
+    path(
+        "api/v1/store/catalog/products/<slug:slug>/reviews",
+        orders.ProductReviewsView.as_view(),
+        name="product-reviews",
+    ),
     path("api/v1/store/geo/indian-states", customers.IndianStatesView.as_view(), name="states"),
     path("api/v1/store/", include(router.urls)),
 ]

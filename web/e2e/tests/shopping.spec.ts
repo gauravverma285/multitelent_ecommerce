@@ -115,7 +115,7 @@ test("product page: variants switch price and availability", async ({ page }) =>
   await page.getByRole("button", { name: /Blue \(sold out\)/ }).click();
   await expect(page.getByTestId("price")).toHaveText("₹1,200.00");
   await expect(page.getByRole("status")).toHaveText("Out of stock");
-  await expect(page.getByRole("button", { name: "Add to cart" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Sold out", exact: true })).toBeDisabled(); // the sold-out variant cannot be added
 
   await expect(page).toHaveTitle(new RegExp(`Runner ${run}`));
   expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toContain(`/p/${runner}`);

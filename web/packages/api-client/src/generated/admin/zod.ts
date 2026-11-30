@@ -3989,6 +3989,887 @@ export const ModulesPartialUpdateResponseItem = zod.object({
 export const ModulesPartialUpdateResponse = zod.array(ModulesPartialUpdateResponseItem)
 
 
+export const OrdersListQueryParams = zod.object({
+  "page": zod.int().optional(),
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "payment_status": zod.string().optional(),
+  "q": zod.string().optional(),
+  "status": zod.string().optional()
+})
+
+export const ordersListResponseResultsItemTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "payment_method": zod.string(),
+  "payment_status": zod.string(),
+  "total": zod.stringFormat('decimal', ordersListResponseResultsItemTotalRegExp),
+  "currency": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "item_count": zod.int(),
+  "email": zod.string(),
+  "customer_name": zod.string()
+}))
+})
+
+
+export const OrdersRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this order.')
+})
+
+export const ordersRetrieveResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRetrieveResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRetrieveResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRetrieveResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRetrieveResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRetrieveResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRetrieveResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "payment_method": zod.string(),
+  "payment_status": zod.string(),
+  "total": zod.stringFormat('decimal', ordersRetrieveResponseTotalRegExp),
+  "currency": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "item_count": zod.int(),
+  "email": zod.string(),
+  "customer_name": zod.string(),
+  "payment_status_label": zod.string(),
+  "subtotal": zod.stringFormat('decimal', ordersRetrieveResponseSubtotalRegExp),
+  "shipping_total": zod.stringFormat('decimal', ordersRetrieveResponseShippingTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', ordersRetrieveResponseRefundedTotalRegExp),
+  "phone": zod.string(),
+  "shipping_address": zod.record(zod.string(), zod.unknown()),
+  "billing_address": zod.record(zod.string(), zod.unknown()),
+  "customer_note": zod.string(),
+  "reservation_expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "product_slug": zod.string().optional(),
+  "unit_price": zod.stringFormat('decimal', ordersRetrieveResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', ordersRetrieveResponseLinesItemLineTotalRegExp),
+  "shipped_quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "is_downloadable": zod.boolean(),
+  "requires_shipping": zod.boolean()
+})),
+  "events": zod.array(zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.string(),
+  "message": zod.string(),
+  "is_internal": zod.boolean(),
+  "to_status": zod.string()
+})),
+  "shipments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "carrier": zod.string(),
+  "tracking_number": zod.string(),
+  "tracking_url": zod.string(),
+  "status": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "quantity": zod.int()
+}))
+})),
+  "returns": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', ordersRetrieveResponseReturnsItemRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})),
+  "downloads": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.int()
+})),
+  "can_cancel": zod.boolean(),
+  "can_return": zod.boolean(),
+  "payments": zod.array(zod.object({
+  "method": zod.string(),
+  "status": zod.string(),
+  "amount": zod.string(),
+  "refunded_amount": zod.string(),
+  "provider_payment_id": zod.string(),
+  "simulated": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const OrdersCancelCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this order.')
+})
+
+export const OrdersCancelCreateBody = zod.object({
+  "reason": zod.string().optional()
+})
+
+export const ordersCancelCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersCancelCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersCancelCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersCancelCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersCancelCreateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersCancelCreateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersCancelCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersCancelCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "payment_method": zod.string(),
+  "payment_status": zod.string(),
+  "total": zod.stringFormat('decimal', ordersCancelCreateResponseTotalRegExp),
+  "currency": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "item_count": zod.int(),
+  "email": zod.string(),
+  "customer_name": zod.string(),
+  "payment_status_label": zod.string(),
+  "subtotal": zod.stringFormat('decimal', ordersCancelCreateResponseSubtotalRegExp),
+  "shipping_total": zod.stringFormat('decimal', ordersCancelCreateResponseShippingTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', ordersCancelCreateResponseRefundedTotalRegExp),
+  "phone": zod.string(),
+  "shipping_address": zod.record(zod.string(), zod.unknown()),
+  "billing_address": zod.record(zod.string(), zod.unknown()),
+  "customer_note": zod.string(),
+  "reservation_expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "product_slug": zod.string().optional(),
+  "unit_price": zod.stringFormat('decimal', ordersCancelCreateResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', ordersCancelCreateResponseLinesItemLineTotalRegExp),
+  "shipped_quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "is_downloadable": zod.boolean(),
+  "requires_shipping": zod.boolean()
+})),
+  "events": zod.array(zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.string(),
+  "message": zod.string(),
+  "is_internal": zod.boolean(),
+  "to_status": zod.string()
+})),
+  "shipments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "carrier": zod.string(),
+  "tracking_number": zod.string(),
+  "tracking_url": zod.string(),
+  "status": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "quantity": zod.int()
+}))
+})),
+  "returns": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', ordersCancelCreateResponseReturnsItemRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})),
+  "downloads": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.int()
+})),
+  "can_cancel": zod.boolean(),
+  "can_return": zod.boolean(),
+  "payments": zod.array(zod.object({
+  "method": zod.string(),
+  "status": zod.string(),
+  "amount": zod.string(),
+  "refunded_amount": zod.string(),
+  "provider_payment_id": zod.string(),
+  "simulated": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const OrdersInvoiceRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this order.')
+})
+
+export const OrdersInvoiceRetrieveResponse = zod.unknown()
+
+
+export const OrdersNotesCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this order.')
+})
+
+export const ordersNotesCreateBodyMessageMin = 1;
+
+export const ordersNotesCreateBodyInternalDefault = true;
+
+export const OrdersNotesCreateBody = zod.object({
+  "message": zod.string().min(ordersNotesCreateBodyMessageMin),
+  "internal": zod.boolean().default(ordersNotesCreateBodyInternalDefault)
+})
+
+export const ordersNotesCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersNotesCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersNotesCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersNotesCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersNotesCreateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersNotesCreateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersNotesCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersNotesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "payment_method": zod.string(),
+  "payment_status": zod.string(),
+  "total": zod.stringFormat('decimal', ordersNotesCreateResponseTotalRegExp),
+  "currency": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "item_count": zod.int(),
+  "email": zod.string(),
+  "customer_name": zod.string(),
+  "payment_status_label": zod.string(),
+  "subtotal": zod.stringFormat('decimal', ordersNotesCreateResponseSubtotalRegExp),
+  "shipping_total": zod.stringFormat('decimal', ordersNotesCreateResponseShippingTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', ordersNotesCreateResponseRefundedTotalRegExp),
+  "phone": zod.string(),
+  "shipping_address": zod.record(zod.string(), zod.unknown()),
+  "billing_address": zod.record(zod.string(), zod.unknown()),
+  "customer_note": zod.string(),
+  "reservation_expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "product_slug": zod.string().optional(),
+  "unit_price": zod.stringFormat('decimal', ordersNotesCreateResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', ordersNotesCreateResponseLinesItemLineTotalRegExp),
+  "shipped_quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "is_downloadable": zod.boolean(),
+  "requires_shipping": zod.boolean()
+})),
+  "events": zod.array(zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.string(),
+  "message": zod.string(),
+  "is_internal": zod.boolean(),
+  "to_status": zod.string()
+})),
+  "shipments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "carrier": zod.string(),
+  "tracking_number": zod.string(),
+  "tracking_url": zod.string(),
+  "status": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "quantity": zod.int()
+}))
+})),
+  "returns": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', ordersNotesCreateResponseReturnsItemRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})),
+  "downloads": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.int()
+})),
+  "can_cancel": zod.boolean(),
+  "can_return": zod.boolean(),
+  "payments": zod.array(zod.object({
+  "method": zod.string(),
+  "status": zod.string(),
+  "amount": zod.string(),
+  "refunded_amount": zod.string(),
+  "provider_payment_id": zod.string(),
+  "simulated": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const OrdersPackingSlipRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this order.')
+})
+
+export const OrdersPackingSlipRetrieveResponse = zod.unknown()
+
+
+export const OrdersRefundCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this order.')
+})
+
+export const ordersRefundCreateBodyAmountMin = 1;
+
+
+
+export const OrdersRefundCreateBody = zod.object({
+  "amount": zod.string().min(ordersRefundCreateBodyAmountMin),
+  "reason": zod.string().optional()
+})
+
+export const ordersRefundCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRefundCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRefundCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRefundCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRefundCreateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRefundCreateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRefundCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersRefundCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "payment_method": zod.string(),
+  "payment_status": zod.string(),
+  "total": zod.stringFormat('decimal', ordersRefundCreateResponseTotalRegExp),
+  "currency": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "item_count": zod.int(),
+  "email": zod.string(),
+  "customer_name": zod.string(),
+  "payment_status_label": zod.string(),
+  "subtotal": zod.stringFormat('decimal', ordersRefundCreateResponseSubtotalRegExp),
+  "shipping_total": zod.stringFormat('decimal', ordersRefundCreateResponseShippingTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', ordersRefundCreateResponseRefundedTotalRegExp),
+  "phone": zod.string(),
+  "shipping_address": zod.record(zod.string(), zod.unknown()),
+  "billing_address": zod.record(zod.string(), zod.unknown()),
+  "customer_note": zod.string(),
+  "reservation_expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "product_slug": zod.string().optional(),
+  "unit_price": zod.stringFormat('decimal', ordersRefundCreateResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', ordersRefundCreateResponseLinesItemLineTotalRegExp),
+  "shipped_quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "is_downloadable": zod.boolean(),
+  "requires_shipping": zod.boolean()
+})),
+  "events": zod.array(zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.string(),
+  "message": zod.string(),
+  "is_internal": zod.boolean(),
+  "to_status": zod.string()
+})),
+  "shipments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "carrier": zod.string(),
+  "tracking_number": zod.string(),
+  "tracking_url": zod.string(),
+  "status": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "quantity": zod.int()
+}))
+})),
+  "returns": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', ordersRefundCreateResponseReturnsItemRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})),
+  "downloads": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.int()
+})),
+  "can_cancel": zod.boolean(),
+  "can_return": zod.boolean(),
+  "payments": zod.array(zod.object({
+  "method": zod.string(),
+  "status": zod.string(),
+  "amount": zod.string(),
+  "refunded_amount": zod.string(),
+  "provider_payment_id": zod.string(),
+  "simulated": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const OrdersShipmentsCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this order.')
+})
+
+export const OrdersShipmentsCreateBody = zod.object({
+  "lines": zod.record(zod.string(), zod.int()).optional().describe('{order line id: quantity}; omit to ship everything left'),
+  "carrier": zod.string().optional(),
+  "tracking_number": zod.string().optional(),
+  "tracking_url": zod.string().optional()
+})
+
+export const ordersShipmentsCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsCreateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsCreateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersShipmentsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "payment_method": zod.string(),
+  "payment_status": zod.string(),
+  "total": zod.stringFormat('decimal', ordersShipmentsCreateResponseTotalRegExp),
+  "currency": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "item_count": zod.int(),
+  "email": zod.string(),
+  "customer_name": zod.string(),
+  "payment_status_label": zod.string(),
+  "subtotal": zod.stringFormat('decimal', ordersShipmentsCreateResponseSubtotalRegExp),
+  "shipping_total": zod.stringFormat('decimal', ordersShipmentsCreateResponseShippingTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', ordersShipmentsCreateResponseRefundedTotalRegExp),
+  "phone": zod.string(),
+  "shipping_address": zod.record(zod.string(), zod.unknown()),
+  "billing_address": zod.record(zod.string(), zod.unknown()),
+  "customer_note": zod.string(),
+  "reservation_expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "product_slug": zod.string().optional(),
+  "unit_price": zod.stringFormat('decimal', ordersShipmentsCreateResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', ordersShipmentsCreateResponseLinesItemLineTotalRegExp),
+  "shipped_quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "is_downloadable": zod.boolean(),
+  "requires_shipping": zod.boolean()
+})),
+  "events": zod.array(zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.string(),
+  "message": zod.string(),
+  "is_internal": zod.boolean(),
+  "to_status": zod.string()
+})),
+  "shipments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "carrier": zod.string(),
+  "tracking_number": zod.string(),
+  "tracking_url": zod.string(),
+  "status": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "quantity": zod.int()
+}))
+})),
+  "returns": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', ordersShipmentsCreateResponseReturnsItemRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})),
+  "downloads": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.int()
+})),
+  "can_cancel": zod.boolean(),
+  "can_return": zod.boolean(),
+  "payments": zod.array(zod.object({
+  "method": zod.string(),
+  "status": zod.string(),
+  "amount": zod.string(),
+  "refunded_amount": zod.string(),
+  "provider_payment_id": zod.string(),
+  "simulated": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const ordersShipmentsPartialUpdatePathShipmentIdRegExp = new RegExp('^[0-9a-f-]{36}$');
+
+
+export const OrdersShipmentsPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this order.'),
+  "shipment_id": zod.string().regex(ordersShipmentsPartialUpdatePathShipmentIdRegExp)
+})
+
+export const OrdersShipmentsPartialUpdateBody = zod.object({
+  "status": zod.enum(['out_for_delivery', 'delivered']).optional().describe('* `out_for_delivery` - Out for delivery\n* `delivered` - Delivered')
+})
+
+export const ordersShipmentsPartialUpdateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsPartialUpdateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsPartialUpdateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsPartialUpdateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsPartialUpdateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsPartialUpdateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsPartialUpdateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersShipmentsPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "payment_method": zod.string(),
+  "payment_status": zod.string(),
+  "total": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseTotalRegExp),
+  "currency": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "item_count": zod.int(),
+  "email": zod.string(),
+  "customer_name": zod.string(),
+  "payment_status_label": zod.string(),
+  "subtotal": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseSubtotalRegExp),
+  "shipping_total": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseShippingTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseRefundedTotalRegExp),
+  "phone": zod.string(),
+  "shipping_address": zod.record(zod.string(), zod.unknown()),
+  "billing_address": zod.record(zod.string(), zod.unknown()),
+  "customer_note": zod.string(),
+  "reservation_expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "product_slug": zod.string().optional(),
+  "unit_price": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseLinesItemLineTotalRegExp),
+  "shipped_quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "is_downloadable": zod.boolean(),
+  "requires_shipping": zod.boolean()
+})),
+  "events": zod.array(zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.string(),
+  "message": zod.string(),
+  "is_internal": zod.boolean(),
+  "to_status": zod.string()
+})),
+  "shipments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "carrier": zod.string(),
+  "tracking_number": zod.string(),
+  "tracking_url": zod.string(),
+  "status": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "quantity": zod.int()
+}))
+})),
+  "returns": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseReturnsItemRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})),
+  "downloads": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.int()
+})),
+  "can_cancel": zod.boolean(),
+  "can_return": zod.boolean(),
+  "payments": zod.array(zod.object({
+  "method": zod.string(),
+  "status": zod.string(),
+  "amount": zod.string(),
+  "refunded_amount": zod.string(),
+  "provider_payment_id": zod.string(),
+  "simulated": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const OrdersStatusCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this order.')
+})
+
+export const OrdersStatusCreateBody = zod.object({
+  "status": zod.enum(['pending_payment', 'confirmed', 'processing', 'packed', 'partially_fulfilled', 'shipped', 'out_for_delivery', 'delivered', 'cancelled', 'returned', 'refunded']).describe('* `pending_payment` - Awaiting payment\n* `confirmed` - Confirmed\n* `processing` - Processing\n* `packed` - Packed\n* `partially_fulfilled` - Partially shipped\n* `shipped` - Shipped\n* `out_for_delivery` - Out for delivery\n* `delivered` - Delivered\n* `cancelled` - Cancelled\n* `returned` - Returned\n* `refunded` - Refunded'),
+  "note": zod.string().optional()
+})
+
+export const ordersStatusCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersStatusCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersStatusCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersStatusCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersStatusCreateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersStatusCreateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersStatusCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersStatusCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "payment_method": zod.string(),
+  "payment_status": zod.string(),
+  "total": zod.stringFormat('decimal', ordersStatusCreateResponseTotalRegExp),
+  "currency": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "item_count": zod.int(),
+  "email": zod.string(),
+  "customer_name": zod.string(),
+  "payment_status_label": zod.string(),
+  "subtotal": zod.stringFormat('decimal', ordersStatusCreateResponseSubtotalRegExp),
+  "shipping_total": zod.stringFormat('decimal', ordersStatusCreateResponseShippingTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', ordersStatusCreateResponseRefundedTotalRegExp),
+  "phone": zod.string(),
+  "shipping_address": zod.record(zod.string(), zod.unknown()),
+  "billing_address": zod.record(zod.string(), zod.unknown()),
+  "customer_note": zod.string(),
+  "reservation_expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "product_slug": zod.string().optional(),
+  "unit_price": zod.stringFormat('decimal', ordersStatusCreateResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', ordersStatusCreateResponseLinesItemLineTotalRegExp),
+  "shipped_quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "is_downloadable": zod.boolean(),
+  "requires_shipping": zod.boolean()
+})),
+  "events": zod.array(zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.string(),
+  "message": zod.string(),
+  "is_internal": zod.boolean(),
+  "to_status": zod.string()
+})),
+  "shipments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "carrier": zod.string(),
+  "tracking_number": zod.string(),
+  "tracking_url": zod.string(),
+  "status": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "quantity": zod.int()
+}))
+})),
+  "returns": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', ordersStatusCreateResponseReturnsItemRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})),
+  "downloads": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.int()
+})),
+  "can_cancel": zod.boolean(),
+  "can_return": zod.boolean(),
+  "payments": zod.array(zod.object({
+  "method": zod.string(),
+  "status": zod.string(),
+  "amount": zod.string(),
+  "refunded_amount": zod.string(),
+  "provider_payment_id": zod.string(),
+  "simulated": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const ordersBulkStatusCreateBodyIdsMin = 1;
+export const ordersBulkStatusCreateBodyIdsMax = 100;
+
+
+
+export const OrdersBulkStatusCreateBody = zod.object({
+  "ids": zod.array(zod.uuid()).min(ordersBulkStatusCreateBodyIdsMin).max(ordersBulkStatusCreateBodyIdsMax),
+  "status": zod.enum(['pending_payment', 'confirmed', 'processing', 'packed', 'partially_fulfilled', 'shipped', 'out_for_delivery', 'delivered', 'cancelled', 'returned', 'refunded']).describe('* `pending_payment` - Awaiting payment\n* `confirmed` - Confirmed\n* `processing` - Processing\n* `packed` - Packed\n* `partially_fulfilled` - Partially shipped\n* `shipped` - Shipped\n* `out_for_delivery` - Out for delivery\n* `delivered` - Delivered\n* `cancelled` - Cancelled\n* `returned` - Returned\n* `refunded` - Refunded')
+})
+
+export const OrdersBulkStatusCreateResponse = zod.object({
+  "updated": zod.array(zod.string()),
+  "skipped": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
 export const PermissionsListResponseItem = zod.object({
   "code": zod.string(),
   "module_code": zod.string(),
@@ -3997,6 +4878,198 @@ export const PermissionsListResponseItem = zod.object({
   "description": zod.string()
 })
 export const PermissionsListResponse = zod.array(PermissionsListResponseItem)
+
+
+export const ReturnsListQueryParams = zod.object({
+  "page": zod.int().optional(),
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "status": zod.string().optional()
+})
+
+export const returnsListResponseResultsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const ReturnsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', returnsListResponseResultsItemRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+}))
+})
+
+
+export const ReturnsApproveCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this return request.')
+})
+
+export const ReturnsApproveCreateBody = zod.object({
+  "note": zod.string().optional()
+})
+
+export const returnsApproveCreateResponseRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const ReturnsApproveCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', returnsApproveCreateResponseRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})
+
+
+export const ReturnsReceiveCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this return request.')
+})
+
+export const returnsReceiveCreateBodyRestockDefault = true;
+
+export const ReturnsReceiveCreateBody = zod.object({
+  "restock": zod.boolean().default(returnsReceiveCreateBodyRestockDefault)
+})
+
+export const returnsReceiveCreateResponseRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const ReturnsReceiveCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', returnsReceiveCreateResponseRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})
+
+
+export const ReturnsRefundCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this return request.')
+})
+
+export const ReturnsRefundCreateBody = zod.object({
+  "amount": zod.string().optional()
+})
+
+export const returnsRefundCreateResponseRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const ReturnsRefundCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', returnsRefundCreateResponseRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})
+
+
+export const ReturnsRejectCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this return request.')
+})
+
+export const ReturnsRejectCreateBody = zod.object({
+  "note": zod.string().optional()
+})
+
+export const returnsRejectCreateResponseRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const ReturnsRejectCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', returnsRejectCreateResponseRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})
+
+
+export const ReviewsListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const ReviewsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "rating": zod.int(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "author_name": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "status": zod.string(),
+  "product_name": zod.string()
+}))
+})
+
+
+export const ReviewsPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this review.')
+})
+
+export const ReviewsPartialUpdateBody = zod.object({
+  "status": zod.enum(['published', 'hidden']).optional().describe('* `published` - Published\n* `hidden` - Hidden')
+})
+
+export const ReviewsPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "rating": zod.int(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "author_name": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "status": zod.string(),
+  "product_name": zod.string()
+})
 
 
 export const rolesListResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
@@ -4133,6 +5206,75 @@ export const RolesDestroyParams = zod.object({
 })
 
 export const RolesDestroyResponse = zod.void()
+
+
+export const settingsCheckoutRetrieveResponseShippingFeeRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
+export const settingsCheckoutRetrieveResponseFreeShippingThresholdRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const SettingsCheckoutRetrieveResponse = zod.object({
+  "shipping_fee": zod.stringFormat('decimal', settingsCheckoutRetrieveResponseShippingFeeRegExp),
+  "free_shipping_threshold": zod.stringFormat('decimal', settingsCheckoutRetrieveResponseFreeShippingThresholdRegExp).nullable(),
+  "return_window_days": zod.int()
+})
+
+
+export const settingsCheckoutPartialUpdateBodyShippingFeeMin = 1;
+
+
+
+export const SettingsCheckoutPartialUpdateBody = zod.object({
+  "shipping_fee": zod.string().min(settingsCheckoutPartialUpdateBodyShippingFeeMin).optional(),
+  "free_shipping_threshold": zod.string().nullish(),
+  "return_window_days": zod.int().optional()
+})
+
+export const settingsCheckoutPartialUpdateResponseShippingFeeRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
+export const settingsCheckoutPartialUpdateResponseFreeShippingThresholdRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const SettingsCheckoutPartialUpdateResponse = zod.object({
+  "shipping_fee": zod.stringFormat('decimal', settingsCheckoutPartialUpdateResponseShippingFeeRegExp),
+  "free_shipping_threshold": zod.stringFormat('decimal', settingsCheckoutPartialUpdateResponseFreeShippingThresholdRegExp).nullable(),
+  "return_window_days": zod.int()
+})
+
+
+export const settingsPaymentsRetrieveResponseCodMaxAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const SettingsPaymentsRetrieveResponse = zod.object({
+  "razorpay_enabled": zod.boolean(),
+  "razorpay_key_id": zod.string(),
+  "razorpay_key_secret_set": zod.boolean(),
+  "razorpay_webhook_secret_set": zod.boolean(),
+  "cod_enabled": zod.boolean(),
+  "cod_max_amount": zod.stringFormat('decimal', settingsPaymentsRetrieveResponseCodMaxAmountRegExp).nullable(),
+  "simulator": zod.boolean()
+})
+
+
+export const SettingsPaymentsPartialUpdateBody = zod.object({
+  "razorpay_enabled": zod.boolean().optional(),
+  "razorpay_key_id": zod.string().optional(),
+  "razorpay_key_secret": zod.string().optional(),
+  "razorpay_webhook_secret": zod.string().optional(),
+  "cod_enabled": zod.boolean().optional(),
+  "cod_max_amount": zod.string().nullish()
+})
+
+export const settingsPaymentsPartialUpdateResponseCodMaxAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const SettingsPaymentsPartialUpdateResponse = zod.object({
+  "razorpay_enabled": zod.boolean(),
+  "razorpay_key_id": zod.string(),
+  "razorpay_key_secret_set": zod.boolean(),
+  "razorpay_webhook_secret_set": zod.boolean(),
+  "cod_enabled": zod.boolean(),
+  "cod_max_amount": zod.stringFormat('decimal', settingsPaymentsPartialUpdateResponseCodMaxAmountRegExp).nullable(),
+  "simulator": zod.boolean()
+})
 
 
 export const StaffListQueryParams = zod.object({

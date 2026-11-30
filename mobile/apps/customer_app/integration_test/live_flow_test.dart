@@ -65,7 +65,7 @@ void main() {
     await tester.tap(find.byType(ProductTile).first);
     await _pumpUntil(tester, find.byKey(const Key('price')));
     expect(find.byKey(const Key('availability')), findsOneWidget);
-    expect(find.text('Add to cart (coming soon)'), findsOneWidget);
+    expect(find.byKey(const Key('add-to-cart')), findsOneWidget);
   });
 
   testWidgets('register -> account -> sign out -> sign in, tokens in secure storage', (

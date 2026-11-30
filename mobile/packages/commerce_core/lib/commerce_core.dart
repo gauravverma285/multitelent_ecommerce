@@ -8,6 +8,7 @@ export 'src/catalog.dart';
 export 'src/auth/token_store.dart';
 export 'src/config/tenant_config.dart';
 export 'src/models/models.dart';
+export 'src/orders.dart';
 export 'src/providers.dart';
 export 'src/repositories.dart';
 export 'src/theme/tenant_theme.dart';

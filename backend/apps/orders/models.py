@@ -1,0 +1,288 @@
+"""Cart, orders, fulfilment, returns and reviews. Tenant-owned with RLS (migration 0002).
+
+Orders snapshot everything a later catalog change could alter (names, SKUs, prices, addresses):
+an order always shows what the customer bought, at the price they paid.
+"""
+
+from __future__ import annotations
+
+from django.db import models
+from django.db.models import F, Q
+
+from core.models import TenantOwnedModel
+
+
+class CheckoutSettings(TenantOwnedModel):
+    shipping_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    free_shipping_threshold = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
+    return_window_days = models.PositiveSmallIntegerField(default=7)
+
+    class Meta:
+        db_table = "orders_checkout_settings"
+        constraints = [models.UniqueConstraint(fields=["tenant"], name="one_checkout_settings")]
+
+
+class Cart(TenantOwnedModel):
+    customer = models.OneToOneField(
+        "accounts.User", null=True, blank=True, on_delete=models.CASCADE, related_name="cart"
+    )
+    # SHA-256 of the guest cart token (the token itself lives only in the shopper's cookie).
+    # NULL for customer carts (NULLs never collide in the unique constraint below).
+    token_hash = models.CharField(max_length=64, null=True, blank=True)  # noqa: DJ001
+
+    class Meta:
+        db_table = "orders_cart"
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "token_hash"], name="uniq_guest_cart_token"),
+            models.CheckConstraint(
+                condition=Q(customer__isnull=False) | Q(token_hash__isnull=False),
+                name="cart_has_owner",
+            ),
+        ]
+
+
+class CartLine(TenantOwnedModel):
+    cart = models.ForeignKey(Cart, on_delete=models.CASCADE, related_name="lines")
+    variant = models.ForeignKey(
+        "catalog.ProductVariant", on_delete=models.CASCADE, related_name="+"
+    )
+    quantity = models.PositiveSmallIntegerField(default=1)
+    customization = models.JSONField(default=dict, blank=True)  # {field id: value}
+
+    class Meta:
+        db_table = "orders_cart_line"
+        ordering = ["created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(quantity__gte=1) & Q(quantity__lte=99), name="cart_quantity_range"
+            ),
+        ]
+
+
+class Order(TenantOwnedModel):
+    class Status(models.TextChoices):
+        PENDING_PAYMENT = "pending_payment", "Awaiting payment"
+        CONFIRMED = "confirmed", "Confirmed"
+        PROCESSING = "processing", "Processing"
+        PACKED = "packed", "Packed"
+        PARTIALLY_FULFILLED = "partially_fulfilled", "Partially shipped"
+        SHIPPED = "shipped", "Shipped"
+        OUT_FOR_DELIVERY = "out_for_delivery", "Out for delivery"
+        DELIVERED = "delivered", "Delivered"
+        CANCELLED = "cancelled", "Cancelled"
+        RETURNED = "returned", "Returned"
+        REFUNDED = "refunded", "Refunded"
+
+    class PaymentMethod(models.TextChoices):
+        RAZORPAY = "razorpay", "Online (Razorpay)"
+        COD = "cod", "Cash on delivery"
+
+    class PaymentStatus(models.TextChoices):
+        UNPAID = "unpaid", "Unpaid"
+        PAID = "paid", "Paid"
+        COD_PENDING = "cod_pending", "To collect on delivery"
+        PARTIALLY_REFUNDED = "partially_refunded", "Partially refunded"
+        REFUNDED = "refunded", "Refunded"
+        VOID = "void", "Not charged"
+
+    number = models.CharField(max_length=20)
+    customer = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="orders"
+    )
+    email = models.EmailField()
+    phone = models.CharField(max_length=20, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices)
+    payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices)
+    payment_status = models.CharField(max_length=20, choices=PaymentStatus.choices)
+    currency = models.CharField(max_length=3, default="INR")
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2)
+    shipping_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2)
+    refunded_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    shipping_address = models.JSONField()
+    billing_address = models.JSONField()
+    customer_note = models.CharField(max_length=500, blank=True)
+    reservation_expires_at = models.DateTimeField(null=True, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "orders_order"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "number"], name="uniq_order_number"),
+            models.CheckConstraint(
+                condition=Q(total=F("subtotal") + F("shipping_total")), name="order_total_adds_up"
+            ),
+            models.CheckConstraint(
+                condition=Q(refunded_total__gte=0) & Q(refunded_total__lte=F("total")),
+                name="order_refund_within_total",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["tenant", "status", "-created_at"]),
+            models.Index(fields=["tenant", "customer"]),
+        ]
+
+    def __str__(self) -> str:
+        return self.number
+
+
+class OrderLine(TenantOwnedModel):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="lines")
+    product = models.ForeignKey(
+        "catalog.Product", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    variant = models.ForeignKey(
+        "catalog.ProductVariant", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    product_name = models.CharField(max_length=200)
+    variant_label = models.CharField(max_length=200, blank=True)
+    sku = models.CharField(max_length=64)
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    quantity = models.PositiveSmallIntegerField()
+    line_total = models.DecimalField(max_digits=12, decimal_places=2)
+    shipped_quantity = models.PositiveSmallIntegerField(default=0)
+    returned_quantity = models.PositiveSmallIntegerField(default=0)
+    customization = models.JSONField(default=list, blank=True)  # [{"label":..., "value":...}]
+    is_downloadable = models.BooleanField(default=False)
+    requires_shipping = models.BooleanField(default=True)  # physical goods only
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        db_table = "orders_order_line"
+        ordering = ["position"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(quantity__gte=1), name="order_line_quantity_positive"
+            ),
+            models.CheckConstraint(
+                condition=Q(shipped_quantity__lte=F("quantity")), name="order_line_not_over_shipped"
+            ),
+            models.CheckConstraint(
+                condition=Q(returned_quantity__lte=F("quantity")),
+                name="order_line_not_over_returned",
+            ),
+            models.CheckConstraint(
+                condition=Q(line_total=F("unit_price") * F("quantity")), name="order_line_total"
+            ),
+        ]
+
+
+class OrderEvent(TenantOwnedModel):
+    """Order timeline. ``is_internal`` events are visible to staff only."""
+
+    class Kind(models.TextChoices):
+        STATUS = "status", "Status"
+        PAYMENT = "payment", "Payment"
+        SHIPMENT = "shipment", "Shipment"
+        RETURN = "return", "Return"
+        NOTE = "note", "Note"
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="events")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    message = models.CharField(max_length=500)
+    is_internal = models.BooleanField(default=False)
+    from_status = models.CharField(max_length=20, blank=True)
+    to_status = models.CharField(max_length=20, blank=True)
+    created_by_id = models.UUIDField(null=True, blank=True)
+
+    class Meta:
+        db_table = "orders_order_event"
+        ordering = ["created_at"]
+
+
+class Shipment(TenantOwnedModel):
+    class Status(models.TextChoices):
+        SHIPPED = "shipped", "Shipped"
+        OUT_FOR_DELIVERY = "out_for_delivery", "Out for delivery"
+        DELIVERED = "delivered", "Delivered"
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="shipments")
+    number = models.CharField(max_length=24)
+    carrier = models.CharField(max_length=80, blank=True)
+    tracking_number = models.CharField(max_length=80, blank=True)
+    tracking_url = models.URLField(max_length=300, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SHIPPED)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    created_by_id = models.UUIDField(null=True, blank=True)
+
+    class Meta:
+        db_table = "orders_shipment"
+        ordering = ["created_at"]
+
+
+class ShipmentLine(TenantOwnedModel):
+    shipment = models.ForeignKey(Shipment, on_delete=models.CASCADE, related_name="lines")
+    order_line = models.ForeignKey(
+        OrderLine, on_delete=models.CASCADE, related_name="shipment_lines"
+    )
+    quantity = models.PositiveSmallIntegerField()
+
+    class Meta:
+        db_table = "orders_shipment_line"
+        constraints = [
+            models.CheckConstraint(condition=Q(quantity__gte=1), name="shipment_line_positive")
+        ]
+
+
+class ReturnRequest(TenantOwnedModel):
+    class Status(models.TextChoices):
+        REQUESTED = "requested", "Requested"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+        RECEIVED = "received", "Received"
+        REFUNDED = "refunded", "Refunded"
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="returns")
+    number = models.CharField(max_length=24)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.REQUESTED)
+    reason = models.CharField(max_length=60)
+    customer_note = models.CharField(max_length=500, blank=True)
+    staff_note = models.CharField(max_length=500, blank=True)
+    refund_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        db_table = "orders_return_request"
+        ordering = ["-created_at"]
+
+
+class ReturnLine(TenantOwnedModel):
+    return_request = models.ForeignKey(
+        ReturnRequest, on_delete=models.CASCADE, related_name="lines"
+    )
+    order_line = models.ForeignKey(OrderLine, on_delete=models.CASCADE, related_name="return_lines")
+    quantity = models.PositiveSmallIntegerField()
+
+    class Meta:
+        db_table = "orders_return_line"
+        constraints = [
+            models.CheckConstraint(condition=Q(quantity__gte=1), name="return_line_positive")
+        ]
+
+
+class Review(TenantOwnedModel):
+    class Status(models.TextChoices):
+        PUBLISHED = "published", "Published"
+        HIDDEN = "hidden", "Hidden"
+
+    product = models.ForeignKey("catalog.Product", on_delete=models.CASCADE, related_name="reviews")
+    customer = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="reviews")
+    rating = models.PositiveSmallIntegerField()
+    title = models.CharField(max_length=120, blank=True)
+    body = models.TextField(blank=True, max_length=3000)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PUBLISHED)
+    author_name = models.CharField(max_length=60)
+
+    class Meta:
+        db_table = "orders_review"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["product", "customer"], name="one_review_per_product"),
+            models.CheckConstraint(
+                condition=Q(rating__gte=1) & Q(rating__lte=5), name="review_rating_range"
+            ),
+        ]

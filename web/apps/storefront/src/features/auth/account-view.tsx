@@ -53,8 +53,8 @@ export function AccountView() {
           <nav aria-label="Account sections" className="flex gap-4 pt-2">
             <Link className="underline" href="/account/addresses">Addresses</Link>
             <Link className="underline" href="/wishlist">Wishlist</Link>
+            <Link className="underline" href="/account/orders">Orders</Link>
           </nav>
-          <p className="text-muted-foreground">Your orders will appear here once online ordering opens.</p>
           <div className="pt-2">
             <Button variant="outline" onClick={signOut} disabled={logout.isPending}>
               Sign out

@@ -50,3 +50,5 @@ JWT_SIGNING_KEY = _key.private_bytes(
     serialization.NoEncryption(),
 ).decode()
 JWT_SIGNING_KEY_ID = "test-1"
+
+PAYMENTS_SIMULATOR = True

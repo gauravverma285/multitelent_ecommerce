@@ -15,6 +15,11 @@ List<Widget> shopActions(BuildContext context, WidgetRef ref) {
       onPressed: () => context.push('/search'),
     ),
     IconButton(
+      tooltip: 'Cart',
+      icon: const Icon(Icons.shopping_bag_outlined),
+      onPressed: () => context.push(user == null ? '/login?next=/cart' : '/cart'),
+    ),
+    IconButton(
       tooltip: 'Wishlist',
       icon: const Icon(Icons.favorite_border),
       onPressed: () => context.push(user == null ? '/login?next=/wishlist' : '/wishlist'),
@@ -311,8 +316,44 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
             const SizedBox(height: 16),
             Row(
               children: [
-                const Expanded(
-                  child: FilledButton(onPressed: null, child: Text('Add to cart (coming soon)')),
+                Expanded(
+                  child: FilledButton(
+                    key: const Key('add-to-cart'),
+                    onPressed: variant == null || availability == Availability.outOfStock || _busy
+                        ? null
+                        : () async {
+                            if (user == null) {
+                              context.push('/login?next=/p/${p.slug}');
+                              return;
+                            }
+                            setState(() => _busy = true);
+                            try {
+                              await ref.read(orderRepositoryProvider).add(variant.id);
+                              ref.invalidate(cartProvider);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text('Added to cart'),
+                                    action: SnackBarAction(
+                                      label: 'View cart',
+                                      onPressed: () => context.push('/cart'),
+                                    ),
+                                  ),
+                                );
+                              }
+                            } on ApiException catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(SnackBar(content: Text(e.message)));
+                              }
+                            } finally {
+                              if (mounted) setState(() => _busy = false);
+                            }
+                          },
+                    child: Text(
+                      availability == Availability.outOfStock ? 'Sold out' : 'Add to cart',
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 IconButton.outlined(

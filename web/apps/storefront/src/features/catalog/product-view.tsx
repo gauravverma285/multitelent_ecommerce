@@ -6,6 +6,8 @@ import { useMemo, useState } from "react";
 import type { PublicProduct } from "@/lib/server-api";
 import { type VariantLike, choose, initialSelection, matchVariant, optionState } from "@/lib/variants";
 
+import { AddToCart } from "@/features/cart/add-to-cart";
+
 import { WishlistButton } from "./wishlist-button";
 
 const AVAILABILITY = {
@@ -123,13 +125,14 @@ export function ProductView({ product, currency }: { product: PublicProduct; cur
         {product.is_made_to_order ? <p className="text-sm">Made to order: ships in about {product.lead_time_days} days.</p> : null}
         {product.is_customizable ? <p className="text-sm">You can personalise this item at checkout.</p> : null}
         {product.is_downloadable ? <p className="text-sm">Digital download, available right after purchase.</p> : null}
-        <div className="flex flex-wrap gap-3">
-          <button type="button" disabled className="rounded-md bg-primary px-6 py-2.5 font-medium text-primary-foreground opacity-60">
-            Add to cart
-          </button>
+        <AddToCart
+          variantId={variant?.id}
+          soldOut={(variant?.availability ?? product.availability) === "out_of_stock"}
+          fields={product.customization_fields as unknown as { id: string; label: string; kind: string; is_required: boolean; max_length: number }[]}
+        />
+        <div>
           <WishlistButton productId={product.id} slug={product.slug} />
         </div>
-        <p className="text-xs text-muted-foreground">Online ordering is coming soon.</p>
       </div>
     </div>
   );

@@ -1,0 +1,1354 @@
+"""Cart, checkout, payments orchestration, fulfilment, cancellation, returns, refunds, reviews.
+
+Money and stock rules:
+* Prices are always recomputed server-side from the catalog; the client never sends prices.
+* Stock is reserved at checkout with the oversell-proof Phase 6 reservations, committed when
+  the order is paid (or immediately for COD), released when an unpaid order expires, and put
+  back (restocked) on cancellation or received returns.
+* An order is marked paid only after the gateway signature is verified server-side.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import secrets
+from collections import defaultdict
+from datetime import datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import F, Q, Sum
+from django.utils import timezone
+
+from apps.accounts.models import User
+from apps.audit import services as audit
+from apps.catalog.attributes import AttributeValueError, clean_text
+from apps.catalog.models import Product, ProductFile, ProductVariant
+from apps.customers.models import Address
+from apps.customers.services import CustomerDataError, clean_address
+from apps.inventory import services as inventory
+from apps.orders.models import (
+    Cart,
+    CartLine,
+    CheckoutSettings,
+    Order,
+    OrderEvent,
+    OrderLine,
+    ReturnLine,
+    ReturnRequest,
+    Review,
+    Shipment,
+    ShipmentLine,
+)
+from apps.payments import services as payments
+from apps.payments.gateway import GatewayError, verify_checkout_signature, verify_webhook_signature
+from apps.payments.models import Payment, Refund, WebhookEvent
+from core.tenant_context import require_tenant_id
+
+MAX_CART_LINES = 50
+MAX_LINE_QUANTITY = 99
+RETURN_REASONS = {
+    "damaged": "Arrived damaged",
+    "wrong_item": "Wrong item",
+    "not_as_described": "Not as described",
+    "size_fit": "Size or fit",
+    "changed_mind": "Changed my mind",
+    "other": "Other",
+}
+
+
+class OrderError(Exception):
+    def __init__(
+        self, code: str, detail: str, status: int = 400, fields: dict[str, str] | None = None
+    ) -> None:
+        super().__init__(detail)
+        self.code, self.detail, self.status, self.fields = code, detail, status, fields or {}
+
+
+def _text(value: Any, field: str, *, max_length: int, multiline: bool = False) -> str:
+    try:
+        return clean_text(
+            value if value is not None else "", max_length=max_length, multiline=multiline
+        )
+    except AttributeValueError as exc:
+        raise OrderError("invalid", exc.message, 400, {field: exc.message}) from exc
+
+
+def _event(
+    order: Order,
+    kind: str,
+    message: str,
+    *,
+    actor: User | None = None,
+    internal: bool = False,
+    from_status: str = "",
+    to_status: str = "",
+) -> None:
+    OrderEvent.objects.create(
+        order=order,
+        kind=kind,
+        message=message[:500],
+        is_internal=internal,
+        from_status=from_status,
+        to_status=to_status,
+        created_by_id=actor.pk if actor else None,
+    )
+
+
+def checkout_settings() -> CheckoutSettings:
+    obj = CheckoutSettings.objects.first()
+    if obj is None:
+        CheckoutSettings.objects.bulk_create(
+            [CheckoutSettings(tenant_id=require_tenant_id())], ignore_conflicts=True
+        )
+        obj = CheckoutSettings.objects.get()
+    return obj
+
+
+@transaction.atomic
+def update_checkout_settings(actor: User, data: dict[str, Any]) -> CheckoutSettings:
+    s = checkout_settings()
+    errors: dict[str, str] = {}
+    for field in ("shipping_fee", "free_shipping_threshold"):
+        if field in data:
+            raw = data[field]
+            if raw in (None, "") and field == "free_shipping_threshold":
+                s.free_shipping_threshold = None
+                continue
+            try:
+                d = Decimal(str(raw))
+                if not d.is_finite() or d < 0 or d > Decimal("9999999.99"):
+                    raise ValueError
+                setattr(s, field, d.quantize(Decimal("0.01")))
+            except (ValueError, ArithmeticError):
+                errors[field] = "Use a positive amount."
+    if "return_window_days" in data:
+        days = data["return_window_days"]
+        if not isinstance(days, int) or not 0 <= days <= 90:
+            errors["return_window_days"] = "Between 0 and 90 days."
+        else:
+            s.return_window_days = days
+    if errors:
+        raise OrderError("invalid", "Please fix the highlighted fields.", 400, errors)
+    s.save()
+    audit.record("orders.checkout_settings_updated", actor=actor, target=s)
+    return s
+
+
+# ---------------------------------------------------------------------------
+# Cart
+# ---------------------------------------------------------------------------
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def new_cart_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def find_cart(customer: User | None, token: str | None) -> Cart | None:
+    if customer is not None:
+        return Cart.objects.filter(customer=customer).first()
+    if token and 20 <= len(token) <= 100:
+        return Cart.objects.filter(token_hash=hash_token(token), customer__isnull=True).first()
+    return None
+
+
+@transaction.atomic
+def get_or_create_cart(customer: User | None, token: str | None) -> tuple[Cart, str | None]:
+    """Returns the cart and, for a new guest cart, the token to set in the cookie."""
+    cart = find_cart(customer, token)
+    if cart is not None:
+        return cart, None
+    if customer is not None:
+        Cart.objects.bulk_create(
+            [Cart(customer=customer, tenant_id=customer.tenant_id)], ignore_conflicts=True
+        )
+        return Cart.objects.get(customer=customer), None
+    raw = new_cart_token()
+    return Cart.objects.create(token_hash=hash_token(raw)), raw
+
+
+@transaction.atomic
+def merge_guest_cart(customer: User, token: str | None) -> Cart | None:
+    """After sign-in: move the guest cart's lines into the customer's cart (quantities add up)."""
+    guest = find_cart(None, token)
+    if guest is None:
+        return None
+    cart, _ = get_or_create_cart(customer, None)
+    for line in guest.lines.all():
+        _merge_line(cart, line.variant_id, line.quantity, line.customization)
+    guest.delete()
+    return cart
+
+
+def _visible_variant(variant_id: Any) -> ProductVariant | None:
+    from apps.catalog.api import visible_categories, visible_products
+
+    try:
+        variant = ProductVariant.objects.select_related("product").get(
+            pk=variant_id, is_active=True
+        )
+    except (ProductVariant.DoesNotExist, ValueError, TypeError, ValidationError):
+        return None
+    if not visible_products(visible_categories()).filter(pk=variant.product_id).exists():
+        return None
+    return variant
+
+
+def _clean_customization(product: Product, raw: Any) -> dict[str, str]:
+    fields = list(product.customization_fields.all()) if product.is_customizable else []
+    if not fields:
+        if raw:
+            raise OrderError(
+                "invalid",
+                "This product cannot be personalised.",
+                400,
+                {"customization": "Not allowed."},
+            )
+        return {}
+    raw = raw if isinstance(raw, dict) else {}
+    unknown = set(raw) - {str(f.pk) for f in fields}
+    if unknown:
+        raise OrderError(
+            "invalid", "Unknown personalisation field.", 400, {"customization": "Unknown field."}
+        )
+    out: dict[str, str] = {}
+    errors: dict[str, str] = {}
+    for f in fields:
+        value = raw.get(str(f.pk), "")
+        try:
+            value = clean_text(
+                value if isinstance(value, str) else "",
+                max_length=f.max_length,
+                multiline=f.kind == "textarea",
+            )
+        except AttributeValueError as exc:
+            errors[f"customization.{f.pk}"] = exc.message
+            continue
+        if f.is_required and not value:
+            errors[f"customization.{f.pk}"] = f"{f.label} is required."
+        if value:
+            out[str(f.pk)] = value
+    if errors:
+        raise OrderError("invalid", "Please complete the personalisation.", 400, errors)
+    return out
+
+
+def _merge_line(
+    cart: Cart, variant_id: Any, quantity: int, customization: dict[str, str]
+) -> CartLine:
+    existing = next(
+        (
+            ln
+            for ln in cart.lines.select_for_update()
+            if ln.variant_id == variant_id and ln.customization == customization
+        ),
+        None,
+    )
+    if existing:
+        existing.quantity = min(MAX_LINE_QUANTITY, existing.quantity + quantity)
+        existing.save(update_fields=["quantity", "updated_at"])
+        return existing
+    if cart.lines.count() >= MAX_CART_LINES:
+        raise OrderError(
+            "cart_full", f"A cart can hold up to {MAX_CART_LINES} different items.", 409
+        )
+    return CartLine.objects.create(
+        cart=cart,
+        variant_id=variant_id,
+        quantity=min(quantity, MAX_LINE_QUANTITY),
+        customization=customization,
+        tenant_id=cart.tenant_id,
+    )
+
+
+@transaction.atomic
+def add_to_cart(cart: Cart, variant_id: Any, quantity: Any, customization: Any) -> CartLine:
+    if not isinstance(quantity, int) or not 1 <= quantity <= MAX_LINE_QUANTITY:
+        raise OrderError(
+            "invalid", "Choose a quantity between 1 and 99.", 400, {"quantity": "1 to 99."}
+        )
+    variant = _visible_variant(variant_id)
+    if variant is None:
+        raise OrderError("unavailable", "This product is not available.", 404)
+    clean = _clean_customization(variant.product, customization)
+    return _merge_line(cart, variant.pk, quantity, clean)
+
+
+@transaction.atomic
+def set_quantity(cart: Cart, line_id: Any, quantity: Any) -> None:
+    line = cart.lines.filter(pk=line_id).first()
+    if line is None:
+        raise OrderError("not_found", "Item not found in your cart.", 404)
+    if not isinstance(quantity, int) or not 0 <= quantity <= MAX_LINE_QUANTITY:
+        raise OrderError(
+            "invalid", "Choose a quantity between 0 and 99.", 400, {"quantity": "0 to 99."}
+        )
+    if quantity == 0:
+        line.delete()
+    else:
+        line.quantity = quantity
+        line.save(update_fields=["quantity", "updated_at"])
+
+
+def _variant_label(v: ProductVariant) -> str:
+    return " / ".join(str(x) for x in (v.options or {}).values())
+
+
+def price_cart(cart: Cart) -> dict[str, Any]:
+    """Live prices and availability. ``problems`` lists lines that cannot be bought now."""
+    from apps.catalog.api import product_availability, visible_categories, visible_products
+
+    lines = list(cart.lines.select_related("variant__product").order_by("created_at"))
+    products = {ln.variant.product_id for ln in lines}
+    visible = {
+        p.pk: p
+        for p in visible_products(visible_categories())
+        .filter(pk__in=products)
+        .prefetch_related("variants", "bundle_items__variant", "customization_fields")
+    }
+    stock = product_availability(list(visible.values()))
+    s = checkout_settings()
+    out_lines, problems = [], []
+    subtotal = Decimal("0.00")
+    for ln in lines:
+        v = ln.variant
+        product = visible.get(v.product_id)
+        status = "ok"
+        if product is None or not v.is_active:
+            status = "unavailable"
+        else:
+            p_stock = stock[product.pk]
+            av = p_stock["variants"].get(v.pk)
+            avail = (
+                p_stock["status"]
+                if product.type == Product.Type.BUNDLE
+                else (av.status if av else "out_of_stock")
+            )
+            if avail == "out_of_stock":
+                status = "out_of_stock"
+        labels = {str(f.pk): f.label for f in product.customization_fields.all()} if product else {}
+        line_total = v.price * ln.quantity
+        if status == "ok":
+            subtotal += line_total
+        else:
+            problems.append({"line": str(ln.pk), "problem": status})
+        out_lines.append(
+            {
+                "id": ln.pk,
+                "variant": v.pk,
+                "product_slug": v.product.slug,
+                "product_name": v.product.name,
+                "variant_label": _variant_label(v),
+                "sku": v.sku,
+                "unit_price": v.price,
+                "quantity": ln.quantity,
+                "line_total": line_total,
+                "status": status,
+                "customization": [
+                    {"label": labels.get(k, "Personalisation"), "value": val}
+                    for k, val in (ln.customization or {}).items()
+                ],
+                "image_url": _first_image(v),
+            }
+        )
+    shipping = Decimal("0.00")
+    if subtotal > 0 and any(ln["status"] == "ok" for ln in out_lines):
+        needs_shipping = any(
+            visible[ln.variant.product_id].fulfilment == Product.Fulfilment.PHYSICAL
+            for ln in lines
+            if ln.variant.product_id in visible
+        )
+        free = s.free_shipping_threshold is not None and subtotal >= s.free_shipping_threshold
+        shipping = Decimal("0.00") if (free or not needs_shipping) else s.shipping_fee
+    return {
+        "lines": out_lines,
+        "subtotal": subtotal,
+        "shipping_total": shipping,
+        "total": subtotal + shipping,
+        "problems": problems,
+        "item_count": sum(ln.quantity for ln in lines),
+    }
+
+
+def _first_image(v: ProductVariant) -> str | None:
+    media = (
+        v.media.select_related("asset").first()
+        or v.product.media.filter(variant__isnull=True).select_related("asset").first()
+    )
+    try:
+        return media.asset.file.url if media else None
+    except ValueError:
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Checkout
+# ---------------------------------------------------------------------------
+def _stock_items(
+    lines: list[OrderLine] | list[tuple[ProductVariant, int]],
+) -> list[tuple[ProductVariant, int]]:
+    """Variants to reserve: a bundle reserves its components (scaled by quantity)."""
+    need: dict[Any, int] = defaultdict(int)
+    variants: dict[Any, ProductVariant] = {}
+    for variant, qty in lines:  # type: ignore[misc]
+        if variant.product.type == Product.Type.BUNDLE:
+            for item in variant.product.bundle_items.select_related("variant__product"):
+                need[item.variant_id] += item.quantity * qty
+                variants[item.variant_id] = item.variant
+        else:
+            need[variant.pk] += qty
+            variants[variant.pk] = variant
+    return [(variants[k], n) for k, n in need.items()]
+
+
+def _address_snapshot(customer: User, data: dict[str, Any]) -> dict[str, Any]:
+    if data.get("address_id"):
+        a = Address.objects.filter(pk=data["address_id"], customer=customer).first()
+        if a is None:
+            raise OrderError("invalid", "Address not found.", 400, {"address_id": "Not found."})
+        return {
+            k: getattr(a, k)
+            for k in (
+                "full_name",
+                "phone",
+                "line1",
+                "line2",
+                "landmark",
+                "city",
+                "state",
+                "postal_code",
+                "country",
+            )
+        }
+    raw = data.get("address")
+    if not isinstance(raw, dict):
+        raise OrderError(
+            "invalid", "Choose or enter a delivery address.", 400, {"address": "Required."}
+        )
+    try:
+        clean = clean_address(raw)
+    except CustomerDataError as exc:
+        raise OrderError(
+            "invalid", exc.detail, 400, {f"address.{k}": v for k, v in exc.fields.items()}
+        ) from exc
+    clean.pop("label", None)
+    if data.get("save_address"):
+        from apps.customers.services import create_address
+
+        create_address(customer, raw)
+    return clean
+
+
+def checkout(
+    customer: User, cart: Cart, data: dict[str, Any]
+) -> tuple[Order, dict[str, Any] | None]:
+    """Place an order from the cart. Returns the order and, for online payment, checkout params."""
+    method = data.get("payment_method")
+    if method not in Order.PaymentMethod.values:
+        raise OrderError(
+            "invalid", "Choose a payment method.", 400, {"payment_method": "Required."}
+        )
+    pay = payments.settings_for_tenant()
+    note = _text(data.get("note"), "note", max_length=500, multiline=True)
+    with transaction.atomic():
+        priced = price_cart(cart)
+        if not priced["lines"]:
+            raise OrderError("empty_cart", "Your cart is empty.", 400)
+        if priced["problems"]:
+            raise OrderError(
+                "cart_changed", "Some items are no longer available. Review your cart.", 409
+            )
+        total: Decimal = priced["total"]
+        if method == Order.PaymentMethod.COD:
+            if not pay.cod_enabled:
+                raise OrderError("cod_unavailable", "Cash on delivery is not available.", 409)
+            if pay.cod_max_amount is not None and total > pay.cod_max_amount:
+                raise OrderError(
+                    "cod_limit", f"Cash on delivery is available up to {pay.cod_max_amount}.", 409
+                )
+        elif not payments.online_payments_available(pay):
+            raise OrderError("online_unavailable", "Online payment is not available.", 409)
+        address = _address_snapshot(customer, data)
+        store = customer.tenant
+        order = Order.objects.create(
+            number=inventory.next_number("ORD"),
+            customer=customer,
+            email=customer.email,
+            phone=address.get("phone", ""),
+            status=Order.Status.PENDING_PAYMENT,
+            payment_method=method,
+            payment_status=Order.PaymentStatus.UNPAID,
+            currency=store.default_currency,
+            subtotal=priced["subtotal"],
+            shipping_total=priced["shipping_total"],
+            total=total,
+            shipping_address=address,
+            billing_address=address,
+            customer_note=note,
+        )
+        cart_lines = list(cart.lines.select_related("variant__product").order_by("created_at"))
+        for i, ln in enumerate(cart_lines):
+            v, p = ln.variant, ln.variant.product
+            priced_line = next(x for x in priced["lines"] if x["id"] == ln.pk)
+            OrderLine.objects.create(
+                order=order,
+                product=p,
+                variant=v,
+                product_name=p.name,
+                variant_label=_variant_label(v),
+                sku=v.sku,
+                unit_price=v.price,
+                quantity=ln.quantity,
+                line_total=v.price * ln.quantity,
+                customization=priced_line["customization"],
+                is_downloadable=p.is_downloadable,
+                requires_shipping=p.fulfilment == Product.Fulfilment.PHYSICAL,
+                position=i,
+            )
+        ttl = timedelta(minutes=inventory.settings_for_tenant().reservation_minutes)
+        try:
+            inventory.reserve_many(
+                _stock_items([(ln.variant, ln.quantity) for ln in cart_lines]),
+                order.number,
+                ttl=ttl,
+            )
+        except inventory.InventoryError as exc:
+            raise OrderError("out_of_stock", f"Not enough stock: {exc.detail}", 409) from exc
+        _event(order, OrderEvent.Kind.STATUS, "Order placed.", to_status=order.status)
+        if method == Order.PaymentMethod.COD:
+            inventory.commit_reservation(order.number)
+            Payment.objects.create(
+                order=order,
+                method=Payment.Method.COD,
+                status=Payment.Status.PENDING_COD,
+                amount=total,
+                currency=order.currency,
+            )
+            order.payment_status = Order.PaymentStatus.COD_PENDING
+            _confirm(order, "Order confirmed (cash on delivery).")
+            cart.lines.all().delete()
+            audit.record(
+                "orders.order_placed",
+                actor=customer,
+                target=order,
+                changes={"number": order.number},
+            )
+            return order, None
+        order.reservation_expires_at = timezone.now() + ttl
+        order.save(update_fields=["reservation_expires_at", "updated_at"])
+    # Gateway call outside the stock-locking transaction; failure cancels the order cleanly.
+    try:
+        params = start_online_payment(order)
+    except (GatewayError, payments.PaymentError) as exc:
+        cancel_order(None, order, "Payment could not be started.", release_only=True)
+        raise OrderError(
+            "gateway_error",
+            "Online payment could not be started. Try again or use another method.",
+            502,
+        ) from exc
+    audit.record(
+        "orders.order_placed", actor=customer, target=order, changes={"number": order.number}
+    )
+    return order, params
+
+
+def start_online_payment(order: Order) -> dict[str, Any]:
+    """Create (or reuse) the gateway order and return the public Checkout parameters."""
+    if order.status != Order.Status.PENDING_PAYMENT:
+        raise OrderError("bad_status", "This order is not awaiting payment.", 409)
+    pay = payments.settings_for_tenant()
+    payment = order.payments.filter(
+        method=Payment.Method.RAZORPAY, status=Payment.Status.CREATED
+    ).first()
+    if payment is None:
+        gateway = payments.gateway_for(pay)
+        g = gateway.create_order(
+            amount=int(order.total * 100),
+            currency=order.currency,
+            receipt=order.number,
+            notes={"order": order.number},
+        )
+        payment = Payment.objects.create(
+            order=order,
+            method=Payment.Method.RAZORPAY,
+            status=Payment.Status.CREATED,
+            amount=order.total,
+            currency=order.currency,
+            provider_order_id=g.id,
+            simulated=gateway.simulated,
+        )
+    return {
+        "key_id": payments.public_key_id(pay, payment),
+        "order_id": payment.provider_order_id,
+        "amount": int(payment.amount * 100),
+        "currency": payment.currency,
+        "simulated": payment.simulated,
+        "expires_at": order.reservation_expires_at,
+    }
+
+
+def _confirm(order: Order, message: str) -> None:
+    previous = order.status
+    order.status = Order.Status.CONFIRMED
+    order.reservation_expires_at = None
+    if not order.lines.filter(requires_shipping=True).exists():
+        # Digital / service orders have nothing to ship: delivered (downloads open) on confirmation.
+        order.status = Order.Status.DELIVERED
+        order.delivered_at = timezone.now()
+    order.save()
+    _event(order, OrderEvent.Kind.STATUS, message, from_status=previous, to_status=order.status)
+
+
+@transaction.atomic
+def verify_payment(order: Order, data: dict[str, Any]) -> Order:
+    """Checkout callback: verify Razorpay's signature server-side, then mark the order paid."""
+    provider_order_id = str(data.get("razorpay_order_id") or "")
+    payment_id = str(data.get("razorpay_payment_id") or "")
+    sig = str(data.get("razorpay_signature") or "")
+    payment = (
+        Payment.objects.select_for_update()
+        .filter(order=order, provider_order_id=provider_order_id, method=Payment.Method.RAZORPAY)
+        .first()
+    )
+    if payment is None:
+        raise OrderError("invalid_payment", "Payment does not belong to this order.", 400)
+    if payment.status == Payment.Status.PAID and payment.provider_payment_id == payment_id:
+        return order  # idempotent (double submit / webhook got there first)
+    secret = payments.checkout_secret(payment, payments.settings_for_tenant())
+    if not verify_checkout_signature(secret, provider_order_id, payment_id, sig):
+        audit.record("payments.signature_rejected", target=order, changes={"order": order.number})
+        raise OrderError("invalid_signature", "Payment could not be verified.", 400)
+    return mark_paid(payment, payment_id, source="checkout")
+
+
+@transaction.atomic
+def mark_paid(payment: Payment, provider_payment_id: str, *, source: str) -> Order:
+    order = Order.objects.select_for_update().get(pk=payment.order_id)
+    payment = Payment.objects.select_for_update().get(pk=payment.pk)
+    if payment.status == Payment.Status.PAID:
+        return order
+    payment.status, payment.provider_payment_id, payment.paid_at = (
+        Payment.Status.PAID,
+        provider_payment_id,
+        timezone.now(),
+    )
+    payment.save(update_fields=["status", "provider_payment_id", "paid_at", "updated_at"])
+    order.payment_status, order.paid_at = Order.PaymentStatus.PAID, payment.paid_at
+    order.save(update_fields=["payment_status", "paid_at", "updated_at"])
+    _event(order, OrderEvent.Kind.PAYMENT, f"Payment received ({source}).")
+    if order.status in (Order.Status.PENDING_PAYMENT, Order.Status.CANCELLED):
+        if not inventory.commit_reservation(order.number):
+            # The hold expired before payment: try to reserve again, otherwise refund.
+            try:
+                items = _stock_items(
+                    [
+                        (ln.variant, ln.quantity)
+                        for ln in order.lines.select_related("variant__product")
+                        if ln.variant is not None
+                    ]
+                )
+                inventory.reserve_many(items, order.number)
+                inventory.commit_reservation(order.number)
+            except inventory.InventoryError:
+                _refund(
+                    order,
+                    payment,
+                    order.total,
+                    "Paid after the stock hold expired and stock ran out.",
+                    None,
+                )
+                order.status, order.cancelled_at = (
+                    Order.Status.CANCELLED,
+                    order.cancelled_at or timezone.now(),
+                )
+                order.save(update_fields=["status", "cancelled_at", "updated_at"])
+                _event(
+                    order,
+                    OrderEvent.Kind.STATUS,
+                    "Cancelled and refunded: items sold out while paying.",
+                    to_status=order.status,
+                )
+                return order
+        _confirm(order, "Order confirmed (paid online).")
+        if order.customer_id:
+            Cart.objects.filter(customer_id=order.customer_id).delete()
+    audit.record(
+        "orders.order_paid", target=order, changes={"number": order.number, "source": source}
+    )
+    return order
+
+
+def handle_webhook(raw_body: bytes, signature_header: str, event_id: str) -> str:
+    """Razorpay webhook: signature over the raw body, processed once per event id."""
+    pay = payments.settings_for_tenant()
+    secret = payments.decrypt(pay.razorpay_webhook_secret_enc)
+    if not verify_webhook_signature(secret, raw_body, signature_header):
+        raise OrderError("invalid_signature", "Invalid webhook signature.", 400)
+    try:
+        event = json.loads(raw_body)
+    except json.JSONDecodeError as exc:
+        raise OrderError("invalid", "Invalid JSON.", 400) from exc
+    kind = str(event.get("event") or "")
+    event_id = (event_id or str(event.get("id") or ""))[:80]
+    with transaction.atomic():
+        if not event_id:
+            raise OrderError("invalid", "Missing event id.", 400)
+        _, created = WebhookEvent.objects.get_or_create(
+            provider="razorpay", event_id=event_id, defaults={"event_type": kind[:60]}
+        )
+        if not created:
+            return "duplicate"
+        entity = ((event.get("payload") or {}).get("payment") or {}).get("entity") or {}
+        if kind == "payment.captured":
+            payment = Payment.objects.filter(
+                provider_order_id=str(entity.get("order_id") or ""), method=Payment.Method.RAZORPAY
+            ).first()
+            if payment is None:
+                return "unknown_order"
+            if (
+                int(entity.get("amount") or -1) != int(payment.amount * 100)
+                or entity.get("currency") != payment.currency
+            ):
+                audit.record(
+                    "payments.amount_mismatch", target=payment.order, changes={"event": event_id}
+                )
+                return "amount_mismatch"
+            mark_paid(payment, str(entity.get("id") or ""), source="webhook")
+            return "paid"
+        if kind == "payment.failed":
+            payment = Payment.objects.filter(
+                provider_order_id=str(entity.get("order_id") or "")
+            ).first()
+            if payment and payment.status == Payment.Status.CREATED:
+                payment.failure_reason = str(entity.get("error_description") or "Payment failed")[
+                    :255
+                ]
+                payment.save(update_fields=["failure_reason", "updated_at"])
+                _event(payment.order, OrderEvent.Kind.PAYMENT, "Online payment attempt failed.")
+            return "failed"
+        if kind == "refund.processed":
+            refund = ((event.get("payload") or {}).get("refund") or {}).get("entity") or {}
+            Refund.objects.filter(provider_refund_id=str(refund.get("id") or "")).update(
+                status=Refund.Status.PROCESSED
+            )
+            return "refund"
+    return "ignored"
+
+
+def cancel_unpaid_orders(now: datetime | None = None) -> int:
+    """Celery beat: cancel online orders whose stock hold expired unpaid (all tenants)."""
+    from apps.tenancy.models import Tenant
+    from core.tenant_context import rls_bypass, tenant_context
+
+    now = now or timezone.now()
+    with rls_bypass():
+        due = list(
+            Order.objects.filter(
+                status=Order.Status.PENDING_PAYMENT, reservation_expires_at__lte=now
+            ).values_list("tenant_id", "pk")
+        )
+        tenants = {t.pk: t for t in Tenant.objects.filter(pk__in={t for t, _ in due})}
+    for tenant_id, pk in due:
+        with tenant_context(tenants[tenant_id]):
+            order = Order.objects.get(pk=pk)
+            if order.status == Order.Status.PENDING_PAYMENT:
+                cancel_order(None, order, "Payment was not completed in time.", release_only=True)
+    return len(due)
+
+
+# ---------------------------------------------------------------------------
+# Status changes, cancellation, shipments
+# ---------------------------------------------------------------------------
+S = Order.Status
+MANUAL_TRANSITIONS: dict[str, set[str]] = {
+    S.CONFIRMED: {S.PROCESSING, S.PACKED},
+    S.PROCESSING: {S.PACKED},
+    S.PACKED: {S.PROCESSING},
+    S.SHIPPED: {S.OUT_FOR_DELIVERY, S.DELIVERED},
+    S.PARTIALLY_FULFILLED: set(),
+    S.OUT_FOR_DELIVERY: {S.DELIVERED},
+}
+CANCELLABLE = {S.PENDING_PAYMENT, S.CONFIRMED, S.PROCESSING, S.PACKED}
+
+
+@transaction.atomic
+def set_status(actor: User, order: Order, to_status: str, note: str = "") -> Order:
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if to_status == S.CANCELLED:
+        return cancel_order(actor, order, note or "Cancelled by the store.")
+    if to_status not in MANUAL_TRANSITIONS.get(order.status, set()):
+        raise OrderError(
+            "bad_transition",
+            f"An order that is {order.get_status_display().lower()} cannot become "
+            f"{dict(S.choices).get(to_status, to_status).lower()}.",
+            409,
+        )
+    if to_status == S.DELIVERED:
+        return _deliver(actor, order, all_shipments=True)
+    previous = order.status
+    order.status = to_status
+    order.save(update_fields=["status", "updated_at"])
+    if to_status == S.OUT_FOR_DELIVERY:
+        order.shipments.filter(status=Shipment.Status.SHIPPED).update(
+            status=Shipment.Status.OUT_FOR_DELIVERY
+        )
+    _event(
+        order,
+        OrderEvent.Kind.STATUS,
+        note or f"Status changed to {order.get_status_display().lower()}.",
+        actor=actor,
+        from_status=previous,
+        to_status=to_status,
+    )
+    audit.record(
+        "orders.status_changed",
+        actor=actor,
+        target=order,
+        changes={"from": previous, "to": to_status},
+    )
+    return order
+
+
+def _deliver(actor: User | None, order: Order, *, all_shipments: bool) -> Order:
+    previous = order.status
+    now = timezone.now()
+    if all_shipments:
+        order.shipments.exclude(status=Shipment.Status.DELIVERED).update(
+            status=Shipment.Status.DELIVERED, delivered_at=now
+        )
+    order.status, order.delivered_at = S.DELIVERED, now
+    if (
+        order.payment_method == Order.PaymentMethod.COD
+        and order.payment_status == Order.PaymentStatus.COD_PENDING
+    ):
+        order.payment_status, order.paid_at = Order.PaymentStatus.PAID, now
+        Payment.objects.filter(order=order, status=Payment.Status.PENDING_COD).update(
+            status=Payment.Status.COLLECTED, paid_at=now
+        )
+        _event(order, OrderEvent.Kind.PAYMENT, "Cash collected on delivery.", actor=actor)
+    order.save()
+    _event(
+        order,
+        OrderEvent.Kind.STATUS,
+        "Delivered.",
+        actor=actor,
+        from_status=previous,
+        to_status=S.DELIVERED,
+    )
+    audit.record(
+        "orders.status_changed",
+        actor=actor,
+        target=order,
+        changes={"from": previous, "to": S.DELIVERED},
+    )
+    return order
+
+
+@transaction.atomic
+def cancel_order(
+    actor: User | None,
+    order: Order,
+    reason: str,
+    *,
+    by_customer: bool = False,
+    release_only: bool = False,
+) -> Order:
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status not in CANCELLABLE:
+        raise OrderError(
+            "not_cancellable", "Shipped orders cannot be cancelled. Request a return instead.", 409
+        )
+    if by_customer and order.status not in (S.PENDING_PAYMENT, S.CONFIRMED):
+        raise OrderError(
+            "not_cancellable", "This order is already being prepared. Contact the store.", 409
+        )
+    previous = order.status
+    inventory.release_reservation(order.number)  # unpaid holds
+    if not release_only:
+        for ln in order.lines.select_related("variant__product"):
+            if ln.variant is not None:
+                for variant, qty in _stock_items([(ln.variant, ln.quantity)]):
+                    inventory.restock(
+                        order.number, variant.pk, qty, actor=actor, reason="cancelled"
+                    )
+    payment = order.payments.filter(status=Payment.Status.PAID).first()
+    if payment is not None:
+        _refund(order, payment, order.total - order.refunded_total, "Order cancelled.", actor)
+    order.payments.filter(status__in=[Payment.Status.CREATED, Payment.Status.PENDING_COD]).update(
+        status=Payment.Status.CANCELLED
+    )
+    if order.payment_status in (Order.PaymentStatus.UNPAID, Order.PaymentStatus.COD_PENDING):
+        order.payment_status = Order.PaymentStatus.VOID
+    order.status, order.cancelled_at, order.reservation_expires_at = (
+        S.CANCELLED,
+        timezone.now(),
+        None,
+    )
+    order.save()
+    who = "customer" if by_customer else ("store" if actor else "system")
+    _event(
+        order,
+        OrderEvent.Kind.STATUS,
+        f"Cancelled by the {who}: {reason}"[:500],
+        actor=actor,
+        from_status=previous,
+        to_status=S.CANCELLED,
+    )
+    audit.record("orders.order_cancelled", actor=actor, target=order, changes={"by": who})
+    return order
+
+
+@transaction.atomic
+def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment:
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status not in (S.CONFIRMED, S.PROCESSING, S.PACKED, S.PARTIALLY_FULFILLED):
+        raise OrderError("bad_status", "This order cannot be shipped now.", 409)
+    lines = {
+        str(ln.pk): ln for ln in order.lines.select_for_update().filter(requires_shipping=True)
+    }
+    raw = data.get("lines")
+    todo: dict[str, int] = (
+        {
+            k: ln.quantity - ln.shipped_quantity
+            for k, ln in lines.items()
+            if ln.quantity > ln.shipped_quantity
+        }
+        if not raw
+        else raw
+        if isinstance(raw, dict)
+        else {}
+    )
+    errors: dict[str, str] = {}
+    for k, q in todo.items():
+        ln = lines.get(str(k))
+        if ln is None:
+            errors[f"lines.{k}"] = "Not a shippable line of this order."
+        elif not isinstance(q, int) or not 0 <= q <= ln.quantity - ln.shipped_quantity:
+            errors[f"lines.{k}"] = f"Between 0 and {ln.quantity - ln.shipped_quantity}."
+    todo = {k: q for k, q in todo.items() if isinstance(q, int) and q > 0}
+    if not errors and not todo:
+        errors["lines"] = "Nothing left to ship."
+    if errors:
+        raise OrderError("invalid", "Please fix the shipment.", 400, errors)
+    carrier = _text(data.get("carrier"), "carrier", max_length=80)
+    tracking = _text(data.get("tracking_number"), "tracking_number", max_length=80)
+    url = (data.get("tracking_url") or "").strip()
+    if url and not (url.startswith("https://") and len(url) <= 300):
+        raise OrderError(
+            "invalid",
+            "Tracking links must start with https://.",
+            400,
+            {"tracking_url": "https only."},
+        )
+    count = order.shipments.count() + 1
+    shipment = Shipment.objects.create(
+        order=order,
+        number=f"{order.number}-S{count}",
+        carrier=carrier,
+        tracking_number=tracking,
+        tracking_url=url,
+        created_by_id=actor.pk,
+    )
+    for k, q in todo.items():
+        ln = lines[k]
+        ShipmentLine.objects.create(shipment=shipment, order_line=ln, quantity=q)
+        ln.shipped_quantity += q
+        ln.save(update_fields=["shipped_quantity", "updated_at"])
+    complete = all(ln.shipped_quantity == ln.quantity for ln in lines.values())
+    previous = order.status
+    order.status = S.SHIPPED if complete else S.PARTIALLY_FULFILLED
+    order.save(update_fields=["status", "updated_at"])
+    tracking_text = f" via {carrier}" if carrier else ""
+    tracking_text += f", tracking {tracking}" if tracking else ""
+    _event(
+        order,
+        OrderEvent.Kind.SHIPMENT,
+        f"Shipment {shipment.number} sent{tracking_text}.",
+        actor=actor,
+        from_status=previous,
+        to_status=order.status,
+    )
+    audit.record(
+        "orders.shipment_created", actor=actor, target=order, changes={"shipment": shipment.number}
+    )
+    return shipment
+
+
+@transaction.atomic
+def update_shipment(actor: User, shipment: Shipment, status: str) -> Shipment:
+    if status not in (Shipment.Status.OUT_FOR_DELIVERY, Shipment.Status.DELIVERED):
+        raise OrderError("invalid", "Choose out for delivery or delivered.", 400)
+    order = Order.objects.select_for_update().get(pk=shipment.order_id)
+    shipment.status = status
+    if status == Shipment.Status.DELIVERED:
+        shipment.delivered_at = timezone.now()
+    shipment.save()
+    _event(
+        order,
+        OrderEvent.Kind.SHIPMENT,
+        f"Shipment {shipment.number}: {shipment.get_status_display().lower()}.",
+        actor=actor,
+    )
+    fully_shipped = not order.lines.filter(
+        requires_shipping=True, shipped_quantity__lt=F("quantity")
+    ).exists()
+    if (
+        status == Shipment.Status.DELIVERED
+        and fully_shipped
+        and not order.shipments.exclude(status=Shipment.Status.DELIVERED).exists()
+    ):
+        _deliver(actor, order, all_shipments=False)
+    elif status == Shipment.Status.OUT_FOR_DELIVERY and order.status == S.SHIPPED:
+        order.status = S.OUT_FOR_DELIVERY
+        order.save(update_fields=["status", "updated_at"])
+        _event(
+            order,
+            OrderEvent.Kind.STATUS,
+            "Out for delivery.",
+            actor=actor,
+            from_status=S.SHIPPED,
+            to_status=S.OUT_FOR_DELIVERY,
+        )
+    return shipment
+
+
+@transaction.atomic
+def add_note(actor: User, order: Order, message: str, internal: bool) -> None:
+    text = _text(message, "message", max_length=500, multiline=True)
+    if not text:
+        raise OrderError("invalid", "Write a note.", 400, {"message": "Required."})
+    _event(order, OrderEvent.Kind.NOTE, text, actor=actor, internal=internal)
+
+
+def bulk_status(actor: User, orders: list[Order], to_status: str) -> dict[str, Any]:
+    done, skipped = [], []
+    for order in orders:
+        try:
+            set_status(actor, order, to_status)
+            done.append(order.number)
+        except OrderError as exc:
+            skipped.append({"number": order.number, "reason": exc.detail})
+    return {"updated": done, "skipped": skipped}
+
+
+# ---------------------------------------------------------------------------
+# Refunds and returns
+# ---------------------------------------------------------------------------
+def _refund(
+    order: Order, payment: Payment, amount: Decimal, reason: str, actor: User | None
+) -> Refund:
+    amount = min(amount, payment.amount - payment.refunded_amount)
+    if amount <= 0:
+        raise OrderError("nothing_to_refund", "Nothing left to refund.", 409)
+    manual = payment.method == Payment.Method.COD
+    provider_id = ""
+    if not manual:
+        try:
+            gateway = (
+                payments.gateway_for(payments.settings_for_tenant())
+                if not payment.simulated
+                else None
+            )
+            if gateway is None:
+                from apps.payments.gateway import SimulatedGateway
+
+                gateway = SimulatedGateway()
+            provider_id = gateway.refund(
+                payment_id=payment.provider_payment_id,
+                amount=int(amount * 100),
+                notes={"order": order.number},
+            )
+        except GatewayError as exc:
+            raise OrderError(
+                "refund_failed", f"The refund could not be processed: {exc}", 502
+            ) from exc
+    refund = Refund.objects.create(
+        payment=payment,
+        amount=amount,
+        provider_refund_id=provider_id,
+        status=Refund.Status.PROCESSED if (manual or payment.simulated) else Refund.Status.PENDING,
+        reason=reason[:255],
+        manual=manual,
+        created_by_id=actor.pk if actor else None,
+    )
+    payment.refunded_amount += amount
+    payment.status = (
+        Payment.Status.REFUNDED
+        if payment.refunded_amount >= payment.amount
+        else Payment.Status.PARTIALLY_REFUNDED
+    )
+    payment.save(update_fields=["refunded_amount", "status", "updated_at"])
+    order.refunded_total += amount
+    order.payment_status = (
+        Order.PaymentStatus.REFUNDED
+        if order.refunded_total >= order.total
+        else Order.PaymentStatus.PARTIALLY_REFUNDED
+    )
+    order.save(update_fields=["refunded_total", "payment_status", "updated_at"])
+    how = (
+        "recorded (paid back outside the gateway)"
+        if manual
+        else "sent to the original payment method"
+    )
+    _event(
+        order, OrderEvent.Kind.PAYMENT, f"Refund of {order.currency} {amount} {how}.", actor=actor
+    )
+    audit.record("orders.refund", actor=actor, target=order, changes={"amount": str(amount)})
+    return refund
+
+
+@transaction.atomic
+def manual_refund(actor: User, order: Order, amount: Any, reason: str) -> Order:
+    """Goodwill / partial refund outside a return (staff with orders.order.refund)."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    try:
+        value = Decimal(str(amount)).quantize(Decimal("0.01"))
+    except ArithmeticError as exc:
+        raise OrderError("invalid", "Use an amount.", 400, {"amount": "Invalid."}) from exc
+    if not value.is_finite() or value <= 0 or value > order.total - order.refunded_total:
+        raise OrderError(
+            "invalid",
+            f"Refund between 0.01 and {order.total - order.refunded_total}.",
+            400,
+            {"amount": "Out of range."},
+        )
+    payment = order.payments.filter(
+        status__in=[
+            Payment.Status.PAID,
+            Payment.Status.COLLECTED,
+            Payment.Status.PARTIALLY_REFUNDED,
+        ]
+    ).first()
+    if payment is None:
+        raise OrderError("not_paid", "This order has no payment to refund.", 409)
+    _refund(order, payment, value, _text(reason, "reason", max_length=200) or "Refund", actor)
+    return order
+
+
+def _returnable(order: Order) -> dict[str, int]:
+    pending = defaultdict(int)
+    for rl in ReturnLine.objects.filter(
+        return_request__order=order,
+        return_request__status__in=[ReturnRequest.Status.REQUESTED, ReturnRequest.Status.APPROVED],
+    ):
+        pending[str(rl.order_line_id)] += rl.quantity
+    return {
+        str(ln.pk): ln.quantity - ln.returned_quantity - pending[str(ln.pk)]
+        for ln in order.lines.filter(requires_shipping=True)
+    }
+
+
+@transaction.atomic
+def request_return(customer: User, order: Order, data: dict[str, Any]) -> ReturnRequest:
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    s = checkout_settings()
+    if order.status != S.DELIVERED or order.delivered_at is None:
+        raise OrderError("not_returnable", "Returns are possible once the order is delivered.", 409)
+    if timezone.now() > order.delivered_at + timedelta(days=s.return_window_days):
+        raise OrderError(
+            "window_closed",
+            f"Returns are accepted within {s.return_window_days} days of delivery.",
+            409,
+        )
+    reason = data.get("reason")
+    if reason not in RETURN_REASONS:
+        raise OrderError("invalid", "Choose a reason.", 400, {"reason": "Required."})
+    allowed = _returnable(order)
+    raw = data.get("lines") if isinstance(data.get("lines"), dict) else {}
+    lines = {k: q for k, q in raw.items() if isinstance(q, int) and q > 0}
+    errors = {
+        f"lines.{k}": f"At most {allowed.get(str(k), 0)}."
+        for k, q in lines.items()
+        if q > allowed.get(str(k), 0)
+    }
+    if not lines:
+        errors["lines"] = "Choose what to return."
+    if errors:
+        raise OrderError("invalid", "Please fix the return.", 400, errors)
+    rr = ReturnRequest.objects.create(
+        order=order,
+        number=f"{order.number}-R{order.returns.count() + 1}",
+        reason=reason,
+        customer_note=_text(data.get("note"), "note", max_length=500, multiline=True),
+    )
+    for k, q in lines.items():
+        ReturnLine.objects.create(return_request=rr, order_line_id=k, quantity=q)
+    _event(
+        order, OrderEvent.Kind.RETURN, f"Return {rr.number} requested: {RETURN_REASONS[reason]}."
+    )
+    audit.record(
+        "orders.return_requested", actor=customer, target=order, changes={"return": rr.number}
+    )
+    return rr
+
+
+@transaction.atomic
+def decide_return(actor: User, rr: ReturnRequest, approve: bool, note: str = "") -> ReturnRequest:
+    rr = ReturnRequest.objects.select_for_update().get(pk=rr.pk)
+    if rr.status != ReturnRequest.Status.REQUESTED:
+        raise OrderError("bad_status", "This return has already been decided.", 409)
+    rr.status = ReturnRequest.Status.APPROVED if approve else ReturnRequest.Status.REJECTED
+    rr.staff_note = _text(note, "note", max_length=500, multiline=True)
+    rr.save()
+    verdict = "approved" if approve else "rejected"
+    _event(
+        rr.order,
+        OrderEvent.Kind.RETURN,
+        f"Return {rr.number} {verdict}.{(' ' + rr.staff_note) if rr.staff_note else ''}",
+        actor=actor,
+    )
+    audit.record(
+        f"orders.return_{verdict}", actor=actor, target=rr.order, changes={"return": rr.number}
+    )
+    return rr
+
+
+@transaction.atomic
+def receive_return(actor: User, rr: ReturnRequest, restock: bool = True) -> ReturnRequest:
+    rr = ReturnRequest.objects.select_for_update().get(pk=rr.pk)
+    if rr.status != ReturnRequest.Status.APPROVED:
+        raise OrderError("bad_status", "Approve the return before receiving it.", 409)
+    order = Order.objects.select_for_update().get(pk=rr.order_id)
+    for rl in rr.lines.select_related("order_line__variant__product"):
+        ln = rl.order_line
+        if restock and ln.variant is not None:
+            for variant, qty in _stock_items([(ln.variant, rl.quantity)]):
+                inventory.restock(
+                    order.number, variant.pk, qty, actor=actor, reason="customer_return"
+                )
+        ln.returned_quantity += rl.quantity
+        ln.save(update_fields=["returned_quantity", "updated_at"])
+    rr.status = ReturnRequest.Status.RECEIVED
+    rr.save(update_fields=["status", "updated_at"])
+    if not order.lines.filter(requires_shipping=True, returned_quantity__lt=F("quantity")).exists():
+        previous = order.status
+        order.status = S.RETURNED
+        order.save(update_fields=["status", "updated_at"])
+        _event(
+            order,
+            OrderEvent.Kind.STATUS,
+            "All items returned.",
+            actor=actor,
+            from_status=previous,
+            to_status=S.RETURNED,
+        )
+    _event(
+        order,
+        OrderEvent.Kind.RETURN,
+        f"Return {rr.number} received{' and restocked' if restock else ''}.",
+        actor=actor,
+    )
+    return rr
+
+
+@transaction.atomic
+def refund_return(actor: User, rr: ReturnRequest, amount: Any = None) -> ReturnRequest:
+    rr = ReturnRequest.objects.select_for_update().get(pk=rr.pk)
+    if rr.status != ReturnRequest.Status.RECEIVED:
+        raise OrderError("bad_status", "Receive the returned items before refunding.", 409)
+    order = Order.objects.select_for_update().get(pk=rr.order_id)
+    default = sum(
+        (rl.order_line.unit_price * rl.quantity for rl in rr.lines.select_related("order_line")),
+        Decimal("0.00"),
+    )
+    try:
+        value = Decimal(str(amount)) if amount not in (None, "") else default
+    except ArithmeticError as exc:
+        raise OrderError("invalid", "Use an amount.", 400, {"amount": "Invalid."}) from exc
+    if not value.is_finite() or value <= 0 or value > order.total - order.refunded_total:
+        raise OrderError(
+            "invalid",
+            f"Refund between 0.01 and {order.total - order.refunded_total}.",
+            400,
+            {"amount": "Out of range."},
+        )
+    payment = order.payments.filter(
+        status__in=[
+            Payment.Status.PAID,
+            Payment.Status.COLLECTED,
+            Payment.Status.PARTIALLY_REFUNDED,
+        ]
+    ).first()
+    if payment is None:
+        raise OrderError("not_paid", "This order has no payment to refund.", 409)
+    _refund(order, payment, value.quantize(Decimal("0.01")), f"Return {rr.number}", actor)
+    rr.status, rr.refund_amount = ReturnRequest.Status.REFUNDED, value
+    rr.save(update_fields=["status", "refund_amount", "updated_at"])
+    order.refresh_from_db()
+    if order.status == S.RETURNED:
+        order.status = S.REFUNDED
+        order.save(update_fields=["status", "updated_at"])
+        _event(
+            order,
+            OrderEvent.Kind.STATUS,
+            "Refunded.",
+            actor=actor,
+            from_status=S.RETURNED,
+            to_status=S.REFUNDED,
+        )
+    return rr
+
+
+# ---------------------------------------------------------------------------
+# Downloads and reviews
+# ---------------------------------------------------------------------------
+def download_for(customer: User, order: Order, file_id: Any) -> ProductFile:
+    if order.customer_id != customer.pk:
+        raise OrderError("not_found", "Not found.", 404)
+    if order.payment_status not in (Order.PaymentStatus.PAID,) or order.status == S.CANCELLED:
+        raise OrderError("not_paid", "Downloads open once the order is paid.", 403)
+    products = order.lines.filter(is_downloadable=True).values_list("product_id", flat=True)
+    f = ProductFile.objects.filter(pk=file_id, product_id__in=list(products)).first()
+    if f is None:
+        raise OrderError("not_found", "File not found.", 404)
+    return f
+
+
+def can_review(customer: User, product: Product) -> bool:
+    return OrderLine.objects.filter(
+        order__customer=customer, product=product, order__delivered_at__isnull=False
+    ).exists()
+
+
+@transaction.atomic
+def submit_review(customer: User, product: Product, data: dict[str, Any]) -> Review:
+    if not can_review(customer, product):
+        raise OrderError("not_eligible", "You can review products from your delivered orders.", 403)
+    rating = data.get("rating")
+    if not isinstance(rating, int) or not 1 <= rating <= 5:
+        raise OrderError("invalid", "Choose 1 to 5 stars.", 400, {"rating": "1 to 5."})
+    title = _text(data.get("title"), "title", max_length=120)
+    body = _text(data.get("body"), "body", max_length=3000, multiline=True)
+    if Review.objects.filter(product=product, customer=customer).exists():
+        raise OrderError("already_reviewed", "You have already reviewed this product.", 409)
+    name = (customer.first_name or "").strip() or "Customer"
+    review = Review.objects.create(
+        product=product,
+        customer=customer,
+        rating=rating,
+        title=title,
+        body=body,
+        author_name=f"{name} {customer.last_name[:1]}.".strip() if customer.last_name else name,
+    )
+    audit.record(
+        "orders.review_submitted", actor=customer, target=product, changes={"rating": rating}
+    )
+    return review
+
+
+def review_summary(product: Product) -> dict[str, Any]:
+    qs = Review.objects.filter(product=product, status=Review.Status.PUBLISHED)
+    agg = qs.aggregate(total=Sum("rating"))
+    count = qs.count()
+    return {"count": count, "average": round(agg["total"] / count, 1) if count else None}
+
+
+def customer_orders(customer: User):  # type: ignore[no-untyped-def]
+    return Order.objects.filter(customer=customer).filter(
+        ~Q(status=S.PENDING_PAYMENT) | Q(reservation_expires_at__gt=timezone.now())
+    )

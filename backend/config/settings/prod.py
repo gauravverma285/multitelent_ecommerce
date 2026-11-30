@@ -23,3 +23,12 @@ if not MFA_ENCRYPTION_KEY:  # noqa: F405
     from django.core.exceptions import ImproperlyConfigured
 
     raise ImproperlyConfigured("MFA_ENCRYPTION_KEY is required in production.")
+
+if not PAYMENT_ENCRYPTION_KEY:  # noqa: F405
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("PAYMENT_ENCRYPTION_KEY is required in production.")
+if PAYMENTS_SIMULATOR:  # noqa: F405
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("PAYMENTS_SIMULATOR must never be enabled in production.")

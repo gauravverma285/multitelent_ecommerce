@@ -49,7 +49,7 @@ def test_bootstrap_for_tenant_host(client, tenant_a) -> None:
     body = r.json()
     assert body["tenant"]["slug"] == "alpha"
     assert body["branding"]["store_name"] == "Alpha"
-    assert body["modules"] == ["builder", "catalog", "core", "inventory"]
+    assert body["modules"] == ["builder", "catalog", "core", "inventory", "orders"]
     assert r["Vary"] == "Host"
 
 
@@ -119,6 +119,7 @@ def test_create_tenant_bootstraps_everything(tenant_a) -> None:
             ("catalog", True),
             ("core", True),
             ("inventory", True),
+            ("orders", True),
             ("multivendor", False),
         }
 

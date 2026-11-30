@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { StoreShell } from "@/components/store-shell";
 import { JsonLd } from "@/features/catalog/listing";
 import { ProductView } from "@/features/catalog/product-view";
+import { Reviews } from "@/features/catalog/reviews";
 import { getBootstrap, getProduct } from "@/lib/server-api";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -122,6 +123,7 @@ export default async function ProductPage({ params }: Props) {
           </section>
         ) : null}
       </div>
+      <Reviews slug={product.slug} />
     </StoreShell>
   );
 }

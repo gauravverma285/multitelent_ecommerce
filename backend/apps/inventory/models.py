@@ -208,6 +208,8 @@ class Reservation(TenantOwnedModel):
     reference = models.CharField(max_length=60)  # order / cart reference (Phase 8)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
     expires_at = models.DateTimeField()
+    # Units of a committed (sold) reservation put back into stock by cancellations / returns.
+    returned_quantity = models.PositiveIntegerField(default=0)
 
     class Meta:
         db_table = "inventory_reservation"
@@ -218,7 +220,11 @@ class Reservation(TenantOwnedModel):
         constraints = [
             models.CheckConstraint(
                 condition=Q(quantity__gte=1), name="reservation_quantity_positive"
-            )
+            ),
+            models.CheckConstraint(
+                condition=Q(returned_quantity__lte=F("quantity")),
+                name="reservation_not_over_returned",
+            ),
         ]
 
 

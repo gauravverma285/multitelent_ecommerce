@@ -8,6 +8,7 @@ from apps.audit.api import TenantAuditLogViewSet
 from apps.builder import api as builder
 from apps.catalog import api as catalog
 from apps.inventory import api as inventory
+from apps.orders import api as orders
 from apps.rbac.api import (
     TenantPermissionCatalogViewSet,
     TenantRoleViewSet,
@@ -41,6 +42,9 @@ router.register(
     "inventory/purchase-orders", inventory.PurchaseOrderViewSet, basename="inventory-po"
 )
 router.register("inventory/movements", inventory.MovementViewSet, basename="inventory-movement")
+router.register("orders", orders.AdminOrderViewSet, basename="order")
+router.register("returns", orders.AdminReturnViewSet, basename="return")
+router.register("reviews", orders.AdminReviewViewSet, basename="review")
 
 app_name = "admin"
 
@@ -100,6 +104,16 @@ urlpatterns = [
         "api/v1/admin/inventory/reports/valuation",
         inventory.ValuationView.as_view(),
         name="inventory-valuation",
+    ),
+    path(
+        "api/v1/admin/settings/payments",
+        orders.PaymentSettingsView.as_view(),
+        name="payment-settings",
+    ),
+    path(
+        "api/v1/admin/settings/checkout",
+        orders.CheckoutSettingsView.as_view(),
+        name="checkout-settings",
     ),
     path("api/v1/admin/", include(router.urls)),
 ]

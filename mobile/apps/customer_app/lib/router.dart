@@ -5,11 +5,12 @@ import 'package:go_router/go_router.dart';
 
 import 'screens/account_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/order_screens.dart';
 import 'screens/register_screen.dart';
 import 'screens/shop_screens.dart';
 
 /// Routes that need a signed-in customer. Browsing stays public.
-const _protected = {'/account', '/account/addresses', '/wishlist'};
+const _protected = {'/account', '/account/addresses', '/wishlist', '/cart', '/checkout', '/orders'};
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -24,7 +25,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (session.isLoading) return null;
       final signedIn = session.value != null;
       final path = state.matchedLocation;
-      if (!signedIn && _protected.contains(path)) return '/login?next=$path';
+      final guarded = _protected.contains(path) || path.startsWith('/orders/');
+      if (!signedIn && guarded) return '/login?next=$path';
       if (signedIn && (path == '/login' || path == '/register')) return '/account';
       return null;
     },
@@ -39,6 +41,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/account/addresses', builder: (_, _) => const AddressesScreen()),
       GoRoute(path: '/wishlist', builder: (_, _) => const WishlistScreen()),
       GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
+      GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
+      GoRoute(path: '/checkout', builder: (_, _) => const CheckoutScreen()),
+      GoRoute(path: '/orders', builder: (_, _) => const OrdersScreen()),
+      GoRoute(
+        path: '/orders/:number',
+        builder: (_, state) => OrderScreen(number: state.pathParameters['number']!),
+      ),
       GoRoute(
         path: '/c/:slug',
         builder: (_, state) => ProductListScreen(category: state.pathParameters['slug']),

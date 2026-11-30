@@ -1173,6 +1173,48 @@ def release_reservation(reference: str, actor: User | None = None) -> int:
     return _settle(reference, Reservation.Status.RELEASED, actor)
 
 
+@transaction.atomic
+def restock(
+    reference: str,
+    variant_id: Any,
+    quantity: int,
+    actor: User | None = None,
+    reason: str = "return",
+) -> int:
+    """Put sold units of ``reference`` back into stock (cancellation or customer return).
+
+    Units go back to the location / batch they were sold from. Each sold unit can be restocked
+    once (``returned_quantity``). Returns how many units were restocked.
+    """
+    rows = list(
+        Reservation.objects.select_for_update()
+        .filter(reference=reference, variant_id=variant_id, status=Reservation.Status.COMMITTED)
+        .order_by("id")
+    )
+    todo: list[tuple[Reservation, int]] = []
+    remaining = quantity
+    for r in rows:
+        take = min(remaining, r.quantity - r.returned_quantity)
+        if take > 0:
+            todo.append((r, take))
+            remaining -= take
+    if not todo:
+        return 0
+    levels = _lock_levels([(r.variant_id, r.location_id, r.batch_id) for r, _ in todo])
+    for r, take in todo:
+        _apply(
+            levels[(r.variant_id, r.location_id, r.batch_id)],
+            StockMovement.Kind.RETURN,
+            on_hand=take,
+            reference=reference,
+            actor=actor,
+            reason=reason,
+        )
+        r.returned_quantity += take
+        r.save(update_fields=["returned_quantity", "updated_at"])
+    return quantity - remaining
+
+
 def expire_reservations(now: datetime | None = None) -> int:
     """Celery beat: release expired holds in every tenant (each in its own tenant context)."""
     from apps.tenancy.models import Tenant

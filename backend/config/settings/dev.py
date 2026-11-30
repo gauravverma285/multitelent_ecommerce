@@ -28,3 +28,6 @@ if env.bool("USE_LOCAL_MEDIA", default=True):
             "OPTIONS": {"location": str(MEDIA_ROOT.parent / "private")},
         },
     }
+
+# Local development: online payments run through the simulator unless a store sets real keys.
+PAYMENTS_SIMULATOR = env.bool("PAYMENTS_SIMULATOR", default=True)

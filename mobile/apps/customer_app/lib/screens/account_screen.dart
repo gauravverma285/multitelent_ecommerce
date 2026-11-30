@@ -35,9 +35,11 @@ class AccountScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/wishlist'),
           ),
-          const ListTile(
-            title: Text('Orders'),
-            subtitle: Text('Available once online ordering opens.'),
+          ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: const Text('Orders'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/orders'),
           ),
           const SizedBox(height: 16),
           OutlinedButton(

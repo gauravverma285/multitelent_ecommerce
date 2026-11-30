@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 class _FakeAdapter implements HttpClientAdapter {
   _FakeAdapter(this.routes);
@@ -70,6 +71,7 @@ Widget _app(Map<String, (int, Object)> routes) {
 
 void main() {
   catalogTests();
+  orderTests();
   testWidgets('renders tenant branding from the bootstrap', (tester) async {
     await tester.pumpWidget(_app({'GET /api/v1/store/bootstrap': (200, _bootstrap)}));
     await tester.pumpAndSettle();
@@ -253,5 +255,151 @@ void catalogTests() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Mesh'), findsOneWidget);
+  });
+}
+
+void orderTests() {
+  testWidgets('signed-in customer adds to cart and places a cash-on-delivery order', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    const user = {
+      'id': 'u1',
+      'email': 'shopper@example.com',
+      'first_name': 'Asha',
+      'last_name': '',
+      'phone': '',
+      'principal_type': 'customer',
+      'email_verified': true,
+      'created_at': '2026-11-29T00:00:00Z',
+    };
+    const cart = {
+      'lines': [
+        {
+          'id': 'l1',
+          'variant': 'v1',
+          'product_slug': 'runner',
+          'product_name': 'Runner',
+          'variant_label': 'red',
+          'sku': 'R-R',
+          'unit_price': '1000.00',
+          'quantity': 1,
+          'line_total': '1000.00',
+          'status': 'ok',
+          'customization': [],
+          'image_url': null,
+        },
+      ],
+      'subtotal': '1000.00',
+      'shipping_total': '0.00',
+      'total': '1000.00',
+      'problems': [],
+      'item_count': 1,
+    };
+    const order = {
+      'id': 'o1',
+      'number': 'ORD-0001',
+      'status': 'confirmed',
+      'status_label': 'Confirmed',
+      'payment_method': 'cod',
+      'payment_status': 'cod_pending',
+      'payment_status_label': 'To collect on delivery',
+      'total': '1000.00',
+      'currency': 'INR',
+      'created_at': '2026-11-30T10:00:00Z',
+      'item_count': 1,
+      'email': 'shopper@example.com',
+      'customer_name': 'Asha',
+      'can_cancel': true,
+      'lines': [
+        {'quantity': 1, 'product_name': 'Runner', 'line_total': '1000.00'},
+      ],
+      'events': [
+        {
+          'created_at': '2026-11-30T10:00:00Z',
+          'kind': 'status',
+          'message': 'Order confirmed (cash on delivery).',
+          'is_internal': false,
+          'to_status': 'confirmed',
+        },
+      ],
+    };
+    await tester.pumpWidget(
+      _app({
+        'GET /api/v1/store/bootstrap': (200, _bootstrap),
+        'POST /api/v1/store/auth/login': (
+          200,
+          {
+            'access_token': 'a',
+            'refresh_token': 'r',
+            'token_type': 'Bearer',
+            'expires_in': 600,
+            'user': user,
+          },
+        ),
+        'GET /api/v1/store/catalog/products/runner': (200, _product),
+        'GET /api/v1/store/account/wishlist': (200, []),
+        'POST /api/v1/store/cart/lines': (201, cart),
+        'GET /api/v1/store/cart': (200, cart),
+        'GET /api/v1/store/account/addresses': (
+          200,
+          [
+            {
+              'id': 'a1',
+              'full_name': 'Asha Rao',
+              'phone': '+919876543210',
+              'line1': '12 MG Road',
+              'line2': '',
+              'landmark': '',
+              'city': 'Bengaluru',
+              'state': 'Karnataka',
+              'postal_code': '560001',
+              'country': 'IN',
+              'label': '',
+              'is_default_shipping': true,
+              'is_default_billing': true,
+            },
+          ],
+        ),
+        'POST /api/v1/store/checkout': (201, {'order': order, 'payment': null}),
+        'GET /api/v1/store/account/orders/ORD-0001': (200, order),
+        'GET /api/v1/store/account/orders': (
+          200,
+          {
+            'count': 1,
+            'next': null,
+            'previous': null,
+            'results': [order],
+          },
+        ),
+      }),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Sign in'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('login-email')), 'shopper@example.com');
+    await tester.enterText(find.byKey(const Key('login-password')), 'whatever-password');
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/p/runner');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-to-cart')));
+    await tester.pumpAndSettle();
+    expect(find.text('Added to cart'), findsOneWidget);
+    await tester.tap(find.text('View cart'));
+    await tester.pumpAndSettle();
+    expect(find.text('Runner'), findsOneWidget);
+    expect(find.text('Free'), findsOneWidget);
+    await tester.tap(find.text('Checkout'));
+    await tester.pumpAndSettle();
+    expect(find.text('Asha Rao'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('place-order')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('order-status')), findsOneWidget);
+    expect(find.text('Confirmed'), findsOneWidget);
+    expect(find.text('Order confirmed (cash on delivery).'), findsOneWidget);
   });
 }

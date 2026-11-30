@@ -81,6 +81,230 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/store/account/orders:
+    get:
+      operationId: account_orders_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrderSummaryList'
+          description: ''
+  /api/v1/store/account/orders/{number}:
+    get:
+      operationId: account_orders_retrieve
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+          description: ''
+  /api/v1/store/account/orders/{number}/cancel:
+    post:
+      operationId: account_orders_cancel_create
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+          description: ''
+  /api/v1/store/account/orders/{number}/downloads/{file_id}:
+    get:
+      operationId: account_orders_downloads_retrieve
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/store/account/orders/{number}/invoice:
+    get:
+      operationId: account_orders_invoice_retrieve
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/store/account/orders/{number}/pay:
+    post:
+      operationId: account_orders_pay_create
+      description: Checkout parameters to (re)open online payment for an order awaiting
+        payment.
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentParams'
+          description: ''
+  /api/v1/store/account/orders/{number}/returns:
+    post:
+      operationId: account_orders_returns_create
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnRequestWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+          description: ''
+  /api/v1/store/account/orders/{number}/simulate-payment:
+    post:
+      operationId: account_orders_simulate_payment_create
+      description: 'Development / CI only: what Razorpay Checkout returns after a
+        successful payment.'
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulatedPayment'
+          description: ''
+  /api/v1/store/account/orders/{number}/verify-payment:
+    post:
+      operationId: account_orders_verify_payment_create
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyPaymentRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+          description: ''
   /api/v1/store/account/wishlist:
     get:
       operationId: account_wishlist_list
@@ -325,6 +549,98 @@ paths:
               schema:
                 $ref: '#/components/schemas/StoreBootstrap'
           description: ''
+  /api/v1/store/cart:
+    get:
+      operationId: cart_retrieve
+      description: Open to guests; a signed-in customer is recognised when a session
+        is present.
+      tags:
+      - cart
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+  /api/v1/store/cart/lines:
+    post:
+      operationId: cart_lines_create
+      description: Open to guests; a signed-in customer is recognised when a session
+        is present.
+      tags:
+      - cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddToCartRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+  /api/v1/store/cart/lines/{line_id}:
+    patch:
+      operationId: cart_lines_partial_update
+      description: Open to guests; a signed-in customer is recognised when a session
+        is present.
+      parameters:
+      - in: path
+        name: line_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedQuantityRequest'
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+    delete:
+      operationId: cart_lines_destroy
+      description: Open to guests; a signed-in customer is recognised when a session
+        is present.
+      parameters:
+      - in: path
+        name: line_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cart
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
   /api/v1/store/catalog/categories:
     get:
       operationId: catalog_categories_list
@@ -448,6 +764,94 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicProductDetail'
           description: ''
+  /api/v1/store/catalog/products/{slug}/reviews:
+    get:
+      operationId: catalog_products_reviews_retrieve
+      description: Open to guests; a signed-in customer is recognised when a session
+        is present.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+          description: ''
+    post:
+      operationId: catalog_products_reviews_create
+      description: Open to guests; a signed-in customer is recognised when a session
+        is present.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
+  /api/v1/store/checkout:
+    post:
+      operationId: checkout_create
+      description: Signed-in customers only (guest checkout is a known gap).
+      tags:
+      - checkout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutResult'
+          description: ''
+  /api/v1/store/checkout/options:
+    get:
+      operationId: checkout_options_retrieve
+      description: Open to guests; a signed-in customer is recognised when a session
+        is present.
+      tags:
+      - checkout
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutOptions'
+          description: ''
   /api/v1/store/geo/indian-states:
     get:
       operationId: geo_indian_states_retrieve
@@ -499,6 +903,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicPage'
           description: ''
+  /api/v1/store/payments/razorpay/webhook:
+    post:
+      operationId: payments_razorpay_webhook_create
+      description: Razorpay → us. Authenticated by the webhook signature over the
+        raw body (no session).
+      tags:
+      - payments
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
   /api/v1/store/sitemap:
     get:
       operationId: sitemap_retrieve
@@ -517,6 +933,21 @@ paths:
           description: ''
 components:
   schemas:
+    AddToCartRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          default: 1
+        customization:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - variant
     Address:
       type: object
       properties:
@@ -620,6 +1051,198 @@ components:
       - primary_color
       - secondary_color
       - store_name
+    CancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+    Cart:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLine'
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartProblem'
+        item_count:
+          type: integer
+        cart_token:
+          type: string
+          description: 'Mobile clients only (X-Cart-Client: mobile).'
+      required:
+      - item_count
+      - lines
+      - problems
+      - shipping_total
+      - subtotal
+      - total
+    CartCustomization:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+      required:
+      - label
+      - value
+    CartLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        variant:
+          type: string
+          format: uuid
+        product_slug:
+          type: string
+        product_name:
+          type: string
+        variant_label:
+          type: string
+        sku:
+          type: string
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        quantity:
+          type: integer
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        customization:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartCustomization'
+        image_url:
+          type: string
+          nullable: true
+      required:
+      - customization
+      - id
+      - image_url
+      - line_total
+      - product_name
+      - product_slug
+      - quantity
+      - sku
+      - status
+      - unit_price
+      - variant
+      - variant_label
+    CartProblem:
+      type: object
+      properties:
+        line:
+          type: string
+        problem:
+          type: string
+      required:
+      - line
+      - problem
+    CheckoutAddressRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+        phone:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: string
+        landmark:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        postal_code:
+          type: string
+        country:
+          type: string
+    CheckoutOptions:
+      type: object
+      properties:
+        cod_available:
+          type: boolean
+        cod_max_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        online_available:
+          type: boolean
+        simulator:
+          type: boolean
+        shipping_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        free_shipping_threshold:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        return_window_days:
+          type: integer
+      required:
+      - cod_available
+      - cod_max_amount
+      - free_shipping_threshold
+      - online_available
+      - return_window_days
+      - shipping_fee
+      - simulator
+    CheckoutRequest:
+      type: object
+      properties:
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        address_id:
+          type: string
+          format: uuid
+          nullable: true
+        address:
+          $ref: '#/components/schemas/CheckoutAddressRequest'
+        save_address:
+          type: boolean
+        note:
+          type: string
+      required:
+      - payment_method
+    CheckoutResult:
+      type: object
+      properties:
+        order:
+          $ref: '#/components/schemas/OrderDetail'
+        payment:
+          allOf:
+          - $ref: '#/components/schemas/PaymentParams'
+          nullable: true
+      required:
+      - order
+      - payment
     Crumb:
       type: object
       properties:
@@ -659,6 +1282,20 @@ components:
       description: |-
         * `text` - Single line
         * `textarea` - Multiple lines
+    Download:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        size:
+          type: integer
+      required:
+      - id
+      - name
+      - size
     EmailRequest:
       type: object
       properties:
@@ -756,6 +1393,272 @@ components:
       - label
       - swatch
       - value
+    OrderDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        payment_method:
+          type: string
+        payment_status:
+          type: string
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        item_count:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+        customer_name:
+          type: string
+          readOnly: true
+        payment_status_label:
+          type: string
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        refunded_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        phone:
+          type: string
+        shipping_address:
+          type: object
+          additionalProperties: {}
+        billing_address:
+          type: object
+          additionalProperties: {}
+        customer_note:
+          type: string
+        reservation_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderEvent'
+          readOnly: true
+        shipments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Shipment'
+        returns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Return'
+        downloads:
+          type: array
+          items:
+            $ref: '#/components/schemas/Download'
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+        can_return:
+          type: boolean
+          readOnly: true
+      required:
+      - billing_address
+      - can_cancel
+      - can_return
+      - created_at
+      - currency
+      - customer_name
+      - customer_note
+      - delivered_at
+      - downloads
+      - email
+      - events
+      - id
+      - item_count
+      - lines
+      - number
+      - paid_at
+      - payment_method
+      - payment_status
+      - payment_status_label
+      - phone
+      - refunded_total
+      - reservation_expires_at
+      - returns
+      - shipments
+      - shipping_address
+      - shipping_total
+      - status
+      - status_label
+      - subtotal
+      - total
+    OrderEvent:
+      type: object
+      properties:
+        created_at:
+          type: string
+          format: date-time
+        kind:
+          type: string
+        message:
+          type: string
+        is_internal:
+          type: boolean
+        to_status:
+          type: string
+      required:
+      - created_at
+      - is_internal
+      - kind
+      - message
+      - to_status
+    OrderLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        variant_label:
+          type: string
+        sku:
+          type: string
+        product_slug:
+          type: string
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        quantity:
+          type: integer
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipped_quantity:
+          type: integer
+        returned_quantity:
+          type: integer
+        customization:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartCustomization'
+        is_downloadable:
+          type: boolean
+        requires_shipping:
+          type: boolean
+      required:
+      - customization
+      - id
+      - is_downloadable
+      - line_total
+      - product_name
+      - quantity
+      - requires_shipping
+      - returned_quantity
+      - shipped_quantity
+      - sku
+      - unit_price
+      - variant_label
+    OrderSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        payment_method:
+          type: string
+        payment_status:
+          type: string
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        item_count:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+        customer_name:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - currency
+      - customer_name
+      - email
+      - id
+      - item_count
+      - number
+      - payment_method
+      - payment_status
+      - status
+      - status_label
+      - total
+    PaginatedOrderSummaryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSummary'
     PasswordChangeRequest:
       type: object
       properties:
@@ -811,6 +1714,44 @@ components:
           type: boolean
         is_default_billing:
           type: boolean
+    PatchedQuantityRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+    PaymentMethodEnum:
+      enum:
+      - razorpay
+      - cod
+      type: string
+      description: |-
+        * `razorpay` - Online (Razorpay)
+        * `cod` - Cash on delivery
+    PaymentParams:
+      type: object
+      properties:
+        key_id:
+          type: string
+        order_id:
+          type: string
+        amount:
+          type: integer
+          description: Minor units (paise)
+        currency:
+          type: string
+        simulated:
+          type: boolean
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - amount
+      - currency
+      - expires_at
+      - key_id
+      - order_id
+      - simulated
     PrincipalTypeEnum:
       enum:
       - platform_staff
@@ -1192,6 +2133,22 @@ components:
       - options
       - price
       - sku
+    ReasonEnum:
+      enum:
+      - changed_mind
+      - damaged
+      - not_as_described
+      - other
+      - size_fit
+      - wrong_item
+      type: string
+      description: |-
+        * `changed_mind` - changed_mind
+        * `damaged` - damaged
+        * `not_as_described` - not_as_described
+        * `other` - other
+        * `size_fit` - size_fit
+        * `wrong_item` - wrong_item
     RefreshRequest:
       type: object
       properties:
@@ -1237,6 +2194,192 @@ components:
       required:
       - email
       - password
+    Return:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        status:
+          type: string
+        reason:
+          type: string
+        customer_note:
+          type: string
+        staff_note:
+          type: string
+        refund_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnLine'
+        order_number:
+          type: string
+      required:
+      - created_at
+      - customer_note
+      - id
+      - lines
+      - number
+      - order_number
+      - reason
+      - refund_amount
+      - staff_note
+      - status
+    ReturnLine:
+      type: object
+      properties:
+        order_line:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        quantity:
+          type: integer
+      required:
+      - order_line
+      - product_name
+      - quantity
+    ReturnRequestWriteRequest:
+      type: object
+      properties:
+        reason:
+          $ref: '#/components/schemas/ReasonEnum'
+        lines:
+          type: object
+          additionalProperties:
+            type: integer
+          description: '{order line id: quantity}'
+        note:
+          type: string
+      required:
+      - lines
+      - reason
+    Review:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+        title:
+          type: string
+        body:
+          type: string
+        author_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - author_name
+      - body
+      - created_at
+      - id
+      - rating
+      - title
+    ReviewPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        average:
+          type: number
+          format: double
+          nullable: true
+        can_review:
+          type: boolean
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+      required:
+      - average
+      - can_review
+      - count
+      - reviews
+    ReviewWriteRequest:
+      type: object
+      properties:
+        rating:
+          type: integer
+        title:
+          type: string
+        body:
+          type: string
+      required:
+      - rating
+    Shipment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        carrier:
+          type: string
+        tracking_number:
+          type: string
+        tracking_url:
+          type: string
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipmentLine'
+      required:
+      - carrier
+      - created_at
+      - delivered_at
+      - id
+      - lines
+      - number
+      - status
+      - tracking_number
+      - tracking_url
+    ShipmentLine:
+      type: object
+      properties:
+        order_line:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+      required:
+      - order_line
+      - quantity
+    SimulatedPayment:
+      type: object
+      properties:
+        razorpay_order_id:
+          type: string
+        razorpay_payment_id:
+          type: string
+        razorpay_signature:
+          type: string
+      required:
+      - razorpay_order_id
+      - razorpay_payment_id
+      - razorpay_signature
     Sitemap:
       type: object
       properties:
@@ -1279,6 +2422,16 @@ components:
             type: string
       required:
       - states
+    StatusEnum:
+      enum:
+      - ok
+      - unavailable
+      - out_of_stock
+      type: string
+      description: |-
+        * `ok` - ok
+        * `unavailable` - unavailable
+        * `out_of_stock` - out_of_stock
     StoreBootstrap:
       type: object
       properties:
@@ -1386,6 +2539,22 @@ components:
       - mfa_enabled
       - phone
       - principal_type
+    VerifyPaymentRequest:
+      type: object
+      properties:
+        razorpay_order_id:
+          type: string
+          minLength: 1
+        razorpay_payment_id:
+          type: string
+          minLength: 1
+        razorpay_signature:
+          type: string
+          minLength: 1
+      required:
+      - razorpay_order_id
+      - razorpay_payment_id
+      - razorpay_signature
     WishlistAddRequest:
       type: object
       properties:

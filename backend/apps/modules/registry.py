@@ -46,6 +46,13 @@ MODULES: tuple[ModuleDef, ...] = (
         default_enabled=True,
     ),
     ModuleDef(
+        "orders",
+        "Orders and payments",
+        "Cart, checkout, Razorpay and cash on delivery, orders, shipments, returns and reviews.",
+        is_core=True,
+        default_enabled=True,
+    ),
+    ModuleDef(
         "multivendor",
         "Multi-vendor marketplace",
         "Seller onboarding, commissions and payouts. Functionality ships in Phase 9; "
