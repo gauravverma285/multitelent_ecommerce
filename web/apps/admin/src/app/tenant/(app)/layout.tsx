@@ -7,6 +7,9 @@ import { AnnouncementsBanner } from "@/features/store/plan-and-modules";
 const NAV: NavItem[] = [
   { href: "/", label: "Dashboard" },
   { href: "/builder", label: "Online store", permission: "builder.page.view" },
+  { href: "/catalog/products", label: "Products", permission: "catalog.product.view" },
+  { href: "/catalog/categories", label: "Categories", permission: "catalog.category.view" },
+  { href: "/catalog/attributes", label: "Attributes", permission: "catalog.attribute.view" },
   { href: "/plan", label: "Plan & usage", permission: "tenant.subscription.view" },
   { href: "/modules", label: "Modules", permission: "tenant.module.view" },
   { href: "/support", label: "Support", permission: "support.ticket.view" },

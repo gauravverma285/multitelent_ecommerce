@@ -6,6 +6,7 @@ from rest_framework.routers import SimpleRouter
 from apps.accounts.api import views as auth
 from apps.audit.api import TenantAuditLogViewSet
 from apps.builder import api as builder
+from apps.catalog import api as catalog
 from apps.rbac.api import (
     TenantPermissionCatalogViewSet,
     TenantRoleViewSet,
@@ -26,6 +27,10 @@ router.register("builder/pages", builder.PageViewSet, basename="builder-page")
 router.register("builder/media", builder.MediaViewSet, basename="builder-media")
 router.register("builder/templates", builder.StoreTemplateViewSet, basename="builder-template")
 router.register("builder/subscribers", builder.SubscriberViewSet, basename="builder-subscriber")
+router.register("catalog/categories", catalog.CategoryViewSet, basename="catalog-category")
+router.register("catalog/attributes", catalog.AttributeViewSet, basename="catalog-attribute")
+router.register("catalog/documents", catalog.DocumentViewSet, basename="catalog-document")
+router.register("catalog/products", catalog.ProductViewSet, basename="catalog-product")
 
 app_name = "admin"
 

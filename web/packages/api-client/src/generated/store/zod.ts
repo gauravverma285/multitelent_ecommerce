@@ -248,6 +248,159 @@ export const BootstrapRetrieveResponse = zod.object({
 })
 
 
+export const CatalogCategoriesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "parent": zod.uuid().nullable(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "description": zod.string(),
+  "image_url": zod.string().nullable(),
+  "depth": zod.int()
+})
+export const CatalogCategoriesListResponse = zod.array(CatalogCategoriesListResponseItem)
+
+
+export const CatalogCategoriesRetrieveParams = zod.object({
+  "slug": zod.string()
+})
+
+export const CatalogCategoriesRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "parent": zod.uuid().nullable(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "description": zod.string(),
+  "image_url": zod.string().nullable(),
+  "depth": zod.int(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "breadcrumb": zod.array(zod.object({
+  "name": zod.string(),
+  "slug": zod.string()
+})),
+  "filters": zod.array(zod.object({
+  "code": zod.string(),
+  "name": zod.string(),
+  "type": zod.string(),
+  "options": zod.array(zod.object({
+  "value": zod.string(),
+  "label": zod.string(),
+  "swatch": zod.string()
+}))
+}))
+})
+
+
+/**
+ * Attribute filters: f.<code>=a,b (dropdown / multi-select), f.<code>=true|false, f.<code>.min / f.<code>.max (number).
+ */
+export const CatalogProductsListQueryParams = zod.object({
+  "category": zod.string().optional().describe('Category slug (includes sub-categories)'),
+  "ids": zod.string().optional().describe('Comma-separated product ids (max 50)'),
+  "max_price": zod.number().optional(),
+  "min_price": zod.number().optional(),
+  "page": zod.int().optional(),
+  "page_size": zod.int().optional(),
+  "q": zod.string().optional(),
+  "sort": zod.enum(['name', 'newest', 'price_asc', 'price_desc', 'relevance']).optional()
+})
+
+export const catalogProductsListResponsePriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsListResponsePriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const CatalogProductsListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "brand": zod.string(),
+  "type": zod.string(),
+  "price_min": zod.stringFormat('decimal', catalogProductsListResponsePriceMinRegExp).nullable(),
+  "price_max": zod.stringFormat('decimal', catalogProductsListResponsePriceMaxRegExp).nullable(),
+  "compare_at_price": zod.string().nullable(),
+  "image_url": zod.string().nullable()
+})
+export const CatalogProductsListResponse = zod.array(CatalogProductsListResponseItem)
+
+
+export const CatalogProductsRetrieveParams = zod.object({
+  "slug": zod.string()
+})
+
+export const catalogProductsRetrieveResponsePriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsRetrieveResponsePriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsRetrieveResponseVariantsItemPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsRetrieveResponseVariantsItemCompareAtPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const CatalogProductsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "brand": zod.string(),
+  "type": zod.string(),
+  "fulfilment": zod.string(),
+  "description": zod.string(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "price_min": zod.stringFormat('decimal', catalogProductsRetrieveResponsePriceMinRegExp).nullable(),
+  "price_max": zod.stringFormat('decimal', catalogProductsRetrieveResponsePriceMaxRegExp).nullable(),
+  "is_downloadable": zod.boolean(),
+  "is_subscription": zod.boolean(),
+  "subscription_interval": zod.string(),
+  "subscription_interval_count": zod.int().nullable(),
+  "subscription_cycles": zod.int().nullable(),
+  "is_made_to_order": zod.boolean(),
+  "lead_time_days": zod.int().nullable(),
+  "is_customizable": zod.boolean(),
+  "breadcrumb": zod.array(zod.object({
+  "name": zod.string(),
+  "slug": zod.string()
+})),
+  "media": zod.array(zod.object({
+  "url": zod.string(),
+  "alt": zod.string()
+})),
+  "specifications": zod.array(zod.object({
+  "code": zod.string(),
+  "name": zod.string(),
+  "value": zod.string()
+})),
+  "variant_attributes": zod.array(zod.object({
+  "code": zod.string(),
+  "name": zod.string(),
+  "type": zod.string(),
+  "options": zod.array(zod.object({
+  "value": zod.string(),
+  "label": zod.string(),
+  "swatch": zod.string()
+}))
+})),
+  "variants": zod.array(zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "price": zod.stringFormat('decimal', catalogProductsRetrieveResponseVariantsItemPriceRegExp),
+  "compare_at_price": zod.stringFormat('decimal', catalogProductsRetrieveResponseVariantsItemCompareAtPriceRegExp).nullable(),
+  "options": zod.record(zod.string(), zod.string()),
+  "is_default": zod.boolean(),
+  "image_urls": zod.array(zod.string())
+})),
+  "bundle_items": zod.array(zod.object({
+  "name": zod.string(),
+  "slug": zod.string(),
+  "sku": zod.string(),
+  "quantity": zod.int()
+})),
+  "customization_fields": zod.array(zod.object({
+  "id": zod.uuid(),
+  "label": zod.string(),
+  "kind": zod.enum(['text', 'textarea']).describe('* `text` - Single line\n* `textarea` - Multiple lines'),
+  "is_required": zod.boolean(),
+  "max_length": zod.int()
+}))
+})
+
+
 export const newsletterCreateBodyEmailMin = 1;
 export const newsletterCreateBodyEmailMax = 254;
 

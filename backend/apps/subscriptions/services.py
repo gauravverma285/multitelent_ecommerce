@@ -155,15 +155,25 @@ class UsageLine:
 
 
 def tenant_usage(tenant: Tenant) -> list[UsageLine]:
-    """Current usage vs plan limits. Products/storage are counted once those features exist."""
+    """Current usage vs plan limits."""
+    from django.db.models import Sum
+
+    from apps.builder.models import MediaAsset
+    from apps.catalog.models import Document, Product, ProductFile
+
     sub = current_subscription(tenant)
     plan = sub.plan if sub else None
     with tenant_context(tenant):
         staff = User.objects.filter(principal_type=PrincipalType.TENANT_STAFF).count()
         customers = User.objects.filter(principal_type=PrincipalType.CUSTOMER).count()
+        products = Product.objects.count()
+        stored = sum(
+            m.objects.aggregate(n=Sum("size"))["n"] or 0
+            for m in (MediaAsset, Document, ProductFile)
+        )
     return [
         UsageLine("staff", staff, plan.max_staff if plan else None),
         UsageLine("customers", customers, None),
-        UsageLine("products", 0, plan.max_products if plan else None),
-        UsageLine("storage_mb", 0, plan.max_storage_mb if plan else None),
+        UsageLine("products", products, plan.max_products if plan else None),
+        UsageLine("storage_mb", -(-stored // (1024 * 1024)), plan.max_storage_mb if plan else None),
     ]

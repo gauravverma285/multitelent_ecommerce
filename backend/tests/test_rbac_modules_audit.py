@@ -164,7 +164,7 @@ def test_has_permission_checks(tenant_a) -> None:
 # ---------------------------------------------------------------------------
 def test_multivendor_is_never_enabled_automatically(tenant_a) -> None:
     with tenant_context(tenant_a.tenant):
-        assert enabled_module_codes() == frozenset({"builder", "core"})
+        assert enabled_module_codes() == frozenset({"builder", "catalog", "core"})
 
 
 def test_requires_module_gate(tenant_a, tenant_b, make_plan) -> None:

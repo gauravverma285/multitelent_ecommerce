@@ -669,6 +669,1398 @@ export const BuilderThemePublishCreateResponse = zod.object({
 })
 
 
+export const catalogAttributesListResponseCodeMax = 60;
+
+
+export const catalogAttributesListResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogAttributesListResponseNameMax = 100;
+
+export const catalogAttributesListResponseHelpTextMax = 200;
+
+export const catalogAttributesListResponsePositionMin = 0;
+export const catalogAttributesListResponsePositionMax = 2147483647;
+
+
+
+export const CatalogAttributesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(catalogAttributesListResponseCodeMax).regex(catalogAttributesListResponseCodeRegExp),
+  "name": zod.string().max(catalogAttributesListResponseNameMax),
+  "type": zod.enum(['text', 'number', 'dropdown', 'multi_select', 'boolean', 'date', 'image', 'file', 'color', 'measurement', 'range']).describe('* `text` - Text\n* `number` - Number\n* `dropdown` - Dropdown\n* `multi_select` - Multi-select\n* `boolean` - Yes / no\n* `date` - Date\n* `image` - Image\n* `file` - File (PDF)\n* `color` - Color\n* `measurement` - Measurement\n* `range` - Range'),
+  "is_required": zod.boolean().optional(),
+  "is_searchable": zod.boolean().optional(),
+  "is_filterable": zod.boolean().optional(),
+  "is_variant": zod.boolean().optional(),
+  "is_specification": zod.boolean().optional(),
+  "is_global": zod.boolean().optional().describe('Applies to every product.'),
+  "default_value": zod.unknown().optional(),
+  "units": zod.unknown().optional(),
+  "help_text": zod.string().max(catalogAttributesListResponseHelpTextMax).optional(),
+  "position": zod.int().min(catalogAttributesListResponsePositionMin).max(catalogAttributesListResponsePositionMax).optional(),
+  "options": zod.array(zod.object({
+  "value": zod.string(),
+  "label": zod.string(),
+  "swatch": zod.string()
+}))
+})
+export const CatalogAttributesListResponse = zod.array(CatalogAttributesListResponseItem)
+
+
+export const catalogAttributesCreateBodyNameMin = 1;
+
+export const catalogAttributesCreateBodyUnitsItemMin = 1;
+
+export const catalogAttributesCreateBodyOptionsItemLabelMin = 1;
+
+
+
+export const CatalogAttributesCreateBody = zod.object({
+  "code": zod.string().optional(),
+  "name": zod.string().min(catalogAttributesCreateBodyNameMin).optional(),
+  "type": zod.enum(['text', 'number', 'dropdown', 'multi_select', 'boolean', 'date', 'image', 'file', 'color', 'measurement', 'range']).optional().describe('* `text` - Text\n* `number` - Number\n* `dropdown` - Dropdown\n* `multi_select` - Multi-select\n* `boolean` - Yes / no\n* `date` - Date\n* `image` - Image\n* `file` - File (PDF)\n* `color` - Color\n* `measurement` - Measurement\n* `range` - Range'),
+  "is_required": zod.boolean().optional(),
+  "is_searchable": zod.boolean().optional(),
+  "is_filterable": zod.boolean().optional(),
+  "is_variant": zod.boolean().optional(),
+  "is_specification": zod.boolean().optional(),
+  "is_global": zod.boolean().optional(),
+  "default_value": zod.unknown().optional(),
+  "units": zod.array(zod.string().min(catalogAttributesCreateBodyUnitsItemMin)).optional(),
+  "help_text": zod.string().optional(),
+  "options": zod.array(zod.object({
+  "value": zod.string().optional(),
+  "label": zod.string().min(catalogAttributesCreateBodyOptionsItemLabelMin),
+  "swatch": zod.string().optional()
+})).optional()
+})
+
+export const catalogAttributesCreateResponseCodeMax = 60;
+
+
+export const catalogAttributesCreateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogAttributesCreateResponseNameMax = 100;
+
+export const catalogAttributesCreateResponseHelpTextMax = 200;
+
+export const catalogAttributesCreateResponsePositionMin = 0;
+export const catalogAttributesCreateResponsePositionMax = 2147483647;
+
+
+
+export const CatalogAttributesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(catalogAttributesCreateResponseCodeMax).regex(catalogAttributesCreateResponseCodeRegExp),
+  "name": zod.string().max(catalogAttributesCreateResponseNameMax),
+  "type": zod.enum(['text', 'number', 'dropdown', 'multi_select', 'boolean', 'date', 'image', 'file', 'color', 'measurement', 'range']).describe('* `text` - Text\n* `number` - Number\n* `dropdown` - Dropdown\n* `multi_select` - Multi-select\n* `boolean` - Yes / no\n* `date` - Date\n* `image` - Image\n* `file` - File (PDF)\n* `color` - Color\n* `measurement` - Measurement\n* `range` - Range'),
+  "is_required": zod.boolean().optional(),
+  "is_searchable": zod.boolean().optional(),
+  "is_filterable": zod.boolean().optional(),
+  "is_variant": zod.boolean().optional(),
+  "is_specification": zod.boolean().optional(),
+  "is_global": zod.boolean().optional().describe('Applies to every product.'),
+  "default_value": zod.unknown().optional(),
+  "units": zod.unknown().optional(),
+  "help_text": zod.string().max(catalogAttributesCreateResponseHelpTextMax).optional(),
+  "position": zod.int().min(catalogAttributesCreateResponsePositionMin).max(catalogAttributesCreateResponsePositionMax).optional(),
+  "options": zod.array(zod.object({
+  "value": zod.string(),
+  "label": zod.string(),
+  "swatch": zod.string()
+}))
+})
+
+
+export const CatalogAttributesRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this attribute.')
+})
+
+export const catalogAttributesRetrieveResponseCodeMax = 60;
+
+
+export const catalogAttributesRetrieveResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogAttributesRetrieveResponseNameMax = 100;
+
+export const catalogAttributesRetrieveResponseHelpTextMax = 200;
+
+export const catalogAttributesRetrieveResponsePositionMin = 0;
+export const catalogAttributesRetrieveResponsePositionMax = 2147483647;
+
+
+
+export const CatalogAttributesRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(catalogAttributesRetrieveResponseCodeMax).regex(catalogAttributesRetrieveResponseCodeRegExp),
+  "name": zod.string().max(catalogAttributesRetrieveResponseNameMax),
+  "type": zod.enum(['text', 'number', 'dropdown', 'multi_select', 'boolean', 'date', 'image', 'file', 'color', 'measurement', 'range']).describe('* `text` - Text\n* `number` - Number\n* `dropdown` - Dropdown\n* `multi_select` - Multi-select\n* `boolean` - Yes / no\n* `date` - Date\n* `image` - Image\n* `file` - File (PDF)\n* `color` - Color\n* `measurement` - Measurement\n* `range` - Range'),
+  "is_required": zod.boolean().optional(),
+  "is_searchable": zod.boolean().optional(),
+  "is_filterable": zod.boolean().optional(),
+  "is_variant": zod.boolean().optional(),
+  "is_specification": zod.boolean().optional(),
+  "is_global": zod.boolean().optional().describe('Applies to every product.'),
+  "default_value": zod.unknown().optional(),
+  "units": zod.unknown().optional(),
+  "help_text": zod.string().max(catalogAttributesRetrieveResponseHelpTextMax).optional(),
+  "position": zod.int().min(catalogAttributesRetrieveResponsePositionMin).max(catalogAttributesRetrieveResponsePositionMax).optional(),
+  "options": zod.array(zod.object({
+  "value": zod.string(),
+  "label": zod.string(),
+  "swatch": zod.string()
+}))
+})
+
+
+export const CatalogAttributesPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this attribute.')
+})
+
+export const catalogAttributesPartialUpdateBodyNameMin = 1;
+
+export const catalogAttributesPartialUpdateBodyUnitsItemMin = 1;
+
+export const catalogAttributesPartialUpdateBodyOptionsItemLabelMin = 1;
+
+
+
+export const CatalogAttributesPartialUpdateBody = zod.object({
+  "code": zod.string().optional(),
+  "name": zod.string().min(catalogAttributesPartialUpdateBodyNameMin).optional(),
+  "type": zod.enum(['text', 'number', 'dropdown', 'multi_select', 'boolean', 'date', 'image', 'file', 'color', 'measurement', 'range']).optional().describe('* `text` - Text\n* `number` - Number\n* `dropdown` - Dropdown\n* `multi_select` - Multi-select\n* `boolean` - Yes / no\n* `date` - Date\n* `image` - Image\n* `file` - File (PDF)\n* `color` - Color\n* `measurement` - Measurement\n* `range` - Range'),
+  "is_required": zod.boolean().optional(),
+  "is_searchable": zod.boolean().optional(),
+  "is_filterable": zod.boolean().optional(),
+  "is_variant": zod.boolean().optional(),
+  "is_specification": zod.boolean().optional(),
+  "is_global": zod.boolean().optional(),
+  "default_value": zod.unknown().optional(),
+  "units": zod.array(zod.string().min(catalogAttributesPartialUpdateBodyUnitsItemMin)).optional(),
+  "help_text": zod.string().optional(),
+  "options": zod.array(zod.object({
+  "value": zod.string().optional(),
+  "label": zod.string().min(catalogAttributesPartialUpdateBodyOptionsItemLabelMin),
+  "swatch": zod.string().optional()
+})).optional()
+})
+
+export const catalogAttributesPartialUpdateResponseCodeMax = 60;
+
+
+export const catalogAttributesPartialUpdateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogAttributesPartialUpdateResponseNameMax = 100;
+
+export const catalogAttributesPartialUpdateResponseHelpTextMax = 200;
+
+export const catalogAttributesPartialUpdateResponsePositionMin = 0;
+export const catalogAttributesPartialUpdateResponsePositionMax = 2147483647;
+
+
+
+export const CatalogAttributesPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(catalogAttributesPartialUpdateResponseCodeMax).regex(catalogAttributesPartialUpdateResponseCodeRegExp),
+  "name": zod.string().max(catalogAttributesPartialUpdateResponseNameMax),
+  "type": zod.enum(['text', 'number', 'dropdown', 'multi_select', 'boolean', 'date', 'image', 'file', 'color', 'measurement', 'range']).describe('* `text` - Text\n* `number` - Number\n* `dropdown` - Dropdown\n* `multi_select` - Multi-select\n* `boolean` - Yes / no\n* `date` - Date\n* `image` - Image\n* `file` - File (PDF)\n* `color` - Color\n* `measurement` - Measurement\n* `range` - Range'),
+  "is_required": zod.boolean().optional(),
+  "is_searchable": zod.boolean().optional(),
+  "is_filterable": zod.boolean().optional(),
+  "is_variant": zod.boolean().optional(),
+  "is_specification": zod.boolean().optional(),
+  "is_global": zod.boolean().optional().describe('Applies to every product.'),
+  "default_value": zod.unknown().optional(),
+  "units": zod.unknown().optional(),
+  "help_text": zod.string().max(catalogAttributesPartialUpdateResponseHelpTextMax).optional(),
+  "position": zod.int().min(catalogAttributesPartialUpdateResponsePositionMin).max(catalogAttributesPartialUpdateResponsePositionMax).optional(),
+  "options": zod.array(zod.object({
+  "value": zod.string(),
+  "label": zod.string(),
+  "swatch": zod.string()
+}))
+})
+
+
+export const CatalogAttributesDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this attribute.')
+})
+
+export const CatalogAttributesDestroyResponse = zod.void()
+
+
+/**
+ * Attributes that apply to a product in these categories (product editor form).
+ */
+export const CatalogAttributesApplicableListQueryParams = zod.object({
+  "categories": zod.string().optional().describe('Comma-separated ids')
+})
+
+export const catalogAttributesApplicableListResponseCodeMax = 60;
+
+
+export const catalogAttributesApplicableListResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogAttributesApplicableListResponseNameMax = 100;
+
+export const catalogAttributesApplicableListResponseHelpTextMax = 200;
+
+export const catalogAttributesApplicableListResponsePositionMin = 0;
+export const catalogAttributesApplicableListResponsePositionMax = 2147483647;
+
+
+
+export const CatalogAttributesApplicableListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(catalogAttributesApplicableListResponseCodeMax).regex(catalogAttributesApplicableListResponseCodeRegExp),
+  "name": zod.string().max(catalogAttributesApplicableListResponseNameMax),
+  "type": zod.enum(['text', 'number', 'dropdown', 'multi_select', 'boolean', 'date', 'image', 'file', 'color', 'measurement', 'range']).describe('* `text` - Text\n* `number` - Number\n* `dropdown` - Dropdown\n* `multi_select` - Multi-select\n* `boolean` - Yes / no\n* `date` - Date\n* `image` - Image\n* `file` - File (PDF)\n* `color` - Color\n* `measurement` - Measurement\n* `range` - Range'),
+  "is_required": zod.boolean().optional(),
+  "is_searchable": zod.boolean().optional(),
+  "is_filterable": zod.boolean().optional(),
+  "is_variant": zod.boolean().optional(),
+  "is_specification": zod.boolean().optional(),
+  "is_global": zod.boolean().optional().describe('Applies to every product.'),
+  "default_value": zod.unknown().optional(),
+  "units": zod.unknown().optional(),
+  "help_text": zod.string().max(catalogAttributesApplicableListResponseHelpTextMax).optional(),
+  "position": zod.int().min(catalogAttributesApplicableListResponsePositionMin).max(catalogAttributesApplicableListResponsePositionMax).optional(),
+  "options": zod.array(zod.object({
+  "value": zod.string(),
+  "label": zod.string(),
+  "swatch": zod.string()
+}))
+})
+export const CatalogAttributesApplicableListResponse = zod.array(CatalogAttributesApplicableListResponseItem)
+
+
+export const catalogCategoriesListResponseNameMax = 120;
+
+export const catalogCategoriesListResponseSlugMax = 120;
+
+
+export const catalogCategoriesListResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogCategoriesListResponseDescriptionMax = 5000;
+
+export const catalogCategoriesListResponseSeoTitleMax = 70;
+
+export const catalogCategoriesListResponseSeoDescriptionMax = 160;
+
+export const catalogCategoriesListResponsePositionMin = 0;
+export const catalogCategoriesListResponsePositionMax = 2147483647;
+
+export const catalogCategoriesListResponseDepthMin = 0;
+export const catalogCategoriesListResponseDepthMax = 32767;
+
+export const catalogCategoriesListResponseProductCountDefault = 0;
+
+export const CatalogCategoriesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "parent": zod.uuid().nullish(),
+  "name": zod.string().max(catalogCategoriesListResponseNameMax),
+  "slug": zod.string().max(catalogCategoriesListResponseSlugMax).regex(catalogCategoriesListResponseSlugRegExp),
+  "description": zod.string().max(catalogCategoriesListResponseDescriptionMax).optional(),
+  "image": zod.uuid().nullish(),
+  "image_url": zod.string().nullable(),
+  "seo_title": zod.string().max(catalogCategoriesListResponseSeoTitleMax).optional(),
+  "seo_description": zod.string().max(catalogCategoriesListResponseSeoDescriptionMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "position": zod.int().min(catalogCategoriesListResponsePositionMin).max(catalogCategoriesListResponsePositionMax).optional(),
+  "depth": zod.int().min(catalogCategoriesListResponseDepthMin).max(catalogCategoriesListResponseDepthMax).optional(),
+  "attributes": zod.array(zod.string()),
+  "product_count": zod.int().default(catalogCategoriesListResponseProductCountDefault)
+})
+export const CatalogCategoriesListResponse = zod.array(CatalogCategoriesListResponseItem)
+
+
+export const catalogCategoriesCreateBodyNameMin = 1;
+
+
+
+export const CatalogCategoriesCreateBody = zod.object({
+  "name": zod.string().min(catalogCategoriesCreateBodyNameMin).optional(),
+  "slug": zod.string().optional(),
+  "parent": zod.uuid().nullish(),
+  "description": zod.string().optional(),
+  "image": zod.uuid().nullish(),
+  "seo_title": zod.string().optional(),
+  "seo_description": zod.string().optional(),
+  "is_active": zod.boolean().optional()
+})
+
+export const catalogCategoriesCreateResponseNameMax = 120;
+
+export const catalogCategoriesCreateResponseSlugMax = 120;
+
+
+export const catalogCategoriesCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogCategoriesCreateResponseDescriptionMax = 5000;
+
+export const catalogCategoriesCreateResponseSeoTitleMax = 70;
+
+export const catalogCategoriesCreateResponseSeoDescriptionMax = 160;
+
+export const catalogCategoriesCreateResponsePositionMin = 0;
+export const catalogCategoriesCreateResponsePositionMax = 2147483647;
+
+export const catalogCategoriesCreateResponseDepthMin = 0;
+export const catalogCategoriesCreateResponseDepthMax = 32767;
+
+export const catalogCategoriesCreateResponseProductCountDefault = 0;
+
+export const CatalogCategoriesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "parent": zod.uuid().nullish(),
+  "name": zod.string().max(catalogCategoriesCreateResponseNameMax),
+  "slug": zod.string().max(catalogCategoriesCreateResponseSlugMax).regex(catalogCategoriesCreateResponseSlugRegExp),
+  "description": zod.string().max(catalogCategoriesCreateResponseDescriptionMax).optional(),
+  "image": zod.uuid().nullish(),
+  "image_url": zod.string().nullable(),
+  "seo_title": zod.string().max(catalogCategoriesCreateResponseSeoTitleMax).optional(),
+  "seo_description": zod.string().max(catalogCategoriesCreateResponseSeoDescriptionMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "position": zod.int().min(catalogCategoriesCreateResponsePositionMin).max(catalogCategoriesCreateResponsePositionMax).optional(),
+  "depth": zod.int().min(catalogCategoriesCreateResponseDepthMin).max(catalogCategoriesCreateResponseDepthMax).optional(),
+  "attributes": zod.array(zod.string()),
+  "product_count": zod.int().default(catalogCategoriesCreateResponseProductCountDefault)
+})
+
+
+export const CatalogCategoriesRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this category.')
+})
+
+export const catalogCategoriesRetrieveResponseNameMax = 120;
+
+export const catalogCategoriesRetrieveResponseSlugMax = 120;
+
+
+export const catalogCategoriesRetrieveResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogCategoriesRetrieveResponseDescriptionMax = 5000;
+
+export const catalogCategoriesRetrieveResponseSeoTitleMax = 70;
+
+export const catalogCategoriesRetrieveResponseSeoDescriptionMax = 160;
+
+export const catalogCategoriesRetrieveResponsePositionMin = 0;
+export const catalogCategoriesRetrieveResponsePositionMax = 2147483647;
+
+export const catalogCategoriesRetrieveResponseDepthMin = 0;
+export const catalogCategoriesRetrieveResponseDepthMax = 32767;
+
+export const catalogCategoriesRetrieveResponseProductCountDefault = 0;
+
+export const CatalogCategoriesRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "parent": zod.uuid().nullish(),
+  "name": zod.string().max(catalogCategoriesRetrieveResponseNameMax),
+  "slug": zod.string().max(catalogCategoriesRetrieveResponseSlugMax).regex(catalogCategoriesRetrieveResponseSlugRegExp),
+  "description": zod.string().max(catalogCategoriesRetrieveResponseDescriptionMax).optional(),
+  "image": zod.uuid().nullish(),
+  "image_url": zod.string().nullable(),
+  "seo_title": zod.string().max(catalogCategoriesRetrieveResponseSeoTitleMax).optional(),
+  "seo_description": zod.string().max(catalogCategoriesRetrieveResponseSeoDescriptionMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "position": zod.int().min(catalogCategoriesRetrieveResponsePositionMin).max(catalogCategoriesRetrieveResponsePositionMax).optional(),
+  "depth": zod.int().min(catalogCategoriesRetrieveResponseDepthMin).max(catalogCategoriesRetrieveResponseDepthMax).optional(),
+  "attributes": zod.array(zod.string()),
+  "product_count": zod.int().default(catalogCategoriesRetrieveResponseProductCountDefault)
+})
+
+
+export const CatalogCategoriesPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this category.')
+})
+
+export const catalogCategoriesPartialUpdateBodyNameMin = 1;
+
+
+
+export const CatalogCategoriesPartialUpdateBody = zod.object({
+  "name": zod.string().min(catalogCategoriesPartialUpdateBodyNameMin).optional(),
+  "slug": zod.string().optional(),
+  "parent": zod.uuid().nullish(),
+  "description": zod.string().optional(),
+  "image": zod.uuid().nullish(),
+  "seo_title": zod.string().optional(),
+  "seo_description": zod.string().optional(),
+  "is_active": zod.boolean().optional()
+})
+
+export const catalogCategoriesPartialUpdateResponseNameMax = 120;
+
+export const catalogCategoriesPartialUpdateResponseSlugMax = 120;
+
+
+export const catalogCategoriesPartialUpdateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogCategoriesPartialUpdateResponseDescriptionMax = 5000;
+
+export const catalogCategoriesPartialUpdateResponseSeoTitleMax = 70;
+
+export const catalogCategoriesPartialUpdateResponseSeoDescriptionMax = 160;
+
+export const catalogCategoriesPartialUpdateResponsePositionMin = 0;
+export const catalogCategoriesPartialUpdateResponsePositionMax = 2147483647;
+
+export const catalogCategoriesPartialUpdateResponseDepthMin = 0;
+export const catalogCategoriesPartialUpdateResponseDepthMax = 32767;
+
+export const catalogCategoriesPartialUpdateResponseProductCountDefault = 0;
+
+export const CatalogCategoriesPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "parent": zod.uuid().nullish(),
+  "name": zod.string().max(catalogCategoriesPartialUpdateResponseNameMax),
+  "slug": zod.string().max(catalogCategoriesPartialUpdateResponseSlugMax).regex(catalogCategoriesPartialUpdateResponseSlugRegExp),
+  "description": zod.string().max(catalogCategoriesPartialUpdateResponseDescriptionMax).optional(),
+  "image": zod.uuid().nullish(),
+  "image_url": zod.string().nullable(),
+  "seo_title": zod.string().max(catalogCategoriesPartialUpdateResponseSeoTitleMax).optional(),
+  "seo_description": zod.string().max(catalogCategoriesPartialUpdateResponseSeoDescriptionMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "position": zod.int().min(catalogCategoriesPartialUpdateResponsePositionMin).max(catalogCategoriesPartialUpdateResponsePositionMax).optional(),
+  "depth": zod.int().min(catalogCategoriesPartialUpdateResponseDepthMin).max(catalogCategoriesPartialUpdateResponseDepthMax).optional(),
+  "attributes": zod.array(zod.string()),
+  "product_count": zod.int().default(catalogCategoriesPartialUpdateResponseProductCountDefault)
+})
+
+
+export const CatalogCategoriesDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this category.')
+})
+
+export const CatalogCategoriesDestroyResponse = zod.void()
+
+
+export const CatalogCategoriesAttributesUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this category.')
+})
+
+export const catalogCategoriesAttributesUpdateBodyAttributesMax = 100;
+
+
+
+export const CatalogCategoriesAttributesUpdateBody = zod.object({
+  "attributes": zod.array(zod.uuid()).max(catalogCategoriesAttributesUpdateBodyAttributesMax)
+})
+
+export const catalogCategoriesAttributesUpdateResponseNameMax = 120;
+
+export const catalogCategoriesAttributesUpdateResponseSlugMax = 120;
+
+
+export const catalogCategoriesAttributesUpdateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogCategoriesAttributesUpdateResponseDescriptionMax = 5000;
+
+export const catalogCategoriesAttributesUpdateResponseSeoTitleMax = 70;
+
+export const catalogCategoriesAttributesUpdateResponseSeoDescriptionMax = 160;
+
+export const catalogCategoriesAttributesUpdateResponsePositionMin = 0;
+export const catalogCategoriesAttributesUpdateResponsePositionMax = 2147483647;
+
+export const catalogCategoriesAttributesUpdateResponseDepthMin = 0;
+export const catalogCategoriesAttributesUpdateResponseDepthMax = 32767;
+
+export const catalogCategoriesAttributesUpdateResponseProductCountDefault = 0;
+
+export const CatalogCategoriesAttributesUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "parent": zod.uuid().nullish(),
+  "name": zod.string().max(catalogCategoriesAttributesUpdateResponseNameMax),
+  "slug": zod.string().max(catalogCategoriesAttributesUpdateResponseSlugMax).regex(catalogCategoriesAttributesUpdateResponseSlugRegExp),
+  "description": zod.string().max(catalogCategoriesAttributesUpdateResponseDescriptionMax).optional(),
+  "image": zod.uuid().nullish(),
+  "image_url": zod.string().nullable(),
+  "seo_title": zod.string().max(catalogCategoriesAttributesUpdateResponseSeoTitleMax).optional(),
+  "seo_description": zod.string().max(catalogCategoriesAttributesUpdateResponseSeoDescriptionMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "position": zod.int().min(catalogCategoriesAttributesUpdateResponsePositionMin).max(catalogCategoriesAttributesUpdateResponsePositionMax).optional(),
+  "depth": zod.int().min(catalogCategoriesAttributesUpdateResponseDepthMin).max(catalogCategoriesAttributesUpdateResponseDepthMax).optional(),
+  "attributes": zod.array(zod.string()),
+  "product_count": zod.int().default(catalogCategoriesAttributesUpdateResponseProductCountDefault)
+})
+
+
+export const CatalogCategoriesMoveCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this category.')
+})
+
+export const CatalogCategoriesMoveCreateBody = zod.object({
+  "direction": zod.enum(['up', 'down']).describe('* `up` - up\n* `down` - down')
+})
+
+export const catalogCategoriesMoveCreateResponseNameMax = 120;
+
+export const catalogCategoriesMoveCreateResponseSlugMax = 120;
+
+
+export const catalogCategoriesMoveCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogCategoriesMoveCreateResponseDescriptionMax = 5000;
+
+export const catalogCategoriesMoveCreateResponseSeoTitleMax = 70;
+
+export const catalogCategoriesMoveCreateResponseSeoDescriptionMax = 160;
+
+export const catalogCategoriesMoveCreateResponsePositionMin = 0;
+export const catalogCategoriesMoveCreateResponsePositionMax = 2147483647;
+
+export const catalogCategoriesMoveCreateResponseDepthMin = 0;
+export const catalogCategoriesMoveCreateResponseDepthMax = 32767;
+
+export const catalogCategoriesMoveCreateResponseProductCountDefault = 0;
+
+export const CatalogCategoriesMoveCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "parent": zod.uuid().nullish(),
+  "name": zod.string().max(catalogCategoriesMoveCreateResponseNameMax),
+  "slug": zod.string().max(catalogCategoriesMoveCreateResponseSlugMax).regex(catalogCategoriesMoveCreateResponseSlugRegExp),
+  "description": zod.string().max(catalogCategoriesMoveCreateResponseDescriptionMax).optional(),
+  "image": zod.uuid().nullish(),
+  "image_url": zod.string().nullable(),
+  "seo_title": zod.string().max(catalogCategoriesMoveCreateResponseSeoTitleMax).optional(),
+  "seo_description": zod.string().max(catalogCategoriesMoveCreateResponseSeoDescriptionMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "position": zod.int().min(catalogCategoriesMoveCreateResponsePositionMin).max(catalogCategoriesMoveCreateResponsePositionMax).optional(),
+  "depth": zod.int().min(catalogCategoriesMoveCreateResponseDepthMin).max(catalogCategoriesMoveCreateResponseDepthMax).optional(),
+  "attributes": zod.array(zod.string()),
+  "product_count": zod.int().default(catalogCategoriesMoveCreateResponseProductCountDefault)
+})
+
+
+export const CatalogDocumentsListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const catalogDocumentsListResponseResultsItemNameMax = 255;
+
+export const catalogDocumentsListResponseResultsItemSizeMin = 0;
+export const catalogDocumentsListResponseResultsItemSizeMax = 2147483647;
+
+
+
+export const CatalogDocumentsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogDocumentsListResponseResultsItemNameMax),
+  "size": zod.int().min(catalogDocumentsListResponseResultsItemSizeMin).max(catalogDocumentsListResponseResultsItemSizeMax),
+  "url": zod.string().nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const CatalogDocumentsCreateBody = zod.object({
+  "file": zod.instanceof(Blob)
+})
+
+export const catalogDocumentsCreateResponseNameMax = 255;
+
+export const catalogDocumentsCreateResponseSizeMin = 0;
+export const catalogDocumentsCreateResponseSizeMax = 2147483647;
+
+
+
+export const CatalogDocumentsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogDocumentsCreateResponseNameMax),
+  "size": zod.int().min(catalogDocumentsCreateResponseSizeMin).max(catalogDocumentsCreateResponseSizeMax),
+  "url": zod.string().nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const CatalogDocumentsDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this document.')
+})
+
+export const CatalogDocumentsDestroyResponse = zod.void()
+
+
+export const CatalogProductsListQueryParams = zod.object({
+  "category": zod.uuid().optional(),
+  "page": zod.int().optional(),
+  "page_size": zod.int().optional(),
+  "q": zod.string().optional(),
+  "status": zod.string().optional(),
+  "type": zod.string().optional()
+})
+
+export const catalogProductsListResponseResultsItemNameMax = 200;
+
+export const catalogProductsListResponseResultsItemSlugMax = 200;
+
+
+export const catalogProductsListResponseResultsItemSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogProductsListResponseResultsItemBrandMax = 100;
+
+export const catalogProductsListResponseResultsItemPriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsListResponseResultsItemPriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsListResponseResultsItemVariantCountDefault = 0;
+
+export const CatalogProductsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogProductsListResponseResultsItemNameMax),
+  "slug": zod.string().max(catalogProductsListResponseResultsItemSlugMax).regex(catalogProductsListResponseResultsItemSlugRegExp),
+  "type": zod.enum(['simple', 'variable', 'bundle']).optional().describe('* `simple` - Simple\n* `variable` - Variable\n* `bundle` - Bundle'),
+  "fulfilment": zod.enum(['physical', 'digital', 'service']).optional().describe('* `physical` - Physical\n* `digital` - Digital\n* `service` - Service'),
+  "status": zod.enum(['draft', 'active', 'archived']).optional().describe('* `draft` - Draft\n* `active` - Active\n* `archived` - Archived'),
+  "brand": zod.string().max(catalogProductsListResponseResultsItemBrandMax).optional(),
+  "price_min": zod.stringFormat('decimal', catalogProductsListResponseResultsItemPriceMinRegExp).nullish(),
+  "price_max": zod.stringFormat('decimal', catalogProductsListResponseResultsItemPriceMaxRegExp).nullish(),
+  "primary_category": zod.uuid().nullish(),
+  "primary_category_name": zod.string().optional(),
+  "image_url": zod.string().nullable(),
+  "variant_count": zod.int().default(catalogProductsListResponseResultsItemVariantCountDefault),
+  "sku": zod.string().nullable(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const catalogProductsCreateBodyVariantAttributesItemMin = 1;
+
+export const catalogProductsCreateBodyVariantsItemOptionsMinOne = 1;
+
+export const catalogProductsCreateBodyCustomizationFieldsItemLabelMin = 1;
+
+
+
+export const CatalogProductsCreateBody = zod.object({
+  "name": zod.string(),
+  "slug": zod.string().optional(),
+  "type": zod.enum(['simple', 'variable', 'bundle']).describe('* `simple` - Simple\n* `variable` - Variable\n* `bundle` - Bundle'),
+  "fulfilment": zod.enum(['physical', 'digital', 'service']).describe('* `physical` - Physical\n* `digital` - Digital\n* `service` - Service'),
+  "status": zod.enum(['draft', 'active', 'archived']).optional().describe('* `draft` - Draft\n* `active` - Active\n* `archived` - Archived'),
+  "brand": zod.string().optional(),
+  "description": zod.string().optional(),
+  "primary_category": zod.uuid().nullish(),
+  "categories": zod.array(zod.uuid()).optional(),
+  "attributes": zod.record(zod.string(), zod.unknown()).optional(),
+  "variant_attributes": zod.array(zod.string().min(catalogProductsCreateBodyVariantAttributesItemMin)).optional(),
+  "is_downloadable": zod.boolean().optional(),
+  "is_subscription": zod.boolean().optional(),
+  "subscription_interval": zod.string().optional(),
+  "subscription_interval_count": zod.int().nullish(),
+  "subscription_cycles": zod.int().nullish(),
+  "is_customizable": zod.boolean().optional(),
+  "is_made_to_order": zod.boolean().optional(),
+  "lead_time_days": zod.int().nullish(),
+  "seo_title": zod.string().optional(),
+  "seo_description": zod.string().optional(),
+  "variants": zod.array(zod.object({
+  "id": zod.uuid().nullish(),
+  "sku": zod.string(),
+  "barcode": zod.string().optional(),
+  "price": zod.string(),
+  "compare_at_price": zod.string().nullish(),
+  "cost": zod.string().nullish(),
+  "weight_grams": zod.int().nullish(),
+  "options": zod.record(zod.string(), zod.string().min(catalogProductsCreateBodyVariantsItemOptionsMinOne)).optional(),
+  "is_default": zod.boolean().optional(),
+  "is_active": zod.boolean().optional(),
+  "track_inventory": zod.boolean().optional(),
+  "media": zod.array(zod.uuid()).optional()
+})),
+  "media": zod.array(zod.object({
+  "asset": zod.uuid(),
+  "alt": zod.string().optional()
+})).optional(),
+  "bundle_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int()
+})).optional(),
+  "customization_fields": zod.array(zod.object({
+  "label": zod.string().min(catalogProductsCreateBodyCustomizationFieldsItemLabelMin),
+  "kind": zod.enum(['text', 'textarea']).optional().describe('* `text` - Single line\n* `textarea` - Multiple lines'),
+  "is_required": zod.boolean().optional(),
+  "max_length": zod.int().optional()
+})).optional()
+}).describe('Full product document. Validation happens in ``services.save_product``.')
+
+export const catalogProductsCreateResponseNameMax = 200;
+
+export const catalogProductsCreateResponseSlugMax = 200;
+
+
+export const catalogProductsCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogProductsCreateResponseBrandMax = 100;
+
+export const catalogProductsCreateResponseDescriptionMax = 10000;
+
+export const catalogProductsCreateResponseSubscriptionIntervalCountMin = 0;
+export const catalogProductsCreateResponseSubscriptionIntervalCountMax = 32767;
+
+export const catalogProductsCreateResponseSubscriptionCyclesMin = 0;
+export const catalogProductsCreateResponseSubscriptionCyclesMax = 32767;
+
+export const catalogProductsCreateResponseLeadTimeDaysMin = 0;
+export const catalogProductsCreateResponseLeadTimeDaysMax = 32767;
+
+export const catalogProductsCreateResponseSeoTitleMax = 70;
+
+export const catalogProductsCreateResponseSeoDescriptionMax = 160;
+
+export const catalogProductsCreateResponsePriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsCreateResponsePriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsCreateResponseVariantsItemSkuMax = 64;
+
+export const catalogProductsCreateResponseVariantsItemBarcodeMax = 64;
+
+export const catalogProductsCreateResponseVariantsItemPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsCreateResponseVariantsItemCompareAtPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsCreateResponseVariantsItemCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsCreateResponseVariantsItemWeightGramsMin = 0;
+export const catalogProductsCreateResponseVariantsItemWeightGramsMax = 2147483647;
+
+export const catalogProductsCreateResponseVariantsItemPositionMin = 0;
+export const catalogProductsCreateResponseVariantsItemPositionMax = 2147483647;
+
+export const catalogProductsCreateResponseMediaItemAltMax = 200;
+
+export const catalogProductsCreateResponseFilesItemNameMax = 255;
+
+export const catalogProductsCreateResponseFilesItemContentTypeMax = 100;
+
+export const catalogProductsCreateResponseFilesItemSizeMin = 0;
+export const catalogProductsCreateResponseFilesItemSizeMax = 9223372036854776000;
+
+
+
+export const CatalogProductsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogProductsCreateResponseNameMax),
+  "slug": zod.string().max(catalogProductsCreateResponseSlugMax).regex(catalogProductsCreateResponseSlugRegExp),
+  "type": zod.enum(['simple', 'variable', 'bundle']).optional().describe('* `simple` - Simple\n* `variable` - Variable\n* `bundle` - Bundle'),
+  "fulfilment": zod.enum(['physical', 'digital', 'service']).optional().describe('* `physical` - Physical\n* `digital` - Digital\n* `service` - Service'),
+  "status": zod.enum(['draft', 'active', 'archived']).optional().describe('* `draft` - Draft\n* `active` - Active\n* `archived` - Archived'),
+  "brand": zod.string().max(catalogProductsCreateResponseBrandMax).optional(),
+  "description": zod.string().max(catalogProductsCreateResponseDescriptionMax).optional(),
+  "primary_category": zod.uuid().nullish(),
+  "categories": zod.array(zod.string()),
+  "attributes": zod.unknown().optional(),
+  "variant_attributes": zod.unknown().optional(),
+  "is_downloadable": zod.boolean().optional(),
+  "is_subscription": zod.boolean().optional(),
+  "subscription_interval": zod.union([zod.enum(['day', 'week', 'month', 'year']).describe('* `day` - Day\n* `week` - Week\n* `month` - Month\n* `year` - Year'),zod.enum([''])]).optional(),
+  "subscription_interval_count": zod.int().min(catalogProductsCreateResponseSubscriptionIntervalCountMin).max(catalogProductsCreateResponseSubscriptionIntervalCountMax).nullish(),
+  "subscription_cycles": zod.int().min(catalogProductsCreateResponseSubscriptionCyclesMin).max(catalogProductsCreateResponseSubscriptionCyclesMax).nullish(),
+  "is_customizable": zod.boolean().optional(),
+  "is_made_to_order": zod.boolean().optional(),
+  "lead_time_days": zod.int().min(catalogProductsCreateResponseLeadTimeDaysMin).max(catalogProductsCreateResponseLeadTimeDaysMax).nullish(),
+  "seo_title": zod.string().max(catalogProductsCreateResponseSeoTitleMax).optional(),
+  "seo_description": zod.string().max(catalogProductsCreateResponseSeoDescriptionMax).optional(),
+  "price_min": zod.stringFormat('decimal', catalogProductsCreateResponsePriceMinRegExp).nullish(),
+  "price_max": zod.stringFormat('decimal', catalogProductsCreateResponsePriceMaxRegExp).nullish(),
+  "published_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "variants": zod.array(zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string().max(catalogProductsCreateResponseVariantsItemSkuMax),
+  "barcode": zod.string().max(catalogProductsCreateResponseVariantsItemBarcodeMax).optional(),
+  "price": zod.stringFormat('decimal', catalogProductsCreateResponseVariantsItemPriceRegExp),
+  "compare_at_price": zod.stringFormat('decimal', catalogProductsCreateResponseVariantsItemCompareAtPriceRegExp).nullish(),
+  "cost": zod.stringFormat('decimal', catalogProductsCreateResponseVariantsItemCostRegExp).nullish(),
+  "weight_grams": zod.int().min(catalogProductsCreateResponseVariantsItemWeightGramsMin).max(catalogProductsCreateResponseVariantsItemWeightGramsMax).nullish(),
+  "options": zod.unknown().optional(),
+  "position": zod.int().min(catalogProductsCreateResponseVariantsItemPositionMin).max(catalogProductsCreateResponseVariantsItemPositionMax).optional(),
+  "is_default": zod.boolean().optional(),
+  "is_active": zod.boolean().optional(),
+  "track_inventory": zod.boolean().optional(),
+  "media": zod.array(zod.string())
+})),
+  "media": zod.array(zod.object({
+  "asset": zod.uuid(),
+  "alt": zod.string().max(catalogProductsCreateResponseMediaItemAltMax).optional(),
+  "url": zod.string().nullable()
+})),
+  "bundle_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "sku": zod.string(),
+  "product_name": zod.string()
+})),
+  "customization_fields": zod.array(zod.object({
+  "id": zod.uuid(),
+  "label": zod.string(),
+  "kind": zod.enum(['text', 'textarea']).describe('* `text` - Single line\n* `textarea` - Multiple lines'),
+  "is_required": zod.boolean(),
+  "max_length": zod.int()
+})),
+  "files": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogProductsCreateResponseFilesItemNameMax),
+  "content_type": zod.string().max(catalogProductsCreateResponseFilesItemContentTypeMax),
+  "size": zod.int().min(catalogProductsCreateResponseFilesItemSizeMin).max(catalogProductsCreateResponseFilesItemSizeMax),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const CatalogProductsRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this product.')
+})
+
+export const catalogProductsRetrieveResponseNameMax = 200;
+
+export const catalogProductsRetrieveResponseSlugMax = 200;
+
+
+export const catalogProductsRetrieveResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogProductsRetrieveResponseBrandMax = 100;
+
+export const catalogProductsRetrieveResponseDescriptionMax = 10000;
+
+export const catalogProductsRetrieveResponseSubscriptionIntervalCountMin = 0;
+export const catalogProductsRetrieveResponseSubscriptionIntervalCountMax = 32767;
+
+export const catalogProductsRetrieveResponseSubscriptionCyclesMin = 0;
+export const catalogProductsRetrieveResponseSubscriptionCyclesMax = 32767;
+
+export const catalogProductsRetrieveResponseLeadTimeDaysMin = 0;
+export const catalogProductsRetrieveResponseLeadTimeDaysMax = 32767;
+
+export const catalogProductsRetrieveResponseSeoTitleMax = 70;
+
+export const catalogProductsRetrieveResponseSeoDescriptionMax = 160;
+
+export const catalogProductsRetrieveResponsePriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsRetrieveResponsePriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsRetrieveResponseVariantsItemSkuMax = 64;
+
+export const catalogProductsRetrieveResponseVariantsItemBarcodeMax = 64;
+
+export const catalogProductsRetrieveResponseVariantsItemPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsRetrieveResponseVariantsItemCompareAtPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsRetrieveResponseVariantsItemCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsRetrieveResponseVariantsItemWeightGramsMin = 0;
+export const catalogProductsRetrieveResponseVariantsItemWeightGramsMax = 2147483647;
+
+export const catalogProductsRetrieveResponseVariantsItemPositionMin = 0;
+export const catalogProductsRetrieveResponseVariantsItemPositionMax = 2147483647;
+
+export const catalogProductsRetrieveResponseMediaItemAltMax = 200;
+
+export const catalogProductsRetrieveResponseFilesItemNameMax = 255;
+
+export const catalogProductsRetrieveResponseFilesItemContentTypeMax = 100;
+
+export const catalogProductsRetrieveResponseFilesItemSizeMin = 0;
+export const catalogProductsRetrieveResponseFilesItemSizeMax = 9223372036854776000;
+
+
+
+export const CatalogProductsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogProductsRetrieveResponseNameMax),
+  "slug": zod.string().max(catalogProductsRetrieveResponseSlugMax).regex(catalogProductsRetrieveResponseSlugRegExp),
+  "type": zod.enum(['simple', 'variable', 'bundle']).optional().describe('* `simple` - Simple\n* `variable` - Variable\n* `bundle` - Bundle'),
+  "fulfilment": zod.enum(['physical', 'digital', 'service']).optional().describe('* `physical` - Physical\n* `digital` - Digital\n* `service` - Service'),
+  "status": zod.enum(['draft', 'active', 'archived']).optional().describe('* `draft` - Draft\n* `active` - Active\n* `archived` - Archived'),
+  "brand": zod.string().max(catalogProductsRetrieveResponseBrandMax).optional(),
+  "description": zod.string().max(catalogProductsRetrieveResponseDescriptionMax).optional(),
+  "primary_category": zod.uuid().nullish(),
+  "categories": zod.array(zod.string()),
+  "attributes": zod.unknown().optional(),
+  "variant_attributes": zod.unknown().optional(),
+  "is_downloadable": zod.boolean().optional(),
+  "is_subscription": zod.boolean().optional(),
+  "subscription_interval": zod.union([zod.enum(['day', 'week', 'month', 'year']).describe('* `day` - Day\n* `week` - Week\n* `month` - Month\n* `year` - Year'),zod.enum([''])]).optional(),
+  "subscription_interval_count": zod.int().min(catalogProductsRetrieveResponseSubscriptionIntervalCountMin).max(catalogProductsRetrieveResponseSubscriptionIntervalCountMax).nullish(),
+  "subscription_cycles": zod.int().min(catalogProductsRetrieveResponseSubscriptionCyclesMin).max(catalogProductsRetrieveResponseSubscriptionCyclesMax).nullish(),
+  "is_customizable": zod.boolean().optional(),
+  "is_made_to_order": zod.boolean().optional(),
+  "lead_time_days": zod.int().min(catalogProductsRetrieveResponseLeadTimeDaysMin).max(catalogProductsRetrieveResponseLeadTimeDaysMax).nullish(),
+  "seo_title": zod.string().max(catalogProductsRetrieveResponseSeoTitleMax).optional(),
+  "seo_description": zod.string().max(catalogProductsRetrieveResponseSeoDescriptionMax).optional(),
+  "price_min": zod.stringFormat('decimal', catalogProductsRetrieveResponsePriceMinRegExp).nullish(),
+  "price_max": zod.stringFormat('decimal', catalogProductsRetrieveResponsePriceMaxRegExp).nullish(),
+  "published_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "variants": zod.array(zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string().max(catalogProductsRetrieveResponseVariantsItemSkuMax),
+  "barcode": zod.string().max(catalogProductsRetrieveResponseVariantsItemBarcodeMax).optional(),
+  "price": zod.stringFormat('decimal', catalogProductsRetrieveResponseVariantsItemPriceRegExp),
+  "compare_at_price": zod.stringFormat('decimal', catalogProductsRetrieveResponseVariantsItemCompareAtPriceRegExp).nullish(),
+  "cost": zod.stringFormat('decimal', catalogProductsRetrieveResponseVariantsItemCostRegExp).nullish(),
+  "weight_grams": zod.int().min(catalogProductsRetrieveResponseVariantsItemWeightGramsMin).max(catalogProductsRetrieveResponseVariantsItemWeightGramsMax).nullish(),
+  "options": zod.unknown().optional(),
+  "position": zod.int().min(catalogProductsRetrieveResponseVariantsItemPositionMin).max(catalogProductsRetrieveResponseVariantsItemPositionMax).optional(),
+  "is_default": zod.boolean().optional(),
+  "is_active": zod.boolean().optional(),
+  "track_inventory": zod.boolean().optional(),
+  "media": zod.array(zod.string())
+})),
+  "media": zod.array(zod.object({
+  "asset": zod.uuid(),
+  "alt": zod.string().max(catalogProductsRetrieveResponseMediaItemAltMax).optional(),
+  "url": zod.string().nullable()
+})),
+  "bundle_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "sku": zod.string(),
+  "product_name": zod.string()
+})),
+  "customization_fields": zod.array(zod.object({
+  "id": zod.uuid(),
+  "label": zod.string(),
+  "kind": zod.enum(['text', 'textarea']).describe('* `text` - Single line\n* `textarea` - Multiple lines'),
+  "is_required": zod.boolean(),
+  "max_length": zod.int()
+})),
+  "files": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogProductsRetrieveResponseFilesItemNameMax),
+  "content_type": zod.string().max(catalogProductsRetrieveResponseFilesItemContentTypeMax),
+  "size": zod.int().min(catalogProductsRetrieveResponseFilesItemSizeMin).max(catalogProductsRetrieveResponseFilesItemSizeMax),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const CatalogProductsUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this product.')
+})
+
+export const catalogProductsUpdateBodyVariantAttributesItemMin = 1;
+
+export const catalogProductsUpdateBodyVariantsItemOptionsMinOne = 1;
+
+export const catalogProductsUpdateBodyCustomizationFieldsItemLabelMin = 1;
+
+
+
+export const CatalogProductsUpdateBody = zod.object({
+  "name": zod.string(),
+  "slug": zod.string().optional(),
+  "type": zod.enum(['simple', 'variable', 'bundle']).describe('* `simple` - Simple\n* `variable` - Variable\n* `bundle` - Bundle'),
+  "fulfilment": zod.enum(['physical', 'digital', 'service']).describe('* `physical` - Physical\n* `digital` - Digital\n* `service` - Service'),
+  "status": zod.enum(['draft', 'active', 'archived']).optional().describe('* `draft` - Draft\n* `active` - Active\n* `archived` - Archived'),
+  "brand": zod.string().optional(),
+  "description": zod.string().optional(),
+  "primary_category": zod.uuid().nullish(),
+  "categories": zod.array(zod.uuid()).optional(),
+  "attributes": zod.record(zod.string(), zod.unknown()).optional(),
+  "variant_attributes": zod.array(zod.string().min(catalogProductsUpdateBodyVariantAttributesItemMin)).optional(),
+  "is_downloadable": zod.boolean().optional(),
+  "is_subscription": zod.boolean().optional(),
+  "subscription_interval": zod.string().optional(),
+  "subscription_interval_count": zod.int().nullish(),
+  "subscription_cycles": zod.int().nullish(),
+  "is_customizable": zod.boolean().optional(),
+  "is_made_to_order": zod.boolean().optional(),
+  "lead_time_days": zod.int().nullish(),
+  "seo_title": zod.string().optional(),
+  "seo_description": zod.string().optional(),
+  "variants": zod.array(zod.object({
+  "id": zod.uuid().nullish(),
+  "sku": zod.string(),
+  "barcode": zod.string().optional(),
+  "price": zod.string(),
+  "compare_at_price": zod.string().nullish(),
+  "cost": zod.string().nullish(),
+  "weight_grams": zod.int().nullish(),
+  "options": zod.record(zod.string(), zod.string().min(catalogProductsUpdateBodyVariantsItemOptionsMinOne)).optional(),
+  "is_default": zod.boolean().optional(),
+  "is_active": zod.boolean().optional(),
+  "track_inventory": zod.boolean().optional(),
+  "media": zod.array(zod.uuid()).optional()
+})),
+  "media": zod.array(zod.object({
+  "asset": zod.uuid(),
+  "alt": zod.string().optional()
+})).optional(),
+  "bundle_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int()
+})).optional(),
+  "customization_fields": zod.array(zod.object({
+  "label": zod.string().min(catalogProductsUpdateBodyCustomizationFieldsItemLabelMin),
+  "kind": zod.enum(['text', 'textarea']).optional().describe('* `text` - Single line\n* `textarea` - Multiple lines'),
+  "is_required": zod.boolean().optional(),
+  "max_length": zod.int().optional()
+})).optional()
+}).describe('Full product document. Validation happens in ``services.save_product``.')
+
+export const catalogProductsUpdateResponseNameMax = 200;
+
+export const catalogProductsUpdateResponseSlugMax = 200;
+
+
+export const catalogProductsUpdateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogProductsUpdateResponseBrandMax = 100;
+
+export const catalogProductsUpdateResponseDescriptionMax = 10000;
+
+export const catalogProductsUpdateResponseSubscriptionIntervalCountMin = 0;
+export const catalogProductsUpdateResponseSubscriptionIntervalCountMax = 32767;
+
+export const catalogProductsUpdateResponseSubscriptionCyclesMin = 0;
+export const catalogProductsUpdateResponseSubscriptionCyclesMax = 32767;
+
+export const catalogProductsUpdateResponseLeadTimeDaysMin = 0;
+export const catalogProductsUpdateResponseLeadTimeDaysMax = 32767;
+
+export const catalogProductsUpdateResponseSeoTitleMax = 70;
+
+export const catalogProductsUpdateResponseSeoDescriptionMax = 160;
+
+export const catalogProductsUpdateResponsePriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsUpdateResponsePriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsUpdateResponseVariantsItemSkuMax = 64;
+
+export const catalogProductsUpdateResponseVariantsItemBarcodeMax = 64;
+
+export const catalogProductsUpdateResponseVariantsItemPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsUpdateResponseVariantsItemCompareAtPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsUpdateResponseVariantsItemCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsUpdateResponseVariantsItemWeightGramsMin = 0;
+export const catalogProductsUpdateResponseVariantsItemWeightGramsMax = 2147483647;
+
+export const catalogProductsUpdateResponseVariantsItemPositionMin = 0;
+export const catalogProductsUpdateResponseVariantsItemPositionMax = 2147483647;
+
+export const catalogProductsUpdateResponseMediaItemAltMax = 200;
+
+export const catalogProductsUpdateResponseFilesItemNameMax = 255;
+
+export const catalogProductsUpdateResponseFilesItemContentTypeMax = 100;
+
+export const catalogProductsUpdateResponseFilesItemSizeMin = 0;
+export const catalogProductsUpdateResponseFilesItemSizeMax = 9223372036854776000;
+
+
+
+export const CatalogProductsUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogProductsUpdateResponseNameMax),
+  "slug": zod.string().max(catalogProductsUpdateResponseSlugMax).regex(catalogProductsUpdateResponseSlugRegExp),
+  "type": zod.enum(['simple', 'variable', 'bundle']).optional().describe('* `simple` - Simple\n* `variable` - Variable\n* `bundle` - Bundle'),
+  "fulfilment": zod.enum(['physical', 'digital', 'service']).optional().describe('* `physical` - Physical\n* `digital` - Digital\n* `service` - Service'),
+  "status": zod.enum(['draft', 'active', 'archived']).optional().describe('* `draft` - Draft\n* `active` - Active\n* `archived` - Archived'),
+  "brand": zod.string().max(catalogProductsUpdateResponseBrandMax).optional(),
+  "description": zod.string().max(catalogProductsUpdateResponseDescriptionMax).optional(),
+  "primary_category": zod.uuid().nullish(),
+  "categories": zod.array(zod.string()),
+  "attributes": zod.unknown().optional(),
+  "variant_attributes": zod.unknown().optional(),
+  "is_downloadable": zod.boolean().optional(),
+  "is_subscription": zod.boolean().optional(),
+  "subscription_interval": zod.union([zod.enum(['day', 'week', 'month', 'year']).describe('* `day` - Day\n* `week` - Week\n* `month` - Month\n* `year` - Year'),zod.enum([''])]).optional(),
+  "subscription_interval_count": zod.int().min(catalogProductsUpdateResponseSubscriptionIntervalCountMin).max(catalogProductsUpdateResponseSubscriptionIntervalCountMax).nullish(),
+  "subscription_cycles": zod.int().min(catalogProductsUpdateResponseSubscriptionCyclesMin).max(catalogProductsUpdateResponseSubscriptionCyclesMax).nullish(),
+  "is_customizable": zod.boolean().optional(),
+  "is_made_to_order": zod.boolean().optional(),
+  "lead_time_days": zod.int().min(catalogProductsUpdateResponseLeadTimeDaysMin).max(catalogProductsUpdateResponseLeadTimeDaysMax).nullish(),
+  "seo_title": zod.string().max(catalogProductsUpdateResponseSeoTitleMax).optional(),
+  "seo_description": zod.string().max(catalogProductsUpdateResponseSeoDescriptionMax).optional(),
+  "price_min": zod.stringFormat('decimal', catalogProductsUpdateResponsePriceMinRegExp).nullish(),
+  "price_max": zod.stringFormat('decimal', catalogProductsUpdateResponsePriceMaxRegExp).nullish(),
+  "published_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "variants": zod.array(zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string().max(catalogProductsUpdateResponseVariantsItemSkuMax),
+  "barcode": zod.string().max(catalogProductsUpdateResponseVariantsItemBarcodeMax).optional(),
+  "price": zod.stringFormat('decimal', catalogProductsUpdateResponseVariantsItemPriceRegExp),
+  "compare_at_price": zod.stringFormat('decimal', catalogProductsUpdateResponseVariantsItemCompareAtPriceRegExp).nullish(),
+  "cost": zod.stringFormat('decimal', catalogProductsUpdateResponseVariantsItemCostRegExp).nullish(),
+  "weight_grams": zod.int().min(catalogProductsUpdateResponseVariantsItemWeightGramsMin).max(catalogProductsUpdateResponseVariantsItemWeightGramsMax).nullish(),
+  "options": zod.unknown().optional(),
+  "position": zod.int().min(catalogProductsUpdateResponseVariantsItemPositionMin).max(catalogProductsUpdateResponseVariantsItemPositionMax).optional(),
+  "is_default": zod.boolean().optional(),
+  "is_active": zod.boolean().optional(),
+  "track_inventory": zod.boolean().optional(),
+  "media": zod.array(zod.string())
+})),
+  "media": zod.array(zod.object({
+  "asset": zod.uuid(),
+  "alt": zod.string().max(catalogProductsUpdateResponseMediaItemAltMax).optional(),
+  "url": zod.string().nullable()
+})),
+  "bundle_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "sku": zod.string(),
+  "product_name": zod.string()
+})),
+  "customization_fields": zod.array(zod.object({
+  "id": zod.uuid(),
+  "label": zod.string(),
+  "kind": zod.enum(['text', 'textarea']).describe('* `text` - Single line\n* `textarea` - Multiple lines'),
+  "is_required": zod.boolean(),
+  "max_length": zod.int()
+})),
+  "files": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogProductsUpdateResponseFilesItemNameMax),
+  "content_type": zod.string().max(catalogProductsUpdateResponseFilesItemContentTypeMax),
+  "size": zod.int().min(catalogProductsUpdateResponseFilesItemSizeMin).max(catalogProductsUpdateResponseFilesItemSizeMax),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const CatalogProductsDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this product.')
+})
+
+export const CatalogProductsDestroyResponse = zod.void()
+
+
+export const CatalogProductsDuplicateCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this product.')
+})
+
+export const catalogProductsDuplicateCreateResponseNameMax = 200;
+
+export const catalogProductsDuplicateCreateResponseSlugMax = 200;
+
+
+export const catalogProductsDuplicateCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const catalogProductsDuplicateCreateResponseBrandMax = 100;
+
+export const catalogProductsDuplicateCreateResponseDescriptionMax = 10000;
+
+export const catalogProductsDuplicateCreateResponseSubscriptionIntervalCountMin = 0;
+export const catalogProductsDuplicateCreateResponseSubscriptionIntervalCountMax = 32767;
+
+export const catalogProductsDuplicateCreateResponseSubscriptionCyclesMin = 0;
+export const catalogProductsDuplicateCreateResponseSubscriptionCyclesMax = 32767;
+
+export const catalogProductsDuplicateCreateResponseLeadTimeDaysMin = 0;
+export const catalogProductsDuplicateCreateResponseLeadTimeDaysMax = 32767;
+
+export const catalogProductsDuplicateCreateResponseSeoTitleMax = 70;
+
+export const catalogProductsDuplicateCreateResponseSeoDescriptionMax = 160;
+
+export const catalogProductsDuplicateCreateResponsePriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsDuplicateCreateResponsePriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsDuplicateCreateResponseVariantsItemSkuMax = 64;
+
+export const catalogProductsDuplicateCreateResponseVariantsItemBarcodeMax = 64;
+
+export const catalogProductsDuplicateCreateResponseVariantsItemPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsDuplicateCreateResponseVariantsItemCompareAtPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsDuplicateCreateResponseVariantsItemCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsDuplicateCreateResponseVariantsItemWeightGramsMin = 0;
+export const catalogProductsDuplicateCreateResponseVariantsItemWeightGramsMax = 2147483647;
+
+export const catalogProductsDuplicateCreateResponseVariantsItemPositionMin = 0;
+export const catalogProductsDuplicateCreateResponseVariantsItemPositionMax = 2147483647;
+
+export const catalogProductsDuplicateCreateResponseMediaItemAltMax = 200;
+
+export const catalogProductsDuplicateCreateResponseFilesItemNameMax = 255;
+
+export const catalogProductsDuplicateCreateResponseFilesItemContentTypeMax = 100;
+
+export const catalogProductsDuplicateCreateResponseFilesItemSizeMin = 0;
+export const catalogProductsDuplicateCreateResponseFilesItemSizeMax = 9223372036854776000;
+
+
+
+export const CatalogProductsDuplicateCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogProductsDuplicateCreateResponseNameMax),
+  "slug": zod.string().max(catalogProductsDuplicateCreateResponseSlugMax).regex(catalogProductsDuplicateCreateResponseSlugRegExp),
+  "type": zod.enum(['simple', 'variable', 'bundle']).optional().describe('* `simple` - Simple\n* `variable` - Variable\n* `bundle` - Bundle'),
+  "fulfilment": zod.enum(['physical', 'digital', 'service']).optional().describe('* `physical` - Physical\n* `digital` - Digital\n* `service` - Service'),
+  "status": zod.enum(['draft', 'active', 'archived']).optional().describe('* `draft` - Draft\n* `active` - Active\n* `archived` - Archived'),
+  "brand": zod.string().max(catalogProductsDuplicateCreateResponseBrandMax).optional(),
+  "description": zod.string().max(catalogProductsDuplicateCreateResponseDescriptionMax).optional(),
+  "primary_category": zod.uuid().nullish(),
+  "categories": zod.array(zod.string()),
+  "attributes": zod.unknown().optional(),
+  "variant_attributes": zod.unknown().optional(),
+  "is_downloadable": zod.boolean().optional(),
+  "is_subscription": zod.boolean().optional(),
+  "subscription_interval": zod.union([zod.enum(['day', 'week', 'month', 'year']).describe('* `day` - Day\n* `week` - Week\n* `month` - Month\n* `year` - Year'),zod.enum([''])]).optional(),
+  "subscription_interval_count": zod.int().min(catalogProductsDuplicateCreateResponseSubscriptionIntervalCountMin).max(catalogProductsDuplicateCreateResponseSubscriptionIntervalCountMax).nullish(),
+  "subscription_cycles": zod.int().min(catalogProductsDuplicateCreateResponseSubscriptionCyclesMin).max(catalogProductsDuplicateCreateResponseSubscriptionCyclesMax).nullish(),
+  "is_customizable": zod.boolean().optional(),
+  "is_made_to_order": zod.boolean().optional(),
+  "lead_time_days": zod.int().min(catalogProductsDuplicateCreateResponseLeadTimeDaysMin).max(catalogProductsDuplicateCreateResponseLeadTimeDaysMax).nullish(),
+  "seo_title": zod.string().max(catalogProductsDuplicateCreateResponseSeoTitleMax).optional(),
+  "seo_description": zod.string().max(catalogProductsDuplicateCreateResponseSeoDescriptionMax).optional(),
+  "price_min": zod.stringFormat('decimal', catalogProductsDuplicateCreateResponsePriceMinRegExp).nullish(),
+  "price_max": zod.stringFormat('decimal', catalogProductsDuplicateCreateResponsePriceMaxRegExp).nullish(),
+  "published_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "variants": zod.array(zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string().max(catalogProductsDuplicateCreateResponseVariantsItemSkuMax),
+  "barcode": zod.string().max(catalogProductsDuplicateCreateResponseVariantsItemBarcodeMax).optional(),
+  "price": zod.stringFormat('decimal', catalogProductsDuplicateCreateResponseVariantsItemPriceRegExp),
+  "compare_at_price": zod.stringFormat('decimal', catalogProductsDuplicateCreateResponseVariantsItemCompareAtPriceRegExp).nullish(),
+  "cost": zod.stringFormat('decimal', catalogProductsDuplicateCreateResponseVariantsItemCostRegExp).nullish(),
+  "weight_grams": zod.int().min(catalogProductsDuplicateCreateResponseVariantsItemWeightGramsMin).max(catalogProductsDuplicateCreateResponseVariantsItemWeightGramsMax).nullish(),
+  "options": zod.unknown().optional(),
+  "position": zod.int().min(catalogProductsDuplicateCreateResponseVariantsItemPositionMin).max(catalogProductsDuplicateCreateResponseVariantsItemPositionMax).optional(),
+  "is_default": zod.boolean().optional(),
+  "is_active": zod.boolean().optional(),
+  "track_inventory": zod.boolean().optional(),
+  "media": zod.array(zod.string())
+})),
+  "media": zod.array(zod.object({
+  "asset": zod.uuid(),
+  "alt": zod.string().max(catalogProductsDuplicateCreateResponseMediaItemAltMax).optional(),
+  "url": zod.string().nullable()
+})),
+  "bundle_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "sku": zod.string(),
+  "product_name": zod.string()
+})),
+  "customization_fields": zod.array(zod.object({
+  "id": zod.uuid(),
+  "label": zod.string(),
+  "kind": zod.enum(['text', 'textarea']).describe('* `text` - Single line\n* `textarea` - Multiple lines'),
+  "is_required": zod.boolean(),
+  "max_length": zod.int()
+})),
+  "files": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogProductsDuplicateCreateResponseFilesItemNameMax),
+  "content_type": zod.string().max(catalogProductsDuplicateCreateResponseFilesItemContentTypeMax),
+  "size": zod.int().min(catalogProductsDuplicateCreateResponseFilesItemSizeMin).max(catalogProductsDuplicateCreateResponseFilesItemSizeMax),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const CatalogProductsFilesListParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this product.')
+})
+
+export const catalogProductsFilesListResponseNameMax = 255;
+
+export const catalogProductsFilesListResponseContentTypeMax = 100;
+
+export const catalogProductsFilesListResponseSizeMin = 0;
+export const catalogProductsFilesListResponseSizeMax = 9223372036854776000;
+
+
+
+export const CatalogProductsFilesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogProductsFilesListResponseNameMax),
+  "content_type": zod.string().max(catalogProductsFilesListResponseContentTypeMax),
+  "size": zod.int().min(catalogProductsFilesListResponseSizeMin).max(catalogProductsFilesListResponseSizeMax),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+export const CatalogProductsFilesListResponse = zod.array(CatalogProductsFilesListResponseItem)
+
+
+export const CatalogProductsFilesCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this product.')
+})
+
+export const CatalogProductsFilesCreateBody = zod.object({
+  "file": zod.instanceof(Blob)
+})
+
+export const catalogProductsFilesCreateResponseNameMax = 255;
+
+export const catalogProductsFilesCreateResponseContentTypeMax = 100;
+
+export const catalogProductsFilesCreateResponseSizeMin = 0;
+export const catalogProductsFilesCreateResponseSizeMax = 9223372036854776000;
+
+
+
+export const CatalogProductsFilesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(catalogProductsFilesCreateResponseNameMax),
+  "content_type": zod.string().max(catalogProductsFilesCreateResponseContentTypeMax),
+  "size": zod.int().min(catalogProductsFilesCreateResponseSizeMin).max(catalogProductsFilesCreateResponseSizeMax),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const catalogProductsFilesDestroyPathFileIdRegExp = new RegExp('^[0-9a-f-]{36}$');
+
+
+export const CatalogProductsFilesDestroyParams = zod.object({
+  "file_id": zod.string().regex(catalogProductsFilesDestroyPathFileIdRegExp),
+  "id": zod.uuid().describe('A UUID string identifying this product.')
+})
+
+export const CatalogProductsFilesDestroyResponse = zod.void()
+
+
+/**
+ * Staff download of a private deliverable, streamed through the API (no public URL).
+ */
+export const catalogProductsFilesDownloadRetrievePathFileIdRegExp = new RegExp('^[0-9a-f-]{36}$');
+
+
+export const CatalogProductsFilesDownloadRetrieveParams = zod.object({
+  "file_id": zod.string().regex(catalogProductsFilesDownloadRetrievePathFileIdRegExp),
+  "id": zod.uuid().describe('A UUID string identifying this product.')
+})
+
+export const CatalogProductsFilesDownloadRetrieveResponse = zod.unknown()
+
+
+export const catalogProductsBulkCreateBodyIdsMin = 1;
+export const catalogProductsBulkCreateBodyIdsMax = 200;
+
+
+
+export const CatalogProductsBulkCreateBody = zod.object({
+  "ids": zod.array(zod.uuid()).min(catalogProductsBulkCreateBodyIdsMin).max(catalogProductsBulkCreateBodyIdsMax),
+  "action": zod.enum(['activate', 'archive', 'delete', 'draft']).describe('* `activate` - activate\n* `archive` - archive\n* `delete` - delete\n* `draft` - draft')
+})
+
+export const CatalogProductsBulkCreateResponse = zod.object({
+  "count": zod.int()
+})
+
+
+/**
+ * Variant rows for every combination of the chosen options. Nothing is saved.
+ */
+export const catalogProductsVariantMatrixCreateBodyOptionsItemMin = 1;
+
+
+
+export const CatalogProductsVariantMatrixCreateBody = zod.object({
+  "name": zod.string().optional(),
+  "base_sku": zod.string().optional(),
+  "price": zod.string().optional(),
+  "categories": zod.array(zod.uuid()).optional(),
+  "options": zod.record(zod.string(), zod.array(zod.string().min(catalogProductsVariantMatrixCreateBodyOptionsItemMin)))
+})
+
+export const CatalogProductsVariantMatrixCreateResponseItem = zod.object({
+  "id": zod.uuid().nullish(),
+  "sku": zod.string(),
+  "barcode": zod.string().optional(),
+  "price": zod.string(),
+  "compare_at_price": zod.string().nullish(),
+  "cost": zod.string().nullish(),
+  "weight_grams": zod.int().nullish(),
+  "options": zod.record(zod.string(), zod.string()).optional(),
+  "is_default": zod.boolean().optional(),
+  "is_active": zod.boolean().optional(),
+  "track_inventory": zod.boolean().optional(),
+  "media": zod.array(zod.uuid()).optional()
+})
+export const CatalogProductsVariantMatrixCreateResponse = zod.array(CatalogProductsVariantMatrixCreateResponseItem)
+
+
 export const ModulesListResponseItem = zod.object({
   "code": zod.string(),
   "name": zod.string(),

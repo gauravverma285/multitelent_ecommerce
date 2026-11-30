@@ -188,6 +188,121 @@ paths:
               schema:
                 $ref: '#/components/schemas/StoreBootstrap'
           description: ''
+  /api/v1/store/catalog/categories:
+    get:
+      operationId: catalog_categories_list
+      tags:
+      - catalog
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicCategory'
+          description: ''
+  /api/v1/store/catalog/categories/{slug}:
+    get:
+      operationId: catalog_categories_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCategoryDetail'
+          description: ''
+  /api/v1/store/catalog/products:
+    get:
+      operationId: catalog_products_list
+      description: 'Attribute filters: f.<code>=a,b (dropdown / multi-select), f.<code>=true|false,
+        f.<code>.min / f.<code>.max (number).'
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category slug (includes sub-categories)
+      - in: query
+        name: ids
+        schema:
+          type: string
+        description: Comma-separated product ids (max 50)
+      - in: query
+        name: max_price
+        schema:
+          type: number
+      - in: query
+        name: min_price
+        schema:
+          type: number
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: sort
+        schema:
+          type: string
+          enum:
+          - name
+          - newest
+          - price_asc
+          - price_desc
+          - relevance
+      tags:
+      - catalog
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicProductCard'
+          description: ''
+  /api/v1/store/catalog/products/{slug}:
+    get:
+      operationId: catalog_products_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProductDetail'
+          description: ''
   /api/v1/store/newsletter:
     post:
       operationId: newsletter_create
@@ -244,6 +359,45 @@ components:
       - primary_color
       - secondary_color
       - store_name
+    Crumb:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+      - name
+      - slug
+    CustomizationField:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        label:
+          type: string
+        kind:
+          $ref: '#/components/schemas/CustomizationKindEnum'
+        is_required:
+          type: boolean
+        max_length:
+          type: integer
+      required:
+      - id
+      - is_required
+      - kind
+      - label
+      - max_length
+    CustomizationKindEnum:
+      enum:
+      - text
+      - textarea
+      type: string
+      description: |-
+        * `text` - Single line
+        * `textarea` - Multiple lines
     EmailRequest:
       type: object
       properties:
@@ -254,6 +408,24 @@ components:
           maxLength: 254
       required:
       - email
+    Filter:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+      required:
+      - code
+      - name
+      - options
+      - type
     LoginRequest:
       type: object
       properties:
@@ -310,6 +482,19 @@ components:
           maxLength: 254
       required:
       - email
+    Option:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+        swatch:
+          type: string
+      required:
+      - label
+      - swatch
+      - value
     PasswordChangeRequest:
       type: object
       properties:
@@ -350,6 +535,108 @@ components:
         * `tenant_staff` - Tenant staff
         * `customer` - Customer
         * `seller` - Seller
+    PublicBundleItem:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        sku:
+          type: string
+        quantity:
+          type: integer
+      required:
+      - name
+      - quantity
+      - sku
+      - slug
+    PublicCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        depth:
+          type: integer
+      required:
+      - depth
+      - description
+      - id
+      - image_url
+      - name
+      - parent
+      - slug
+    PublicCategoryDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        depth:
+          type: integer
+        seo_title:
+          type: string
+        seo_description:
+          type: string
+        breadcrumb:
+          type: array
+          items:
+            $ref: '#/components/schemas/Crumb'
+        filters:
+          type: array
+          items:
+            $ref: '#/components/schemas/Filter'
+      required:
+      - breadcrumb
+      - depth
+      - description
+      - filters
+      - id
+      - image_url
+      - name
+      - parent
+      - seo_description
+      - seo_title
+      - slug
+    PublicMedia:
+      type: object
+      properties:
+        url:
+          type: string
+        alt:
+          type: string
+      required:
+      - alt
+      - url
     PublicPage:
       type: object
       properties:
@@ -373,6 +660,154 @@ components:
       - theme
       - title
       - version
+    PublicProductCard:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        brand:
+          type: string
+        type:
+          type: string
+        price_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        price_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        compare_at_price:
+          type: string
+          nullable: true
+          readOnly: true
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - brand
+      - compare_at_price
+      - id
+      - image_url
+      - name
+      - price_max
+      - price_min
+      - slug
+      - type
+    PublicProductDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        brand:
+          type: string
+        type:
+          type: string
+        fulfilment:
+          type: string
+        description:
+          type: string
+        seo_title:
+          type: string
+        seo_description:
+          type: string
+        price_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        price_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        is_downloadable:
+          type: boolean
+        is_subscription:
+          type: boolean
+        subscription_interval:
+          type: string
+        subscription_interval_count:
+          type: integer
+          nullable: true
+        subscription_cycles:
+          type: integer
+          nullable: true
+        is_made_to_order:
+          type: boolean
+        lead_time_days:
+          type: integer
+          nullable: true
+        is_customizable:
+          type: boolean
+        breadcrumb:
+          type: array
+          items:
+            $ref: '#/components/schemas/Crumb'
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicMedia'
+        specifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Spec'
+        variant_attributes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Filter'
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicVariant'
+        bundle_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicBundleItem'
+        customization_fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomizationField'
+      required:
+      - brand
+      - breadcrumb
+      - bundle_items
+      - customization_fields
+      - description
+      - fulfilment
+      - id
+      - is_customizable
+      - is_downloadable
+      - is_made_to_order
+      - is_subscription
+      - lead_time_days
+      - media
+      - name
+      - price_max
+      - price_min
+      - seo_description
+      - seo_title
+      - slug
+      - specifications
+      - subscription_cycles
+      - subscription_interval
+      - subscription_interval_count
+      - type
+      - variant_attributes
+      - variants
     PublicTenant:
       type: object
       properties:
@@ -396,6 +831,41 @@ components:
       - name
       - slug
       - timezone
+    PublicVariant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        compare_at_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        options:
+          type: object
+          additionalProperties:
+            type: string
+        is_default:
+          type: boolean
+        image_urls:
+          type: array
+          items:
+            type: string
+      required:
+      - compare_at_price
+      - id
+      - image_urls
+      - is_default
+      - options
+      - price
+      - sku
     RefreshRequest:
       type: object
       properties:
@@ -441,6 +911,19 @@ components:
       required:
       - email
       - password
+    Spec:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        value:
+          type: string
+      required:
+      - code
+      - name
+      - value
     StoreBootstrap:
       type: object
       properties:

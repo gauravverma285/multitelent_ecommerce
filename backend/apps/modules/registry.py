@@ -32,6 +32,13 @@ MODULES: tuple[ModuleDef, ...] = (
         default_enabled=True,
     ),
     ModuleDef(
+        "catalog",
+        "Catalog",
+        "Categories, attributes, products, variants and bundles.",
+        is_core=True,
+        default_enabled=True,
+    ),
+    ModuleDef(
         "multivendor",
         "Multi-vendor marketplace",
         "Seller onboarding, commissions and payouts. Functionality ships in Phase 9; "

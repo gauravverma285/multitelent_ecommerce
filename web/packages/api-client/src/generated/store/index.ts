@@ -33,12 +33,50 @@ export interface Branding {
   secondary_color: string;
 }
 
+export interface Crumb {
+  name: string;
+  slug: string;
+}
+
+/**
+ * * `text` - Single line
+ * * `textarea` - Multiple lines
+ */
+export type CustomizationKindEnum = typeof CustomizationKindEnum[keyof typeof CustomizationKindEnum];
+
+
+export const CustomizationKindEnum = {
+  text: 'text',
+  textarea: 'textarea',
+} as const;
+
+export interface CustomizationField {
+  readonly id: string;
+  label: string;
+  kind: CustomizationKindEnum;
+  is_required: boolean;
+  max_length: number;
+}
+
 export interface EmailRequest {
   /**
      * @minLength 1
      * @maxLength 254
      */
   email: string;
+}
+
+export interface Option {
+  value: string;
+  label: string;
+  swatch: string;
+}
+
+export interface Filter {
+  code: string;
+  name: string;
+  type: string;
+  options: Option[];
 }
 
 /**
@@ -148,6 +186,46 @@ export interface PasswordResetRequest {
   new_password: string;
 }
 
+export interface PublicBundleItem {
+  name: string;
+  slug: string;
+  sku: string;
+  quantity: number;
+}
+
+export interface PublicCategory {
+  id: string;
+  /** @nullable */
+  parent: string | null;
+  name: string;
+  slug: string;
+  description: string;
+  /** @nullable */
+  readonly image_url: string | null;
+  depth: number;
+}
+
+export interface PublicCategoryDetail {
+  id: string;
+  /** @nullable */
+  parent: string | null;
+  name: string;
+  slug: string;
+  description: string;
+  /** @nullable */
+  readonly image_url: string | null;
+  depth: number;
+  seo_title: string;
+  seo_description: string;
+  breadcrumb: Crumb[];
+  filters: Filter[];
+}
+
+export interface PublicMedia {
+  url: string;
+  alt: string;
+}
+
 export interface PublicPage {
   slug: string;
   title: string;
@@ -156,6 +234,91 @@ export interface PublicPage {
   content: unknown;
   theme: unknown;
   version: number;
+}
+
+export interface PublicProductCard {
+  id: string;
+  name: string;
+  slug: string;
+  brand: string;
+  type: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  price_min: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  price_max: string | null;
+  /** @nullable */
+  readonly compare_at_price: string | null;
+  /** @nullable */
+  readonly image_url: string | null;
+}
+
+export interface Spec {
+  code: string;
+  name: string;
+  value: string;
+}
+
+export type PublicVariantOptions = {[key: string]: string};
+
+export interface PublicVariant {
+  id: string;
+  sku: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  price: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  compare_at_price: string | null;
+  options: PublicVariantOptions;
+  is_default: boolean;
+  image_urls: string[];
+}
+
+export interface PublicProductDetail {
+  id: string;
+  name: string;
+  slug: string;
+  brand: string;
+  type: string;
+  fulfilment: string;
+  description: string;
+  seo_title: string;
+  seo_description: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  price_min: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  price_max: string | null;
+  is_downloadable: boolean;
+  is_subscription: boolean;
+  subscription_interval: string;
+  /** @nullable */
+  subscription_interval_count: number | null;
+  /** @nullable */
+  subscription_cycles: number | null;
+  is_made_to_order: boolean;
+  /** @nullable */
+  lead_time_days: number | null;
+  is_customizable: boolean;
+  breadcrumb: Crumb[];
+  media: PublicMedia[];
+  specifications: Spec[];
+  variant_attributes: Filter[];
+  variants: PublicVariant[];
+  bundle_items: PublicBundleItem[];
+  customization_fields: CustomizationField[];
 }
 
 export interface PublicTenant {
@@ -221,6 +384,30 @@ export interface TokenResponse {
   refresh_token?: string;
   user: User;
 }
+
+export type CatalogProductsListParams = {
+  /** Category slug (includes sub-categories) */
+  category?: string;
+  /** Comma-separated product ids (max 50) */
+  ids?: string;
+  max_price?: number;
+  min_price?: number;
+  page?: number;
+  page_size?: number;
+  q?: string;
+  sort?: CatalogProductsListSort;
+};
+
+export type CatalogProductsListSort = typeof CatalogProductsListSort[keyof typeof CatalogProductsListSort];
+
+
+export const CatalogProductsListSort = {
+  name: 'name',
+  newest: 'newest',
+  price_asc: 'price_asc',
+  price_desc: 'price_desc',
+  relevance: 'relevance',
+} as const;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -1216,6 +1403,444 @@ export function useBootstrapRetrieve<TData = Awaited<ReturnType<typeof bootstrap
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getBootstrapRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogCategoriesListResponse200 = {
+  data: PublicCategory[]
+  status: 200
+}
+
+export type catalogCategoriesListResponseSuccess = (catalogCategoriesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogCategoriesListResponse = (catalogCategoriesListResponseSuccess)
+
+export const getCatalogCategoriesListUrl = () => {
+
+
+
+
+  return `/api/v1/store/catalog/categories`
+}
+
+export const catalogCategoriesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<catalogCategoriesListResponse> => {
+
+  return apiFetch<catalogCategoriesListResponse>(getCatalogCategoriesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogCategoriesListQueryKey = () => {
+    return [
+    `/api/v1/store/catalog/categories`
+    ] as const;
+    }
+
+
+export const getCatalogCategoriesListQueryOptions = <TData = Awaited<ReturnType<typeof catalogCategoriesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogCategoriesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogCategoriesList>>> = ({ signal }) => catalogCategoriesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogCategoriesListQueryResult = NonNullable<Awaited<ReturnType<typeof catalogCategoriesList>>>
+export type CatalogCategoriesListQueryError = ErrorType<unknown>
+
+
+export function useCatalogCategoriesList<TData = Awaited<ReturnType<typeof catalogCategoriesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogCategoriesList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogCategoriesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesList<TData = Awaited<ReturnType<typeof catalogCategoriesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogCategoriesList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogCategoriesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesList<TData = Awaited<ReturnType<typeof catalogCategoriesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesList<TData = Awaited<ReturnType<typeof catalogCategoriesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogCategoriesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogCategoriesRetrieveResponse200 = {
+  data: PublicCategoryDetail
+  status: 200
+}
+
+export type catalogCategoriesRetrieveResponseSuccess = (catalogCategoriesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogCategoriesRetrieveResponse = (catalogCategoriesRetrieveResponseSuccess)
+
+export const getCatalogCategoriesRetrieveUrl = (slug: string,) => {
+
+
+
+
+  return `/api/v1/store/catalog/categories/${slug}`
+}
+
+export const catalogCategoriesRetrieve = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogCategoriesRetrieveResponse> => {
+
+  return apiFetch<catalogCategoriesRetrieveResponse>(getCatalogCategoriesRetrieveUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogCategoriesRetrieveQueryKey = (slug: string,) => {
+    return [
+    `/api/v1/store/catalog/categories/${slug}`
+    ] as const;
+    }
+
+
+export const getCatalogCategoriesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError = ErrorType<unknown>>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogCategoriesRetrieveQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>> = ({ signal }) => catalogCategoriesRetrieve(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogCategoriesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>>
+export type CatalogCategoriesRetrieveQueryError = ErrorType<unknown>
+
+
+export function useCatalogCategoriesRetrieve<TData = Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogCategoriesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogCategoriesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesRetrieve<TData = Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogCategoriesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogCategoriesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesRetrieve<TData = Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesRetrieve<TData = Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogCategoriesRetrieveQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogProductsListResponse200 = {
+  data: PublicProductCard[]
+  status: 200
+}
+
+export type catalogProductsListResponseSuccess = (catalogProductsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsListResponse = (catalogProductsListResponseSuccess)
+
+export const getCatalogProductsListUrl = (params?: CatalogProductsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/catalog/products?${stringifiedParams}` : `/api/v1/store/catalog/products`
+}
+
+/**
+ * Attribute filters: f.<code>=a,b (dropdown / multi-select), f.<code>=true|false, f.<code>.min / f.<code>.max (number).
+ */
+export const catalogProductsList = async (params?: CatalogProductsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsListResponse> => {
+
+  return apiFetch<catalogProductsListResponse>(getCatalogProductsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsListQueryKey = (params?: CatalogProductsListParams,) => {
+    return [
+    `/api/v1/store/catalog/products`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCatalogProductsListQueryOptions = <TData = Awaited<ReturnType<typeof catalogProductsList>>, TError = ErrorType<unknown>>(params?: CatalogProductsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogProductsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogProductsList>>> = ({ signal }) => catalogProductsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogProductsListQueryResult = NonNullable<Awaited<ReturnType<typeof catalogProductsList>>>
+export type CatalogProductsListQueryError = ErrorType<unknown>
+
+
+/** Attribute filters: f.<code>=a,b (dropdown / multi-select), f.<code>=true|false, f.<code>.min / f.<code>.max (number). */
+export function useCatalogProductsList<TData = Awaited<ReturnType<typeof catalogProductsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  CatalogProductsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Attribute filters: f.<code>=a,b (dropdown / multi-select), f.<code>=true|false, f.<code>.min / f.<code>.max (number). */
+export function useCatalogProductsList<TData = Awaited<ReturnType<typeof catalogProductsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogProductsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Attribute filters: f.<code>=a,b (dropdown / multi-select), f.<code>=true|false, f.<code>.min / f.<code>.max (number). */
+export function useCatalogProductsList<TData = Awaited<ReturnType<typeof catalogProductsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogProductsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Attribute filters: f.<code>=a,b (dropdown / multi-select), f.<code>=true|false, f.<code>.min / f.<code>.max (number). */
+export function useCatalogProductsList<TData = Awaited<ReturnType<typeof catalogProductsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogProductsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogProductsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogProductsRetrieveResponse200 = {
+  data: PublicProductDetail
+  status: 200
+}
+
+export type catalogProductsRetrieveResponseSuccess = (catalogProductsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsRetrieveResponse = (catalogProductsRetrieveResponseSuccess)
+
+export const getCatalogProductsRetrieveUrl = (slug: string,) => {
+
+
+
+
+  return `/api/v1/store/catalog/products/${slug}`
+}
+
+export const catalogProductsRetrieve = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsRetrieveResponse> => {
+
+  return apiFetch<catalogProductsRetrieveResponse>(getCatalogProductsRetrieveUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsRetrieveQueryKey = (slug: string,) => {
+    return [
+    `/api/v1/store/catalog/products/${slug}`
+    ] as const;
+    }
+
+
+export const getCatalogProductsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError = ErrorType<unknown>>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogProductsRetrieveQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogProductsRetrieve>>> = ({ signal }) => catalogProductsRetrieve(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogProductsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogProductsRetrieve>>>
+export type CatalogProductsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useCatalogProductsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogProductsRetrieveQueryOptions(slug,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

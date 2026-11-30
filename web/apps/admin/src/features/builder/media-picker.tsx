@@ -3,7 +3,7 @@
 import { Alert, Button } from "@platform/ui";
 import { useRef, useState } from "react";
 
-import { useBuilderMutations, useMedia } from "./api";
+import { type MediaItem, useBuilderMutations, useMedia } from "./api";
 
 /** Image field: shows the current image, opens the media library, uploads new images. */
 export function ImageField({
@@ -39,8 +39,8 @@ export function ImageField({
       {open ? (
         <MediaLibrary
           onClose={() => setOpen(false)}
-          onPick={(url) => {
-            onChange(url);
+          onPick={(item) => {
+            onChange(item.url);
             setOpen(false);
           }}
         />
@@ -49,7 +49,8 @@ export function ImageField({
   );
 }
 
-function MediaLibrary({ onClose, onPick }: { onClose: () => void; onPick: (url: string) => void }) {
+/** Media library dialog: pick an existing image or upload one. Shared with the catalog. */
+export function MediaLibrary({ onClose, onPick }: { onClose: () => void; onPick: (item: MediaItem) => void }) {
   const media = useMedia();
   const { upload } = useBuilderMutations();
   const input = useRef<HTMLInputElement>(null);
@@ -68,7 +69,7 @@ function MediaLibrary({ onClose, onPick }: { onClose: () => void; onPick: (url: 
               onChange={async (e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
-                if (file) await upload.mutateAsync(file).then((m) => onPick(m.url), () => undefined);
+                if (file) await upload.mutateAsync(file).then((m) => onPick(m), () => undefined);
               }}
             />
             <Button size="sm" onClick={() => input.current?.click()} disabled={upload.isPending}>
@@ -87,7 +88,7 @@ function MediaLibrary({ onClose, onPick }: { onClose: () => void; onPick: (url: 
               key={m.id}
               type="button"
               className="overflow-hidden rounded-md border border-border text-left hover:ring-2 hover:ring-ring"
-              onClick={() => onPick(m.url)}
+              onClick={() => onPick(m)}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- tenant media */}
               <img src={m.url} alt={m.original_name} className="aspect-square w-full object-cover" />

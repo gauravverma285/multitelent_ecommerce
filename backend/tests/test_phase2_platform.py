@@ -438,7 +438,7 @@ def test_platform_settings(client, ptoken) -> None:
 
 def test_module_catalog(client, ptoken) -> None:
     codes = [m["code"] for m in pget(client, "/modules", ptoken).json()]
-    assert set(codes[:2]) == {"builder", "core"} and "multivendor" in codes
+    assert set(codes[:3]) == {"builder", "catalog", "core"} and "multivendor" in codes
 
 
 def test_analytics_overview(client, tenant_a, tenant_b, ptoken, make_plan, make_customer) -> None:

@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "apps.platform_ops",
     "apps.support",
     "apps.builder",
+    "apps.catalog",
 ]
 
 MIDDLEWARE = [
@@ -212,6 +213,10 @@ SPECTACULAR_SETTINGS = {
         "SubscriptionStatusEnum": "apps.subscriptions.models.Subscription.Status",
         "DomainVerificationStatusEnum": "apps.tenancy.models.TenantDomain.Verification",
         "UserStatusEnum": "apps.accounts.models.User.Status",
+        "ProductStatusEnum": "apps.catalog.models.Product.Status",
+        "ProductTypeEnum": "apps.catalog.models.Product.Type",
+        "AttributeTypeEnum": "apps.catalog.models.Attribute.Type",
+        "CustomizationKindEnum": "apps.catalog.models.CustomizationField.Kind",
     },
 }
 
@@ -283,6 +288,9 @@ STATIC_URL = "/static/"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_MAX_BYTES = 5 * 1024 * 1024
+# Catalog: private deliverables of downloadable products, and public PDF documents.
+CATALOG_FILE_MAX_BYTES = env.int("CATALOG_FILE_MAX_BYTES", default=50 * 1024 * 1024)
+CATALOG_DOCUMENT_MAX_BYTES = env.int("CATALOG_DOCUMENT_MAX_BYTES", default=10 * 1024 * 1024)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 STATIC_ROOT = BASE_DIR / "staticfiles"

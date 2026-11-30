@@ -26,6 +26,22 @@ import type {
 import { apiFetch } from '../../http';
 import type { ErrorType } from '../../http';
 /**
+ * * `activate` - activate
+ * * `archive` - archive
+ * * `delete` - delete
+ * * `draft` - draft
+ */
+export type ActionEnum = typeof ActionEnum[keyof typeof ActionEnum];
+
+
+export const ActionEnum = {
+  activate: 'activate',
+  archive: 'archive',
+  delete: 'delete',
+  draft: 'draft',
+} as const;
+
+/**
  * * `user` - User
  * * `system` - System
  * * `anonymous` - Anonymous
@@ -48,6 +64,96 @@ export interface ApplyTemplateRequest {
   code: string;
 }
 
+/**
+ * * `text` - Text
+ * * `number` - Number
+ * * `dropdown` - Dropdown
+ * * `multi_select` - Multi-select
+ * * `boolean` - Yes / no
+ * * `date` - Date
+ * * `image` - Image
+ * * `file` - File (PDF)
+ * * `color` - Color
+ * * `measurement` - Measurement
+ * * `range` - Range
+ */
+export type AttributeTypeEnum = typeof AttributeTypeEnum[keyof typeof AttributeTypeEnum];
+
+
+export const AttributeTypeEnum = {
+  text: 'text',
+  number: 'number',
+  dropdown: 'dropdown',
+  multi_select: 'multi_select',
+  boolean: 'boolean',
+  date: 'date',
+  image: 'image',
+  file: 'file',
+  color: 'color',
+  measurement: 'measurement',
+  range: 'range',
+} as const;
+
+export interface Option {
+  value: string;
+  label: string;
+  swatch: string;
+}
+
+export interface Attribute {
+  readonly id: string;
+  /**
+     * @maxLength 60
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  code: string;
+  /** @maxLength 100 */
+  name: string;
+  type: AttributeTypeEnum;
+  is_required?: boolean;
+  is_searchable?: boolean;
+  is_filterable?: boolean;
+  is_variant?: boolean;
+  is_specification?: boolean;
+  /** Applies to every product. */
+  is_global?: boolean;
+  default_value?: unknown;
+  units?: unknown;
+  /** @maxLength 200 */
+  help_text?: string;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  position?: number;
+  readonly options: readonly Option[];
+}
+
+export interface OptionWriteRequest {
+  value?: string;
+  /** @minLength 1 */
+  label: string;
+  swatch?: string;
+}
+
+export interface AttributeWriteRequest {
+  code?: string;
+  /** @minLength 1 */
+  name?: string;
+  type?: AttributeTypeEnum;
+  is_required?: boolean;
+  is_searchable?: boolean;
+  is_filterable?: boolean;
+  is_variant?: boolean;
+  is_specification?: boolean;
+  is_global?: boolean;
+  default_value?: unknown;
+  /** @items.minLength 1 */
+  units?: string[];
+  help_text?: string;
+  options?: OptionWriteRequest[];
+}
+
 export interface AuditLog {
   readonly id: string;
   readonly created_at: string;
@@ -61,6 +167,79 @@ export interface AuditLog {
   /** @nullable */
   readonly ip_address: string | null;
   readonly request_id: string;
+}
+
+export type BlankEnum = typeof BlankEnum[keyof typeof BlankEnum];
+
+
+export const BlankEnum = {
+  '': '',
+} as const;
+
+export interface BulkRequest {
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  ids: string[];
+  action: ActionEnum;
+}
+
+export interface BulkResult {
+  count: number;
+}
+
+export interface BundleItemOut {
+  variant: string;
+  quantity: number;
+  sku: string;
+  product_name: string;
+}
+
+export interface BundleItemWriteRequest {
+  variant: string;
+  quantity: number;
+}
+
+export interface Category {
+  readonly id: string;
+  /** @nullable */
+  parent?: string | null;
+  /** @maxLength 120 */
+  name: string;
+  /**
+     * @maxLength 120
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  slug: string;
+  /** @maxLength 5000 */
+  description?: string;
+  /** @nullable */
+  image?: string | null;
+  /** @nullable */
+  readonly image_url: string | null;
+  /** @maxLength 70 */
+  seo_title?: string;
+  /** @maxLength 160 */
+  seo_description?: string;
+  is_active?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  position?: number;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     */
+  depth?: number;
+  readonly attributes: readonly string[];
+  readonly product_count: number;
+}
+
+export interface CategoryAttributesRequest {
+  /** @maxItems 100 */
+  attributes: string[];
 }
 
 /**
@@ -79,6 +258,48 @@ export const CategoryEnum = {
   account: 'account',
 } as const;
 
+export interface CategoryWriteRequest {
+  /** @minLength 1 */
+  name?: string;
+  slug?: string;
+  /** @nullable */
+  parent?: string | null;
+  description?: string;
+  /** @nullable */
+  image?: string | null;
+  seo_title?: string;
+  seo_description?: string;
+  is_active?: boolean;
+}
+
+/**
+ * * `text` - Single line
+ * * `textarea` - Multiple lines
+ */
+export type CustomizationKindEnum = typeof CustomizationKindEnum[keyof typeof CustomizationKindEnum];
+
+
+export const CustomizationKindEnum = {
+  text: 'text',
+  textarea: 'textarea',
+} as const;
+
+export interface CustomizationField {
+  readonly id: string;
+  label: string;
+  kind: CustomizationKindEnum;
+  is_required: boolean;
+  max_length: number;
+}
+
+export interface CustomizationFieldWriteRequest {
+  /** @minLength 1 */
+  label: string;
+  kind?: CustomizationKindEnum;
+  is_required?: boolean;
+  max_length?: number;
+}
+
 /**
  * * `own` - Own records
  * * `assigned` - Assigned records
@@ -94,6 +315,32 @@ export const DataScopeEnum = {
   team: 'team',
   all: 'all',
 } as const;
+
+/**
+ * * `up` - up
+ * * `down` - down
+ */
+export type DirectionEnum = typeof DirectionEnum[keyof typeof DirectionEnum];
+
+
+export const DirectionEnum = {
+  up: 'up',
+  down: 'down',
+} as const;
+
+export interface Document {
+  readonly id: string;
+  /** @maxLength 255 */
+  name: string;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  size: number;
+  /** @nullable */
+  readonly url: string | null;
+  readonly created_at: string;
+}
 
 export interface DraftRequest {
   content: unknown;
@@ -126,6 +373,24 @@ export interface EmailRequest {
   email: string;
 }
 
+export interface FileUploadRequest {
+  file: Blob | File;
+}
+
+/**
+ * * `physical` - Physical
+ * * `digital` - Digital
+ * * `service` - Service
+ */
+export type FulfilmentEnum = typeof FulfilmentEnum[keyof typeof FulfilmentEnum];
+
+
+export const FulfilmentEnum = {
+  physical: 'physical',
+  digital: 'digital',
+  service: 'service',
+} as const;
+
 export interface Grant {
   /** @maxLength 150 */
   code: string;
@@ -140,22 +405,6 @@ export interface GrantRequest {
   code: string;
   data_scope?: DataScopeEnum;
 }
-
-/**
- * * `published` - Published
- * * `scheduled` - Scheduled
- * * `cancelled` - Cancelled schedule
- * * `backup` - Draft backup
- */
-export type KindEnum = typeof KindEnum[keyof typeof KindEnum];
-
-
-export const KindEnum = {
-  published: 'published',
-  scheduled: 'scheduled',
-  cancelled: 'cancelled',
-  backup: 'backup',
-} as const;
 
 /**
  * * `cookie` - cookie
@@ -187,6 +436,16 @@ export interface LoginRequest {
      * * `body` - body
      */
   token_transport?: TokenTransportEnum;
+}
+
+export type MatrixRequestOptions = {[key: string]: string[]};
+
+export interface MatrixRequest {
+  name?: string;
+  base_sku?: string;
+  price?: string;
+  categories?: string[];
+  options: MatrixRequestOptions;
 }
 
 /**
@@ -241,6 +500,11 @@ export interface Media {
   readonly created_at: string;
 }
 
+export interface MediaWriteRequest {
+  asset: string;
+  alt?: string;
+}
+
 /**
  * * `tenant` - Store
  * * `platform` - Platform support
@@ -260,6 +524,10 @@ export interface Message {
   readonly body: string;
   readonly is_internal: boolean;
   readonly created_at: string;
+}
+
+export interface MoveRequest {
+  direction: DirectionEnum;
 }
 
 export interface PlanLimit {
@@ -363,6 +631,15 @@ export interface PaginatedAuditLogList {
   results: AuditLog[];
 }
 
+export interface PaginatedDocumentList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: Document[];
+}
+
 export interface PaginatedMediaList {
   count: number;
   /** @nullable */
@@ -370,6 +647,78 @@ export interface PaginatedMediaList {
   /** @nullable */
   previous?: string | null;
   results: Media[];
+}
+
+/**
+ * * `simple` - Simple
+ * * `variable` - Variable
+ * * `bundle` - Bundle
+ */
+export type ProductTypeEnum = typeof ProductTypeEnum[keyof typeof ProductTypeEnum];
+
+
+export const ProductTypeEnum = {
+  simple: 'simple',
+  variable: 'variable',
+  bundle: 'bundle',
+} as const;
+
+/**
+ * * `draft` - Draft
+ * * `active` - Active
+ * * `archived` - Archived
+ */
+export type ProductStatusEnum = typeof ProductStatusEnum[keyof typeof ProductStatusEnum];
+
+
+export const ProductStatusEnum = {
+  draft: 'draft',
+  active: 'active',
+  archived: 'archived',
+} as const;
+
+export interface ProductList {
+  readonly id: string;
+  /** @maxLength 200 */
+  name: string;
+  /**
+     * @maxLength 200
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  slug: string;
+  type?: ProductTypeEnum;
+  fulfilment?: FulfilmentEnum;
+  status?: ProductStatusEnum;
+  /** @maxLength 100 */
+  brand?: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  price_min?: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  price_max?: string | null;
+  /** @nullable */
+  primary_category?: string | null;
+  primary_category_name?: string;
+  /** @nullable */
+  readonly image_url: string | null;
+  readonly variant_count: number;
+  /** @nullable */
+  readonly sku: string | null;
+  readonly updated_at: string;
+}
+
+export interface PaginatedProductListList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: ProductList[];
 }
 
 /**
@@ -514,6 +863,38 @@ export interface PasswordResetRequest {
   new_password: string;
 }
 
+export interface PatchedAttributeWriteRequest {
+  code?: string;
+  /** @minLength 1 */
+  name?: string;
+  type?: AttributeTypeEnum;
+  is_required?: boolean;
+  is_searchable?: boolean;
+  is_filterable?: boolean;
+  is_variant?: boolean;
+  is_specification?: boolean;
+  is_global?: boolean;
+  default_value?: unknown;
+  /** @items.minLength 1 */
+  units?: string[];
+  help_text?: string;
+  options?: OptionWriteRequest[];
+}
+
+export interface PatchedCategoryWriteRequest {
+  /** @minLength 1 */
+  name?: string;
+  slug?: string;
+  /** @nullable */
+  parent?: string | null;
+  description?: string;
+  /** @nullable */
+  image?: string | null;
+  seo_title?: string;
+  seo_description?: string;
+  is_active?: boolean;
+}
+
 export interface PatchedModuleToggleRequest {
   enabled?: boolean;
 }
@@ -571,6 +952,209 @@ export interface Permission {
   readonly resource: string;
   readonly action: string;
   readonly description: string;
+}
+
+/**
+ * * `day` - Day
+ * * `week` - Week
+ * * `month` - Month
+ * * `year` - Year
+ */
+export type SubscriptionIntervalEnum = typeof SubscriptionIntervalEnum[keyof typeof SubscriptionIntervalEnum];
+
+
+export const SubscriptionIntervalEnum = {
+  day: 'day',
+  week: 'week',
+  month: 'month',
+  year: 'year',
+} as const;
+
+export const ProductDetailSubscriptionInterval = {...SubscriptionIntervalEnum,...BlankEnum,} as const
+export interface Variant {
+  readonly id: string;
+  /** @maxLength 64 */
+  sku: string;
+  /** @maxLength 64 */
+  barcode?: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  price: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  compare_at_price?: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  cost?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  weight_grams?: number | null;
+  options?: unknown;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  position?: number;
+  is_default?: boolean;
+  is_active?: boolean;
+  track_inventory?: boolean;
+  readonly media: readonly string[];
+}
+
+export interface ProductMedia {
+  asset: string;
+  /** @maxLength 200 */
+  alt?: string;
+  /** @nullable */
+  readonly url: string | null;
+}
+
+export interface ProductFile {
+  readonly id: string;
+  /** @maxLength 255 */
+  name: string;
+  /** @maxLength 100 */
+  content_type: string;
+  /**
+     * @minimum 0
+     * @maximum 9223372036854776000
+     */
+  size: number;
+  readonly created_at: string;
+}
+
+export interface ProductDetail {
+  readonly id: string;
+  /** @maxLength 200 */
+  name: string;
+  /**
+     * @maxLength 200
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  slug: string;
+  type?: ProductTypeEnum;
+  fulfilment?: FulfilmentEnum;
+  status?: ProductStatusEnum;
+  /** @maxLength 100 */
+  brand?: string;
+  /** @maxLength 10000 */
+  description?: string;
+  /** @nullable */
+  primary_category?: string | null;
+  readonly categories: readonly string[];
+  attributes?: unknown;
+  variant_attributes?: unknown;
+  is_downloadable?: boolean;
+  is_subscription?: boolean;
+  subscription_interval?: typeof ProductDetailSubscriptionInterval[keyof typeof ProductDetailSubscriptionInterval];
+  /**
+     * @minimum 0
+     * @maximum 32767
+     * @nullable
+     */
+  subscription_interval_count?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     * @nullable
+     */
+  subscription_cycles?: number | null;
+  is_customizable?: boolean;
+  is_made_to_order?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     * @nullable
+     */
+  lead_time_days?: number | null;
+  /** @maxLength 70 */
+  seo_title?: string;
+  /** @maxLength 160 */
+  seo_description?: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  price_min?: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  price_max?: string | null;
+  /** @nullable */
+  published_at?: string | null;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly variants: readonly Variant[];
+  readonly media: readonly ProductMedia[];
+  readonly bundle_items: readonly BundleItemOut[];
+  readonly customization_fields: readonly CustomizationField[];
+  readonly files: readonly ProductFile[];
+}
+
+export type ProductWriteRequestAttributes = {[key: string]: unknown};
+
+export type VariantWriteRequestOptions = {[key: string]: string};
+
+export interface VariantWriteRequest {
+  /** @nullable */
+  id?: string | null;
+  sku: string;
+  barcode?: string;
+  price: string;
+  /** @nullable */
+  compare_at_price?: string | null;
+  /** @nullable */
+  cost?: string | null;
+  /** @nullable */
+  weight_grams?: number | null;
+  options?: VariantWriteRequestOptions;
+  is_default?: boolean;
+  is_active?: boolean;
+  track_inventory?: boolean;
+  media?: string[];
+}
+
+/**
+ * Full product document. Validation happens in ``services.save_product``.
+ */
+export interface ProductWriteRequest {
+  name: string;
+  slug?: string;
+  type: ProductTypeEnum;
+  fulfilment: FulfilmentEnum;
+  status?: ProductStatusEnum;
+  brand?: string;
+  description?: string;
+  /** @nullable */
+  primary_category?: string | null;
+  categories?: string[];
+  attributes?: ProductWriteRequestAttributes;
+  /** @items.minLength 1 */
+  variant_attributes?: string[];
+  is_downloadable?: boolean;
+  is_subscription?: boolean;
+  subscription_interval?: string;
+  /** @nullable */
+  subscription_interval_count?: number | null;
+  /** @nullable */
+  subscription_cycles?: number | null;
+  is_customizable?: boolean;
+  is_made_to_order?: boolean;
+  /** @nullable */
+  lead_time_days?: number | null;
+  seo_title?: string;
+  seo_description?: string;
+  variants: VariantWriteRequest[];
+  media?: MediaWriteRequest[];
+  bundle_items?: BundleItemWriteRequest[];
+  customization_fields?: CustomizationFieldWriteRequest[];
 }
 
 export interface PublishRequest {
@@ -767,10 +1351,47 @@ export interface UploadRequest {
   file: Blob | File;
 }
 
+export type VariantWriteOptions = {[key: string]: string};
+
+export interface VariantWrite {
+  /** @nullable */
+  id?: string | null;
+  sku: string;
+  barcode?: string;
+  price: string;
+  /** @nullable */
+  compare_at_price?: string | null;
+  /** @nullable */
+  cost?: string | null;
+  /** @nullable */
+  weight_grams?: number | null;
+  options?: VariantWriteOptions;
+  is_default?: boolean;
+  is_active?: boolean;
+  track_inventory?: boolean;
+  media?: string[];
+}
+
+/**
+ * * `published` - Published
+ * * `scheduled` - Scheduled
+ * * `cancelled` - Cancelled schedule
+ * * `backup` - Draft backup
+ */
+export type VersionKindEnum = typeof VersionKindEnum[keyof typeof VersionKindEnum];
+
+
+export const VersionKindEnum = {
+  published: 'published',
+  scheduled: 'scheduled',
+  cancelled: 'cancelled',
+  backup: 'backup',
+} as const;
+
 export interface Version {
   readonly id: string;
   readonly number: number;
-  readonly kind: KindEnum;
+  readonly kind: VersionKindEnum;
   readonly note: string;
   readonly created_at: string;
   /** @nullable */
@@ -810,6 +1431,27 @@ export type BuilderSubscribersListParams = {
 };
 
 export type BuilderThemeUpdateBody = { [key: string]: unknown };
+
+export type CatalogAttributesApplicableListParams = {
+  /** Comma-separated ids */
+  categories?: string;
+};
+
+export type CatalogDocumentsListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+};
+
+export type CatalogProductsListParams = {
+  category?: string;
+  page?: number;
+  page_size?: number;
+  q?: string;
+  status?: string;
+  type?: string;
+};
 
 export type StaffListParams = {
   /** A page number within the paginated result set. */
@@ -3864,6 +4506,2565 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getBuilderThemePublishCreateMutationOptions(options), queryClient);
+    }
+
+export type catalogAttributesListResponse200 = {
+  data: Attribute[]
+  status: 200
+}
+
+export type catalogAttributesListResponseSuccess = (catalogAttributesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogAttributesListResponse = (catalogAttributesListResponseSuccess)
+
+export const getCatalogAttributesListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/catalog/attributes`
+}
+
+export const catalogAttributesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<catalogAttributesListResponse> => {
+
+  return apiFetch<catalogAttributesListResponse>(getCatalogAttributesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogAttributesListQueryKey = () => {
+    return [
+    `/api/v1/admin/catalog/attributes`
+    ] as const;
+    }
+
+
+export const getCatalogAttributesListQueryOptions = <TData = Awaited<ReturnType<typeof catalogAttributesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogAttributesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogAttributesList>>> = ({ signal }) => catalogAttributesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogAttributesListQueryResult = NonNullable<Awaited<ReturnType<typeof catalogAttributesList>>>
+export type CatalogAttributesListQueryError = ErrorType<unknown>
+
+
+export function useCatalogAttributesList<TData = Awaited<ReturnType<typeof catalogAttributesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogAttributesList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogAttributesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogAttributesList<TData = Awaited<ReturnType<typeof catalogAttributesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogAttributesList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogAttributesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogAttributesList<TData = Awaited<ReturnType<typeof catalogAttributesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogAttributesList<TData = Awaited<ReturnType<typeof catalogAttributesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogAttributesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogAttributesCreateResponse201 = {
+  data: Attribute
+  status: 201
+}
+
+export type catalogAttributesCreateResponseSuccess = (catalogAttributesCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type catalogAttributesCreateResponse = (catalogAttributesCreateResponseSuccess)
+
+export const getCatalogAttributesCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/catalog/attributes`
+}
+
+export const catalogAttributesCreate = async (attributeWriteRequest?: AttributeWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogAttributesCreateResponse> => {
+
+  return apiFetch<catalogAttributesCreateResponse>(getCatalogAttributesCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(attributeWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogAttributesCreateMutationKey = () => ['catalogAttributesCreate'] as const;
+
+export const getCatalogAttributesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogAttributesCreate>>, TError,CatalogAttributesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogAttributesCreate>>, TError,CatalogAttributesCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogAttributesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogAttributesCreate>>, CatalogAttributesCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  catalogAttributesCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogAttributesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogAttributesCreate>>>
+    export type CatalogAttributesCreateMutationBody = AttributeWriteRequest | undefined
+    export type CatalogAttributesCreateMutationError = ErrorType<unknown>
+    export type CatalogAttributesCreateMutationVariables = {data?: AttributeWriteRequest}
+
+    export const useCatalogAttributesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogAttributesCreate>>, TError,CatalogAttributesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogAttributesCreate>>,
+        TError,
+        CatalogAttributesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogAttributesCreateMutationOptions(options), queryClient);
+    }
+
+export type catalogAttributesRetrieveResponse200 = {
+  data: Attribute
+  status: 200
+}
+
+export type catalogAttributesRetrieveResponseSuccess = (catalogAttributesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogAttributesRetrieveResponse = (catalogAttributesRetrieveResponseSuccess)
+
+export const getCatalogAttributesRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/attributes/${id}`
+}
+
+export const catalogAttributesRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogAttributesRetrieveResponse> => {
+
+  return apiFetch<catalogAttributesRetrieveResponse>(getCatalogAttributesRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogAttributesRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/catalog/attributes/${id}`
+    ] as const;
+    }
+
+
+export const getCatalogAttributesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogAttributesRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogAttributesRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogAttributesRetrieve>>> = ({ signal }) => catalogAttributesRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogAttributesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogAttributesRetrieve>>>
+export type CatalogAttributesRetrieveQueryError = ErrorType<unknown>
+
+
+export function useCatalogAttributesRetrieve<TData = Awaited<ReturnType<typeof catalogAttributesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogAttributesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogAttributesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogAttributesRetrieve<TData = Awaited<ReturnType<typeof catalogAttributesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogAttributesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogAttributesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogAttributesRetrieve<TData = Awaited<ReturnType<typeof catalogAttributesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogAttributesRetrieve<TData = Awaited<ReturnType<typeof catalogAttributesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogAttributesRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogAttributesPartialUpdateResponse200 = {
+  data: Attribute
+  status: 200
+}
+
+export type catalogAttributesPartialUpdateResponseSuccess = (catalogAttributesPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogAttributesPartialUpdateResponse = (catalogAttributesPartialUpdateResponseSuccess)
+
+export const getCatalogAttributesPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/attributes/${id}`
+}
+
+export const catalogAttributesPartialUpdate = async (id: string,
+    patchedAttributeWriteRequest?: PatchedAttributeWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogAttributesPartialUpdateResponse> => {
+
+  return apiFetch<catalogAttributesPartialUpdateResponse>(getCatalogAttributesPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedAttributeWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogAttributesPartialUpdateMutationKey = () => ['catalogAttributesPartialUpdate'] as const;
+
+export const getCatalogAttributesPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogAttributesPartialUpdate>>, TError,CatalogAttributesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogAttributesPartialUpdate>>, TError,CatalogAttributesPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogAttributesPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogAttributesPartialUpdate>>, CatalogAttributesPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  catalogAttributesPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogAttributesPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogAttributesPartialUpdate>>>
+    export type CatalogAttributesPartialUpdateMutationBody = PatchedAttributeWriteRequest | undefined
+    export type CatalogAttributesPartialUpdateMutationError = ErrorType<unknown>
+    export type CatalogAttributesPartialUpdateMutationVariables = {id: string;data?: PatchedAttributeWriteRequest}
+
+    export const useCatalogAttributesPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogAttributesPartialUpdate>>, TError,CatalogAttributesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogAttributesPartialUpdate>>,
+        TError,
+        CatalogAttributesPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogAttributesPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type catalogAttributesDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type catalogAttributesDestroyResponseSuccess = (catalogAttributesDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type catalogAttributesDestroyResponse = (catalogAttributesDestroyResponseSuccess)
+
+export const getCatalogAttributesDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/attributes/${id}`
+}
+
+export const catalogAttributesDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogAttributesDestroyResponse> => {
+
+  return apiFetch<catalogAttributesDestroyResponse>(getCatalogAttributesDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogAttributesDestroyMutationKey = () => ['catalogAttributesDestroy'] as const;
+
+export const getCatalogAttributesDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogAttributesDestroy>>, TError,CatalogAttributesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogAttributesDestroy>>, TError,CatalogAttributesDestroyMutationVariables, TContext> => {
+
+const mutationKey = getCatalogAttributesDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogAttributesDestroy>>, CatalogAttributesDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  catalogAttributesDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogAttributesDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof catalogAttributesDestroy>>>
+
+    export type CatalogAttributesDestroyMutationError = ErrorType<unknown>
+    export type CatalogAttributesDestroyMutationVariables = {id: string}
+
+    export const useCatalogAttributesDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogAttributesDestroy>>, TError,CatalogAttributesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogAttributesDestroy>>,
+        TError,
+        CatalogAttributesDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogAttributesDestroyMutationOptions(options), queryClient);
+    }
+
+export type catalogAttributesApplicableListResponse200 = {
+  data: Attribute[]
+  status: 200
+}
+
+export type catalogAttributesApplicableListResponseSuccess = (catalogAttributesApplicableListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogAttributesApplicableListResponse = (catalogAttributesApplicableListResponseSuccess)
+
+export const getCatalogAttributesApplicableListUrl = (params?: CatalogAttributesApplicableListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/catalog/attributes/applicable?${stringifiedParams}` : `/api/v1/admin/catalog/attributes/applicable`
+}
+
+/**
+ * Attributes that apply to a product in these categories (product editor form).
+ */
+export const catalogAttributesApplicableList = async (params?: CatalogAttributesApplicableListParams, options?: Parameters<typeof apiFetch>[1]): Promise<catalogAttributesApplicableListResponse> => {
+
+  return apiFetch<catalogAttributesApplicableListResponse>(getCatalogAttributesApplicableListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogAttributesApplicableListQueryKey = (params?: CatalogAttributesApplicableListParams,) => {
+    return [
+    `/api/v1/admin/catalog/attributes/applicable`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCatalogAttributesApplicableListQueryOptions = <TData = Awaited<ReturnType<typeof catalogAttributesApplicableList>>, TError = ErrorType<unknown>>(params?: CatalogAttributesApplicableListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesApplicableList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogAttributesApplicableListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogAttributesApplicableList>>> = ({ signal }) => catalogAttributesApplicableList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesApplicableList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogAttributesApplicableListQueryResult = NonNullable<Awaited<ReturnType<typeof catalogAttributesApplicableList>>>
+export type CatalogAttributesApplicableListQueryError = ErrorType<unknown>
+
+
+/** Attributes that apply to a product in these categories (product editor form). */
+export function useCatalogAttributesApplicableList<TData = Awaited<ReturnType<typeof catalogAttributesApplicableList>>, TError = ErrorType<unknown>>(
+ params: undefined |  CatalogAttributesApplicableListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesApplicableList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogAttributesApplicableList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogAttributesApplicableList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Attributes that apply to a product in these categories (product editor form). */
+export function useCatalogAttributesApplicableList<TData = Awaited<ReturnType<typeof catalogAttributesApplicableList>>, TError = ErrorType<unknown>>(
+ params?: CatalogAttributesApplicableListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesApplicableList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogAttributesApplicableList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogAttributesApplicableList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Attributes that apply to a product in these categories (product editor form). */
+export function useCatalogAttributesApplicableList<TData = Awaited<ReturnType<typeof catalogAttributesApplicableList>>, TError = ErrorType<unknown>>(
+ params?: CatalogAttributesApplicableListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesApplicableList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Attributes that apply to a product in these categories (product editor form). */
+export function useCatalogAttributesApplicableList<TData = Awaited<ReturnType<typeof catalogAttributesApplicableList>>, TError = ErrorType<unknown>>(
+ params?: CatalogAttributesApplicableListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogAttributesApplicableList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogAttributesApplicableListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogCategoriesListResponse200 = {
+  data: Category[]
+  status: 200
+}
+
+export type catalogCategoriesListResponseSuccess = (catalogCategoriesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogCategoriesListResponse = (catalogCategoriesListResponseSuccess)
+
+export const getCatalogCategoriesListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/catalog/categories`
+}
+
+export const catalogCategoriesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<catalogCategoriesListResponse> => {
+
+  return apiFetch<catalogCategoriesListResponse>(getCatalogCategoriesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogCategoriesListQueryKey = () => {
+    return [
+    `/api/v1/admin/catalog/categories`
+    ] as const;
+    }
+
+
+export const getCatalogCategoriesListQueryOptions = <TData = Awaited<ReturnType<typeof catalogCategoriesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogCategoriesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogCategoriesList>>> = ({ signal }) => catalogCategoriesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogCategoriesListQueryResult = NonNullable<Awaited<ReturnType<typeof catalogCategoriesList>>>
+export type CatalogCategoriesListQueryError = ErrorType<unknown>
+
+
+export function useCatalogCategoriesList<TData = Awaited<ReturnType<typeof catalogCategoriesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogCategoriesList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogCategoriesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesList<TData = Awaited<ReturnType<typeof catalogCategoriesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogCategoriesList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogCategoriesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesList<TData = Awaited<ReturnType<typeof catalogCategoriesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesList<TData = Awaited<ReturnType<typeof catalogCategoriesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogCategoriesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogCategoriesCreateResponse201 = {
+  data: Category
+  status: 201
+}
+
+export type catalogCategoriesCreateResponseSuccess = (catalogCategoriesCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type catalogCategoriesCreateResponse = (catalogCategoriesCreateResponseSuccess)
+
+export const getCatalogCategoriesCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/catalog/categories`
+}
+
+export const catalogCategoriesCreate = async (categoryWriteRequest?: CategoryWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogCategoriesCreateResponse> => {
+
+  return apiFetch<catalogCategoriesCreateResponse>(getCatalogCategoriesCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(categoryWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogCategoriesCreateMutationKey = () => ['catalogCategoriesCreate'] as const;
+
+export const getCatalogCategoriesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesCreate>>, TError,CatalogCategoriesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesCreate>>, TError,CatalogCategoriesCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogCategoriesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogCategoriesCreate>>, CatalogCategoriesCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  catalogCategoriesCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogCategoriesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogCategoriesCreate>>>
+    export type CatalogCategoriesCreateMutationBody = CategoryWriteRequest | undefined
+    export type CatalogCategoriesCreateMutationError = ErrorType<unknown>
+    export type CatalogCategoriesCreateMutationVariables = {data?: CategoryWriteRequest}
+
+    export const useCatalogCategoriesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesCreate>>, TError,CatalogCategoriesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogCategoriesCreate>>,
+        TError,
+        CatalogCategoriesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogCategoriesCreateMutationOptions(options), queryClient);
+    }
+
+export type catalogCategoriesRetrieveResponse200 = {
+  data: Category
+  status: 200
+}
+
+export type catalogCategoriesRetrieveResponseSuccess = (catalogCategoriesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogCategoriesRetrieveResponse = (catalogCategoriesRetrieveResponseSuccess)
+
+export const getCatalogCategoriesRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/categories/${id}`
+}
+
+export const catalogCategoriesRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogCategoriesRetrieveResponse> => {
+
+  return apiFetch<catalogCategoriesRetrieveResponse>(getCatalogCategoriesRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogCategoriesRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/catalog/categories/${id}`
+    ] as const;
+    }
+
+
+export const getCatalogCategoriesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogCategoriesRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>> = ({ signal }) => catalogCategoriesRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogCategoriesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>>
+export type CatalogCategoriesRetrieveQueryError = ErrorType<unknown>
+
+
+export function useCatalogCategoriesRetrieve<TData = Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogCategoriesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogCategoriesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesRetrieve<TData = Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogCategoriesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogCategoriesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesRetrieve<TData = Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogCategoriesRetrieve<TData = Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogCategoriesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogCategoriesRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogCategoriesPartialUpdateResponse200 = {
+  data: Category
+  status: 200
+}
+
+export type catalogCategoriesPartialUpdateResponseSuccess = (catalogCategoriesPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogCategoriesPartialUpdateResponse = (catalogCategoriesPartialUpdateResponseSuccess)
+
+export const getCatalogCategoriesPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/categories/${id}`
+}
+
+export const catalogCategoriesPartialUpdate = async (id: string,
+    patchedCategoryWriteRequest?: PatchedCategoryWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogCategoriesPartialUpdateResponse> => {
+
+  return apiFetch<catalogCategoriesPartialUpdateResponse>(getCatalogCategoriesPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedCategoryWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogCategoriesPartialUpdateMutationKey = () => ['catalogCategoriesPartialUpdate'] as const;
+
+export const getCatalogCategoriesPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesPartialUpdate>>, TError,CatalogCategoriesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesPartialUpdate>>, TError,CatalogCategoriesPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogCategoriesPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogCategoriesPartialUpdate>>, CatalogCategoriesPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  catalogCategoriesPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogCategoriesPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogCategoriesPartialUpdate>>>
+    export type CatalogCategoriesPartialUpdateMutationBody = PatchedCategoryWriteRequest | undefined
+    export type CatalogCategoriesPartialUpdateMutationError = ErrorType<unknown>
+    export type CatalogCategoriesPartialUpdateMutationVariables = {id: string;data?: PatchedCategoryWriteRequest}
+
+    export const useCatalogCategoriesPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesPartialUpdate>>, TError,CatalogCategoriesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogCategoriesPartialUpdate>>,
+        TError,
+        CatalogCategoriesPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogCategoriesPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type catalogCategoriesDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type catalogCategoriesDestroyResponseSuccess = (catalogCategoriesDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type catalogCategoriesDestroyResponse = (catalogCategoriesDestroyResponseSuccess)
+
+export const getCatalogCategoriesDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/categories/${id}`
+}
+
+export const catalogCategoriesDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogCategoriesDestroyResponse> => {
+
+  return apiFetch<catalogCategoriesDestroyResponse>(getCatalogCategoriesDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogCategoriesDestroyMutationKey = () => ['catalogCategoriesDestroy'] as const;
+
+export const getCatalogCategoriesDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesDestroy>>, TError,CatalogCategoriesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesDestroy>>, TError,CatalogCategoriesDestroyMutationVariables, TContext> => {
+
+const mutationKey = getCatalogCategoriesDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogCategoriesDestroy>>, CatalogCategoriesDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  catalogCategoriesDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogCategoriesDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof catalogCategoriesDestroy>>>
+
+    export type CatalogCategoriesDestroyMutationError = ErrorType<unknown>
+    export type CatalogCategoriesDestroyMutationVariables = {id: string}
+
+    export const useCatalogCategoriesDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesDestroy>>, TError,CatalogCategoriesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogCategoriesDestroy>>,
+        TError,
+        CatalogCategoriesDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogCategoriesDestroyMutationOptions(options), queryClient);
+    }
+
+export type catalogCategoriesAttributesUpdateResponse200 = {
+  data: Category
+  status: 200
+}
+
+export type catalogCategoriesAttributesUpdateResponseSuccess = (catalogCategoriesAttributesUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogCategoriesAttributesUpdateResponse = (catalogCategoriesAttributesUpdateResponseSuccess)
+
+export const getCatalogCategoriesAttributesUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/categories/${id}/attributes`
+}
+
+export const catalogCategoriesAttributesUpdate = async (id: string,
+    categoryAttributesRequest: CategoryAttributesRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogCategoriesAttributesUpdateResponse> => {
+
+  return apiFetch<catalogCategoriesAttributesUpdateResponse>(getCatalogCategoriesAttributesUpdateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(categoryAttributesRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogCategoriesAttributesUpdateMutationKey = () => ['catalogCategoriesAttributesUpdate'] as const;
+
+export const getCatalogCategoriesAttributesUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesAttributesUpdate>>, TError,CatalogCategoriesAttributesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesAttributesUpdate>>, TError,CatalogCategoriesAttributesUpdateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogCategoriesAttributesUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogCategoriesAttributesUpdate>>, CatalogCategoriesAttributesUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  catalogCategoriesAttributesUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogCategoriesAttributesUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogCategoriesAttributesUpdate>>>
+    export type CatalogCategoriesAttributesUpdateMutationBody = CategoryAttributesRequest
+    export type CatalogCategoriesAttributesUpdateMutationError = ErrorType<unknown>
+    export type CatalogCategoriesAttributesUpdateMutationVariables = {id: string;data: CategoryAttributesRequest}
+
+    export const useCatalogCategoriesAttributesUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesAttributesUpdate>>, TError,CatalogCategoriesAttributesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogCategoriesAttributesUpdate>>,
+        TError,
+        CatalogCategoriesAttributesUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogCategoriesAttributesUpdateMutationOptions(options), queryClient);
+    }
+
+export type catalogCategoriesMoveCreateResponse200 = {
+  data: Category
+  status: 200
+}
+
+export type catalogCategoriesMoveCreateResponseSuccess = (catalogCategoriesMoveCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogCategoriesMoveCreateResponse = (catalogCategoriesMoveCreateResponseSuccess)
+
+export const getCatalogCategoriesMoveCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/categories/${id}/move`
+}
+
+export const catalogCategoriesMoveCreate = async (id: string,
+    moveRequest: MoveRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogCategoriesMoveCreateResponse> => {
+
+  return apiFetch<catalogCategoriesMoveCreateResponse>(getCatalogCategoriesMoveCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(moveRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogCategoriesMoveCreateMutationKey = () => ['catalogCategoriesMoveCreate'] as const;
+
+export const getCatalogCategoriesMoveCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesMoveCreate>>, TError,CatalogCategoriesMoveCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesMoveCreate>>, TError,CatalogCategoriesMoveCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogCategoriesMoveCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogCategoriesMoveCreate>>, CatalogCategoriesMoveCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  catalogCategoriesMoveCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogCategoriesMoveCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogCategoriesMoveCreate>>>
+    export type CatalogCategoriesMoveCreateMutationBody = MoveRequest
+    export type CatalogCategoriesMoveCreateMutationError = ErrorType<unknown>
+    export type CatalogCategoriesMoveCreateMutationVariables = {id: string;data: MoveRequest}
+
+    export const useCatalogCategoriesMoveCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogCategoriesMoveCreate>>, TError,CatalogCategoriesMoveCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogCategoriesMoveCreate>>,
+        TError,
+        CatalogCategoriesMoveCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogCategoriesMoveCreateMutationOptions(options), queryClient);
+    }
+
+export type catalogDocumentsListResponse200 = {
+  data: PaginatedDocumentList
+  status: 200
+}
+
+export type catalogDocumentsListResponseSuccess = (catalogDocumentsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogDocumentsListResponse = (catalogDocumentsListResponseSuccess)
+
+export const getCatalogDocumentsListUrl = (params?: CatalogDocumentsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/catalog/documents?${stringifiedParams}` : `/api/v1/admin/catalog/documents`
+}
+
+export const catalogDocumentsList = async (params?: CatalogDocumentsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<catalogDocumentsListResponse> => {
+
+  return apiFetch<catalogDocumentsListResponse>(getCatalogDocumentsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogDocumentsListQueryKey = (params?: CatalogDocumentsListParams,) => {
+    return [
+    `/api/v1/admin/catalog/documents`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCatalogDocumentsListQueryOptions = <TData = Awaited<ReturnType<typeof catalogDocumentsList>>, TError = ErrorType<unknown>>(params?: CatalogDocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogDocumentsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogDocumentsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogDocumentsList>>> = ({ signal }) => catalogDocumentsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogDocumentsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogDocumentsListQueryResult = NonNullable<Awaited<ReturnType<typeof catalogDocumentsList>>>
+export type CatalogDocumentsListQueryError = ErrorType<unknown>
+
+
+export function useCatalogDocumentsList<TData = Awaited<ReturnType<typeof catalogDocumentsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  CatalogDocumentsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogDocumentsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogDocumentsList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogDocumentsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogDocumentsList<TData = Awaited<ReturnType<typeof catalogDocumentsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogDocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogDocumentsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogDocumentsList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogDocumentsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogDocumentsList<TData = Awaited<ReturnType<typeof catalogDocumentsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogDocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogDocumentsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogDocumentsList<TData = Awaited<ReturnType<typeof catalogDocumentsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogDocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogDocumentsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogDocumentsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogDocumentsCreateResponse201 = {
+  data: Document
+  status: 201
+}
+
+export type catalogDocumentsCreateResponseSuccess = (catalogDocumentsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type catalogDocumentsCreateResponse = (catalogDocumentsCreateResponseSuccess)
+
+export const getCatalogDocumentsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/catalog/documents`
+}
+
+export const catalogDocumentsCreate = async (fileUploadRequest: FileUploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogDocumentsCreateResponse> => {
+    const formData = new FormData();
+formData.append(`file`, fileUploadRequest.file);
+
+  return apiFetch<catalogDocumentsCreateResponse>(getCatalogDocumentsCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getCatalogDocumentsCreateMutationKey = () => ['catalogDocumentsCreate'] as const;
+
+export const getCatalogDocumentsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogDocumentsCreate>>, TError,CatalogDocumentsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogDocumentsCreate>>, TError,CatalogDocumentsCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogDocumentsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogDocumentsCreate>>, CatalogDocumentsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  catalogDocumentsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogDocumentsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogDocumentsCreate>>>
+    export type CatalogDocumentsCreateMutationBody = FileUploadRequest
+    export type CatalogDocumentsCreateMutationError = ErrorType<unknown>
+    export type CatalogDocumentsCreateMutationVariables = {data: FileUploadRequest}
+
+    export const useCatalogDocumentsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogDocumentsCreate>>, TError,CatalogDocumentsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogDocumentsCreate>>,
+        TError,
+        CatalogDocumentsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogDocumentsCreateMutationOptions(options), queryClient);
+    }
+
+export type catalogDocumentsDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type catalogDocumentsDestroyResponseSuccess = (catalogDocumentsDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type catalogDocumentsDestroyResponse = (catalogDocumentsDestroyResponseSuccess)
+
+export const getCatalogDocumentsDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/documents/${id}`
+}
+
+export const catalogDocumentsDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogDocumentsDestroyResponse> => {
+
+  return apiFetch<catalogDocumentsDestroyResponse>(getCatalogDocumentsDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogDocumentsDestroyMutationKey = () => ['catalogDocumentsDestroy'] as const;
+
+export const getCatalogDocumentsDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogDocumentsDestroy>>, TError,CatalogDocumentsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogDocumentsDestroy>>, TError,CatalogDocumentsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getCatalogDocumentsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogDocumentsDestroy>>, CatalogDocumentsDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  catalogDocumentsDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogDocumentsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof catalogDocumentsDestroy>>>
+
+    export type CatalogDocumentsDestroyMutationError = ErrorType<unknown>
+    export type CatalogDocumentsDestroyMutationVariables = {id: string}
+
+    export const useCatalogDocumentsDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogDocumentsDestroy>>, TError,CatalogDocumentsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogDocumentsDestroy>>,
+        TError,
+        CatalogDocumentsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogDocumentsDestroyMutationOptions(options), queryClient);
+    }
+
+export type catalogProductsListResponse200 = {
+  data: PaginatedProductListList
+  status: 200
+}
+
+export type catalogProductsListResponseSuccess = (catalogProductsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsListResponse = (catalogProductsListResponseSuccess)
+
+export const getCatalogProductsListUrl = (params?: CatalogProductsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/catalog/products?${stringifiedParams}` : `/api/v1/admin/catalog/products`
+}
+
+export const catalogProductsList = async (params?: CatalogProductsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsListResponse> => {
+
+  return apiFetch<catalogProductsListResponse>(getCatalogProductsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsListQueryKey = (params?: CatalogProductsListParams,) => {
+    return [
+    `/api/v1/admin/catalog/products`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCatalogProductsListQueryOptions = <TData = Awaited<ReturnType<typeof catalogProductsList>>, TError = ErrorType<unknown>>(params?: CatalogProductsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogProductsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogProductsList>>> = ({ signal }) => catalogProductsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogProductsListQueryResult = NonNullable<Awaited<ReturnType<typeof catalogProductsList>>>
+export type CatalogProductsListQueryError = ErrorType<unknown>
+
+
+export function useCatalogProductsList<TData = Awaited<ReturnType<typeof catalogProductsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  CatalogProductsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsList<TData = Awaited<ReturnType<typeof catalogProductsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogProductsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsList<TData = Awaited<ReturnType<typeof catalogProductsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogProductsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsList<TData = Awaited<ReturnType<typeof catalogProductsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogProductsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogProductsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogProductsCreateResponse201 = {
+  data: ProductDetail
+  status: 201
+}
+
+export type catalogProductsCreateResponseSuccess = (catalogProductsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsCreateResponse = (catalogProductsCreateResponseSuccess)
+
+export const getCatalogProductsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/catalog/products`
+}
+
+export const catalogProductsCreate = async (productWriteRequest: ProductWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsCreateResponse> => {
+
+  return apiFetch<catalogProductsCreateResponse>(getCatalogProductsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(productWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsCreateMutationKey = () => ['catalogProductsCreate'] as const;
+
+export const getCatalogProductsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsCreate>>, TError,CatalogProductsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogProductsCreate>>, TError,CatalogProductsCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogProductsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogProductsCreate>>, CatalogProductsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  catalogProductsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogProductsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogProductsCreate>>>
+    export type CatalogProductsCreateMutationBody = ProductWriteRequest
+    export type CatalogProductsCreateMutationError = ErrorType<unknown>
+    export type CatalogProductsCreateMutationVariables = {data: ProductWriteRequest}
+
+    export const useCatalogProductsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsCreate>>, TError,CatalogProductsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogProductsCreate>>,
+        TError,
+        CatalogProductsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogProductsCreateMutationOptions(options), queryClient);
+    }
+
+export type catalogProductsRetrieveResponse200 = {
+  data: ProductDetail
+  status: 200
+}
+
+export type catalogProductsRetrieveResponseSuccess = (catalogProductsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsRetrieveResponse = (catalogProductsRetrieveResponseSuccess)
+
+export const getCatalogProductsRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/products/${id}`
+}
+
+export const catalogProductsRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsRetrieveResponse> => {
+
+  return apiFetch<catalogProductsRetrieveResponse>(getCatalogProductsRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/catalog/products/${id}`
+    ] as const;
+    }
+
+
+export const getCatalogProductsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogProductsRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogProductsRetrieve>>> = ({ signal }) => catalogProductsRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogProductsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogProductsRetrieve>>>
+export type CatalogProductsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useCatalogProductsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsRetrieve<TData = Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogProductsRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogProductsUpdateResponse200 = {
+  data: ProductDetail
+  status: 200
+}
+
+export type catalogProductsUpdateResponseSuccess = (catalogProductsUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsUpdateResponse = (catalogProductsUpdateResponseSuccess)
+
+export const getCatalogProductsUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/products/${id}`
+}
+
+export const catalogProductsUpdate = async (id: string,
+    productWriteRequest: ProductWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsUpdateResponse> => {
+
+  return apiFetch<catalogProductsUpdateResponse>(getCatalogProductsUpdateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(productWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsUpdateMutationKey = () => ['catalogProductsUpdate'] as const;
+
+export const getCatalogProductsUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsUpdate>>, TError,CatalogProductsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogProductsUpdate>>, TError,CatalogProductsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogProductsUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogProductsUpdate>>, CatalogProductsUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  catalogProductsUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogProductsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogProductsUpdate>>>
+    export type CatalogProductsUpdateMutationBody = ProductWriteRequest
+    export type CatalogProductsUpdateMutationError = ErrorType<unknown>
+    export type CatalogProductsUpdateMutationVariables = {id: string;data: ProductWriteRequest}
+
+    export const useCatalogProductsUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsUpdate>>, TError,CatalogProductsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogProductsUpdate>>,
+        TError,
+        CatalogProductsUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogProductsUpdateMutationOptions(options), queryClient);
+    }
+
+export type catalogProductsDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type catalogProductsDestroyResponseSuccess = (catalogProductsDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsDestroyResponse = (catalogProductsDestroyResponseSuccess)
+
+export const getCatalogProductsDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/products/${id}`
+}
+
+export const catalogProductsDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsDestroyResponse> => {
+
+  return apiFetch<catalogProductsDestroyResponse>(getCatalogProductsDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsDestroyMutationKey = () => ['catalogProductsDestroy'] as const;
+
+export const getCatalogProductsDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsDestroy>>, TError,CatalogProductsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogProductsDestroy>>, TError,CatalogProductsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getCatalogProductsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogProductsDestroy>>, CatalogProductsDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  catalogProductsDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogProductsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof catalogProductsDestroy>>>
+
+    export type CatalogProductsDestroyMutationError = ErrorType<unknown>
+    export type CatalogProductsDestroyMutationVariables = {id: string}
+
+    export const useCatalogProductsDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsDestroy>>, TError,CatalogProductsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogProductsDestroy>>,
+        TError,
+        CatalogProductsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogProductsDestroyMutationOptions(options), queryClient);
+    }
+
+export type catalogProductsDuplicateCreateResponse201 = {
+  data: ProductDetail
+  status: 201
+}
+
+export type catalogProductsDuplicateCreateResponseSuccess = (catalogProductsDuplicateCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsDuplicateCreateResponse = (catalogProductsDuplicateCreateResponseSuccess)
+
+export const getCatalogProductsDuplicateCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/products/${id}/duplicate`
+}
+
+export const catalogProductsDuplicateCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsDuplicateCreateResponse> => {
+
+  return apiFetch<catalogProductsDuplicateCreateResponse>(getCatalogProductsDuplicateCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsDuplicateCreateMutationKey = () => ['catalogProductsDuplicateCreate'] as const;
+
+export const getCatalogProductsDuplicateCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsDuplicateCreate>>, TError,CatalogProductsDuplicateCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogProductsDuplicateCreate>>, TError,CatalogProductsDuplicateCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogProductsDuplicateCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogProductsDuplicateCreate>>, CatalogProductsDuplicateCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  catalogProductsDuplicateCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogProductsDuplicateCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogProductsDuplicateCreate>>>
+
+    export type CatalogProductsDuplicateCreateMutationError = ErrorType<unknown>
+    export type CatalogProductsDuplicateCreateMutationVariables = {id: string}
+
+    export const useCatalogProductsDuplicateCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsDuplicateCreate>>, TError,CatalogProductsDuplicateCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogProductsDuplicateCreate>>,
+        TError,
+        CatalogProductsDuplicateCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogProductsDuplicateCreateMutationOptions(options), queryClient);
+    }
+
+export type catalogProductsFilesListResponse200 = {
+  data: ProductFile[]
+  status: 200
+}
+
+export type catalogProductsFilesListResponseSuccess = (catalogProductsFilesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsFilesListResponse = (catalogProductsFilesListResponseSuccess)
+
+export const getCatalogProductsFilesListUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/products/${id}/files`
+}
+
+export const catalogProductsFilesList = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsFilesListResponse> => {
+
+  return apiFetch<catalogProductsFilesListResponse>(getCatalogProductsFilesListUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsFilesListQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/catalog/products/${id}/files`
+    ] as const;
+    }
+
+
+export const getCatalogProductsFilesListQueryOptions = <TData = Awaited<ReturnType<typeof catalogProductsFilesList>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogProductsFilesListQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogProductsFilesList>>> = ({ signal }) => catalogProductsFilesList(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogProductsFilesListQueryResult = NonNullable<Awaited<ReturnType<typeof catalogProductsFilesList>>>
+export type CatalogProductsFilesListQueryError = ErrorType<unknown>
+
+
+export function useCatalogProductsFilesList<TData = Awaited<ReturnType<typeof catalogProductsFilesList>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsFilesList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsFilesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsFilesList<TData = Awaited<ReturnType<typeof catalogProductsFilesList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsFilesList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsFilesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsFilesList<TData = Awaited<ReturnType<typeof catalogProductsFilesList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCatalogProductsFilesList<TData = Awaited<ReturnType<typeof catalogProductsFilesList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogProductsFilesListQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogProductsFilesCreateResponse201 = {
+  data: ProductFile
+  status: 201
+}
+
+export type catalogProductsFilesCreateResponseSuccess = (catalogProductsFilesCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsFilesCreateResponse = (catalogProductsFilesCreateResponseSuccess)
+
+export const getCatalogProductsFilesCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/products/${id}/files`
+}
+
+export const catalogProductsFilesCreate = async (id: string,
+    fileUploadRequest: FileUploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsFilesCreateResponse> => {
+    const formData = new FormData();
+formData.append(`file`, fileUploadRequest.file);
+
+  return apiFetch<catalogProductsFilesCreateResponse>(getCatalogProductsFilesCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsFilesCreateMutationKey = () => ['catalogProductsFilesCreate'] as const;
+
+export const getCatalogProductsFilesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsFilesCreate>>, TError,CatalogProductsFilesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogProductsFilesCreate>>, TError,CatalogProductsFilesCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogProductsFilesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogProductsFilesCreate>>, CatalogProductsFilesCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  catalogProductsFilesCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogProductsFilesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogProductsFilesCreate>>>
+    export type CatalogProductsFilesCreateMutationBody = FileUploadRequest
+    export type CatalogProductsFilesCreateMutationError = ErrorType<unknown>
+    export type CatalogProductsFilesCreateMutationVariables = {id: string;data: FileUploadRequest}
+
+    export const useCatalogProductsFilesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsFilesCreate>>, TError,CatalogProductsFilesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogProductsFilesCreate>>,
+        TError,
+        CatalogProductsFilesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogProductsFilesCreateMutationOptions(options), queryClient);
+    }
+
+export type catalogProductsFilesDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type catalogProductsFilesDestroyResponseSuccess = (catalogProductsFilesDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsFilesDestroyResponse = (catalogProductsFilesDestroyResponseSuccess)
+
+export const getCatalogProductsFilesDestroyUrl = (id: string,
+    fileId: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/products/${id}/files/${fileId}`
+}
+
+export const catalogProductsFilesDestroy = async (id: string,
+    fileId: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsFilesDestroyResponse> => {
+
+  return apiFetch<catalogProductsFilesDestroyResponse>(getCatalogProductsFilesDestroyUrl(id,fileId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsFilesDestroyMutationKey = () => ['catalogProductsFilesDestroy'] as const;
+
+export const getCatalogProductsFilesDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsFilesDestroy>>, TError,CatalogProductsFilesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogProductsFilesDestroy>>, TError,CatalogProductsFilesDestroyMutationVariables, TContext> => {
+
+const mutationKey = getCatalogProductsFilesDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogProductsFilesDestroy>>, CatalogProductsFilesDestroyMutationVariables> = (props) => {
+          const {id,fileId} = props ?? {};
+
+          return  catalogProductsFilesDestroy(id,fileId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogProductsFilesDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof catalogProductsFilesDestroy>>>
+
+    export type CatalogProductsFilesDestroyMutationError = ErrorType<unknown>
+    export type CatalogProductsFilesDestroyMutationVariables = {id: string;fileId: string}
+
+    export const useCatalogProductsFilesDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsFilesDestroy>>, TError,CatalogProductsFilesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogProductsFilesDestroy>>,
+        TError,
+        CatalogProductsFilesDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogProductsFilesDestroyMutationOptions(options), queryClient);
+    }
+
+export type catalogProductsFilesDownloadRetrieveResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type catalogProductsFilesDownloadRetrieveResponseSuccess = (catalogProductsFilesDownloadRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsFilesDownloadRetrieveResponse = (catalogProductsFilesDownloadRetrieveResponseSuccess)
+
+export const getCatalogProductsFilesDownloadRetrieveUrl = (id: string,
+    fileId: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/products/${id}/files/${fileId}/download`
+}
+
+/**
+ * Staff download of a private deliverable, streamed through the API (no public URL).
+ */
+export const catalogProductsFilesDownloadRetrieve = async (id: string,
+    fileId: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsFilesDownloadRetrieveResponse> => {
+
+  return apiFetch<catalogProductsFilesDownloadRetrieveResponse>(getCatalogProductsFilesDownloadRetrieveUrl(id,fileId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsFilesDownloadRetrieveQueryKey = (id: string,
+    fileId: string,) => {
+    return [
+    `/api/v1/admin/catalog/products/${id}/files/${fileId}/download`
+    ] as const;
+    }
+
+
+export const getCatalogProductsFilesDownloadRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>, TError = ErrorType<unknown>>(id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogProductsFilesDownloadRetrieveQueryKey(id,fileId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>> = ({ signal }) => catalogProductsFilesDownloadRetrieve(id,fileId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && fileId !== null && fileId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogProductsFilesDownloadRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>>
+export type CatalogProductsFilesDownloadRetrieveQueryError = ErrorType<unknown>
+
+
+/** Staff download of a private deliverable, streamed through the API (no public URL). */
+export function useCatalogProductsFilesDownloadRetrieve<TData = Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>, TError = ErrorType<unknown>>(
+ id: string,
+    fileId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Staff download of a private deliverable, streamed through the API (no public URL). */
+export function useCatalogProductsFilesDownloadRetrieve<TData = Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>, TError = ErrorType<unknown>>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Staff download of a private deliverable, streamed through the API (no public URL). */
+export function useCatalogProductsFilesDownloadRetrieve<TData = Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>, TError = ErrorType<unknown>>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Staff download of a private deliverable, streamed through the API (no public URL). */
+export function useCatalogProductsFilesDownloadRetrieve<TData = Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>, TError = ErrorType<unknown>>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogProductsFilesDownloadRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogProductsFilesDownloadRetrieveQueryOptions(id,fileId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogProductsBulkCreateResponse200 = {
+  data: BulkResult
+  status: 200
+}
+
+export type catalogProductsBulkCreateResponseSuccess = (catalogProductsBulkCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsBulkCreateResponse = (catalogProductsBulkCreateResponseSuccess)
+
+export const getCatalogProductsBulkCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/catalog/products/bulk`
+}
+
+export const catalogProductsBulkCreate = async (bulkRequest: BulkRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsBulkCreateResponse> => {
+
+  return apiFetch<catalogProductsBulkCreateResponse>(getCatalogProductsBulkCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(bulkRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsBulkCreateMutationKey = () => ['catalogProductsBulkCreate'] as const;
+
+export const getCatalogProductsBulkCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsBulkCreate>>, TError,CatalogProductsBulkCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogProductsBulkCreate>>, TError,CatalogProductsBulkCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogProductsBulkCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogProductsBulkCreate>>, CatalogProductsBulkCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  catalogProductsBulkCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogProductsBulkCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogProductsBulkCreate>>>
+    export type CatalogProductsBulkCreateMutationBody = BulkRequest
+    export type CatalogProductsBulkCreateMutationError = ErrorType<unknown>
+    export type CatalogProductsBulkCreateMutationVariables = {data: BulkRequest}
+
+    export const useCatalogProductsBulkCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsBulkCreate>>, TError,CatalogProductsBulkCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogProductsBulkCreate>>,
+        TError,
+        CatalogProductsBulkCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogProductsBulkCreateMutationOptions(options), queryClient);
+    }
+
+export type catalogProductsVariantMatrixCreateResponse200 = {
+  data: VariantWrite[]
+  status: 200
+}
+
+export type catalogProductsVariantMatrixCreateResponseSuccess = (catalogProductsVariantMatrixCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogProductsVariantMatrixCreateResponse = (catalogProductsVariantMatrixCreateResponseSuccess)
+
+export const getCatalogProductsVariantMatrixCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/catalog/products/variant-matrix`
+}
+
+/**
+ * Variant rows for every combination of the chosen options. Nothing is saved.
+ */
+export const catalogProductsVariantMatrixCreate = async (matrixRequest: MatrixRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogProductsVariantMatrixCreateResponse> => {
+
+  return apiFetch<catalogProductsVariantMatrixCreateResponse>(getCatalogProductsVariantMatrixCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(matrixRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogProductsVariantMatrixCreateMutationKey = () => ['catalogProductsVariantMatrixCreate'] as const;
+
+export const getCatalogProductsVariantMatrixCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsVariantMatrixCreate>>, TError,CatalogProductsVariantMatrixCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogProductsVariantMatrixCreate>>, TError,CatalogProductsVariantMatrixCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogProductsVariantMatrixCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogProductsVariantMatrixCreate>>, CatalogProductsVariantMatrixCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  catalogProductsVariantMatrixCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogProductsVariantMatrixCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogProductsVariantMatrixCreate>>>
+    export type CatalogProductsVariantMatrixCreateMutationBody = MatrixRequest
+    export type CatalogProductsVariantMatrixCreateMutationError = ErrorType<unknown>
+    export type CatalogProductsVariantMatrixCreateMutationVariables = {data: MatrixRequest}
+
+    /** Variant rows for every combination of the chosen options. Nothing is saved. */
+export const useCatalogProductsVariantMatrixCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogProductsVariantMatrixCreate>>, TError,CatalogProductsVariantMatrixCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogProductsVariantMatrixCreate>>,
+        TError,
+        CatalogProductsVariantMatrixCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogProductsVariantMatrixCreateMutationOptions(options), queryClient);
     }
 
 export type modulesListResponse200 = {

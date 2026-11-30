@@ -22,4 +22,9 @@ if env.bool("USE_LOCAL_MEDIA", default=True):
             "BACKEND": "django.core.files.storage.FileSystemStorage",
             "OPTIONS": {"location": str(MEDIA_ROOT), "base_url": MEDIA_URL},
         },
+        # Private files (e.g. downloadable product deliverables): on disk, never served.
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {"location": str(MEDIA_ROOT.parent / "private")},
+        },
     }

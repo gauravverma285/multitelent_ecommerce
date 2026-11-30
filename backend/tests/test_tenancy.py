@@ -49,7 +49,7 @@ def test_bootstrap_for_tenant_host(client, tenant_a) -> None:
     body = r.json()
     assert body["tenant"]["slug"] == "alpha"
     assert body["branding"]["store_name"] == "Alpha"
-    assert body["modules"] == ["builder", "core"]
+    assert body["modules"] == ["builder", "catalog", "core"]
     assert r["Vary"] == "Host"
 
 
@@ -116,6 +116,7 @@ def test_create_tenant_bootstraps_everything(tenant_a) -> None:
         assert UserRole.objects.filter(user=tenant_a.owner, role=owner_role).exists()
         assert set(TenantModule.objects.values_list("module__code", "enabled")) == {
             ("builder", True),
+            ("catalog", True),
             ("core", True),
             ("multivendor", False),
         }

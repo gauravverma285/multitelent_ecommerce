@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, parsers, permissions, serializers, status
@@ -462,9 +463,17 @@ class MediaViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, TenantAdminM
         return Response(MediaSerializer(asset).data, status=status.HTTP_201_CREATED)
 
     def perform_destroy(self, instance: MediaAsset) -> None:
+        from django.db.models import ProtectedError
+
+        try:
+            with transaction.atomic():
+                instance.delete()
+        except ProtectedError as exc:
+            raise ApiError(
+                "Products use this image. Remove it from them first.", "in_use", 409
+            ) from exc
         audit.record("builder.media_deleted", actor=self.request.user, target=instance)
         instance.file.delete(save=False)
-        instance.delete()
 
 
 class StoreTemplateViewSet(mixins.ListModelMixin, TenantAdminModelViewSet):

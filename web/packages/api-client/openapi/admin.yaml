@@ -695,6 +695,657 @@ paths:
               schema:
                 $ref: '#/components/schemas/Theme'
           description: ''
+  /api/v1/admin/catalog/attributes:
+    get:
+      operationId: catalog_attributes_list
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Attribute'
+          description: ''
+    post:
+      operationId: catalog_attributes_create
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttributeWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+          description: ''
+  /api/v1/admin/catalog/attributes/{id}:
+    get:
+      operationId: catalog_attributes_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this attribute.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+          description: ''
+    patch:
+      operationId: catalog_attributes_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this attribute.
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAttributeWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attribute'
+          description: ''
+    delete:
+      operationId: catalog_attributes_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this attribute.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/catalog/attributes/applicable:
+    get:
+      operationId: catalog_attributes_applicable_list
+      description: Attributes that apply to a product in these categories (product
+        editor form).
+      parameters:
+      - in: query
+        name: categories
+        schema:
+          type: string
+        description: Comma-separated ids
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Attribute'
+          description: ''
+  /api/v1/admin/catalog/categories:
+    get:
+      operationId: catalog_categories_list
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+          description: ''
+    post:
+      operationId: catalog_categories_create
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/admin/catalog/categories/{id}:
+    get:
+      operationId: catalog_categories_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+    patch:
+      operationId: catalog_categories_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+    delete:
+      operationId: catalog_categories_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/catalog/categories/{id}/attributes:
+    put:
+      operationId: catalog_categories_attributes_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryAttributesRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/admin/catalog/categories/{id}/move:
+    post:
+      operationId: catalog_categories_move_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this category.
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/admin/catalog/documents:
+    get:
+      operationId: catalog_documents_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDocumentList'
+          description: ''
+    post:
+      operationId: catalog_documents_create
+      tags:
+      - catalog
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FileUploadRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+          description: ''
+  /api/v1/admin/catalog/documents/{id}:
+    delete:
+      operationId: catalog_documents_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this document.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/catalog/products:
+    get:
+      operationId: catalog_products_list
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: type
+        schema:
+          type: string
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductListList'
+          description: ''
+    post:
+      operationId: catalog_products_create
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+  /api/v1/admin/catalog/products/{id}:
+    get:
+      operationId: catalog_products_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+    put:
+      operationId: catalog_products_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+    delete:
+      operationId: catalog_products_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/catalog/products/{id}/duplicate:
+    post:
+      operationId: catalog_products_duplicate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+  /api/v1/admin/catalog/products/{id}/files:
+    get:
+      operationId: catalog_products_files_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductFile'
+          description: ''
+    post:
+      operationId: catalog_products_files_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FileUploadRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductFile'
+          description: ''
+  /api/v1/admin/catalog/products/{id}/files/{file_id}:
+    delete:
+      operationId: catalog_products_files_destroy
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/catalog/products/{id}/files/{file_id}/download:
+    get:
+      operationId: catalog_products_files_download_retrieve
+      description: Staff download of a private deliverable, streamed through the API
+        (no public URL).
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/admin/catalog/products/bulk:
+    post:
+      operationId: catalog_products_bulk_create
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BulkRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkResult'
+          description: ''
+  /api/v1/admin/catalog/products/variant-matrix:
+    post:
+      operationId: catalog_products_variant_matrix_create
+      description: Variant rows for every combination of the chosen options. Nothing
+        is saved.
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatrixRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MatrixRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VariantWrite'
+          description: ''
   /api/v1/admin/modules:
     get:
       operationId: modules_list
@@ -1267,6 +1918,18 @@ paths:
           description: No response body
 components:
   schemas:
+    ActionEnum:
+      enum:
+      - activate
+      - archive
+      - delete
+      - draft
+      type: string
+      description: |-
+        * `activate` - activate
+        * `archive` - archive
+        * `delete` - delete
+        * `draft` - draft
     ActorTypeEnum:
       enum:
       - user
@@ -1287,6 +1950,117 @@ components:
           pattern: ^[-a-zA-Z0-9_]+$
       required:
       - code
+    Attribute:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 60
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 100
+        type:
+          $ref: '#/components/schemas/AttributeTypeEnum'
+        is_required:
+          type: boolean
+        is_searchable:
+          type: boolean
+        is_filterable:
+          type: boolean
+        is_variant:
+          type: boolean
+        is_specification:
+          type: boolean
+        is_global:
+          type: boolean
+          description: Applies to every product.
+        default_value:
+          nullable: true
+        units: {}
+        help_text:
+          type: string
+          maxLength: 200
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+          readOnly: true
+      required:
+      - code
+      - id
+      - name
+      - options
+      - type
+    AttributeTypeEnum:
+      enum:
+      - text
+      - number
+      - dropdown
+      - multi_select
+      - boolean
+      - date
+      - image
+      - file
+      - color
+      - measurement
+      - range
+      type: string
+      description: |-
+        * `text` - Text
+        * `number` - Number
+        * `dropdown` - Dropdown
+        * `multi_select` - Multi-select
+        * `boolean` - Yes / no
+        * `date` - Date
+        * `image` - Image
+        * `file` - File (PDF)
+        * `color` - Color
+        * `measurement` - Measurement
+        * `range` - Range
+    AttributeWriteRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+          minLength: 1
+        type:
+          $ref: '#/components/schemas/AttributeTypeEnum'
+        is_required:
+          type: boolean
+        is_searchable:
+          type: boolean
+        is_filterable:
+          type: boolean
+        is_variant:
+          type: boolean
+        is_specification:
+          type: boolean
+        is_global:
+          type: boolean
+        default_value:
+          nullable: true
+        units:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        help_text:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionWriteRequest'
     AuditLog:
       type: object
       properties:
@@ -1336,6 +2110,131 @@ components:
       - request_id
       - target_id
       - target_type
+    BlankEnum:
+      enum:
+      - ''
+    BulkRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+          minItems: 1
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+      required:
+      - action
+      - ids
+    BulkResult:
+      type: object
+      properties:
+        count:
+          type: integer
+      required:
+      - count
+    BundleItemOut:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        sku:
+          type: string
+        product_name:
+          type: string
+      required:
+      - product_name
+      - quantity
+      - sku
+      - variant
+    BundleItemWriteRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+      required:
+      - quantity
+      - variant
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          maxLength: 120
+        slug:
+          type: string
+          maxLength: 120
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          maxLength: 5000
+        image:
+          type: string
+          format: uuid
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        seo_title:
+          type: string
+          maxLength: 70
+        seo_description:
+          type: string
+          maxLength: 160
+        is_active:
+          type: boolean
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        depth:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        attributes:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        product_count:
+          type: integer
+          readOnly: true
+          default: 0
+      required:
+      - attributes
+      - id
+      - image_url
+      - name
+      - product_count
+      - slug
+    CategoryAttributesRequest:
+      type: object
+      properties:
+        attributes:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+      required:
+      - attributes
     CategoryEnum:
       enum:
       - general
@@ -1348,6 +2247,73 @@ components:
         * `billing` - Billing
         * `technical` - Technical
         * `account` - Account
+    CategoryWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        slug:
+          type: string
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        description:
+          type: string
+        image:
+          type: string
+          format: uuid
+          nullable: true
+        seo_title:
+          type: string
+        seo_description:
+          type: string
+        is_active:
+          type: boolean
+    CustomizationField:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        label:
+          type: string
+        kind:
+          $ref: '#/components/schemas/CustomizationKindEnum'
+        is_required:
+          type: boolean
+        max_length:
+          type: integer
+      required:
+      - id
+      - is_required
+      - kind
+      - label
+      - max_length
+    CustomizationFieldWriteRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+        kind:
+          $ref: '#/components/schemas/CustomizationKindEnum'
+        is_required:
+          type: boolean
+        max_length:
+          type: integer
+      required:
+      - label
+    CustomizationKindEnum:
+      enum:
+      - text
+      - textarea
+      type: string
+      description: |-
+        * `text` - Single line
+        * `textarea` - Multiple lines
     DataScopeEnum:
       enum:
       - own
@@ -1360,6 +2326,42 @@ components:
         * `assigned` - Assigned records
         * `team` - Team records
         * `all` - All records
+    DirectionEnum:
+      enum:
+      - up
+      - down
+      type: string
+      description: |-
+        * `up` - up
+        * `down` - down
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        size:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        url:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - size
+      - url
     DraftRequest:
       type: object
       properties:
@@ -1397,6 +2399,24 @@ components:
           maxLength: 254
       required:
       - email
+    FileUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+    FulfilmentEnum:
+      enum:
+      - physical
+      - digital
+      - service
+      type: string
+      description: |-
+        * `physical` - Physical
+        * `digital` - Digital
+        * `service` - Service
     Grant:
       type: object
       properties:
@@ -1422,18 +2442,6 @@ components:
           default: all
       required:
       - code
-    KindEnum:
-      enum:
-      - published
-      - scheduled
-      - cancelled
-      - backup
-      type: string
-      description: |-
-        * `published` - Published
-        * `scheduled` - Scheduled
-        * `cancelled` - Cancelled schedule
-        * `backup` - Draft backup
     LoginRequest:
       type: object
       properties:
@@ -1458,6 +2466,29 @@ components:
       required:
       - email
       - password
+    MatrixRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        base_sku:
+          type: string
+        price:
+          type: string
+        categories:
+          type: array
+          items:
+            type: string
+            format: uuid
+        options:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+              minLength: 1
+      required:
+      - options
     Me:
       type: object
       properties:
@@ -1518,6 +2549,16 @@ components:
       - size
       - url
       - width
+    MediaWriteRequest:
+      type: object
+      properties:
+        asset:
+          type: string
+          format: uuid
+        alt:
+          type: string
+      required:
+      - asset
     Message:
       type: object
       properties:
@@ -1549,6 +2590,13 @@ components:
       - id
       - is_internal
       - side
+    MoveRequest:
+      type: object
+      properties:
+        direction:
+          $ref: '#/components/schemas/DirectionEnum'
+      required:
+      - direction
     MySubscription:
       type: object
       properties:
@@ -1583,6 +2631,31 @@ components:
       - status
       - trial_ends_at
       - usage
+    Option:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+        swatch:
+          type: string
+      required:
+      - label
+      - swatch
+      - value
+    OptionWriteRequest:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+          minLength: 1
+        swatch:
+          type: string
+      required:
+      - label
     Override:
       type: object
       properties:
@@ -1780,6 +2853,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditLog'
+    PaginatedDocumentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
     PaginatedMediaList:
       type: object
       required:
@@ -1803,6 +2899,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Media'
+    PaginatedProductListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductList'
     PaginatedStaffList:
       type: object
       required:
@@ -1900,6 +3019,65 @@ components:
       required:
       - new_password
       - token
+    PatchedAttributeWriteRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+          minLength: 1
+        type:
+          $ref: '#/components/schemas/AttributeTypeEnum'
+        is_required:
+          type: boolean
+        is_searchable:
+          type: boolean
+        is_filterable:
+          type: boolean
+        is_variant:
+          type: boolean
+        is_specification:
+          type: boolean
+        is_global:
+          type: boolean
+        default_value:
+          nullable: true
+        units:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        help_text:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionWriteRequest'
+    PatchedCategoryWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        slug:
+          type: string
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        description:
+          type: string
+        image:
+          type: string
+          format: uuid
+          nullable: true
+        seo_title:
+          type: string
+        seo_description:
+          type: string
+        is_active:
+          type: boolean
     PatchedModuleToggleRequest:
       type: object
       properties:
@@ -2028,6 +3206,341 @@ components:
         * `normal` - Normal
         * `high` - High
         * `urgent` - Urgent
+    ProductDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 200
+          pattern: ^[-a-zA-Z0-9_]+$
+        type:
+          $ref: '#/components/schemas/ProductTypeEnum'
+        fulfilment:
+          $ref: '#/components/schemas/FulfilmentEnum'
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        brand:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 10000
+        primary_category:
+          type: string
+          format: uuid
+          nullable: true
+        categories:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        attributes: {}
+        variant_attributes: {}
+        is_downloadable:
+          type: boolean
+        is_subscription:
+          type: boolean
+        subscription_interval:
+          oneOf:
+          - $ref: '#/components/schemas/SubscriptionIntervalEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        subscription_interval_count:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        subscription_cycles:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        is_customizable:
+          type: boolean
+        is_made_to_order:
+          type: boolean
+        lead_time_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        seo_title:
+          type: string
+          maxLength: 70
+        seo_description:
+          type: string
+          maxLength: 160
+        price_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        price_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Variant'
+          readOnly: true
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductMedia'
+          readOnly: true
+        bundle_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleItemOut'
+          readOnly: true
+        customization_fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomizationField'
+          readOnly: true
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductFile'
+          readOnly: true
+      required:
+      - bundle_items
+      - categories
+      - created_at
+      - customization_fields
+      - files
+      - id
+      - media
+      - name
+      - slug
+      - updated_at
+      - variants
+    ProductFile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        content_type:
+          type: string
+          maxLength: 100
+        size:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - content_type
+      - created_at
+      - id
+      - name
+      - size
+    ProductList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 200
+          pattern: ^[-a-zA-Z0-9_]+$
+        type:
+          $ref: '#/components/schemas/ProductTypeEnum'
+        fulfilment:
+          $ref: '#/components/schemas/FulfilmentEnum'
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        brand:
+          type: string
+          maxLength: 100
+        price_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        price_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        primary_category:
+          type: string
+          format: uuid
+          nullable: true
+        primary_category_name:
+          type: string
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        variant_count:
+          type: integer
+          readOnly: true
+          default: 0
+        sku:
+          type: string
+          nullable: true
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - id
+      - image_url
+      - name
+      - sku
+      - slug
+      - updated_at
+      - variant_count
+    ProductMedia:
+      type: object
+      properties:
+        asset:
+          type: string
+          format: uuid
+        alt:
+          type: string
+          maxLength: 200
+        url:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - asset
+      - url
+    ProductStatusEnum:
+      enum:
+      - draft
+      - active
+      - archived
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `active` - Active
+        * `archived` - Archived
+    ProductTypeEnum:
+      enum:
+      - simple
+      - variable
+      - bundle
+      type: string
+      description: |-
+        * `simple` - Simple
+        * `variable` - Variable
+        * `bundle` - Bundle
+    ProductWriteRequest:
+      type: object
+      description: Full product document. Validation happens in ``services.save_product``.
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        type:
+          $ref: '#/components/schemas/ProductTypeEnum'
+        fulfilment:
+          $ref: '#/components/schemas/FulfilmentEnum'
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        brand:
+          type: string
+        description:
+          type: string
+        primary_category:
+          type: string
+          format: uuid
+          nullable: true
+        categories:
+          type: array
+          items:
+            type: string
+            format: uuid
+        attributes:
+          type: object
+          additionalProperties: {}
+        variant_attributes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        is_downloadable:
+          type: boolean
+        is_subscription:
+          type: boolean
+        subscription_interval:
+          type: string
+        subscription_interval_count:
+          type: integer
+          nullable: true
+        subscription_cycles:
+          type: integer
+          nullable: true
+        is_customizable:
+          type: boolean
+        is_made_to_order:
+          type: boolean
+        lead_time_days:
+          type: integer
+          nullable: true
+        seo_title:
+          type: string
+        seo_description:
+          type: string
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariantWriteRequest'
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaWriteRequest'
+        bundle_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleItemWriteRequest'
+        customization_fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomizationFieldWriteRequest'
+      required:
+      - fulfilment
+      - name
+      - type
+      - variants
     PublishRequest:
       type: object
       properties:
@@ -2304,6 +3817,18 @@ components:
       - created_at
       - email
       - id
+    SubscriptionIntervalEnum:
+      enum:
+      - day
+      - week
+      - month
+      - year
+      type: string
+      description: |-
+        * `day` - Day
+        * `week` - Week
+        * `month` - Month
+        * `year` - Year
     Team:
       type: object
       properties:
@@ -2685,6 +4210,140 @@ components:
       description: |-
         * `active` - Active
         * `disabled` - Disabled
+    Variant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          maxLength: 64
+        barcode:
+          type: string
+          maxLength: 64
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        compare_at_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        weight_grams:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        options: {}
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_default:
+          type: boolean
+        is_active:
+          type: boolean
+        track_inventory:
+          type: boolean
+        media:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - id
+      - media
+      - price
+      - sku
+    VariantWrite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        sku:
+          type: string
+        barcode:
+          type: string
+        price:
+          type: string
+        compare_at_price:
+          type: string
+          nullable: true
+        cost:
+          type: string
+          nullable: true
+        weight_grams:
+          type: integer
+          nullable: true
+        options:
+          type: object
+          additionalProperties:
+            type: string
+        is_default:
+          type: boolean
+        is_active:
+          type: boolean
+        track_inventory:
+          type: boolean
+        media:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - price
+      - sku
+    VariantWriteRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        sku:
+          type: string
+        barcode:
+          type: string
+        price:
+          type: string
+        compare_at_price:
+          type: string
+          nullable: true
+        cost:
+          type: string
+          nullable: true
+        weight_grams:
+          type: integer
+          nullable: true
+        options:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+        is_default:
+          type: boolean
+        is_active:
+          type: boolean
+        track_inventory:
+          type: boolean
+        media:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - price
+      - sku
     Version:
       type: object
       properties:
@@ -2697,7 +4356,7 @@ components:
           readOnly: true
         kind:
           allOf:
-          - $ref: '#/components/schemas/KindEnum'
+          - $ref: '#/components/schemas/VersionKindEnum'
           readOnly: true
         note:
           type: string
@@ -2728,6 +4387,18 @@ components:
       - number
       - published_at
       - scheduled_for
+    VersionKindEnum:
+      enum:
+      - published
+      - scheduled
+      - cancelled
+      - backup
+      type: string
+      description: |-
+        * `published` - Published
+        * `scheduled` - Scheduled
+        * `cancelled` - Cancelled schedule
+        * `backup` - Draft backup
   securitySchemes:
     bearerAuth:
       type: http
