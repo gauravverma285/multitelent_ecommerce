@@ -26,6 +26,7 @@ from apps.accounts.api import serializers as s
 from apps.accounts.api.base import (
     PlatformAPIView,
     RealmViewMixin,
+    SellerAPIView,
     StoreAPIView,
     TenantAdminAPIView,
 )
@@ -462,3 +463,31 @@ class StaffResetPasswordView(ResetPasswordView, TenantAdminAPIView): ...
 
 class CustomerMeView(MeView, StoreAPIView):
     include_permissions = False
+
+
+# ---------------------------------------------------------------------------
+# Sellers (Phase 9 marketplace)
+# ---------------------------------------------------------------------------
+class SellerLoginView(LoginView, SellerAPIView): ...
+
+
+class SellerRefreshView(RefreshView, SellerAPIView): ...
+
+
+class SellerLogoutView(LogoutView, SellerAPIView): ...
+
+
+class SellerLogoutAllView(LogoutAllView, SellerAPIView): ...
+
+
+class SellerMeView(MeView, SellerAPIView):
+    include_permissions = False
+
+
+class SellerPasswordChangeView(PasswordChangeView, SellerAPIView): ...
+
+
+class SellerForgotPasswordView(ForgotPasswordView, SellerAPIView): ...
+
+
+class SellerResetPasswordView(ResetPasswordView, SellerAPIView): ...

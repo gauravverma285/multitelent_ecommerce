@@ -299,7 +299,7 @@ def _variant_label(v: ProductVariant) -> str:
     return " / ".join(str(x) for x in (v.options or {}).values())
 
 
-def price_cart(cart: Cart) -> dict[str, Any]:
+def price_cart(cart: Cart, address: dict[str, Any] | None = None) -> dict[str, Any]:
     """Live prices and availability. ``problems`` lists lines that cannot be bought now."""
     from apps.catalog.api import product_availability, visible_categories, visible_products
 
@@ -363,8 +363,14 @@ def price_cart(cart: Cart) -> dict[str, Any]:
             for ln in lines
             if ln.variant.product_id in visible
         )
-        free = s.free_shipping_threshold is not None and subtotal >= s.free_shipping_threshold
-        shipping = Decimal("0.00") if (free or not needs_shipping) else s.shipping_fee
+        fee, threshold = s.shipping_fee, s.free_shipping_threshold
+        from apps.marketplace.services import zone_for
+
+        zone = zone_for(address)  # logistics: destination-based rate when a zone matches
+        if zone is not None:
+            fee, threshold = zone.rate, zone.free_above
+        free = threshold is not None and subtotal >= threshold
+        shipping = Decimal("0.00") if (free or not needs_shipping) else fee
     return {
         "lines": out_lines,
         "subtotal": subtotal,
@@ -456,7 +462,8 @@ def checkout(
     pay = payments.settings_for_tenant()
     note = _text(data.get("note"), "note", max_length=500, multiline=True)
     with transaction.atomic():
-        priced = price_cart(cart)
+        address = _address_snapshot(customer, data)
+        priced = price_cart(cart, address)
         if not priced["lines"]:
             raise OrderError("empty_cart", "Your cart is empty.", 400)
         if priced["problems"]:
@@ -473,7 +480,6 @@ def checkout(
                 )
         elif not payments.online_payments_available(pay):
             raise OrderError("online_unavailable", "Online payment is not available.", 409)
-        address = _address_snapshot(customer, data)
         store = customer.tenant
         order = Order.objects.create(
             number=inventory.next_number("ORD"),
@@ -510,6 +516,9 @@ def checkout(
                 requires_shipping=p.fulfilment == Product.Fulfilment.PHYSICAL,
                 position=i,
             )
+        from apps.marketplace.services import split_order
+
+        split_order(order)  # marketplace: seller sub-orders + commission (no-op when off)
         ttl = timedelta(minutes=inventory.settings_for_tenant().reservation_minutes)
         try:
             inventory.reserve_many(
@@ -602,6 +611,9 @@ def _confirm(order: Order, message: str) -> None:
         order.delivered_at = timezone.now()
     order.save()
     _event(order, OrderEvent.Kind.STATUS, message, from_status=previous, to_status=order.status)
+    from apps.marketplace.services import on_order_confirmed
+
+    on_order_confirmed(order)
 
 
 @transaction.atomic
@@ -818,9 +830,12 @@ def _deliver(actor: User | None, order: Order, *, all_shipments: bool) -> Order:
     previous = order.status
     now = timezone.now()
     if all_shipments:
-        order.shipments.exclude(status=Shipment.Status.DELIVERED).update(
-            status=Shipment.Status.DELIVERED, delivered_at=now
-        )
+        from apps.marketplace.services import on_shipment_delivered
+
+        for shipment in order.shipments.exclude(status=Shipment.Status.DELIVERED):
+            shipment.status, shipment.delivered_at = Shipment.Status.DELIVERED, now
+            shipment.save(update_fields=["status", "delivered_at", "updated_at"])
+            on_shipment_delivered(shipment)
     order.status, order.delivered_at = S.DELIVERED, now
     if (
         order.payment_method == Order.PaymentMethod.COD
@@ -869,6 +884,9 @@ def cancel_order(
         )
     previous = order.status
     inventory.release_reservation(order.number)  # unpaid holds
+    from apps.marketplace.services import on_order_cancelled
+
+    on_order_cancelled(order)
     if not release_only:
         for ln in order.lines.select_related("variant__product"):
             if ln.variant is not None:
@@ -988,6 +1006,10 @@ def update_shipment(actor: User, shipment: Shipment, status: str) -> Shipment:
     if status == Shipment.Status.DELIVERED:
         shipment.delivered_at = timezone.now()
     shipment.save()
+    if status == Shipment.Status.DELIVERED:
+        from apps.marketplace.services import on_shipment_delivered
+
+        on_shipment_delivered(shipment)
     _event(
         order,
         OrderEvent.Kind.SHIPMENT,
@@ -1225,6 +1247,9 @@ def receive_return(actor: User, rr: ReturnRequest, restock: bool = True) -> Retu
         ln.save(update_fields=["returned_quantity", "updated_at"])
     rr.status = ReturnRequest.Status.RECEIVED
     rr.save(update_fields=["status", "updated_at"])
+    from apps.marketplace.services import on_return_received
+
+    on_return_received(rr)
     if not order.lines.filter(requires_shipping=True, returned_quantity__lt=F("quantity")).exists():
         previous = order.status
         order.status = S.RETURNED

@@ -57,6 +57,7 @@ export function OrdersNav() {
     { href: "/orders/returns", label: "Returns", p: "orders.return.view" },
     { href: "/orders/reviews", label: "Reviews", p: "orders.review.view" },
     { href: "/orders/settings", label: "Payments & shipping", p: "payments.settings.manage_settings" },
+    { href: "/orders/shipping-zones", label: "Shipping zones", p: "orders.settings.manage_settings" },
   ];
   return (
     <nav aria-label="Orders" className="flex flex-wrap gap-1 border-b border-border">
@@ -217,6 +218,7 @@ export function OrderScreen({ id }: { id: string }) {
                   <div key={s.id} className="flex flex-wrap items-center gap-2">
                     <strong>{s.number}</strong><span>{s.status.replace(/_/g, " ")}</span>
                     <span className="text-muted-foreground">{[s.carrier, s.tracking_number].filter(Boolean).join(" · ")}</span>
+                    <a className="text-xs underline" href={`/api/v1/admin/orders/${o.id}/shipments/${s.id}/label`}>Label PDF</a>
                     {edit && s.status === "shipped" ? <Button size="sm" variant="outline" onClick={() => shipStatus.mutate({ sid: s.id, status: "out_for_delivery" })}>Out for delivery</Button> : null}
                     {edit && s.status !== "delivered" ? <Button size="sm" variant="outline" onClick={() => shipStatus.mutate({ sid: s.id, status: "delivered" })}>Delivered {s.number}</Button> : null}
                   </div>

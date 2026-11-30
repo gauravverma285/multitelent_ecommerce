@@ -295,7 +295,15 @@ export const AccountOrdersRetrieveResponse = zod.object({
   "size": zod.int()
 })),
   "can_cancel": zod.boolean(),
-  "can_return": zod.boolean()
+  "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+}))
 })
 
 
@@ -404,7 +412,15 @@ export const AccountOrdersCancelCreateResponse = zod.object({
   "size": zod.int()
 })),
   "can_cancel": zod.boolean(),
-  "can_return": zod.boolean()
+  "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+}))
 })
 
 
@@ -557,7 +573,15 @@ export const AccountOrdersReturnsCreateResponse = zod.object({
   "size": zod.int()
 })),
   "can_cancel": zod.boolean(),
-  "can_return": zod.boolean()
+  "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+}))
 })
 
 
@@ -693,8 +717,25 @@ export const AccountOrdersVerifyPaymentCreateResponse = zod.object({
   "size": zod.int()
 })),
   "can_cancel": zod.boolean(),
-  "can_return": zod.boolean()
+  "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+}))
 })
+
+
+export const AccountSellerReviewsCreateBody = zod.object({
+  "seller_order": zod.uuid(),
+  "rating": zod.int(),
+  "body": zod.string().optional()
+})
+
+export const AccountSellerReviewsCreateResponse = zod.void()
 
 
 /**
@@ -1245,6 +1286,7 @@ export const CatalogProductsListQueryParams = zod.object({
   "page": zod.int().optional(),
   "page_size": zod.int().optional(),
   "q": zod.string().optional(),
+  "seller": zod.string().optional().describe('Marketplace seller address'),
   "slugs": zod.string().optional().describe('Comma-separated product addresses (max 50), kept in this order'),
   "sort": zod.enum(['name', 'newest', 'price_asc', 'price_desc', 'relevance']).optional()
 })
@@ -1350,7 +1392,11 @@ export const CatalogProductsRetrieveResponse = zod.object({
   "max_length": zod.int()
 })),
   "availability": zod.enum(['in_stock', 'low_stock', 'out_of_stock']).describe('* `in_stock` - in_stock\n* `low_stock` - low_stock\n* `out_of_stock` - out_of_stock'),
-  "available_quantity": zod.int().nullable()
+  "available_quantity": zod.int().nullable(),
+  "sold_by": zod.union([zod.object({
+  "name": zod.string(),
+  "slug": zod.string()
+}),zod.null()])
 })
 
 
@@ -1515,7 +1561,15 @@ export const CheckoutCreateResponse = zod.object({
   "size": zod.int()
 })),
   "can_cancel": zod.boolean(),
-  "can_return": zod.boolean()
+  "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+}))
 }),
   "payment": zod.union([zod.object({
   "key_id": zod.string(),
@@ -1549,6 +1603,11 @@ export const CheckoutOptionsRetrieveResponse = zod.object({
 
 export const GeoIndianStatesRetrieveResponse = zod.object({
   "states": zod.array(zod.string())
+})
+
+
+export const MarketplaceRetrieveResponse = zod.object({
+  "enabled": zod.boolean()
 })
 
 
@@ -1586,6 +1645,44 @@ export const PagesRetrieveResponse = zod.object({
  * Razorpay → us. Authenticated by the webhook signature over the raw body (no session).
  */
 export const PaymentsRazorpayWebhookCreateResponse = zod.unknown()
+
+
+export const SellersRetrieveParams = zod.object({
+  "slug": zod.string()
+})
+
+export const SellersRetrieveResponse = zod.object({
+  "slug": zod.string(),
+  "display_name": zod.string(),
+  "description": zod.string(),
+  "city": zod.string(),
+  "rating": zod.object({
+  "average": zod.number().nullable(),
+  "count": zod.int()
+}),
+  "since": zod.iso.datetime({"offset":true})
+})
+
+
+export const SellersApplyCreateBody = zod.object({
+  "business_name": zod.string(),
+  "display_name": zod.string(),
+  "contact_name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "gstin": zod.string().optional(),
+  "pan": zod.string(),
+  "description": zod.string().optional(),
+  "pickup_address": zod.record(zod.string(), zod.unknown()),
+  "bank_account_name": zod.string(),
+  "bank_ifsc": zod.string(),
+  "bank_account_number": zod.string()
+})
+
+export const SellersApplyCreateResponse = zod.object({
+  "status": zod.string(),
+  "message": zod.string()
+})
 
 
 /**

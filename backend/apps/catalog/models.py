@@ -231,6 +231,24 @@ class Product(TenantOwnedModel):
     search_vector = SearchVectorField(null=True, editable=False)
     published_at = models.DateTimeField(null=True, blank=True)
     created_by_id = models.UUIDField(null=True, blank=True, db_index=True)
+    # Marketplace (Phase 9): seller-owned products need approval before they are shown.
+    seller = models.ForeignKey(
+        "marketplace.Seller",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="products",
+    )
+    approval_status = models.CharField(
+        max_length=10,
+        choices=[
+            ("approved", "Approved"),
+            ("pending", "Waiting for approval"),
+            ("rejected", "Rejected"),
+        ],
+        default="approved",
+    )
+    rejection_reason = models.CharField(max_length=300, blank=True)
 
     class Meta:
         db_table = "catalog_product"

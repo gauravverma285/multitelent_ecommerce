@@ -3,11 +3,12 @@
 Django REST API · Next.js admin + storefront · Flutter customer + seller apps · PostgreSQL (RLS) ·
 Redis · Celery.
 
-**Current status: Phase 8 complete (cart, checkout, Razorpay and orders).** Reports:
+**Current status: Phase 9 complete (seller marketplace and logistics).** Reports:
 [Phase 1](docs/phase-1-report.md) · [Phase 2](docs/phase-2-report.md) ·
 [Phase 3](docs/phase-3-report.md) · [Phase 4](docs/phase-4-report.md) ·
 [Phase 5](docs/phase-5-report.md) · [Phase 6](docs/phase-6-report.md) ·
-[Phase 7](docs/phase-7-report.md) · [Phase 8](docs/phase-8-report.md).
+[Phase 7](docs/phase-7-report.md) · [Phase 8](docs/phase-8-report.md) ·
+[Phase 9](docs/phase-9-report.md).
 
 ## Repository layout
 
@@ -99,6 +100,13 @@ IPv6 (`::1`), which can use a different `pg_hba.conf` rule.
    ```
 
    Debug builds allow plain HTTP to the local backend; release builds are HTTPS-only.
+
+5. **Marketplace (optional, off by default)**
+
+   A store runs a marketplace only when its plan includes the `multivendor` module, the owner
+   enables the module (Admin → Modules) **and** switches the marketplace on (Admin → Marketplace).
+   Sellers apply at `/sell` on the storefront; once approved they get an email to set a password
+   and sign in with the seller app (`mobile/apps/seller_app`, same `tenants/*.json` files).
 
 ## Docker (servers and CI only)
 

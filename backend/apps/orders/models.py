@@ -150,6 +150,12 @@ class OrderLine(TenantOwnedModel):
     customization = models.JSONField(default=list, blank=True)  # [{"label":..., "value":...}]
     is_downloadable = models.BooleanField(default=False)
     requires_shipping = models.BooleanField(default=True)  # physical goods only
+    # Marketplace (Phase 9): which seller fulfils the line and the commission taken.
+    seller = models.ForeignKey(
+        "marketplace.Seller", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    commission_rule = models.CharField(max_length=60, blank=True)
     position = models.PositiveSmallIntegerField(default=0)
 
     class Meta:

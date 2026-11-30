@@ -8,6 +8,7 @@ from apps.audit.api import TenantAuditLogViewSet
 from apps.builder import api as builder
 from apps.catalog import api as catalog
 from apps.inventory import api as inventory
+from apps.marketplace import api as marketplace
 from apps.orders import api as orders
 from apps.rbac.api import (
     TenantPermissionCatalogViewSet,
@@ -45,6 +46,18 @@ router.register("inventory/movements", inventory.MovementViewSet, basename="inve
 router.register("orders", orders.AdminOrderViewSet, basename="order")
 router.register("returns", orders.AdminReturnViewSet, basename="return")
 router.register("reviews", orders.AdminReviewViewSet, basename="review")
+router.register("marketplace/sellers", marketplace.AdminSellerViewSet, basename="mp-seller")
+router.register(
+    "marketplace/product-approvals", marketplace.AdminProductApprovalViewSet, basename="mp-product"
+)
+router.register(
+    "marketplace/commission-rules", marketplace.AdminCommissionRuleViewSet, basename="mp-rule"
+)
+router.register("marketplace/payouts", marketplace.AdminPayoutViewSet, basename="mp-payout")
+router.register(
+    "marketplace/seller-orders", marketplace.AdminSellerOrderViewSet, basename="mp-order"
+)
+router.register("settings/shipping-zones", marketplace.ShippingZoneViewSet, basename="zone")
 
 app_name = "admin"
 
@@ -114,6 +127,16 @@ urlpatterns = [
         "api/v1/admin/settings/checkout",
         orders.CheckoutSettingsView.as_view(),
         name="checkout-settings",
+    ),
+    path(
+        "api/v1/admin/marketplace/settings",
+        marketplace.MarketplaceSettingsView.as_view(),
+        name="marketplace-settings",
+    ),
+    path(
+        "api/v1/admin/orders/<uuid:order_id>/shipments/<uuid:shipment_id>/label",
+        marketplace.ShippingLabelView.as_view(),
+        name="shipping-label",
     ),
     path("api/v1/admin/", include(router.urls)),
 ]

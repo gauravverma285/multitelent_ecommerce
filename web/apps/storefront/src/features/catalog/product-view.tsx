@@ -1,6 +1,7 @@
 "use client";
 
 import { formatPrice } from "@platform/sections";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import type { PublicProduct } from "@/lib/server-api";
@@ -70,6 +71,11 @@ export function ProductView({ product, currency }: { product: PublicProduct; cur
         <div>
           {product.brand ? <p className="text-sm uppercase tracking-wide text-muted-foreground">{product.brand}</p> : null}
           <h1 className="text-3xl font-bold tracking-tight">{product.name}</h1>
+          {product.sold_by ? (
+            <p className="text-sm text-muted-foreground">
+              Sold by <Link className="underline" href={`/s/${product.sold_by.slug}`}>{product.sold_by.name}</Link>
+            </p>
+          ) : null}
         </div>
         <p className="flex items-baseline gap-3 text-2xl">
           <span data-testid="price">{formatPrice(variant?.price ?? product.price_min, currency)}</span>

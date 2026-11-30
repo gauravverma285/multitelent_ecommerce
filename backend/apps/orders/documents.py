@@ -162,3 +162,57 @@ def packing_slip_pdf(order: Order, store_name: str) -> bytes:
         d.newline()
         d.text(order.customer_note[:110])
     return d.finish()
+
+
+def shipping_label_pdf(shipment, store_name: str, sender: dict | None = None) -> bytes:  # type: ignore[no-untyped-def]
+    """4x6-inch shipping label: sender, receiver, order / shipment numbers, weight, barcode."""
+    from reportlab.graphics.barcode import code128
+
+    order = shipment.order
+    size = (4 * 72, 6 * 72)  # 4 x 6 inches
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=size)
+    c.setTitle(f"Label {shipment.number}")
+    w, h = size
+    y = h - 24
+    c.setFont("Helvetica-Bold", 11)
+    c.drawString(14, y, store_name[:40])
+    y -= 22
+    c.setFont("Helvetica-Bold", 9)
+    c.drawString(14, y, "SHIP TO")
+    for line in _address(order.shipping_address):
+        y -= 12
+        c.setFont("Helvetica", 10)
+        c.drawString(14, y, line[:48])
+    y -= 22
+    c.setFont("Helvetica-Bold", 9)
+    c.drawString(14, y, "FROM")
+    for line in _address(sender or {"full_name": store_name})[:5]:
+        y -= 11
+        c.setFont("Helvetica", 8.5)
+        c.drawString(14, y, line[:55])
+    grams = sum(
+        (sl.order_line.variant.weight_grams or 0) * sl.quantity
+        for sl in shipment.lines.select_related("order_line__variant")
+        if sl.order_line.variant is not None
+    )
+    y -= 20
+    c.setFont("Helvetica", 9)
+    c.drawString(14, y, f"Order {order.number}   Shipment {shipment.number}")
+    y -= 12
+    weight = f"{grams / 1000:.2f} kg" if grams else "not set"
+    cod = order.payment_method == "cod" and order.payment_status == "cod_pending"
+    c.drawString(
+        14,
+        y,
+        f"Weight {weight}   " + (f"COLLECT {_money(order, order.total)}" if cod else "PREPAID"),
+    )
+    if shipment.carrier or shipment.tracking_number:
+        y -= 12
+        c.drawString(14, y, f"{shipment.carrier} {shipment.tracking_number}"[:55])
+    barcode = code128.Code128(shipment.number, barHeight=42, barWidth=1.1)
+    barcode.drawOn(c, (w - barcode.width) / 2, 30)
+    c.setFont("Helvetica", 8)
+    c.drawCentredString(w / 2, 18, shipment.number)
+    c.save()
+    return buf.getvalue()

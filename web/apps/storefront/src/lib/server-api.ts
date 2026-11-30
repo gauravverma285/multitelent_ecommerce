@@ -99,6 +99,14 @@ export function getProduct(slug: string, host: string) {
   return serverGet<PublicProduct>(`/api/v1/store/catalog/products/${slug}`, host);
 }
 
+export type PublicSeller = Awaited<ReturnType<StoreApi["sellersRetrieve"]>>["data"];
+
+/** Marketplace seller profile (404 while the marketplace is off or the seller is not approved). */
+export function getSeller(slug: string, host: string) {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return Promise.resolve({ status: 404, data: null });
+  return serverGet<PublicSeller>(`/api/v1/store/sellers/${slug}`, host);
+}
+
 export function getSitemap(host: string) {
   return serverGet<{ entries: { path: string; updated_at: string }[] }>("/api/v1/store/sitemap", host, 15000);
 }

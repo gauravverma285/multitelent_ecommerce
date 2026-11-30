@@ -305,6 +305,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/OrderDetail'
           description: ''
+  /api/v1/store/account/seller-reviews:
+    post:
+      operationId: account_seller_reviews_create
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellerReviewWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: No response body
   /api/v1/store/account/wishlist:
     get:
       operationId: account_wishlist_list
@@ -719,6 +735,11 @@ paths:
         schema:
           type: string
       - in: query
+        name: seller
+        schema:
+          type: string
+        description: Marketplace seller address
+      - in: query
         name: slugs
         schema:
           type: string
@@ -866,6 +887,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/States'
           description: ''
+  /api/v1/store/marketplace:
+    get:
+      operationId: marketplace_retrieve
+      tags:
+      - marketplace
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceInfo'
+          description: ''
   /api/v1/store/newsletter:
     post:
       operationId: newsletter_create
@@ -915,6 +950,46 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/store/sellers/{slug}:
+    get:
+      operationId: sellers_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - sellers
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSeller'
+          description: ''
+  /api/v1/store/sellers/apply:
+    post:
+      operationId: sellers_apply_create
+      tags:
+      - sellers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationResult'
+          description: ''
   /api/v1/store/sitemap:
     get:
       operationId: sitemap_retrieve
@@ -1024,6 +1099,56 @@ components:
           type: boolean
         is_default_billing:
           type: boolean
+    ApplicationRequest:
+      type: object
+      properties:
+        business_name:
+          type: string
+        display_name:
+          type: string
+        contact_name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        gstin:
+          type: string
+        pan:
+          type: string
+        description:
+          type: string
+        pickup_address:
+          type: object
+          additionalProperties: {}
+        bank_account_name:
+          type: string
+        bank_ifsc:
+          type: string
+        bank_account_number:
+          type: string
+          writeOnly: true
+      required:
+      - bank_account_name
+      - bank_account_number
+      - bank_ifsc
+      - business_name
+      - contact_name
+      - display_name
+      - email
+      - pan
+      - phone
+      - pickup_address
+    ApplicationResult:
+      type: object
+      properties:
+        status:
+          type: string
+        message:
+          type: string
+      required:
+      - message
+      - status
     AvailabilityEnum:
       enum:
       - in_stock
@@ -1253,6 +1378,29 @@ components:
       required:
       - name
       - slug
+    CustomerSellerOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        seller_name:
+          type: string
+        seller_slug:
+          type: string
+        status:
+          type: string
+        can_review:
+          type: boolean
+      required:
+      - can_review
+      - id
+      - number
+      - seller_name
+      - seller_slug
+      - status
     CustomizationField:
       type: object
       properties:
@@ -1348,6 +1496,13 @@ components:
       required:
       - email
       - password
+    MarketplaceInfo:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required:
+      - enabled
     Me:
       type: object
       properties:
@@ -1490,6 +1645,11 @@ components:
         can_return:
           type: boolean
           readOnly: true
+        seller_orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerSellerOrder'
+          readOnly: true
       required:
       - billing_address
       - can_cancel
@@ -1514,6 +1674,7 @@ components:
       - refunded_total
       - reservation_expires_at
       - returns
+      - seller_orders
       - shipments
       - shipping_address
       - shipping_total
@@ -2019,6 +2180,10 @@ components:
         available_quantity:
           type: integer
           nullable: true
+        sold_by:
+          allOf:
+          - $ref: '#/components/schemas/SoldBy'
+          nullable: true
       required:
       - availability
       - available_quantity
@@ -2041,6 +2206,7 @@ components:
       - seo_description
       - seo_title
       - slug
+      - sold_by
       - specifications
       - subscription_cycles
       - subscription_interval
@@ -2068,6 +2234,29 @@ components:
       - next
       - previous
       - results
+    PublicSeller:
+      type: object
+      properties:
+        slug:
+          type: string
+        display_name:
+          type: string
+        description:
+          type: string
+        city:
+          type: string
+        rating:
+          $ref: '#/components/schemas/Rating'
+        since:
+          type: string
+          format: date-time
+      required:
+      - city
+      - description
+      - display_name
+      - rating
+      - since
+      - slug
     PublicTenant:
       type: object
       properties:
@@ -2133,6 +2322,18 @@ components:
       - options
       - price
       - sku
+    Rating:
+      type: object
+      properties:
+        average:
+          type: number
+          format: double
+          nullable: true
+        count:
+          type: integer
+      required:
+      - average
+      - count
     ReasonEnum:
       enum:
       - changed_mind
@@ -2319,6 +2520,19 @@ components:
           type: string
       required:
       - rating
+    SellerReviewWriteRequest:
+      type: object
+      properties:
+        seller_order:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+        body:
+          type: string
+      required:
+      - rating
+      - seller_order
     Shipment:
       type: object
       properties:
@@ -2400,6 +2614,16 @@ components:
       required:
       - path
       - updated_at
+    SoldBy:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+      - name
+      - slug
     Spec:
       type: object
       properties:

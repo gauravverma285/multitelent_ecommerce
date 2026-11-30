@@ -1,0 +1,1598 @@
+openapi: 3.0.3
+info:
+  title: Commerce Platform API
+  version: 1.0.0
+paths:
+  /api/v1/seller/auth/login:
+    post:
+      operationId: api_v1_seller_auth_login_create
+      description: Unauthenticated auth endpoint (login, refresh...).
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
+  /api/v1/seller/auth/logout:
+    post:
+      operationId: api_v1_seller_auth_logout_create
+      description: Unauthenticated auth endpoint (login, refresh...).
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/seller/auth/logout-all:
+    post:
+      operationId: api_v1_seller_auth_logout_all_create
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/seller/auth/me:
+    get:
+      operationId: api_v1_seller_auth_me_retrieve
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/seller/auth/password/change:
+    post:
+      operationId: api_v1_seller_auth_password_change_create
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/seller/auth/password/forgot:
+    post:
+      operationId: api_v1_seller_auth_password_forgot_create
+      description: Unauthenticated auth endpoint (login, refresh...).
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          description: No response body
+  /api/v1/seller/auth/password/reset:
+    post:
+      operationId: api_v1_seller_auth_password_reset_create
+      description: Unauthenticated auth endpoint (login, refresh...).
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/seller/auth/refresh:
+    post:
+      operationId: api_v1_seller_auth_refresh_create
+      description: Unauthenticated auth endpoint (login, refresh...).
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
+  /api/v1/seller/categories:
+    get:
+      operationId: api_v1_seller_categories_list
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryOption'
+          description: ''
+  /api/v1/seller/dashboard:
+    get:
+      operationId: api_v1_seller_dashboard_retrieve
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+  /api/v1/seller/earnings:
+    get:
+      operationId: api_v1_seller_earnings_retrieve
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Earnings'
+          description: ''
+  /api/v1/seller/media:
+    post:
+      operationId: api_v1_seller_media_create
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaOut'
+          description: ''
+  /api/v1/seller/orders:
+    get:
+      operationId: api_v1_seller_orders_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSellerOrderList'
+          description: ''
+  /api/v1/seller/orders/{id}:
+    get:
+      operationId: api_v1_seller_orders_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller order.
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+          description: ''
+  /api/v1/seller/orders/{id}/accept:
+    post:
+      operationId: api_v1_seller_orders_accept_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller order.
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+          description: ''
+  /api/v1/seller/orders/{id}/dispatch:
+    post:
+      operationId: api_v1_seller_orders_dispatch_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller order.
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DispatchRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+          description: ''
+  /api/v1/seller/orders/{id}/label:
+    get:
+      operationId: api_v1_seller_orders_label_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller order.
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/seller/orders/{id}/pack:
+    post:
+      operationId: api_v1_seller_orders_pack_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller order.
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+          description: ''
+  /api/v1/seller/orders/{id}/reject:
+    post:
+      operationId: api_v1_seller_orders_reject_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller order.
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+          description: ''
+  /api/v1/seller/payouts:
+    get:
+      operationId: api_v1_seller_payouts_list
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Payout'
+          description: ''
+  /api/v1/seller/products:
+    get:
+      operationId: api_v1_seller_products_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSellerProductList'
+          description: ''
+    post:
+      operationId: api_v1_seller_products_create
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerProduct'
+          description: ''
+  /api/v1/seller/products/{id}:
+    get:
+      operationId: api_v1_seller_products_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerProduct'
+          description: ''
+    put:
+      operationId: api_v1_seller_products_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerProduct'
+          description: ''
+  /api/v1/seller/profile:
+    get:
+      operationId: api_v1_seller_profile_retrieve
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Seller'
+          description: ''
+  /api/v1/seller/stock:
+    get:
+      operationId: api_v1_seller_stock_list
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockRow'
+          description: ''
+    post:
+      operationId: api_v1_seller_stock_create
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockAdjustRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockRow'
+          description: ''
+components:
+  schemas:
+    AnalyticsDay:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        orders:
+          type: integer
+        sales:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        earnings:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - day
+      - earnings
+      - orders
+      - sales
+    Balance:
+      type: object
+      properties:
+        available:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        held:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        paid_out:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        lifetime_earnings:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - available
+      - held
+      - lifetime_earnings
+      - paid_out
+    BlankEnum:
+      enum:
+      - ''
+    BundleItemOut:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        sku:
+          type: string
+        product_name:
+          type: string
+      required:
+      - product_name
+      - quantity
+      - sku
+      - variant
+    CategoryOption:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        depth:
+          type: integer
+      required:
+      - depth
+      - id
+      - name
+    CustomizationField:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        label:
+          type: string
+        kind:
+          $ref: '#/components/schemas/CustomizationKindEnum'
+        is_required:
+          type: boolean
+        max_length:
+          type: integer
+      required:
+      - id
+      - is_required
+      - kind
+      - label
+      - max_length
+    CustomizationKindEnum:
+      enum:
+      - text
+      - textarea
+      type: string
+      description: |-
+        * `text` - Single line
+        * `textarea` - Multiple lines
+    Dashboard:
+      type: object
+      properties:
+        days:
+          type: integer
+        orders:
+          type: integer
+        sales:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        earnings:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        pending:
+          type: integer
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsDay'
+        top_products:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopProduct'
+        balance:
+          $ref: '#/components/schemas/Balance'
+      required:
+      - balance
+      - daily
+      - days
+      - earnings
+      - orders
+      - pending
+      - sales
+      - top_products
+    DispatchRequest:
+      type: object
+      properties:
+        carrier:
+          type: string
+        tracking_number:
+          type: string
+        tracking_url:
+          type: string
+    Earnings:
+      type: object
+      properties:
+        balance:
+          $ref: '#/components/schemas/Balance'
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ledger'
+      required:
+      - balance
+      - entries
+    EmailRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+      required:
+      - email
+    FulfilmentEnum:
+      enum:
+      - physical
+      - digital
+      - service
+      type: string
+      description: |-
+        * `physical` - Physical
+        * `digital` - Digital
+        * `service` - Service
+    Ledger:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/LedgerKindEnum'
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        available_at:
+          type: string
+          format: date-time
+        reference:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 300
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - available_at
+      - created_at
+      - id
+      - kind
+    LedgerKindEnum:
+      enum:
+      - earning
+      - reversal
+      - payout
+      - adjustment
+      type: string
+      description: |-
+        * `earning` - Sale earning
+        * `reversal` - Return / refund reversal
+        * `payout` - Payout
+        * `adjustment` - Adjustment
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+        token_transport:
+          allOf:
+          - $ref: '#/components/schemas/TokenTransportEnum'
+          default: cookie
+          description: |-
+            'cookie' for browsers (HttpOnly cookies), 'body' for mobile apps.
+
+            * `cookie` - cookie
+            * `body` - body
+      required:
+      - email
+      - password
+    Me:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        tenant:
+          allOf:
+          - $ref: '#/components/schemas/TenantSummary'
+          nullable: true
+        permissions:
+          type: array
+          items:
+            type: string
+        modules:
+          type: array
+          items:
+            type: string
+      required:
+      - modules
+      - permissions
+      - tenant
+      - user
+    MediaOut:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+      required:
+      - id
+      - url
+    PaginatedSellerOrderList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerOrder'
+    PaginatedSellerProductList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerProduct'
+    PasswordChangeRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 256
+        new_password:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+      - current_password
+      - new_password
+    PasswordResetRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 256
+        new_password:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+      - new_password
+      - token
+    Payout:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        seller:
+          type: string
+          format: uuid
+        seller_name:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        reference:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 300
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - created_at
+      - id
+      - reference
+      - seller
+      - seller_name
+    PrincipalTypeEnum:
+      enum:
+      - platform_staff
+      - tenant_staff
+      - customer
+      - seller
+      type: string
+      description: |-
+        * `platform_staff` - Platform staff
+        * `tenant_staff` - Tenant staff
+        * `customer` - Customer
+        * `seller` - Seller
+    ProductFile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        content_type:
+          type: string
+          maxLength: 100
+        size:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - content_type
+      - created_at
+      - id
+      - name
+      - size
+    ProductMedia:
+      type: object
+      properties:
+        asset:
+          type: string
+          format: uuid
+        alt:
+          type: string
+          maxLength: 200
+        url:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - asset
+      - url
+    ProductStatusEnum:
+      enum:
+      - draft
+      - active
+      - archived
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `active` - Active
+        * `archived` - Archived
+    ProductTypeEnum:
+      enum:
+      - simple
+      - variable
+      - bundle
+      type: string
+      description: |-
+        * `simple` - Simple
+        * `variable` - Variable
+        * `bundle` - Bundle
+    Rating:
+      type: object
+      properties:
+        average:
+          type: number
+          format: double
+          nullable: true
+        count:
+          type: integer
+      required:
+      - average
+      - count
+    ReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+    RefreshRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          description: Mobile clients send the refresh token here; browsers rely on
+            the cookie.
+          maxLength: 512
+    Seller:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/SellerStatusEnum'
+        slug:
+          type: string
+          maxLength: 80
+          pattern: ^[-a-zA-Z0-9_]+$
+        business_name:
+          type: string
+          maxLength: 150
+        display_name:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 2000
+        contact_name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 20
+        gstin:
+          type: string
+          maxLength: 15
+        pan:
+          type: string
+          maxLength: 10
+        pickup_address: {}
+        bank_account_name:
+          type: string
+          maxLength: 120
+        bank_ifsc:
+          type: string
+          maxLength: 11
+        bank_account:
+          type: string
+          readOnly: true
+        rejection_reason:
+          type: string
+          maxLength: 300
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        rating:
+          allOf:
+          - $ref: '#/components/schemas/Rating'
+          readOnly: true
+      required:
+      - bank_account
+      - bank_account_name
+      - bank_ifsc
+      - business_name
+      - contact_name
+      - created_at
+      - display_name
+      - email
+      - id
+      - pan
+      - phone
+      - pickup_address
+      - rating
+      - slug
+    SellerOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          maxLength: 30
+        order_number:
+          type: string
+        seller_name:
+          type: string
+        status:
+          $ref: '#/components/schemas/SellerOrderStatusEnum'
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        commission_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        earning_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        payment_method:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        accepted_at:
+          type: string
+          format: date-time
+          nullable: true
+        dispatched_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        reject_reason:
+          type: string
+          maxLength: 300
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        shipping_address:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        tracking:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+      required:
+      - commission_total
+      - created_at
+      - earning_total
+      - id
+      - lines
+      - number
+      - order_number
+      - payment_method
+      - seller_name
+      - shipping_address
+      - status
+      - subtotal
+      - tracking
+    SellerOrderStatusEnum:
+      enum:
+      - awaiting_payment
+      - pending
+      - accepted
+      - rejected
+      - packed
+      - dispatched
+      - delivered
+      - cancelled
+      type: string
+      description: |-
+        * `awaiting_payment` - Awaiting payment
+        * `pending` - Waiting for the seller
+        * `accepted` - Accepted
+        * `rejected` - Rejected by the seller
+        * `packed` - Packed
+        * `dispatched` - Dispatched
+        * `delivered` - Delivered
+        * `cancelled` - Cancelled
+    SellerProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 200
+          pattern: ^[-a-zA-Z0-9_]+$
+        type:
+          $ref: '#/components/schemas/ProductTypeEnum'
+        fulfilment:
+          $ref: '#/components/schemas/FulfilmentEnum'
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        brand:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 10000
+        primary_category:
+          type: string
+          format: uuid
+          nullable: true
+        categories:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        attributes: {}
+        variant_attributes: {}
+        is_downloadable:
+          type: boolean
+        is_subscription:
+          type: boolean
+        subscription_interval:
+          oneOf:
+          - $ref: '#/components/schemas/SubscriptionIntervalEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        subscription_interval_count:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        subscription_cycles:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        is_customizable:
+          type: boolean
+        is_made_to_order:
+          type: boolean
+        lead_time_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        seo_title:
+          type: string
+          maxLength: 70
+        seo_description:
+          type: string
+          maxLength: 160
+        price_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        price_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Variant'
+          readOnly: true
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductMedia'
+          readOnly: true
+        bundle_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleItemOut'
+          readOnly: true
+        customization_fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomizationField'
+          readOnly: true
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductFile'
+          readOnly: true
+        approval_status:
+          type: string
+        rejection_reason:
+          type: string
+      required:
+      - approval_status
+      - bundle_items
+      - categories
+      - created_at
+      - customization_fields
+      - files
+      - id
+      - media
+      - name
+      - rejection_reason
+      - slug
+      - updated_at
+      - variants
+    SellerStatusEnum:
+      enum:
+      - pending
+      - approved
+      - rejected
+      - suspended
+      type: string
+      description: |-
+        * `pending` - Application received
+        * `approved` - Approved
+        * `rejected` - Rejected
+        * `suspended` - Suspended
+    StockAdjustRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity_change:
+          type: integer
+        reason:
+          type: string
+          minLength: 1
+        note:
+          type: string
+      required:
+      - quantity_change
+      - reason
+      - variant
+    StockRow:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        product:
+          type: string
+        sku:
+          type: string
+        on_hand:
+          type: integer
+        reserved:
+          type: integer
+      required:
+      - on_hand
+      - product
+      - reserved
+      - sku
+      - variant
+    SubscriptionIntervalEnum:
+      enum:
+      - day
+      - week
+      - month
+      - year
+      type: string
+      description: |-
+        * `day` - Day
+        * `week` - Week
+        * `month` - Month
+        * `year` - Year
+    TenantSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+      required:
+      - id
+      - name
+      - slug
+    TokenResponse:
+      type: object
+      properties:
+        token_type:
+          type: string
+        expires_in:
+          type: integer
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+      required:
+      - expires_in
+      - token_type
+      - user
+    TokenTransportEnum:
+      enum:
+      - cookie
+      - body
+      type: string
+      description: |-
+        * `cookie` - cookie
+        * `body` - body
+    TopProduct:
+      type: object
+      properties:
+        name:
+          type: string
+        units:
+          type: integer
+        sales:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - name
+      - sales
+      - units
+    UploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        principal_type:
+          allOf:
+          - $ref: '#/components/schemas/PrincipalTypeEnum'
+          readOnly: true
+        email_verified:
+          type: boolean
+          readOnly: true
+        mfa_enabled:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - email_verified
+      - first_name
+      - id
+      - last_name
+      - mfa_enabled
+      - phone
+      - principal_type
+    Variant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          maxLength: 64
+        barcode:
+          type: string
+          maxLength: 64
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        compare_at_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        weight_grams:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        options: {}
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_default:
+          type: boolean
+        is_active:
+          type: boolean
+        track_inventory:
+          type: boolean
+        media:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - id
+      - media
+      - price
+      - sku
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'Mobile clients send `Authorization: Bearer <token>`. Browsers
+        use the HttpOnly `at_<realm>` cookie plus the `X-CSRF-Token` header (value
+        of the `csrf_token` cookie) on unsafe methods.'

@@ -775,7 +775,9 @@ def _free_slug(base: str) -> str:
 
 
 @transaction.atomic
-def save_product(actor: User, product: Product | None, data: dict[str, Any]) -> Product:
+def save_product(
+    actor: User, product: Product | None, data: dict[str, Any], *, publish_allowed: bool = False
+) -> Product:
     """Create or fully replace a product with its variants, media, bundle items and fields."""
     if product is None:
         enforce_product_limit(actor.tenant_id)
@@ -797,9 +799,11 @@ def save_product(actor: User, product: Product | None, data: dict[str, Any]) -> 
     if status not in Product.Status.values:
         errors["status"] = "Choose draft, active or archived."
     old_status = product.status if product else Product.Status.DRAFT
-    if (status == Product.Status.ACTIVE) != (
-        old_status == Product.Status.ACTIVE
-    ) and not has_permission(actor, "catalog.product.publish"):
+    if (
+        (status == Product.Status.ACTIVE) != (old_status == Product.Status.ACTIVE)
+        and not publish_allowed  # sellers: going live is gated by product approval instead
+        and not has_permission(actor, "catalog.product.publish")
+    ):
         raise CatalogError("forbidden", "You cannot publish or unpublish products.", 403)
 
     # Categories

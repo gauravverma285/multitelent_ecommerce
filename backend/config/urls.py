@@ -2,7 +2,7 @@ from django.conf import settings
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-from config.api import admin, platform, store
+from config.api import admin, platform, seller, store
 from core.api.health import healthz, readyz
 
 urlpatterns = [
@@ -11,10 +11,11 @@ urlpatterns = [
     path("", include((platform.urlpatterns, "platform"))),
     path("", include((admin.urlpatterns, "admin"))),
     path("", include((store.urlpatterns, "store"))),
+    path("", include((seller.urlpatterns, "seller"))),
 ]
 
 if settings.API_DOCS_ENABLED:
-    for ns in ("platform", "admin", "store"):
+    for ns in ("platform", "admin", "store", "seller"):
         urlpatterns += [
             path(
                 f"api/schema/{ns}",

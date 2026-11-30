@@ -207,6 +207,15 @@ class DownloadSerializer(serializers.Serializer):
     size = serializers.IntegerField()
 
 
+class CustomerSellerOrderSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.CharField()
+    seller_name = serializers.CharField()
+    seller_slug = serializers.CharField()
+    status = serializers.CharField()
+    can_review = serializers.BooleanField()
+
+
 class OrderSummarySerializer(serializers.Serializer):
     id = serializers.UUIDField()
     number = serializers.CharField()
@@ -247,6 +256,7 @@ class OrderDetailSerializer(OrderSummarySerializer):
     downloads = serializers.SerializerMethodField()
     can_cancel = serializers.SerializerMethodField()
     can_return = serializers.SerializerMethodField()
+    seller_orders = serializers.SerializerMethodField()
 
     @extend_schema_field(OrderEventSerializer(many=True))
     def get_events(self, obj: Order) -> list[dict[str, Any]]:
@@ -264,6 +274,27 @@ class OrderDetailSerializer(OrderSummarySerializer):
         return [
             {"id": f.pk, "name": f.name, "size": f.size}
             for f in ProductFile.objects.filter(product_id__in=products)
+        ]
+
+    @extend_schema_field(CustomerSellerOrderSerializer(many=True))
+    def get_seller_orders(self, obj: Order) -> list[dict[str, Any]]:
+        from apps.marketplace.models import SellerReview
+
+        reviewed = set(
+            SellerReview.objects.filter(seller_order__order=obj).values_list(
+                "seller_order_id", flat=True
+            )
+        )
+        return [
+            {
+                "id": so.pk,
+                "number": so.number,
+                "seller_name": so.seller.display_name,
+                "seller_slug": so.seller.slug,
+                "status": so.status,
+                "can_review": so.status == "delivered" and so.pk not in reviewed,
+            }
+            for so in obj.seller_orders.select_related("seller")
         ]
 
     def get_can_cancel(self, obj: Order) -> bool:
@@ -349,7 +380,7 @@ class _PublicOrCustomer(StoreAPIView):
 
 
 def _cart_response(request: Request, cart, new_token: str | None, code: int = 200) -> Response:  # type: ignore[no-untyped-def]
-    body = services.price_cart(cart)
+    body = services.price_cart(cart, _default_address(request))
     mobile = request.headers.get("X-Cart-Client") == "mobile"
     if new_token and mobile:
         body["cart_token"] = new_token
@@ -365,6 +396,17 @@ def _cart_response(request: Request, cart, new_token: str | None, code: int = 20
             path="/",
         )
     return resp
+
+
+def _default_address(request: Request) -> dict[str, Any] | None:
+    """Shipping estimate from the default address (checkout recomputes it)."""
+    customer = _customer(request)
+    if customer is None:
+        return None
+    from apps.customers.models import Address
+
+    a = Address.objects.filter(customer=customer, is_default_shipping=True).first()
+    return {"postal_code": a.postal_code, "state": a.state} if a else None
 
 
 def _token(request: Request) -> str | None:

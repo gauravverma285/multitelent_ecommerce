@@ -2247,6 +2247,395 @@ paths:
               schema:
                 $ref: '#/components/schemas/Transfer'
           description: ''
+  /api/v1/admin/marketplace/commission-rules:
+    get:
+      operationId: marketplace_commission_rules_list
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommissionRule'
+          description: ''
+    post:
+      operationId: marketplace_commission_rules_create
+      tags:
+      - marketplace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommissionRuleRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommissionRule'
+          description: ''
+  /api/v1/admin/marketplace/commission-rules/{id}:
+    delete:
+      operationId: marketplace_commission_rules_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this commission rule.
+        required: true
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/marketplace/payouts:
+    get:
+      operationId: marketplace_payouts_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPayoutList'
+          description: ''
+    post:
+      operationId: marketplace_payouts_create
+      tags:
+      - marketplace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayoutWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payout'
+          description: ''
+  /api/v1/admin/marketplace/product-approvals:
+    get:
+      operationId: marketplace_product_approvals_list
+      parameters:
+      - in: query
+        name: approval_status
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPendingProductList'
+          description: ''
+  /api/v1/admin/marketplace/product-approvals/{id}/approve:
+    post:
+      operationId: marketplace_product_approvals_approve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingProduct'
+          description: ''
+  /api/v1/admin/marketplace/product-approvals/{id}/reject:
+    post:
+      operationId: marketplace_product_approvals_reject_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this product.
+        required: true
+      tags:
+      - marketplace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingProduct'
+          description: ''
+  /api/v1/admin/marketplace/seller-orders:
+    get:
+      operationId: marketplace_seller_orders_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSellerOrderList'
+          description: ''
+  /api/v1/admin/marketplace/sellers:
+    get:
+      operationId: marketplace_sellers_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSellerAdminList'
+          description: ''
+  /api/v1/admin/marketplace/sellers/{id}:
+    get:
+      operationId: marketplace_sellers_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller.
+        required: true
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerAdmin'
+          description: ''
+  /api/v1/admin/marketplace/sellers/{id}/approve:
+    post:
+      operationId: marketplace_sellers_approve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller.
+        required: true
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerAdmin'
+          description: ''
+  /api/v1/admin/marketplace/sellers/{id}/reactivate:
+    post:
+      operationId: marketplace_sellers_reactivate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller.
+        required: true
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerAdmin'
+          description: ''
+  /api/v1/admin/marketplace/sellers/{id}/reject:
+    post:
+      operationId: marketplace_sellers_reject_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller.
+        required: true
+      tags:
+      - marketplace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerAdmin'
+          description: ''
+  /api/v1/admin/marketplace/sellers/{id}/suspend:
+    post:
+      operationId: marketplace_sellers_suspend_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller.
+        required: true
+      tags:
+      - marketplace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerAdmin'
+          description: ''
+  /api/v1/admin/marketplace/settings:
+    get:
+      operationId: marketplace_settings_retrieve
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+          description: ''
+    patch:
+      operationId: marketplace_settings_partial_update
+      tags:
+      - marketplace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+          description: ''
   /api/v1/admin/modules:
     get:
       operationId: modules_list
@@ -2326,6 +2715,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedOrderSummaryList'
+          description: ''
+  /api/v1/admin/orders/{order_id}/shipments/{shipment_id}/label:
+    get:
+      operationId: orders_shipments_label_retrieve
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: shipment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
           description: ''
   /api/v1/admin/orders/{id}:
     get:
@@ -2957,6 +3374,89 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaymentSettings'
           description: ''
+  /api/v1/admin/settings/shipping-zones:
+    get:
+      operationId: settings_shipping_zones_list
+      description: Logistics (available to every store, marketplace or not).
+      tags:
+      - settings
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Zone'
+          description: ''
+    post:
+      operationId: settings_shipping_zones_create
+      description: Logistics (available to every store, marketplace or not).
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoneWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zone'
+          description: ''
+  /api/v1/admin/settings/shipping-zones/{id}:
+    patch:
+      operationId: settings_shipping_zones_partial_update
+      description: Logistics (available to every store, marketplace or not).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this shipping zone.
+        required: true
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedZoneWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zone'
+          description: ''
+    delete:
+      operationId: settings_shipping_zones_destroy
+      description: Logistics (available to every store, marketplace or not).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this shipping zone.
+        required: true
+      tags:
+      - settings
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/admin/staff:
     get:
       operationId: staff_list
@@ -3489,6 +3989,11 @@ components:
         can_return:
           type: boolean
           readOnly: true
+        seller_orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerSellerOrder'
+          readOnly: true
         payments:
           type: array
           items:
@@ -3519,6 +4024,7 @@ components:
       - refunded_total
       - reservation_expires_at
       - returns
+      - seller_orders
       - shipments
       - shipping_address
       - shipping_total
@@ -3566,6 +4072,16 @@ components:
           pattern: ^[-a-zA-Z0-9_]+$
       required:
       - code
+    ApprovalStatusEnum:
+      enum:
+      - approved
+      - pending
+      - rejected
+      type: string
+      description: |-
+        * `approved` - Approved
+        * `pending` - Waiting for approval
+        * `rejected` - Rejected
     Attribute:
       type: object
       properties:
@@ -3726,6 +4242,30 @@ components:
       - request_id
       - target_id
       - target_type
+    Balance:
+      type: object
+      properties:
+        available:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        held:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        paid_out:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        lifetime_earnings:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - available
+      - held
+      - lifetime_earnings
+      - paid_out
     Batch:
       type: object
       properties:
@@ -3971,6 +4511,77 @@ components:
       - free_shipping_threshold
       - return_window_days
       - shipping_fee
+    CommissionRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        scope:
+          $ref: '#/components/schemas/ScopeEnum'
+        product:
+          type: string
+          format: uuid
+          nullable: true
+        seller:
+          type: string
+          format: uuid
+          nullable: true
+        category:
+          type: string
+          format: uuid
+          nullable: true
+        commission_type:
+          $ref: '#/components/schemas/CommissionTypeEnum'
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        target_name:
+          type: string
+          readOnly: true
+      required:
+      - commission_type
+      - id
+      - scope
+      - target_name
+      - value
+    CommissionRuleRequest:
+      type: object
+      properties:
+        scope:
+          $ref: '#/components/schemas/ScopeEnum'
+        product:
+          type: string
+          format: uuid
+          nullable: true
+        seller:
+          type: string
+          format: uuid
+          nullable: true
+        category:
+          type: string
+          format: uuid
+          nullable: true
+        commission_type:
+          $ref: '#/components/schemas/CommissionTypeEnum'
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - commission_type
+      - scope
+      - value
+    CommissionTypeEnum:
+      enum:
+      - percentage
+      - fixed
+      type: string
+      description: |-
+        * `percentage` - Percentage of the line
+        * `fixed` - Fixed amount per unit
     Count:
       type: object
       properties:
@@ -4056,6 +4667,29 @@ components:
       required:
       - lines
       - location
+    CustomerSellerOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        seller_name:
+          type: string
+        seller_slug:
+          type: string
+        status:
+          type: string
+        can_review:
+          type: boolean
+      required:
+      - can_review
+      - id
+      - number
+      - seller_name
+      - seller_slug
+      - status
     CustomizationField:
       type: object
       properties:
@@ -5228,6 +5862,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrderSummary'
+    PaginatedPayoutList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payout'
+    PaginatedPendingProductList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingProduct'
     PaginatedProductListList:
       type: object
       required:
@@ -5297,6 +5977,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Return'
+    PaginatedSellerAdminList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerAdmin'
+    PaginatedSellerOrderList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerOrder'
     PaginatedStaffList:
       type: object
       required:
@@ -5600,6 +6326,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GrantRequest'
+    PatchedSettingsWriteRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        require_product_approval:
+          type: boolean
+        default_commission_type:
+          type: string
+          minLength: 1
+        default_commission_value:
+          type: string
+          minLength: 1
     PatchedShipmentStatusRequest:
       type: object
       properties:
@@ -5680,6 +6419,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReorderRuleRequest'
+    PatchedZoneWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        pin_prefixes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        states:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        rate:
+          type: string
+          minLength: 1
+        free_above:
+          type: string
+          nullable: true
     PaymentRecord:
       type: object
       properties:
@@ -5734,6 +6494,94 @@ components:
       - razorpay_key_secret_set
       - razorpay_webhook_secret_set
       - simulator
+    Payout:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        seller:
+          type: string
+          format: uuid
+        seller_name:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        reference:
+          type: string
+          maxLength: 60
+        note:
+          type: string
+          maxLength: 300
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - created_at
+      - id
+      - reference
+      - seller
+      - seller_name
+    PayoutWriteRequest:
+      type: object
+      properties:
+        seller:
+          type: string
+          format: uuid
+        amount:
+          type: string
+          minLength: 1
+        reference:
+          type: string
+        note:
+          type: string
+      required:
+      - amount
+      - reference
+      - seller
+    PendingProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 200
+          pattern: ^[-a-zA-Z0-9_]+$
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        approval_status:
+          $ref: '#/components/schemas/ApprovalStatusEnum'
+        rejection_reason:
+          type: string
+          maxLength: 300
+        seller_name:
+          type: string
+        price:
+          type: string
+          nullable: true
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - id
+      - name
+      - price
+      - seller_name
+      - slug
+      - updated_at
     Permission:
       type: object
       properties:
@@ -6239,6 +7087,23 @@ components:
       - lines
       - location
       - supplier
+    Rating:
+      type: object
+      properties:
+        average:
+          type: number
+          format: double
+          nullable: true
+        count:
+          type: integer
+      required:
+      - average
+      - count
+    ReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
     Receipt:
       type: object
       properties:
@@ -6547,6 +7412,16 @@ components:
           format: date-time
       required:
       - publish_at
+    ScopeEnum:
+      enum:
+      - product
+      - seller
+      - category
+      type: string
+      description: |-
+        * `product` - Product
+        * `seller` - Seller
+        * `category` - Category
     SectionSchema:
       type: object
       properties:
@@ -6575,6 +7450,220 @@ components:
       - style_fields
       - theme_fields
       - types
+    SellerAdmin:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/SellerAdminStatusEnum'
+        slug:
+          type: string
+          maxLength: 80
+          pattern: ^[-a-zA-Z0-9_]+$
+        business_name:
+          type: string
+          maxLength: 150
+        display_name:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 2000
+        contact_name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 20
+        gstin:
+          type: string
+          maxLength: 15
+        pan:
+          type: string
+          maxLength: 10
+        pickup_address: {}
+        bank_account_name:
+          type: string
+          maxLength: 120
+        bank_ifsc:
+          type: string
+          maxLength: 11
+        bank_account:
+          type: string
+          readOnly: true
+        rejection_reason:
+          type: string
+          maxLength: 300
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        rating:
+          allOf:
+          - $ref: '#/components/schemas/Rating'
+          readOnly: true
+        balance:
+          allOf:
+          - $ref: '#/components/schemas/Balance'
+          readOnly: true
+      required:
+      - balance
+      - bank_account
+      - bank_account_name
+      - bank_ifsc
+      - business_name
+      - contact_name
+      - created_at
+      - display_name
+      - email
+      - id
+      - pan
+      - phone
+      - pickup_address
+      - rating
+      - slug
+    SellerAdminStatusEnum:
+      enum:
+      - pending
+      - approved
+      - rejected
+      - suspended
+      type: string
+      description: |-
+        * `pending` - Application received
+        * `approved` - Approved
+        * `rejected` - Rejected
+        * `suspended` - Suspended
+    SellerOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          maxLength: 30
+        order_number:
+          type: string
+        seller_name:
+          type: string
+        status:
+          $ref: '#/components/schemas/SellerOrderStatusEnum'
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        commission_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        earning_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        payment_method:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        accepted_at:
+          type: string
+          format: date-time
+          nullable: true
+        dispatched_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        reject_reason:
+          type: string
+          maxLength: 300
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        shipping_address:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        tracking:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+      required:
+      - commission_total
+      - created_at
+      - earning_total
+      - id
+      - lines
+      - number
+      - order_number
+      - payment_method
+      - seller_name
+      - shipping_address
+      - status
+      - subtotal
+      - tracking
+    SellerOrderStatusEnum:
+      enum:
+      - awaiting_payment
+      - pending
+      - accepted
+      - rejected
+      - packed
+      - dispatched
+      - delivered
+      - cancelled
+      type: string
+      description: |-
+        * `awaiting_payment` - Awaiting payment
+        * `pending` - Waiting for the seller
+        * `accepted` - Accepted
+        * `rejected` - Rejected by the seller
+        * `packed` - Packed
+        * `dispatched` - Dispatched
+        * `delivered` - Delivered
+        * `cancelled` - Cancelled
+    Settings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        module_enabled:
+          type: boolean
+        require_product_approval:
+          type: boolean
+        default_commission_type:
+          type: string
+        default_commission_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - default_commission_type
+      - default_commission_value
+      - enabled
+      - module_enabled
+      - require_product_approval
     SeverityEnum:
       enum:
       - info
@@ -7760,6 +8849,59 @@ components:
         * `scheduled` - Scheduled
         * `cancelled` - Cancelled schedule
         * `backup` - Draft backup
+    Zone:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        pin_prefixes: {}
+        states: {}
+        rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        free_above:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - name
+      - rate
+    ZoneWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        pin_prefixes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        states:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        rate:
+          type: string
+          minLength: 1
+        free_above:
+          type: string
+          nullable: true
+      required:
+      - name
+      - rate
   securitySchemes:
     bearerAuth:
       type: http

@@ -24,6 +24,7 @@ _PATHS = {
     (PrincipalType.CUSTOMER, OneTimeToken.Purpose.PASSWORD_RESET): "/reset-password",
     (PrincipalType.TENANT_STAFF, OneTimeToken.Purpose.EMAIL_VERIFY): "/admin/verify-email",
     (PrincipalType.TENANT_STAFF, OneTimeToken.Purpose.PASSWORD_RESET): "/admin/reset-password",
+    (PrincipalType.SELLER, OneTimeToken.Purpose.PASSWORD_RESET): "/seller/reset-password",
 }
 _SUBJECTS = {
     OneTimeToken.Purpose.EMAIL_VERIFY: "Verify your email for {store}",
@@ -67,9 +68,12 @@ def send_account_email(
         "purpose": purpose,
         "invite": invite,
     }
-    subject = ("You're invited to manage {store}" if invite else _SUBJECTS[purpose]).format(
-        store=tenant.name
+    invite_subject = (
+        "Your seller account at {store} is approved"
+        if user.principal_type == PrincipalType.SELLER
+        else "You're invited to manage {store}"
     )
+    subject = (invite_subject if invite else _SUBJECTS[purpose]).format(store=tenant.name)
     send_mail(
         subject=subject,
         message=render_to_string("notifications/account_email.txt", context),

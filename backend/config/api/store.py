@@ -7,6 +7,7 @@ from apps.accounts.api import views as auth
 from apps.builder.api import NewsletterView, PublicPageView
 from apps.catalog import api as catalog
 from apps.customers import api as customers
+from apps.marketplace import api as marketplace
 from apps.orders import api as orders
 from apps.tenancy.api.views import StoreBootstrapView
 
@@ -73,6 +74,14 @@ urlpatterns = [
     path("api/v1/store/auth/me", auth.CustomerMeView.as_view(), name="auth-me"),
     path("api/v1/store/sitemap", customers.SitemapView.as_view(), name="sitemap"),
     path("api/v1/store/cart", orders.CartView.as_view(), name="cart"),
+    path("api/v1/store/marketplace", marketplace.MarketplaceInfoView.as_view(), name="marketplace"),
+    path("api/v1/store/sellers/apply", marketplace.SellerApplyView.as_view(), name="seller-apply"),
+    path("api/v1/store/sellers/<slug:slug>", marketplace.PublicSellerView.as_view(), name="seller"),
+    path(
+        "api/v1/store/account/seller-reviews",
+        marketplace.CustomerSellerReviewView.as_view(),
+        name="seller-review",
+    ),
     path("api/v1/store/cart/lines", orders.CartLinesView.as_view(), name="cart-lines"),
     path("api/v1/store/cart/lines/<uuid:line_id>", orders.CartLineView.as_view(), name="cart-line"),
     path("api/v1/store/checkout", orders.CheckoutView.as_view(), name="checkout"),

@@ -835,9 +835,18 @@ def visible_categories() -> list[Category]:
 
 
 def visible_products(categories: list[Category]) -> QuerySet[Product]:
-    return Product.objects.filter(status=Product.Status.ACTIVE).filter(
+    from apps.marketplace.services import marketplace_active
+
+    qs = Product.objects.filter(status=Product.Status.ACTIVE).filter(
         Q(primary_category__isnull=True) | Q(primary_category_id__in=[c.pk for c in categories])
     )
+    # Marketplace (Phase 9): seller products only while the marketplace is on, after approval,
+    # and while the seller is approved (suspension hides their products).
+    if marketplace_active():
+        return qs.filter(
+            Q(seller__isnull=True) | Q(approval_status="approved", seller__status="approved")
+        )
+    return qs.filter(seller__isnull=True)
 
 
 class PublicCategorySerializer(serializers.Serializer):
@@ -999,6 +1008,11 @@ class PublicBundleItemSerializer(serializers.Serializer):
     quantity = serializers.IntegerField()
 
 
+class SoldBySerializer(serializers.Serializer):
+    name = serializers.CharField()
+    slug = serializers.CharField()
+
+
 class PublicProductDetailSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     name = serializers.CharField()
@@ -1028,6 +1042,7 @@ class PublicProductDetailSerializer(serializers.Serializer):
     customization_fields = CustomizationFieldSerializer(many=True)
     availability = serializers.ChoiceField(choices=["in_stock", "low_stock", "out_of_stock"])
     available_quantity = serializers.IntegerField(allow_null=True)
+    sold_by = SoldBySerializer(allow_null=True)
 
 
 class _Public(StoreAPIView):
@@ -1159,6 +1174,7 @@ class PublicProductsView(_Public):
                 description="Comma-separated product addresses (max 50), kept in this order",
             ),
             OpenApiParameter("in_stock", OpenApiTypes.BOOL, description="Only available products"),
+            OpenApiParameter("seller", OpenApiTypes.STR, description="Marketplace seller address"),
             OpenApiParameter("page", OpenApiTypes.INT),
             OpenApiParameter("page_size", OpenApiTypes.INT),
         ],
@@ -1189,6 +1205,8 @@ class PublicProductsView(_Public):
             except ValueError as exc:
                 raise serializers.ValidationError({"ids": ["Invalid id."]}) from exc
             qs = qs.filter(pk__in=ids)
+        if p.get("seller"):
+            qs = qs.filter(seller__slug=p["seller"][:80])
         picked: list[str] = []
         if p.get("slugs"):
             picked = [x.strip() for x in p["slugs"].split(",") if x.strip()][:50]
@@ -1241,7 +1259,7 @@ class PublicProductView(_Public):
         product = (
             visible_products(cats)
             .filter(slug=slug)
-            .select_related("primary_category")
+            .select_related("primary_category", "seller")
             .prefetch_related(
                 Prefetch(
                     "variants",
@@ -1336,5 +1354,8 @@ class PublicProductView(_Public):
             "customization_fields": list(product.customization_fields.all()),
             "availability": stock["status"],
             "available_quantity": stock["quantity"],
+            "sold_by": {"name": product.seller.display_name, "slug": product.seller.slug}
+            if product.seller_id
+            else None,
         }
         return Response(PublicProductDetailSerializer(body).data)

@@ -11,6 +11,7 @@ const NAV: NavItem[] = [
   { href: "/catalog/categories", label: "Categories", permission: "catalog.category.view" },
   { href: "/catalog/attributes", label: "Attributes", permission: "catalog.attribute.view" },
   { href: "/orders", label: "Orders", permission: "orders.order.view" },
+  { href: "/marketplace", label: "Marketplace", permission: "marketplace.seller.view" },
   { href: "/inventory", label: "Inventory", permission: "inventory.stock.view" },
   { href: "/plan", label: "Plan & usage", permission: "tenant.subscription.view" },
   { href: "/modules", label: "Modules", permission: "tenant.module.view" },

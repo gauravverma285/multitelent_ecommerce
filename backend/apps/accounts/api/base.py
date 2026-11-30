@@ -58,6 +58,16 @@ class StoreAPIView(RealmViewMixin, APIView):
     auth_realm = Realm.CUSTOMER
 
 
+class SellerAPIView(RealmViewMixin, APIView):
+    """Marketplace sellers (Phase 9): own data only, enforced by the marketplace services."""
+
+    auth_realm = Realm.SELLER
+
+
+class SellerViewSet(RealmViewMixin, viewsets.GenericViewSet):
+    auth_realm = Realm.SELLER
+
+
 class TenantAdminGenericAPIView(RealmViewMixin, generics.GenericAPIView):
     auth_realm = Realm.TENANT_STAFF
 

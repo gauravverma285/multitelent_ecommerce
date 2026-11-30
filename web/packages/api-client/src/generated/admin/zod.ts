@@ -3959,6 +3959,705 @@ export const InventoryTransfersReceiveCreateResponse = zod.object({
 })
 
 
+export const marketplaceCommissionRulesListResponseValueRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplaceCommissionRulesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "scope": zod.enum(['product', 'seller', 'category']).describe('* `product` - Product\n* `seller` - Seller\n* `category` - Category'),
+  "product": zod.uuid().nullish(),
+  "seller": zod.uuid().nullish(),
+  "category": zod.uuid().nullish(),
+  "commission_type": zod.enum(['percentage', 'fixed']).describe('* `percentage` - Percentage of the line\n* `fixed` - Fixed amount per unit'),
+  "value": zod.stringFormat('decimal', marketplaceCommissionRulesListResponseValueRegExp),
+  "target_name": zod.string()
+})
+export const MarketplaceCommissionRulesListResponse = zod.array(MarketplaceCommissionRulesListResponseItem)
+
+
+export const marketplaceCommissionRulesCreateBodyValueRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplaceCommissionRulesCreateBody = zod.object({
+  "scope": zod.enum(['product', 'seller', 'category']).describe('* `product` - Product\n* `seller` - Seller\n* `category` - Category'),
+  "product": zod.uuid().nullish(),
+  "seller": zod.uuid().nullish(),
+  "category": zod.uuid().nullish(),
+  "commission_type": zod.enum(['percentage', 'fixed']).describe('* `percentage` - Percentage of the line\n* `fixed` - Fixed amount per unit'),
+  "value": zod.stringFormat('decimal', marketplaceCommissionRulesCreateBodyValueRegExp)
+})
+
+export const marketplaceCommissionRulesCreateResponseValueRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplaceCommissionRulesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "scope": zod.enum(['product', 'seller', 'category']).describe('* `product` - Product\n* `seller` - Seller\n* `category` - Category'),
+  "product": zod.uuid().nullish(),
+  "seller": zod.uuid().nullish(),
+  "category": zod.uuid().nullish(),
+  "commission_type": zod.enum(['percentage', 'fixed']).describe('* `percentage` - Percentage of the line\n* `fixed` - Fixed amount per unit'),
+  "value": zod.stringFormat('decimal', marketplaceCommissionRulesCreateResponseValueRegExp),
+  "target_name": zod.string()
+})
+
+
+export const MarketplaceCommissionRulesDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this commission rule.')
+})
+
+export const MarketplaceCommissionRulesDestroyResponse = zod.void()
+
+
+export const MarketplacePayoutsListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const marketplacePayoutsListResponseResultsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplacePayoutsListResponseResultsItemReferenceMax = 60;
+
+export const marketplacePayoutsListResponseResultsItemNoteMax = 300;
+
+
+
+export const MarketplacePayoutsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "seller": zod.uuid(),
+  "seller_name": zod.string(),
+  "amount": zod.stringFormat('decimal', marketplacePayoutsListResponseResultsItemAmountRegExp),
+  "reference": zod.string().max(marketplacePayoutsListResponseResultsItemReferenceMax),
+  "note": zod.string().max(marketplacePayoutsListResponseResultsItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const marketplacePayoutsCreateBodyAmountMin = 1;
+
+
+
+export const MarketplacePayoutsCreateBody = zod.object({
+  "seller": zod.uuid(),
+  "amount": zod.string().min(marketplacePayoutsCreateBodyAmountMin),
+  "reference": zod.string(),
+  "note": zod.string().optional()
+})
+
+export const marketplacePayoutsCreateResponseAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplacePayoutsCreateResponseReferenceMax = 60;
+
+export const marketplacePayoutsCreateResponseNoteMax = 300;
+
+
+
+export const MarketplacePayoutsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "seller": zod.uuid(),
+  "seller_name": zod.string(),
+  "amount": zod.stringFormat('decimal', marketplacePayoutsCreateResponseAmountRegExp),
+  "reference": zod.string().max(marketplacePayoutsCreateResponseReferenceMax),
+  "note": zod.string().max(marketplacePayoutsCreateResponseNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const MarketplaceProductApprovalsListQueryParams = zod.object({
+  "approval_status": zod.string().optional(),
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const marketplaceProductApprovalsListResponseResultsItemNameMax = 200;
+
+export const marketplaceProductApprovalsListResponseResultsItemSlugMax = 200;
+
+
+export const marketplaceProductApprovalsListResponseResultsItemSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const marketplaceProductApprovalsListResponseResultsItemRejectionReasonMax = 300;
+
+
+
+export const MarketplaceProductApprovalsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(marketplaceProductApprovalsListResponseResultsItemNameMax),
+  "slug": zod.string().max(marketplaceProductApprovalsListResponseResultsItemSlugMax).regex(marketplaceProductApprovalsListResponseResultsItemSlugRegExp),
+  "status": zod.enum(['draft', 'active', 'archived']).optional().describe('* `draft` - Draft\n* `active` - Active\n* `archived` - Archived'),
+  "approval_status": zod.enum(['approved', 'pending', 'rejected']).optional().describe('* `approved` - Approved\n* `pending` - Waiting for approval\n* `rejected` - Rejected'),
+  "rejection_reason": zod.string().max(marketplaceProductApprovalsListResponseResultsItemRejectionReasonMax).optional(),
+  "seller_name": zod.string(),
+  "price": zod.string().nullable(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const MarketplaceProductApprovalsApproveCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this product.')
+})
+
+export const marketplaceProductApprovalsApproveCreateResponseNameMax = 200;
+
+export const marketplaceProductApprovalsApproveCreateResponseSlugMax = 200;
+
+
+export const marketplaceProductApprovalsApproveCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const marketplaceProductApprovalsApproveCreateResponseRejectionReasonMax = 300;
+
+
+
+export const MarketplaceProductApprovalsApproveCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(marketplaceProductApprovalsApproveCreateResponseNameMax),
+  "slug": zod.string().max(marketplaceProductApprovalsApproveCreateResponseSlugMax).regex(marketplaceProductApprovalsApproveCreateResponseSlugRegExp),
+  "status": zod.enum(['draft', 'active', 'archived']).optional().describe('* `draft` - Draft\n* `active` - Active\n* `archived` - Archived'),
+  "approval_status": zod.enum(['approved', 'pending', 'rejected']).optional().describe('* `approved` - Approved\n* `pending` - Waiting for approval\n* `rejected` - Rejected'),
+  "rejection_reason": zod.string().max(marketplaceProductApprovalsApproveCreateResponseRejectionReasonMax).optional(),
+  "seller_name": zod.string(),
+  "price": zod.string().nullable(),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const MarketplaceProductApprovalsRejectCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this product.')
+})
+
+export const MarketplaceProductApprovalsRejectCreateBody = zod.object({
+  "reason": zod.string().optional()
+})
+
+export const marketplaceProductApprovalsRejectCreateResponseNameMax = 200;
+
+export const marketplaceProductApprovalsRejectCreateResponseSlugMax = 200;
+
+
+export const marketplaceProductApprovalsRejectCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const marketplaceProductApprovalsRejectCreateResponseRejectionReasonMax = 300;
+
+
+
+export const MarketplaceProductApprovalsRejectCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(marketplaceProductApprovalsRejectCreateResponseNameMax),
+  "slug": zod.string().max(marketplaceProductApprovalsRejectCreateResponseSlugMax).regex(marketplaceProductApprovalsRejectCreateResponseSlugRegExp),
+  "status": zod.enum(['draft', 'active', 'archived']).optional().describe('* `draft` - Draft\n* `active` - Active\n* `archived` - Archived'),
+  "approval_status": zod.enum(['approved', 'pending', 'rejected']).optional().describe('* `approved` - Approved\n* `pending` - Waiting for approval\n* `rejected` - Rejected'),
+  "rejection_reason": zod.string().max(marketplaceProductApprovalsRejectCreateResponseRejectionReasonMax).optional(),
+  "seller_name": zod.string(),
+  "price": zod.string().nullable(),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const MarketplaceSellerOrdersListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const marketplaceSellerOrdersListResponseResultsItemNumberMax = 30;
+
+export const marketplaceSellerOrdersListResponseResultsItemSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellerOrdersListResponseResultsItemCommissionTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellerOrdersListResponseResultsItemEarningTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellerOrdersListResponseResultsItemRejectReasonMax = 300;
+
+
+
+export const MarketplaceSellerOrdersListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(marketplaceSellerOrdersListResponseResultsItemNumberMax),
+  "order_number": zod.string(),
+  "seller_name": zod.string(),
+  "status": zod.enum(['awaiting_payment', 'pending', 'accepted', 'rejected', 'packed', 'dispatched', 'delivered', 'cancelled']).describe('* `awaiting_payment` - Awaiting payment\n* `pending` - Waiting for the seller\n* `accepted` - Accepted\n* `rejected` - Rejected by the seller\n* `packed` - Packed\n* `dispatched` - Dispatched\n* `delivered` - Delivered\n* `cancelled` - Cancelled'),
+  "subtotal": zod.stringFormat('decimal', marketplaceSellerOrdersListResponseResultsItemSubtotalRegExp),
+  "commission_total": zod.stringFormat('decimal', marketplaceSellerOrdersListResponseResultsItemCommissionTotalRegExp),
+  "earning_total": zod.stringFormat('decimal', marketplaceSellerOrdersListResponseResultsItemEarningTotalRegExp),
+  "payment_method": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "accepted_at": zod.iso.datetime({"offset":true}).nullish(),
+  "dispatched_at": zod.iso.datetime({"offset":true}).nullish(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullish(),
+  "reject_reason": zod.string().max(marketplaceSellerOrdersListResponseResultsItemRejectReasonMax).optional(),
+  "lines": zod.array(zod.record(zod.string(), zod.unknown())),
+  "shipping_address": zod.record(zod.string(), zod.unknown()),
+  "tracking": zod.record(zod.string(), zod.unknown()).nullable()
+}))
+})
+
+
+export const MarketplaceSellersListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "status": zod.string().optional()
+})
+
+export const marketplaceSellersListResponseResultsItemSlugMax = 80;
+
+
+export const marketplaceSellersListResponseResultsItemSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const marketplaceSellersListResponseResultsItemBusinessNameMax = 150;
+
+export const marketplaceSellersListResponseResultsItemDisplayNameMax = 80;
+
+export const marketplaceSellersListResponseResultsItemDescriptionMax = 2000;
+
+export const marketplaceSellersListResponseResultsItemContactNameMax = 120;
+
+export const marketplaceSellersListResponseResultsItemEmailMax = 254;
+
+export const marketplaceSellersListResponseResultsItemPhoneMax = 20;
+
+export const marketplaceSellersListResponseResultsItemGstinMax = 15;
+
+export const marketplaceSellersListResponseResultsItemPanMax = 10;
+
+export const marketplaceSellersListResponseResultsItemBankAccountNameMax = 120;
+
+export const marketplaceSellersListResponseResultsItemBankIfscMax = 11;
+
+export const marketplaceSellersListResponseResultsItemRejectionReasonMax = 300;
+
+export const marketplaceSellersListResponseResultsItemBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersListResponseResultsItemBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersListResponseResultsItemBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersListResponseResultsItemBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplaceSellersListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'approved', 'rejected', 'suspended']).optional().describe('* `pending` - Application received\n* `approved` - Approved\n* `rejected` - Rejected\n* `suspended` - Suspended'),
+  "slug": zod.string().max(marketplaceSellersListResponseResultsItemSlugMax).regex(marketplaceSellersListResponseResultsItemSlugRegExp),
+  "business_name": zod.string().max(marketplaceSellersListResponseResultsItemBusinessNameMax),
+  "display_name": zod.string().max(marketplaceSellersListResponseResultsItemDisplayNameMax),
+  "description": zod.string().max(marketplaceSellersListResponseResultsItemDescriptionMax).optional(),
+  "contact_name": zod.string().max(marketplaceSellersListResponseResultsItemContactNameMax),
+  "email": zod.email().max(marketplaceSellersListResponseResultsItemEmailMax),
+  "phone": zod.string().max(marketplaceSellersListResponseResultsItemPhoneMax),
+  "gstin": zod.string().max(marketplaceSellersListResponseResultsItemGstinMax).optional(),
+  "pan": zod.string().max(marketplaceSellersListResponseResultsItemPanMax),
+  "pickup_address": zod.unknown(),
+  "bank_account_name": zod.string().max(marketplaceSellersListResponseResultsItemBankAccountNameMax),
+  "bank_ifsc": zod.string().max(marketplaceSellersListResponseResultsItemBankIfscMax),
+  "bank_account": zod.string(),
+  "rejection_reason": zod.string().max(marketplaceSellersListResponseResultsItemRejectionReasonMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "rating": zod.object({
+  "average": zod.number().nullable(),
+  "count": zod.int()
+}),
+  "balance": zod.object({
+  "available": zod.stringFormat('decimal', marketplaceSellersListResponseResultsItemBalanceOneAvailableRegExp),
+  "held": zod.stringFormat('decimal', marketplaceSellersListResponseResultsItemBalanceOneHeldRegExp),
+  "paid_out": zod.stringFormat('decimal', marketplaceSellersListResponseResultsItemBalanceOnePaidOutRegExp),
+  "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersListResponseResultsItemBalanceOneLifetimeEarningsRegExp)
+})
+}))
+})
+
+
+export const MarketplaceSellersRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this seller.')
+})
+
+export const marketplaceSellersRetrieveResponseSlugMax = 80;
+
+
+export const marketplaceSellersRetrieveResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const marketplaceSellersRetrieveResponseBusinessNameMax = 150;
+
+export const marketplaceSellersRetrieveResponseDisplayNameMax = 80;
+
+export const marketplaceSellersRetrieveResponseDescriptionMax = 2000;
+
+export const marketplaceSellersRetrieveResponseContactNameMax = 120;
+
+export const marketplaceSellersRetrieveResponseEmailMax = 254;
+
+export const marketplaceSellersRetrieveResponsePhoneMax = 20;
+
+export const marketplaceSellersRetrieveResponseGstinMax = 15;
+
+export const marketplaceSellersRetrieveResponsePanMax = 10;
+
+export const marketplaceSellersRetrieveResponseBankAccountNameMax = 120;
+
+export const marketplaceSellersRetrieveResponseBankIfscMax = 11;
+
+export const marketplaceSellersRetrieveResponseRejectionReasonMax = 300;
+
+export const marketplaceSellersRetrieveResponseBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersRetrieveResponseBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersRetrieveResponseBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersRetrieveResponseBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplaceSellersRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'approved', 'rejected', 'suspended']).optional().describe('* `pending` - Application received\n* `approved` - Approved\n* `rejected` - Rejected\n* `suspended` - Suspended'),
+  "slug": zod.string().max(marketplaceSellersRetrieveResponseSlugMax).regex(marketplaceSellersRetrieveResponseSlugRegExp),
+  "business_name": zod.string().max(marketplaceSellersRetrieveResponseBusinessNameMax),
+  "display_name": zod.string().max(marketplaceSellersRetrieveResponseDisplayNameMax),
+  "description": zod.string().max(marketplaceSellersRetrieveResponseDescriptionMax).optional(),
+  "contact_name": zod.string().max(marketplaceSellersRetrieveResponseContactNameMax),
+  "email": zod.email().max(marketplaceSellersRetrieveResponseEmailMax),
+  "phone": zod.string().max(marketplaceSellersRetrieveResponsePhoneMax),
+  "gstin": zod.string().max(marketplaceSellersRetrieveResponseGstinMax).optional(),
+  "pan": zod.string().max(marketplaceSellersRetrieveResponsePanMax),
+  "pickup_address": zod.unknown(),
+  "bank_account_name": zod.string().max(marketplaceSellersRetrieveResponseBankAccountNameMax),
+  "bank_ifsc": zod.string().max(marketplaceSellersRetrieveResponseBankIfscMax),
+  "bank_account": zod.string(),
+  "rejection_reason": zod.string().max(marketplaceSellersRetrieveResponseRejectionReasonMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "rating": zod.object({
+  "average": zod.number().nullable(),
+  "count": zod.int()
+}),
+  "balance": zod.object({
+  "available": zod.stringFormat('decimal', marketplaceSellersRetrieveResponseBalanceOneAvailableRegExp),
+  "held": zod.stringFormat('decimal', marketplaceSellersRetrieveResponseBalanceOneHeldRegExp),
+  "paid_out": zod.stringFormat('decimal', marketplaceSellersRetrieveResponseBalanceOnePaidOutRegExp),
+  "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersRetrieveResponseBalanceOneLifetimeEarningsRegExp)
+})
+})
+
+
+export const MarketplaceSellersApproveCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this seller.')
+})
+
+export const marketplaceSellersApproveCreateResponseSlugMax = 80;
+
+
+export const marketplaceSellersApproveCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const marketplaceSellersApproveCreateResponseBusinessNameMax = 150;
+
+export const marketplaceSellersApproveCreateResponseDisplayNameMax = 80;
+
+export const marketplaceSellersApproveCreateResponseDescriptionMax = 2000;
+
+export const marketplaceSellersApproveCreateResponseContactNameMax = 120;
+
+export const marketplaceSellersApproveCreateResponseEmailMax = 254;
+
+export const marketplaceSellersApproveCreateResponsePhoneMax = 20;
+
+export const marketplaceSellersApproveCreateResponseGstinMax = 15;
+
+export const marketplaceSellersApproveCreateResponsePanMax = 10;
+
+export const marketplaceSellersApproveCreateResponseBankAccountNameMax = 120;
+
+export const marketplaceSellersApproveCreateResponseBankIfscMax = 11;
+
+export const marketplaceSellersApproveCreateResponseRejectionReasonMax = 300;
+
+export const marketplaceSellersApproveCreateResponseBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersApproveCreateResponseBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersApproveCreateResponseBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersApproveCreateResponseBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplaceSellersApproveCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'approved', 'rejected', 'suspended']).optional().describe('* `pending` - Application received\n* `approved` - Approved\n* `rejected` - Rejected\n* `suspended` - Suspended'),
+  "slug": zod.string().max(marketplaceSellersApproveCreateResponseSlugMax).regex(marketplaceSellersApproveCreateResponseSlugRegExp),
+  "business_name": zod.string().max(marketplaceSellersApproveCreateResponseBusinessNameMax),
+  "display_name": zod.string().max(marketplaceSellersApproveCreateResponseDisplayNameMax),
+  "description": zod.string().max(marketplaceSellersApproveCreateResponseDescriptionMax).optional(),
+  "contact_name": zod.string().max(marketplaceSellersApproveCreateResponseContactNameMax),
+  "email": zod.email().max(marketplaceSellersApproveCreateResponseEmailMax),
+  "phone": zod.string().max(marketplaceSellersApproveCreateResponsePhoneMax),
+  "gstin": zod.string().max(marketplaceSellersApproveCreateResponseGstinMax).optional(),
+  "pan": zod.string().max(marketplaceSellersApproveCreateResponsePanMax),
+  "pickup_address": zod.unknown(),
+  "bank_account_name": zod.string().max(marketplaceSellersApproveCreateResponseBankAccountNameMax),
+  "bank_ifsc": zod.string().max(marketplaceSellersApproveCreateResponseBankIfscMax),
+  "bank_account": zod.string(),
+  "rejection_reason": zod.string().max(marketplaceSellersApproveCreateResponseRejectionReasonMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "rating": zod.object({
+  "average": zod.number().nullable(),
+  "count": zod.int()
+}),
+  "balance": zod.object({
+  "available": zod.stringFormat('decimal', marketplaceSellersApproveCreateResponseBalanceOneAvailableRegExp),
+  "held": zod.stringFormat('decimal', marketplaceSellersApproveCreateResponseBalanceOneHeldRegExp),
+  "paid_out": zod.stringFormat('decimal', marketplaceSellersApproveCreateResponseBalanceOnePaidOutRegExp),
+  "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersApproveCreateResponseBalanceOneLifetimeEarningsRegExp)
+})
+})
+
+
+export const MarketplaceSellersReactivateCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this seller.')
+})
+
+export const marketplaceSellersReactivateCreateResponseSlugMax = 80;
+
+
+export const marketplaceSellersReactivateCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const marketplaceSellersReactivateCreateResponseBusinessNameMax = 150;
+
+export const marketplaceSellersReactivateCreateResponseDisplayNameMax = 80;
+
+export const marketplaceSellersReactivateCreateResponseDescriptionMax = 2000;
+
+export const marketplaceSellersReactivateCreateResponseContactNameMax = 120;
+
+export const marketplaceSellersReactivateCreateResponseEmailMax = 254;
+
+export const marketplaceSellersReactivateCreateResponsePhoneMax = 20;
+
+export const marketplaceSellersReactivateCreateResponseGstinMax = 15;
+
+export const marketplaceSellersReactivateCreateResponsePanMax = 10;
+
+export const marketplaceSellersReactivateCreateResponseBankAccountNameMax = 120;
+
+export const marketplaceSellersReactivateCreateResponseBankIfscMax = 11;
+
+export const marketplaceSellersReactivateCreateResponseRejectionReasonMax = 300;
+
+export const marketplaceSellersReactivateCreateResponseBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersReactivateCreateResponseBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersReactivateCreateResponseBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersReactivateCreateResponseBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplaceSellersReactivateCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'approved', 'rejected', 'suspended']).optional().describe('* `pending` - Application received\n* `approved` - Approved\n* `rejected` - Rejected\n* `suspended` - Suspended'),
+  "slug": zod.string().max(marketplaceSellersReactivateCreateResponseSlugMax).regex(marketplaceSellersReactivateCreateResponseSlugRegExp),
+  "business_name": zod.string().max(marketplaceSellersReactivateCreateResponseBusinessNameMax),
+  "display_name": zod.string().max(marketplaceSellersReactivateCreateResponseDisplayNameMax),
+  "description": zod.string().max(marketplaceSellersReactivateCreateResponseDescriptionMax).optional(),
+  "contact_name": zod.string().max(marketplaceSellersReactivateCreateResponseContactNameMax),
+  "email": zod.email().max(marketplaceSellersReactivateCreateResponseEmailMax),
+  "phone": zod.string().max(marketplaceSellersReactivateCreateResponsePhoneMax),
+  "gstin": zod.string().max(marketplaceSellersReactivateCreateResponseGstinMax).optional(),
+  "pan": zod.string().max(marketplaceSellersReactivateCreateResponsePanMax),
+  "pickup_address": zod.unknown(),
+  "bank_account_name": zod.string().max(marketplaceSellersReactivateCreateResponseBankAccountNameMax),
+  "bank_ifsc": zod.string().max(marketplaceSellersReactivateCreateResponseBankIfscMax),
+  "bank_account": zod.string(),
+  "rejection_reason": zod.string().max(marketplaceSellersReactivateCreateResponseRejectionReasonMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "rating": zod.object({
+  "average": zod.number().nullable(),
+  "count": zod.int()
+}),
+  "balance": zod.object({
+  "available": zod.stringFormat('decimal', marketplaceSellersReactivateCreateResponseBalanceOneAvailableRegExp),
+  "held": zod.stringFormat('decimal', marketplaceSellersReactivateCreateResponseBalanceOneHeldRegExp),
+  "paid_out": zod.stringFormat('decimal', marketplaceSellersReactivateCreateResponseBalanceOnePaidOutRegExp),
+  "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersReactivateCreateResponseBalanceOneLifetimeEarningsRegExp)
+})
+})
+
+
+export const MarketplaceSellersRejectCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this seller.')
+})
+
+export const MarketplaceSellersRejectCreateBody = zod.object({
+  "reason": zod.string().optional()
+})
+
+export const marketplaceSellersRejectCreateResponseSlugMax = 80;
+
+
+export const marketplaceSellersRejectCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const marketplaceSellersRejectCreateResponseBusinessNameMax = 150;
+
+export const marketplaceSellersRejectCreateResponseDisplayNameMax = 80;
+
+export const marketplaceSellersRejectCreateResponseDescriptionMax = 2000;
+
+export const marketplaceSellersRejectCreateResponseContactNameMax = 120;
+
+export const marketplaceSellersRejectCreateResponseEmailMax = 254;
+
+export const marketplaceSellersRejectCreateResponsePhoneMax = 20;
+
+export const marketplaceSellersRejectCreateResponseGstinMax = 15;
+
+export const marketplaceSellersRejectCreateResponsePanMax = 10;
+
+export const marketplaceSellersRejectCreateResponseBankAccountNameMax = 120;
+
+export const marketplaceSellersRejectCreateResponseBankIfscMax = 11;
+
+export const marketplaceSellersRejectCreateResponseRejectionReasonMax = 300;
+
+export const marketplaceSellersRejectCreateResponseBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersRejectCreateResponseBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersRejectCreateResponseBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersRejectCreateResponseBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplaceSellersRejectCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'approved', 'rejected', 'suspended']).optional().describe('* `pending` - Application received\n* `approved` - Approved\n* `rejected` - Rejected\n* `suspended` - Suspended'),
+  "slug": zod.string().max(marketplaceSellersRejectCreateResponseSlugMax).regex(marketplaceSellersRejectCreateResponseSlugRegExp),
+  "business_name": zod.string().max(marketplaceSellersRejectCreateResponseBusinessNameMax),
+  "display_name": zod.string().max(marketplaceSellersRejectCreateResponseDisplayNameMax),
+  "description": zod.string().max(marketplaceSellersRejectCreateResponseDescriptionMax).optional(),
+  "contact_name": zod.string().max(marketplaceSellersRejectCreateResponseContactNameMax),
+  "email": zod.email().max(marketplaceSellersRejectCreateResponseEmailMax),
+  "phone": zod.string().max(marketplaceSellersRejectCreateResponsePhoneMax),
+  "gstin": zod.string().max(marketplaceSellersRejectCreateResponseGstinMax).optional(),
+  "pan": zod.string().max(marketplaceSellersRejectCreateResponsePanMax),
+  "pickup_address": zod.unknown(),
+  "bank_account_name": zod.string().max(marketplaceSellersRejectCreateResponseBankAccountNameMax),
+  "bank_ifsc": zod.string().max(marketplaceSellersRejectCreateResponseBankIfscMax),
+  "bank_account": zod.string(),
+  "rejection_reason": zod.string().max(marketplaceSellersRejectCreateResponseRejectionReasonMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "rating": zod.object({
+  "average": zod.number().nullable(),
+  "count": zod.int()
+}),
+  "balance": zod.object({
+  "available": zod.stringFormat('decimal', marketplaceSellersRejectCreateResponseBalanceOneAvailableRegExp),
+  "held": zod.stringFormat('decimal', marketplaceSellersRejectCreateResponseBalanceOneHeldRegExp),
+  "paid_out": zod.stringFormat('decimal', marketplaceSellersRejectCreateResponseBalanceOnePaidOutRegExp),
+  "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersRejectCreateResponseBalanceOneLifetimeEarningsRegExp)
+})
+})
+
+
+export const MarketplaceSellersSuspendCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this seller.')
+})
+
+export const MarketplaceSellersSuspendCreateBody = zod.object({
+  "reason": zod.string().optional()
+})
+
+export const marketplaceSellersSuspendCreateResponseSlugMax = 80;
+
+
+export const marketplaceSellersSuspendCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const marketplaceSellersSuspendCreateResponseBusinessNameMax = 150;
+
+export const marketplaceSellersSuspendCreateResponseDisplayNameMax = 80;
+
+export const marketplaceSellersSuspendCreateResponseDescriptionMax = 2000;
+
+export const marketplaceSellersSuspendCreateResponseContactNameMax = 120;
+
+export const marketplaceSellersSuspendCreateResponseEmailMax = 254;
+
+export const marketplaceSellersSuspendCreateResponsePhoneMax = 20;
+
+export const marketplaceSellersSuspendCreateResponseGstinMax = 15;
+
+export const marketplaceSellersSuspendCreateResponsePanMax = 10;
+
+export const marketplaceSellersSuspendCreateResponseBankAccountNameMax = 120;
+
+export const marketplaceSellersSuspendCreateResponseBankIfscMax = 11;
+
+export const marketplaceSellersSuspendCreateResponseRejectionReasonMax = 300;
+
+export const marketplaceSellersSuspendCreateResponseBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersSuspendCreateResponseBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersSuspendCreateResponseBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersSuspendCreateResponseBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplaceSellersSuspendCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['pending', 'approved', 'rejected', 'suspended']).optional().describe('* `pending` - Application received\n* `approved` - Approved\n* `rejected` - Rejected\n* `suspended` - Suspended'),
+  "slug": zod.string().max(marketplaceSellersSuspendCreateResponseSlugMax).regex(marketplaceSellersSuspendCreateResponseSlugRegExp),
+  "business_name": zod.string().max(marketplaceSellersSuspendCreateResponseBusinessNameMax),
+  "display_name": zod.string().max(marketplaceSellersSuspendCreateResponseDisplayNameMax),
+  "description": zod.string().max(marketplaceSellersSuspendCreateResponseDescriptionMax).optional(),
+  "contact_name": zod.string().max(marketplaceSellersSuspendCreateResponseContactNameMax),
+  "email": zod.email().max(marketplaceSellersSuspendCreateResponseEmailMax),
+  "phone": zod.string().max(marketplaceSellersSuspendCreateResponsePhoneMax),
+  "gstin": zod.string().max(marketplaceSellersSuspendCreateResponseGstinMax).optional(),
+  "pan": zod.string().max(marketplaceSellersSuspendCreateResponsePanMax),
+  "pickup_address": zod.unknown(),
+  "bank_account_name": zod.string().max(marketplaceSellersSuspendCreateResponseBankAccountNameMax),
+  "bank_ifsc": zod.string().max(marketplaceSellersSuspendCreateResponseBankIfscMax),
+  "bank_account": zod.string(),
+  "rejection_reason": zod.string().max(marketplaceSellersSuspendCreateResponseRejectionReasonMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "rating": zod.object({
+  "average": zod.number().nullable(),
+  "count": zod.int()
+}),
+  "balance": zod.object({
+  "available": zod.stringFormat('decimal', marketplaceSellersSuspendCreateResponseBalanceOneAvailableRegExp),
+  "held": zod.stringFormat('decimal', marketplaceSellersSuspendCreateResponseBalanceOneHeldRegExp),
+  "paid_out": zod.stringFormat('decimal', marketplaceSellersSuspendCreateResponseBalanceOnePaidOutRegExp),
+  "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersSuspendCreateResponseBalanceOneLifetimeEarningsRegExp)
+})
+})
+
+
+export const marketplaceSettingsRetrieveResponseDefaultCommissionValueRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplaceSettingsRetrieveResponse = zod.object({
+  "enabled": zod.boolean(),
+  "module_enabled": zod.boolean(),
+  "require_product_approval": zod.boolean(),
+  "default_commission_type": zod.string(),
+  "default_commission_value": zod.stringFormat('decimal', marketplaceSettingsRetrieveResponseDefaultCommissionValueRegExp)
+})
+
+
+export const marketplaceSettingsPartialUpdateBodyDefaultCommissionTypeMin = 1;
+
+export const marketplaceSettingsPartialUpdateBodyDefaultCommissionValueMin = 1;
+
+
+
+export const MarketplaceSettingsPartialUpdateBody = zod.object({
+  "enabled": zod.boolean().optional(),
+  "require_product_approval": zod.boolean().optional(),
+  "default_commission_type": zod.string().min(marketplaceSettingsPartialUpdateBodyDefaultCommissionTypeMin).optional(),
+  "default_commission_value": zod.string().min(marketplaceSettingsPartialUpdateBodyDefaultCommissionValueMin).optional()
+})
+
+export const marketplaceSettingsPartialUpdateResponseDefaultCommissionValueRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplaceSettingsPartialUpdateResponse = zod.object({
+  "enabled": zod.boolean(),
+  "module_enabled": zod.boolean(),
+  "require_product_approval": zod.boolean(),
+  "default_commission_type": zod.string(),
+  "default_commission_value": zod.stringFormat('decimal', marketplaceSettingsPartialUpdateResponseDefaultCommissionValueRegExp)
+})
+
+
 export const ModulesListResponseItem = zod.object({
   "code": zod.string(),
   "name": zod.string(),
@@ -4019,6 +4718,14 @@ export const OrdersListResponse = zod.object({
   "customer_name": zod.string()
 }))
 })
+
+
+export const OrdersShipmentsLabelRetrieveParams = zod.object({
+  "order_id": zod.uuid(),
+  "shipment_id": zod.uuid()
+})
+
+export const OrdersShipmentsLabelRetrieveResponse = zod.unknown()
 
 
 export const OrdersRetrieveParams = zod.object({
@@ -4120,6 +4827,14 @@ export const OrdersRetrieveResponse = zod.object({
 })),
   "can_cancel": zod.boolean(),
   "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+})),
   "payments": zod.array(zod.object({
   "method": zod.string(),
   "status": zod.string(),
@@ -4235,6 +4950,14 @@ export const OrdersCancelCreateResponse = zod.object({
 })),
   "can_cancel": zod.boolean(),
   "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+})),
   "payments": zod.array(zod.object({
   "method": zod.string(),
   "status": zod.string(),
@@ -4362,6 +5085,14 @@ export const OrdersNotesCreateResponse = zod.object({
 })),
   "can_cancel": zod.boolean(),
   "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+})),
   "payments": zod.array(zod.object({
   "method": zod.string(),
   "status": zod.string(),
@@ -4489,6 +5220,14 @@ export const OrdersRefundCreateResponse = zod.object({
 })),
   "can_cancel": zod.boolean(),
   "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+})),
   "payments": zod.array(zod.object({
   "method": zod.string(),
   "status": zod.string(),
@@ -4607,6 +5346,14 @@ export const OrdersShipmentsCreateResponse = zod.object({
 })),
   "can_cancel": zod.boolean(),
   "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+})),
   "payments": zod.array(zod.object({
   "method": zod.string(),
   "status": zod.string(),
@@ -4726,6 +5473,14 @@ export const OrdersShipmentsPartialUpdateResponse = zod.object({
 })),
   "can_cancel": zod.boolean(),
   "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+})),
   "payments": zod.array(zod.object({
   "method": zod.string(),
   "status": zod.string(),
@@ -4842,6 +5597,14 @@ export const OrdersStatusCreateResponse = zod.object({
 })),
   "can_cancel": zod.boolean(),
   "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+})),
   "payments": zod.array(zod.object({
   "method": zod.string(),
   "status": zod.string(),
@@ -5275,6 +6038,122 @@ export const SettingsPaymentsPartialUpdateResponse = zod.object({
   "cod_max_amount": zod.stringFormat('decimal', settingsPaymentsPartialUpdateResponseCodMaxAmountRegExp).nullable(),
   "simulator": zod.boolean()
 })
+
+
+/**
+ * Logistics (available to every store, marketplace or not).
+ */
+export const settingsShippingZonesListResponseNameMax = 80;
+
+export const settingsShippingZonesListResponseRateRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
+export const settingsShippingZonesListResponseFreeAboveRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const settingsShippingZonesListResponsePositionMin = 0;
+export const settingsShippingZonesListResponsePositionMax = 2147483647;
+
+
+
+export const SettingsShippingZonesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(settingsShippingZonesListResponseNameMax),
+  "pin_prefixes": zod.unknown().optional(),
+  "states": zod.unknown().optional(),
+  "rate": zod.stringFormat('decimal', settingsShippingZonesListResponseRateRegExp),
+  "free_above": zod.stringFormat('decimal', settingsShippingZonesListResponseFreeAboveRegExp).nullish(),
+  "position": zod.int().min(settingsShippingZonesListResponsePositionMin).max(settingsShippingZonesListResponsePositionMax).optional()
+})
+export const SettingsShippingZonesListResponse = zod.array(SettingsShippingZonesListResponseItem)
+
+
+/**
+ * Logistics (available to every store, marketplace or not).
+ */
+export const settingsShippingZonesCreateBodyPinPrefixesItemMin = 1;
+
+export const settingsShippingZonesCreateBodyStatesItemMin = 1;
+
+export const settingsShippingZonesCreateBodyRateMin = 1;
+
+
+
+export const SettingsShippingZonesCreateBody = zod.object({
+  "name": zod.string(),
+  "pin_prefixes": zod.array(zod.string().min(settingsShippingZonesCreateBodyPinPrefixesItemMin)).optional(),
+  "states": zod.array(zod.string().min(settingsShippingZonesCreateBodyStatesItemMin)).optional(),
+  "rate": zod.string().min(settingsShippingZonesCreateBodyRateMin),
+  "free_above": zod.string().nullish()
+})
+
+export const settingsShippingZonesCreateResponseNameMax = 80;
+
+export const settingsShippingZonesCreateResponseRateRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
+export const settingsShippingZonesCreateResponseFreeAboveRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const settingsShippingZonesCreateResponsePositionMin = 0;
+export const settingsShippingZonesCreateResponsePositionMax = 2147483647;
+
+
+
+export const SettingsShippingZonesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(settingsShippingZonesCreateResponseNameMax),
+  "pin_prefixes": zod.unknown().optional(),
+  "states": zod.unknown().optional(),
+  "rate": zod.stringFormat('decimal', settingsShippingZonesCreateResponseRateRegExp),
+  "free_above": zod.stringFormat('decimal', settingsShippingZonesCreateResponseFreeAboveRegExp).nullish(),
+  "position": zod.int().min(settingsShippingZonesCreateResponsePositionMin).max(settingsShippingZonesCreateResponsePositionMax).optional()
+})
+
+
+/**
+ * Logistics (available to every store, marketplace or not).
+ */
+export const SettingsShippingZonesPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this shipping zone.')
+})
+
+export const settingsShippingZonesPartialUpdateBodyPinPrefixesItemMin = 1;
+
+export const settingsShippingZonesPartialUpdateBodyStatesItemMin = 1;
+
+export const settingsShippingZonesPartialUpdateBodyRateMin = 1;
+
+
+
+export const SettingsShippingZonesPartialUpdateBody = zod.object({
+  "name": zod.string().optional(),
+  "pin_prefixes": zod.array(zod.string().min(settingsShippingZonesPartialUpdateBodyPinPrefixesItemMin)).optional(),
+  "states": zod.array(zod.string().min(settingsShippingZonesPartialUpdateBodyStatesItemMin)).optional(),
+  "rate": zod.string().min(settingsShippingZonesPartialUpdateBodyRateMin).optional(),
+  "free_above": zod.string().nullish()
+})
+
+export const settingsShippingZonesPartialUpdateResponseNameMax = 80;
+
+export const settingsShippingZonesPartialUpdateResponseRateRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
+export const settingsShippingZonesPartialUpdateResponseFreeAboveRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const settingsShippingZonesPartialUpdateResponsePositionMin = 0;
+export const settingsShippingZonesPartialUpdateResponsePositionMax = 2147483647;
+
+
+
+export const SettingsShippingZonesPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(settingsShippingZonesPartialUpdateResponseNameMax),
+  "pin_prefixes": zod.unknown().optional(),
+  "states": zod.unknown().optional(),
+  "rate": zod.stringFormat('decimal', settingsShippingZonesPartialUpdateResponseRateRegExp),
+  "free_above": zod.stringFormat('decimal', settingsShippingZonesPartialUpdateResponseFreeAboveRegExp).nullish(),
+  "position": zod.int().min(settingsShippingZonesPartialUpdateResponsePositionMin).max(settingsShippingZonesPartialUpdateResponsePositionMax).optional()
+})
+
+
+/**
+ * Logistics (available to every store, marketplace or not).
+ */
+export const SettingsShippingZonesDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this shipping zone.')
+})
+
+export const SettingsShippingZonesDestroyResponse = zod.void()
 
 
 export const StaffListQueryParams = zod.object({

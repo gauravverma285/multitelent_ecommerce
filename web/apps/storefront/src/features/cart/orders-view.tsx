@@ -118,6 +118,7 @@ export function OrderView({ number }: { number: string }) {
           {Number(o.refunded_total) ? <div className="flex justify-between text-green-700"><span>Refunded</span><span>{formatMoney(o.refunded_total, currency)}</span></div> : null}
         </div>
       </section>
+      {o.seller_orders.length ? <SellerOrders order={o} onDone={() => void qc.invalidateQueries({ queryKey: ORDERS_KEY })} /> : null}
       {o.downloads.length ? (
         <section className="grid gap-2">
           <h2 className="text-lg font-semibold">Downloads</h2>
@@ -188,5 +189,47 @@ function ReturnForm({ order, onDone }: { order: storeApi.OrderDetail; onDone: (o
         <button type="button" className="underline" onClick={() => onDone(null)}>Cancel</button>
       </div>
     </form>
+  );
+}
+
+type OrderDetail = NonNullable<ReturnType<typeof useOrder>["data"]>;
+
+/** Marketplace orders: which seller ships what, and a one-time seller rating after delivery. */
+function SellerOrders({ order, onDone }: { order: OrderDetail; onDone: () => void }) {
+  const [rating, setRating] = useState<Record<string, number>>({});
+  const [body, setBody] = useState<Record<string, string>>({});
+  const review = useMutation({
+    mutationFn: async (id: string) => storeApi.accountSellerReviewsCreate({ seller_order: id, rating: rating[id] ?? 5, body: body[id] ?? "" }),
+    onSuccess: onDone,
+  });
+  return (
+    <section className="grid gap-2" aria-labelledby="sellers-h">
+      <h2 id="sellers-h" className="text-lg font-semibold">Sellers</h2>
+      {review.isSuccess ? <p role="status" className="text-sm text-green-700">Thanks for rating the seller.</p> : null}
+      {review.error ? <p role="alert" className="text-sm text-red-700">{apiErrorText(review.error)}</p> : null}
+      <ul className="grid gap-2 text-sm">
+        {order.seller_orders.map((so) => (
+          <li key={so.id} className="grid gap-2 rounded-md border border-border p-3">
+            <span>
+              <Link className="underline" href={`/s/${so.seller_slug}`}>{so.seller_name}</Link>
+              <span className="text-muted-foreground"> · {so.number} · {so.status.replace(/_/g, " ")}</span>
+            </span>
+            {so.can_review ? (
+              <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); review.mutate(so.id); }}>
+                <label className="grid gap-1 text-xs">Rating
+                  <select className="h-9 rounded-md border border-border px-2 text-sm" value={rating[so.id] ?? 5} onChange={(e) => setRating({ ...rating, [so.id]: Number(e.target.value) })}>
+                    {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} ★</option>)}
+                  </select>
+                </label>
+                <label className="grid flex-1 gap-1 text-xs">Comment (optional)
+                  <input className="h-9 rounded-md border border-border px-2 text-sm" maxLength={1000} value={body[so.id] ?? ""} onChange={(e) => setBody({ ...body, [so.id]: e.target.value })} />
+                </label>
+                <button type="submit" className="h-9 rounded-md border border-border px-3" disabled={review.isPending}>Rate seller</button>
+              </form>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
