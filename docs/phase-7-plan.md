@@ -1,6 +1,6 @@
 # Phase 7 plan — Storefront and customer experience
 
-Status: planned (2026-11-30). Decided autonomously per owner instruction.
+Status: complete (2026-11-30). See [phase-7-report.md](phase-7-report.md). Decided autonomously per owner instruction.
 Source: master prompt §12 "Customer Website and Mobile App". Cart, checkout, payments and orders
 are **Phase 8** per the roadmap. Phase 7 builds everything a shopper does before the cart.
 

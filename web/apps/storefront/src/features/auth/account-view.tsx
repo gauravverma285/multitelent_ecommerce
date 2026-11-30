@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useAuthLogoutCreate } from "@platform/api-client/store";
 import { Alert, Button, Card, CardContent, CardHeader, CardTitle } from "@platform/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -48,9 +50,11 @@ export function AccountView() {
           </div>
           <div>Email: {customer.email}</div>
           <div>Email verified: {customer.email_verified ? "Yes" : "Not yet"}</div>
-          <p className="pt-2 text-muted-foreground">
-            Orders, addresses and wishlists will appear here once shopping opens.
-          </p>
+          <nav aria-label="Account sections" className="flex gap-4 pt-2">
+            <Link className="underline" href="/account/addresses">Addresses</Link>
+            <Link className="underline" href="/wishlist">Wishlist</Link>
+          </nav>
+          <p className="text-muted-foreground">Your orders will appear here once online ordering opens.</p>
           <div className="pt-2">
             <Button variant="outline" onClick={signOut} disabled={logout.isPending}>
               Sign out

@@ -131,13 +131,38 @@ class SectionType:
 
 LINK = (Text("label", "Label", max_length=60), Url("url", "Link"))
 BUTTON = (Text("button_label", "Button label", max_length=60), Url("button_url", "Button link"))
+#: Phase 7 (v2): product sections read live catalog data. ``category`` is a category address
+#: (its sub-categories included); ``products`` hand-picks product addresses, comma-separated.
+CATALOG_SOURCE = (
+    Text("category", "From category (address, optional)", max_length=120),
+    Text("products", "Specific products (addresses, comma-separated)", max_length=1000),
+)
+
 PRODUCT_LIST = (
     Text("heading", "Heading", max_length=120),
     Number("limit", "Number of products", default=8, minimum=1, maximum=24),
     Select(
         "columns", "Columns", default="4", options=(("2", "2"), ("3", "3"), ("4", "4"), ("5", "5"))
     ),
+    *CATALOG_SOURCE,
 )
+
+
+def _add_catalog_source(settings: dict[str, Any]) -> dict[str, Any]:
+    """v1 -> v2: new optional fields start empty, so v1 pages render as before."""
+    return {
+        **settings,
+        "category": settings.get("category", ""),
+        "products": settings.get("products", ""),
+    }
+
+
+def _category_grid_v2(settings: dict[str, Any]) -> dict[str, Any]:
+    # Existing grids keep their hand-made items.
+    return {**settings, "source": settings.get("source", "manual")}
+
+
+CATALOG_UPGRADE = {1: _add_catalog_source}
 
 _TYPES: tuple[SectionType, ...] = (
     SectionType(
@@ -251,9 +276,15 @@ _TYPES: tuple[SectionType, ...] = (
         "category_grid",
         "Category grid",
         "Catalog",
-        1,
+        2,
         (
             Text("heading", "Heading", max_length=120, default="Shop by category"),
+            Select(
+                "source",
+                "Categories",
+                default="top_level",
+                options=(("top_level", "Your top-level categories"), ("manual", "Chosen below")),
+            ),
             ListOf(
                 "items",
                 "Categories",
@@ -266,11 +297,23 @@ _TYPES: tuple[SectionType, ...] = (
             ),
             Select("columns", "Columns", default="3", options=(("2", "2"), ("3", "3"), ("4", "4"))),
         ),
-        description="Until the catalog exists (Phase 5), categories are entered manually.",
+        description="Shows your top-level categories, or the ones you choose.",
+        upgraders={1: _category_grid_v2},
     ),
-    SectionType("featured_products", "Featured products", "Catalog", 1, PRODUCT_LIST),
-    SectionType("best_sellers", "Best sellers", "Catalog", 1, PRODUCT_LIST),
-    SectionType("new_arrivals", "New arrivals", "Catalog", 1, PRODUCT_LIST),
+    SectionType(
+        "featured_products",
+        "Featured products",
+        "Catalog",
+        2,
+        PRODUCT_LIST,
+        upgraders=CATALOG_UPGRADE,
+    ),
+    SectionType(
+        "best_sellers", "Best sellers", "Catalog", 2, PRODUCT_LIST, upgraders=CATALOG_UPGRADE
+    ),
+    SectionType(
+        "new_arrivals", "New arrivals", "Catalog", 2, PRODUCT_LIST, upgraders=CATALOG_UPGRADE
+    ),
     SectionType(
         "promotional_banner",
         "Promotional banner",
@@ -293,12 +336,14 @@ _TYPES: tuple[SectionType, ...] = (
         "product_carousel",
         "Product carousel",
         "Catalog",
-        1,
+        2,
         (
             Text("heading", "Heading", max_length=120, default="You may also like"),
             Select("source", "Products", default="featured", options=PRODUCT_SOURCES),
             Number("limit", "Number of products", default=10, minimum=2, maximum=24),
+            *CATALOG_SOURCE,
         ),
+        upgraders=CATALOG_UPGRADE,
     ),
     SectionType(
         "video",

@@ -6,6 +6,236 @@
  */
 import * as zod from 'zod';
 
+export const accountAddressesListResponseLabelMax = 40;
+
+export const accountAddressesListResponseFullNameMax = 120;
+
+export const accountAddressesListResponsePhoneMax = 20;
+
+export const accountAddressesListResponseLine1Max = 200;
+
+export const accountAddressesListResponseLine2Max = 200;
+
+export const accountAddressesListResponseLandmarkMax = 120;
+
+export const accountAddressesListResponseCityMax = 100;
+
+export const accountAddressesListResponseStateMax = 100;
+
+export const accountAddressesListResponsePostalCodeMax = 12;
+
+export const accountAddressesListResponseCountryMax = 2;
+
+
+
+export const AccountAddressesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "label": zod.string().max(accountAddressesListResponseLabelMax).optional(),
+  "full_name": zod.string().max(accountAddressesListResponseFullNameMax),
+  "phone": zod.string().max(accountAddressesListResponsePhoneMax),
+  "line1": zod.string().max(accountAddressesListResponseLine1Max),
+  "line2": zod.string().max(accountAddressesListResponseLine2Max).optional(),
+  "landmark": zod.string().max(accountAddressesListResponseLandmarkMax).optional(),
+  "city": zod.string().max(accountAddressesListResponseCityMax),
+  "state": zod.string().max(accountAddressesListResponseStateMax),
+  "postal_code": zod.string().max(accountAddressesListResponsePostalCodeMax),
+  "country": zod.string().max(accountAddressesListResponseCountryMax).optional(),
+  "is_default_shipping": zod.boolean().optional(),
+  "is_default_billing": zod.boolean().optional()
+})
+export const AccountAddressesListResponse = zod.array(AccountAddressesListResponseItem)
+
+
+export const AccountAddressesCreateBody = zod.object({
+  "label": zod.string().optional(),
+  "full_name": zod.string().optional(),
+  "phone": zod.string().optional(),
+  "line1": zod.string().optional(),
+  "line2": zod.string().optional(),
+  "landmark": zod.string().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "postal_code": zod.string().optional(),
+  "country": zod.string().optional(),
+  "is_default_shipping": zod.boolean().optional(),
+  "is_default_billing": zod.boolean().optional()
+})
+
+export const accountAddressesCreateResponseLabelMax = 40;
+
+export const accountAddressesCreateResponseFullNameMax = 120;
+
+export const accountAddressesCreateResponsePhoneMax = 20;
+
+export const accountAddressesCreateResponseLine1Max = 200;
+
+export const accountAddressesCreateResponseLine2Max = 200;
+
+export const accountAddressesCreateResponseLandmarkMax = 120;
+
+export const accountAddressesCreateResponseCityMax = 100;
+
+export const accountAddressesCreateResponseStateMax = 100;
+
+export const accountAddressesCreateResponsePostalCodeMax = 12;
+
+export const accountAddressesCreateResponseCountryMax = 2;
+
+
+
+export const AccountAddressesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "label": zod.string().max(accountAddressesCreateResponseLabelMax).optional(),
+  "full_name": zod.string().max(accountAddressesCreateResponseFullNameMax),
+  "phone": zod.string().max(accountAddressesCreateResponsePhoneMax),
+  "line1": zod.string().max(accountAddressesCreateResponseLine1Max),
+  "line2": zod.string().max(accountAddressesCreateResponseLine2Max).optional(),
+  "landmark": zod.string().max(accountAddressesCreateResponseLandmarkMax).optional(),
+  "city": zod.string().max(accountAddressesCreateResponseCityMax),
+  "state": zod.string().max(accountAddressesCreateResponseStateMax),
+  "postal_code": zod.string().max(accountAddressesCreateResponsePostalCodeMax),
+  "country": zod.string().max(accountAddressesCreateResponseCountryMax).optional(),
+  "is_default_shipping": zod.boolean().optional(),
+  "is_default_billing": zod.boolean().optional()
+})
+
+
+export const AccountAddressesPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this address.')
+})
+
+export const AccountAddressesPartialUpdateBody = zod.object({
+  "label": zod.string().optional(),
+  "full_name": zod.string().optional(),
+  "phone": zod.string().optional(),
+  "line1": zod.string().optional(),
+  "line2": zod.string().optional(),
+  "landmark": zod.string().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "postal_code": zod.string().optional(),
+  "country": zod.string().optional(),
+  "is_default_shipping": zod.boolean().optional(),
+  "is_default_billing": zod.boolean().optional()
+})
+
+export const accountAddressesPartialUpdateResponseLabelMax = 40;
+
+export const accountAddressesPartialUpdateResponseFullNameMax = 120;
+
+export const accountAddressesPartialUpdateResponsePhoneMax = 20;
+
+export const accountAddressesPartialUpdateResponseLine1Max = 200;
+
+export const accountAddressesPartialUpdateResponseLine2Max = 200;
+
+export const accountAddressesPartialUpdateResponseLandmarkMax = 120;
+
+export const accountAddressesPartialUpdateResponseCityMax = 100;
+
+export const accountAddressesPartialUpdateResponseStateMax = 100;
+
+export const accountAddressesPartialUpdateResponsePostalCodeMax = 12;
+
+export const accountAddressesPartialUpdateResponseCountryMax = 2;
+
+
+
+export const AccountAddressesPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "label": zod.string().max(accountAddressesPartialUpdateResponseLabelMax).optional(),
+  "full_name": zod.string().max(accountAddressesPartialUpdateResponseFullNameMax),
+  "phone": zod.string().max(accountAddressesPartialUpdateResponsePhoneMax),
+  "line1": zod.string().max(accountAddressesPartialUpdateResponseLine1Max),
+  "line2": zod.string().max(accountAddressesPartialUpdateResponseLine2Max).optional(),
+  "landmark": zod.string().max(accountAddressesPartialUpdateResponseLandmarkMax).optional(),
+  "city": zod.string().max(accountAddressesPartialUpdateResponseCityMax),
+  "state": zod.string().max(accountAddressesPartialUpdateResponseStateMax),
+  "postal_code": zod.string().max(accountAddressesPartialUpdateResponsePostalCodeMax),
+  "country": zod.string().max(accountAddressesPartialUpdateResponseCountryMax).optional(),
+  "is_default_shipping": zod.boolean().optional(),
+  "is_default_billing": zod.boolean().optional()
+})
+
+
+export const AccountAddressesDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this address.')
+})
+
+export const AccountAddressesDestroyResponse = zod.void()
+
+
+/**
+ * Signed-in customer of the current store; every queryset is scoped to that customer.
+ */
+export const accountWishlistListResponseProductPriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountWishlistListResponseProductPriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const AccountWishlistListResponseItem = zod.object({
+  "added_at": zod.iso.datetime({"offset":true}),
+  "product": zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "brand": zod.string(),
+  "type": zod.string(),
+  "price_min": zod.stringFormat('decimal', accountWishlistListResponseProductPriceMinRegExp).nullable(),
+  "price_max": zod.stringFormat('decimal', accountWishlistListResponseProductPriceMaxRegExp).nullable(),
+  "compare_at_price": zod.string().nullable(),
+  "image_url": zod.string().nullable(),
+  "availability": zod.string()
+})
+})
+export const AccountWishlistListResponse = zod.array(AccountWishlistListResponseItem)
+
+
+/**
+ * Signed-in customer of the current store; every queryset is scoped to that customer.
+ */
+export const accountWishlistCreateBodyProductMin = 1;
+
+
+
+export const AccountWishlistCreateBody = zod.object({
+  "product": zod.string().min(accountWishlistCreateBodyProductMin).describe('Product id or address (slug)')
+})
+
+export const accountWishlistCreateResponseProductPriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountWishlistCreateResponseProductPriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const AccountWishlistCreateResponseItem = zod.object({
+  "added_at": zod.iso.datetime({"offset":true}),
+  "product": zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "brand": zod.string(),
+  "type": zod.string(),
+  "price_min": zod.stringFormat('decimal', accountWishlistCreateResponseProductPriceMinRegExp).nullable(),
+  "price_max": zod.stringFormat('decimal', accountWishlistCreateResponseProductPriceMaxRegExp).nullable(),
+  "compare_at_price": zod.string().nullable(),
+  "image_url": zod.string().nullable(),
+  "availability": zod.string()
+})
+})
+export const AccountWishlistCreateResponse = zod.array(AccountWishlistCreateResponseItem)
+
+
+/**
+ * Remove by product id (idempotent).
+ */
+export const accountWishlistDestroyPathIdRegExp = new RegExp('^[0-9a-f-]{36}$');
+
+
+export const AccountWishlistDestroyParams = zod.object({
+  "id": zod.string().regex(accountWishlistDestroyPathIdRegExp)
+})
+
+export const AccountWishlistDestroyResponse = zod.void()
+
+
 /**
  * Unauthenticated auth endpoint (login, refresh...).
  */
@@ -297,31 +527,37 @@ export const CatalogCategoriesRetrieveResponse = zod.object({
 export const CatalogProductsListQueryParams = zod.object({
   "category": zod.string().optional().describe('Category slug (includes sub-categories)'),
   "ids": zod.string().optional().describe('Comma-separated product ids (max 50)'),
+  "in_stock": zod.boolean().optional().describe('Only available products'),
   "max_price": zod.number().optional(),
   "min_price": zod.number().optional(),
   "page": zod.int().optional(),
   "page_size": zod.int().optional(),
   "q": zod.string().optional(),
+  "slugs": zod.string().optional().describe('Comma-separated product addresses (max 50), kept in this order'),
   "sort": zod.enum(['name', 'newest', 'price_asc', 'price_desc', 'relevance']).optional()
 })
 
-export const catalogProductsListResponsePriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
-export const catalogProductsListResponsePriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsListResponseResultsItemPriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const catalogProductsListResponseResultsItemPriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
-export const CatalogProductsListResponseItem = zod.object({
+export const CatalogProductsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.string().nullable(),
+  "previous": zod.string().nullable(),
+  "results": zod.array(zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
   "slug": zod.string(),
   "brand": zod.string(),
   "type": zod.string(),
-  "price_min": zod.stringFormat('decimal', catalogProductsListResponsePriceMinRegExp).nullable(),
-  "price_max": zod.stringFormat('decimal', catalogProductsListResponsePriceMaxRegExp).nullable(),
+  "price_min": zod.stringFormat('decimal', catalogProductsListResponseResultsItemPriceMinRegExp).nullable(),
+  "price_max": zod.stringFormat('decimal', catalogProductsListResponseResultsItemPriceMaxRegExp).nullable(),
   "compare_at_price": zod.string().nullable(),
   "image_url": zod.string().nullable(),
   "availability": zod.string()
+}))
 })
-export const CatalogProductsListResponse = zod.array(CatalogProductsListResponseItem)
 
 
 export const CatalogProductsRetrieveParams = zod.object({
@@ -406,6 +642,11 @@ export const CatalogProductsRetrieveResponse = zod.object({
 })
 
 
+export const GeoIndianStatesRetrieveResponse = zod.object({
+  "states": zod.array(zod.string())
+})
+
+
 export const newsletterCreateBodyEmailMin = 1;
 export const newsletterCreateBodyEmailMax = 254;
 
@@ -433,4 +674,15 @@ export const PagesRetrieveResponse = zod.object({
   "content": zod.unknown(),
   "theme": zod.unknown(),
   "version": zod.int()
+})
+
+
+/**
+ * Public URLs of the store for sitemap.xml (published pages, visible categories/products).
+ */
+export const SitemapRetrieveResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "path": zod.string(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}))
 })

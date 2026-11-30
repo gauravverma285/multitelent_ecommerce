@@ -1,16 +1,15 @@
 import type { ComponentType, ReactNode } from "react";
 
-import { ImageSlider, Newsletter, ProductCarousel } from "./components/interactive";
+import { CategoryGrid, ProductCarousel, ProductList } from "./components/catalog";
+import { ImageSlider, Newsletter } from "./components/interactive";
 import {
   AnnouncementBar,
   BrandLogos,
-  CategoryGrid,
   Columns,
   Footer,
   Header,
   HeroBanner,
   Navigation,
-  ProductList,
   PromotionalBanner,
   RichText,
   type SectionProps,
@@ -24,6 +23,8 @@ import type { PageContent, RenderContext, Section, Theme } from "./types";
 export * from "./types";
 export { DEFAULT_THEME, FONTS, contrastText, fontStylesheetUrl, safeColor, themeVars } from "./theme";
 export { safeHref, safeImage, sectionStyle } from "./style";
+export { ProductCard, formatPrice, priceLabel } from "./components/catalog";
+export { catalogQueries, pickedSlugs, type CatalogQuery } from "./catalog-queries";
 
 /** Section type -> renderer. Must cover every type registered in apps/builder/sections.py. */
 export const RENDERERS: Record<string, ComponentType<SectionProps>> = {
@@ -53,7 +54,7 @@ export function SectionView({ section, ctx }: { section: Section; ctx: RenderCon
   const { className, style } = sectionStyle(section, ctx.editing);
   return (
     <section className={className} style={style} data-section-id={section.id} data-section-type={section.type}>
-      <Renderer settings={section.settings ?? {}} blocks={section.blocks ?? []} ctx={ctx} />
+      <Renderer settings={section.settings ?? {}} blocks={section.blocks ?? []} ctx={ctx} sectionId={section.id} sectionType={section.type} />
     </section>
   );
 }

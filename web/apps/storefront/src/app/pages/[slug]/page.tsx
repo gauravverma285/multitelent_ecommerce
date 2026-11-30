@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { BuilderPage } from "@/features/pages/builder-page";
-import { getBootstrap, getPage } from "@/lib/server-api";
+import { getBootstrap, getPage, loadCatalog } from "@/lib/server-api";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -23,5 +23,6 @@ export default async function CustomPage({ params }: Params) {
   const h = await host();
   const [{ data: page }, { data: store }] = await Promise.all([getPage(slug, h), getBootstrap(h)]);
   if (!page || !store) notFound();
-  return <BuilderPage page={page} storeName={store.branding.store_name} />;
+  const catalog = await loadCatalog(page.content, h);
+  return <BuilderPage page={page} storeName={store.branding.store_name} currency={store.tenant.currency} catalog={catalog} />;
 }

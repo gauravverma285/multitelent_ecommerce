@@ -4,6 +4,7 @@ library;
 export 'src/api/api_client.dart';
 export 'src/api/api_exception.dart';
 export 'src/auth/auth_interceptor.dart';
+export 'src/catalog.dart';
 export 'src/auth/token_store.dart';
 export 'src/config/tenant_config.dart';
 export 'src/models/models.dart';

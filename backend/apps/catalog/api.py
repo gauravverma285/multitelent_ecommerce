@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, ClassVar
 
 from django.contrib.postgres.search import SearchQuery, SearchRank
-from django.db.models import Count, F, Prefetch, Q, QuerySet
+from django.db.models import Case, Count, F, IntegerField, Prefetch, Q, QuerySet, When
 from django.http import FileResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
@@ -962,6 +962,13 @@ class PublicProductCardSerializer(serializers.Serializer):
         return _url(first.asset.file) if first else None
 
 
+class PublicProductPageSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    next = serializers.CharField(allow_null=True)
+    previous = serializers.CharField(allow_null=True)
+    results = PublicProductCardSerializer(many=True)
+
+
 class PublicMediaSerializer(serializers.Serializer):
     url = serializers.CharField()
     alt = serializers.CharField()
@@ -1122,6 +1129,13 @@ def _attribute_filters(
     return qs
 
 
+def _in_stock_ids(qs: QuerySet[Product]) -> list[Any]:
+    """Products with sellable stock (or not tracking inventory), for the "in stock" filter."""
+    products = list(qs.prefetch_related("variants", "bundle_items__variant"))
+    stock = product_availability(products)
+    return [p.pk for p in products if stock[p.pk]["status"] != "out_of_stock"]
+
+
 class PublicProductsView(_Public):
     @extend_schema(
         parameters=[
@@ -1139,6 +1153,12 @@ class PublicProductsView(_Public):
             OpenApiParameter(
                 "ids", OpenApiTypes.STR, description="Comma-separated product ids (max 50)"
             ),
+            OpenApiParameter(
+                "slugs",
+                OpenApiTypes.STR,
+                description="Comma-separated product addresses (max 50), kept in this order",
+            ),
+            OpenApiParameter("in_stock", OpenApiTypes.BOOL, description="Only available products"),
             OpenApiParameter("page", OpenApiTypes.INT),
             OpenApiParameter("page_size", OpenApiTypes.INT),
         ],
@@ -1146,7 +1166,8 @@ class PublicProductsView(_Public):
             "Attribute filters: f.<code>=a,b (dropdown / multi-select), f.<code>=true|false, "
             "f.<code>.min / f.<code>.max (number)."
         ),
-        responses={200: PublicProductCardSerializer(many=True)},
+        responses={200: PublicProductPageSerializer},
+        operation_id="catalog_products_list",
     )
     def get(self, request: Request) -> Response:
         p = request.query_params
@@ -1168,7 +1189,14 @@ class PublicProductsView(_Public):
             except ValueError as exc:
                 raise serializers.ValidationError({"ids": ["Invalid id."]}) from exc
             qs = qs.filter(pk__in=ids)
+        picked: list[str] = []
+        if p.get("slugs"):
+            picked = [x.strip() for x in p["slugs"].split(",") if x.strip()][:50]
+            qs = qs.filter(slug__in=picked)
+        if p.get("in_stock") in ("1", "true"):
+            qs = qs.filter(pk__in=_in_stock_ids(qs))
         lo, hi = _decimal(p.get("min_price")), _decimal(p.get("max_price"))
+
         if lo is not None:
             qs = qs.filter(price_min__gte=lo)
         if hi is not None:
@@ -1182,7 +1210,13 @@ class PublicProductsView(_Public):
                 Q(search_vector=query)
                 | Q(pk__in=ProductVariant.objects.filter(sku__iexact=q).values("product_id"))
             )
-        if q and sort == "relevance":
+        if picked and not p.get("sort"):
+            # Hand-picked products keep the merchant's order.
+            order = Case(
+                *[When(slug=sl, then=i) for i, sl in enumerate(picked)], output_field=IntegerField()
+            )
+            qs = qs.order_by(order)
+        elif q and sort == "relevance":
             qs = qs.annotate(rank=SearchRank(F("search_vector"), query)).order_by("-rank", "name")
         else:
             qs = qs.order_by(*SORTS.get(sort, SORTS["newest"]))

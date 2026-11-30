@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { PageView, RENDERERS, type Section, safeHref, themeVars } from "./index";
+import { PageView, RENDERERS, type Section, catalogQueries, pickedSlugs, safeHref, themeVars } from "./index";
 
 const ALL_TYPES = [
   "announcement_bar", "header", "navigation", "hero_banner", "image_slider", "category_grid",
@@ -61,9 +61,67 @@ describe("sections renderer", () => {
     expect(render([s], true)).not.toContain("cp-hide-mobile");
   });
 
-  it("product sections are editor-only until the catalog exists", () => {
+  it("product sections render catalog data, and nothing on the storefront without it", () => {
     expect(render([section("featured_products", { heading: "Featured" })])).not.toContain("Featured");
     expect(render([section("featured_products", { heading: "Featured" })], true)).toContain("Featured");
+    const html = renderToStaticMarkup(
+      <PageView
+        content={{ sections: [section("featured_products", { heading: "Picks" })] }}
+        ctx={{
+          storeName: "Demo", editing: false, currency: "INR",
+          catalog: {
+            categories: [],
+            products: {
+              s_featured_products: [{
+                id: "p1", name: "<b>Mug</b>", slug: "mug", price_min: "250.00", price_max: "250.00",
+                compare_at_price: "300.00", image_url: "javascript:alert(1)", availability: "out_of_stock",
+              }],
+            },
+          },
+        }}
+      />,
+    );
+    expect(html).toContain('href="/p/mug"');
+    expect(html).toContain("&lt;b&gt;Mug&lt;/b&gt;");
+    expect(html).toContain("₹250");
+    expect(html).toContain("Out of stock");
+    expect(html).not.toContain("javascript:");
+  });
+
+  it("builds the same catalog queries for storefront and preview", () => {
+    const q = catalogQueries({
+      sections: [
+        section("featured_products", { limit: 4, products: "Mug, tea-set, bad slug!, " }),
+        section("new_arrivals", { limit: 6, category: "kitchen" }),
+        section("best_sellers", {}),
+        section("product_carousel", { source: "new_arrivals", limit: 30 }),
+        section("category_grid", { source: "top_level" }),
+      ],
+    });
+    expect(q.products).toEqual([
+      { sectionId: "s_featured_products", query: "page_size=4&slugs=mug%2Ctea-set" },
+      { sectionId: "s_new_arrivals", query: "page_size=6&category=kitchen&sort=newest" },
+      { sectionId: "s_product_carousel", query: "page_size=24&sort=newest" },
+    ]);
+    expect(q.needsCategories).toBe(true);
+    expect(pickedSlugs("a, B ,c d")).toEqual(["a", "b"]);
+  });
+
+  it("category grid shows top-level categories automatically", () => {
+    const html = renderToStaticMarkup(
+      <PageView
+        content={{ sections: [section("category_grid", { source: "top_level", heading: "Shop" })] }}
+        ctx={{
+          storeName: "Demo", editing: false,
+          catalog: { products: {}, categories: [
+            { id: "c1", name: "Kitchen", slug: "kitchen", parent: null, image_url: null },
+            { id: "c2", name: "Mugs", slug: "mugs", parent: "c1", image_url: null },
+          ] },
+        }}
+      />,
+    );
+    expect(html).toContain('href="/c/kitchen"');
+    expect(html).not.toContain("Mugs");
   });
 
   it("theme variables reject invalid colors", () => {

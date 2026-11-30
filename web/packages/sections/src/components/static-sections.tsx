@@ -5,8 +5,10 @@ import {
   Button,
   Heading,
   Img,
+  Inner,
   Link,
   Paragraphs,
+  type SectionProps,
   type Settings,
   bool,
   list,
@@ -14,17 +16,7 @@ import {
   str,
 } from "./util";
 
-export interface SectionProps {
-  settings: Settings;
-  blocks: Block[];
-  ctx: RenderContext;
-}
-
-const Inner = ({ children, style }: { children: ReactNode; style?: CSSProperties }) => (
-  <div className="cp-inner" style={style}>
-    {children}
-  </div>
-);
+export type { SectionProps } from "./util";
 
 export function AnnouncementBar({ settings: s, ctx }: SectionProps) {
   return (
@@ -114,49 +106,6 @@ export function HeroBanner({ settings: s, ctx }: SectionProps) {
         </div>
       </div>
     </div>
-  );
-}
-
-export function CategoryGrid({ settings: s, ctx }: SectionProps) {
-  const items = list(s.items);
-  return (
-    <Inner>
-      <Heading text={s.heading} />
-      <div className="cp-grid" style={{ "--cols": str(s.columns) || "3" } as CSSProperties}>
-        {(items.length || !ctx.editing ? items : [{}, {}, {}]).map((item, i) => (
-          <Link key={i} href={item.url} ctx={ctx} className="cp-card">
-            <Img src={item.image} alt={str(item.title)} ctx={ctx} placeholder="Category image" />
-            <strong style={{ display: "block", marginTop: "0.5rem" }}>{str(item.title) || "Category"}</strong>
-          </Link>
-        ))}
-      </div>
-    </Inner>
-  );
-}
-
-/**
- * Product-driven sections. The catalog arrives in Phase 5: until then the builder shows
- * placeholder cards and the storefront renders nothing for these sections.
- */
-export function ProductList({ settings: s, ctx }: SectionProps) {
-  if (!ctx.editing) return null;
-  const count = Math.min(num(s.limit, 8), 8);
-  return (
-    <Inner>
-      <Heading text={s.heading} />
-      <div className="cp-grid" style={{ "--cols": str(s.columns) || "4" } as CSSProperties}>
-        {Array.from({ length: count }, (_, i) => (
-          <div key={i} className="cp-card">
-            <div className="cp-media cp-placeholder">Product</div>
-            <p style={{ marginTop: "0.5rem" }}>Product name</p>
-            <p className="cp-muted">₹0.00</p>
-          </div>
-        ))}
-      </div>
-      <p className="cp-muted" style={{ fontSize: "0.8rem" }}>
-        Products appear here once your catalog is set up.
-      </p>
-    </Inner>
   );
 }
 

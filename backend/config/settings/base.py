@@ -77,6 +77,7 @@ INSTALLED_APPS = [
     "apps.builder",
     "apps.catalog",
     "apps.inventory",
+    "apps.customers",
 ]
 
 MIDDLEWARE = [

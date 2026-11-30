@@ -1,13 +1,8 @@
 import type { ReactNode } from "react";
 
-import { SiteHeader } from "@/components/site-header";
+import { StoreShell } from "@/components/store-shell";
 
-/** Account and sign-in pages use a simple header; builder pages bring their own. */
+/** Account and sign-in pages use the store shell; builder pages bring their own sections. */
 export default function AccountLayout({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl px-4 py-8">{children}</main>
-    </>
-  );
+  return <StoreShell>{children}</StoreShell>;
 }

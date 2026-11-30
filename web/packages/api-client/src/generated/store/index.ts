@@ -25,6 +25,47 @@ import type {
 
 import { apiFetch } from '../../http';
 import type { ErrorType } from '../../http';
+export interface Address {
+  readonly id: string;
+  /** @maxLength 40 */
+  label?: string;
+  /** @maxLength 120 */
+  full_name: string;
+  /** @maxLength 20 */
+  phone: string;
+  /** @maxLength 200 */
+  line1: string;
+  /** @maxLength 200 */
+  line2?: string;
+  /** @maxLength 120 */
+  landmark?: string;
+  /** @maxLength 100 */
+  city: string;
+  /** @maxLength 100 */
+  state: string;
+  /** @maxLength 12 */
+  postal_code: string;
+  /** @maxLength 2 */
+  country?: string;
+  is_default_shipping?: boolean;
+  is_default_billing?: boolean;
+}
+
+export interface AddressWriteRequest {
+  label?: string;
+  full_name?: string;
+  phone?: string;
+  line1?: string;
+  line2?: string;
+  landmark?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+  is_default_shipping?: boolean;
+  is_default_billing?: boolean;
+}
+
 /**
  * * `in_stock` - in_stock
  * * `low_stock` - low_stock
@@ -200,6 +241,21 @@ export interface PasswordResetRequest {
   new_password: string;
 }
 
+export interface PatchedAddressWriteRequest {
+  label?: string;
+  full_name?: string;
+  phone?: string;
+  line1?: string;
+  line2?: string;
+  landmark?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+  is_default_shipping?: boolean;
+  is_default_billing?: boolean;
+}
+
 export interface PublicBundleItem {
   name: string;
   slug: string;
@@ -342,6 +398,15 @@ export interface PublicProductDetail {
   available_quantity: number | null;
 }
 
+export interface PublicProductPage {
+  count: number;
+  /** @nullable */
+  next: string | null;
+  /** @nullable */
+  previous: string | null;
+  results: PublicProductCard[];
+}
+
 export interface PublicTenant {
   id: string;
   slug: string;
@@ -384,6 +449,19 @@ export interface RegisterRequest {
   phone?: string;
 }
 
+export interface SitemapEntry {
+  path: string;
+  updated_at: string;
+}
+
+export interface Sitemap {
+  entries: SitemapEntry[];
+}
+
+export interface States {
+  states: string[];
+}
+
 export interface StoreBootstrap {
   tenant: PublicTenant;
   branding: Branding;
@@ -406,16 +484,33 @@ export interface TokenResponse {
   user: User;
 }
 
+export interface WishlistAddRequest {
+  /**
+     * Product id or address (slug)
+     * @minLength 1
+     */
+  product: string;
+}
+
+export interface WishlistItem {
+  added_at: string;
+  product: PublicProductCard;
+}
+
 export type CatalogProductsListParams = {
   /** Category slug (includes sub-categories) */
   category?: string;
   /** Comma-separated product ids (max 50) */
   ids?: string;
+  /** Only available products */
+  in_stock?: boolean;
   max_price?: number;
   min_price?: number;
   page?: number;
   page_size?: number;
   q?: string;
+  /** Comma-separated product addresses (max 50), kept in this order */
+  slugs?: string;
   sort?: CatalogProductsListSort;
 };
 
@@ -468,6 +563,634 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export type accountAddressesListResponse200 = {
+  data: Address[]
+  status: 200
+}
+
+export type accountAddressesListResponseSuccess = (accountAddressesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountAddressesListResponse = (accountAddressesListResponseSuccess)
+
+export const getAccountAddressesListUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/addresses`
+}
+
+export const accountAddressesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<accountAddressesListResponse> => {
+
+  return apiFetch<accountAddressesListResponse>(getAccountAddressesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountAddressesListQueryKey = () => {
+    return [
+    `/api/v1/store/account/addresses`
+    ] as const;
+    }
+
+
+export const getAccountAddressesListQueryOptions = <TData = Awaited<ReturnType<typeof accountAddressesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountAddressesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountAddressesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountAddressesList>>> = ({ signal }) => accountAddressesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountAddressesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountAddressesListQueryResult = NonNullable<Awaited<ReturnType<typeof accountAddressesList>>>
+export type AccountAddressesListQueryError = ErrorType<unknown>
+
+
+export function useAccountAddressesList<TData = Awaited<ReturnType<typeof accountAddressesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountAddressesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountAddressesList>>,
+          TError,
+          Awaited<ReturnType<typeof accountAddressesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountAddressesList<TData = Awaited<ReturnType<typeof accountAddressesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountAddressesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountAddressesList>>,
+          TError,
+          Awaited<ReturnType<typeof accountAddressesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountAddressesList<TData = Awaited<ReturnType<typeof accountAddressesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountAddressesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountAddressesList<TData = Awaited<ReturnType<typeof accountAddressesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountAddressesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountAddressesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountAddressesCreateResponse201 = {
+  data: Address
+  status: 201
+}
+
+export type accountAddressesCreateResponseSuccess = (accountAddressesCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type accountAddressesCreateResponse = (accountAddressesCreateResponseSuccess)
+
+export const getAccountAddressesCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/addresses`
+}
+
+export const accountAddressesCreate = async (addressWriteRequest?: AddressWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountAddressesCreateResponse> => {
+
+  return apiFetch<accountAddressesCreateResponse>(getAccountAddressesCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(addressWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountAddressesCreateMutationKey = () => ['accountAddressesCreate'] as const;
+
+export const getAccountAddressesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountAddressesCreate>>, TError,AccountAddressesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountAddressesCreate>>, TError,AccountAddressesCreateMutationVariables, TContext> => {
+
+const mutationKey = getAccountAddressesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountAddressesCreate>>, AccountAddressesCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountAddressesCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountAddressesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof accountAddressesCreate>>>
+    export type AccountAddressesCreateMutationBody = AddressWriteRequest | undefined
+    export type AccountAddressesCreateMutationError = ErrorType<unknown>
+    export type AccountAddressesCreateMutationVariables = {data?: AddressWriteRequest}
+
+    export const useAccountAddressesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountAddressesCreate>>, TError,AccountAddressesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountAddressesCreate>>,
+        TError,
+        AccountAddressesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountAddressesCreateMutationOptions(options), queryClient);
+    }
+
+export type accountAddressesPartialUpdateResponse200 = {
+  data: Address
+  status: 200
+}
+
+export type accountAddressesPartialUpdateResponseSuccess = (accountAddressesPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountAddressesPartialUpdateResponse = (accountAddressesPartialUpdateResponseSuccess)
+
+export const getAccountAddressesPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/store/account/addresses/${id}`
+}
+
+export const accountAddressesPartialUpdate = async (id: string,
+    patchedAddressWriteRequest?: PatchedAddressWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountAddressesPartialUpdateResponse> => {
+
+  return apiFetch<accountAddressesPartialUpdateResponse>(getAccountAddressesPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedAddressWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountAddressesPartialUpdateMutationKey = () => ['accountAddressesPartialUpdate'] as const;
+
+export const getAccountAddressesPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountAddressesPartialUpdate>>, TError,AccountAddressesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountAddressesPartialUpdate>>, TError,AccountAddressesPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getAccountAddressesPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountAddressesPartialUpdate>>, AccountAddressesPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  accountAddressesPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountAddressesPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof accountAddressesPartialUpdate>>>
+    export type AccountAddressesPartialUpdateMutationBody = PatchedAddressWriteRequest | undefined
+    export type AccountAddressesPartialUpdateMutationError = ErrorType<unknown>
+    export type AccountAddressesPartialUpdateMutationVariables = {id: string;data?: PatchedAddressWriteRequest}
+
+    export const useAccountAddressesPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountAddressesPartialUpdate>>, TError,AccountAddressesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountAddressesPartialUpdate>>,
+        TError,
+        AccountAddressesPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountAddressesPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type accountAddressesDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type accountAddressesDestroyResponseSuccess = (accountAddressesDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type accountAddressesDestroyResponse = (accountAddressesDestroyResponseSuccess)
+
+export const getAccountAddressesDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/store/account/addresses/${id}`
+}
+
+export const accountAddressesDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<accountAddressesDestroyResponse> => {
+
+  return apiFetch<accountAddressesDestroyResponse>(getAccountAddressesDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountAddressesDestroyMutationKey = () => ['accountAddressesDestroy'] as const;
+
+export const getAccountAddressesDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountAddressesDestroy>>, TError,AccountAddressesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountAddressesDestroy>>, TError,AccountAddressesDestroyMutationVariables, TContext> => {
+
+const mutationKey = getAccountAddressesDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountAddressesDestroy>>, AccountAddressesDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  accountAddressesDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountAddressesDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof accountAddressesDestroy>>>
+
+    export type AccountAddressesDestroyMutationError = ErrorType<unknown>
+    export type AccountAddressesDestroyMutationVariables = {id: string}
+
+    export const useAccountAddressesDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountAddressesDestroy>>, TError,AccountAddressesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountAddressesDestroy>>,
+        TError,
+        AccountAddressesDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountAddressesDestroyMutationOptions(options), queryClient);
+    }
+
+export type accountWishlistListResponse200 = {
+  data: WishlistItem[]
+  status: 200
+}
+
+export type accountWishlistListResponseSuccess = (accountWishlistListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountWishlistListResponse = (accountWishlistListResponseSuccess)
+
+export const getAccountWishlistListUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/wishlist`
+}
+
+/**
+ * Signed-in customer of the current store; every queryset is scoped to that customer.
+ */
+export const accountWishlistList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<accountWishlistListResponse> => {
+
+  return apiFetch<accountWishlistListResponse>(getAccountWishlistListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountWishlistListQueryKey = () => {
+    return [
+    `/api/v1/store/account/wishlist`
+    ] as const;
+    }
+
+
+export const getAccountWishlistListQueryOptions = <TData = Awaited<ReturnType<typeof accountWishlistList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountWishlistList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountWishlistListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountWishlistList>>> = ({ signal }) => accountWishlistList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountWishlistList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountWishlistListQueryResult = NonNullable<Awaited<ReturnType<typeof accountWishlistList>>>
+export type AccountWishlistListQueryError = ErrorType<unknown>
+
+
+/** Signed-in customer of the current store; every queryset is scoped to that customer. */
+export function useAccountWishlistList<TData = Awaited<ReturnType<typeof accountWishlistList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountWishlistList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountWishlistList>>,
+          TError,
+          Awaited<ReturnType<typeof accountWishlistList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Signed-in customer of the current store; every queryset is scoped to that customer. */
+export function useAccountWishlistList<TData = Awaited<ReturnType<typeof accountWishlistList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountWishlistList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountWishlistList>>,
+          TError,
+          Awaited<ReturnType<typeof accountWishlistList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Signed-in customer of the current store; every queryset is scoped to that customer. */
+export function useAccountWishlistList<TData = Awaited<ReturnType<typeof accountWishlistList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountWishlistList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Signed-in customer of the current store; every queryset is scoped to that customer. */
+export function useAccountWishlistList<TData = Awaited<ReturnType<typeof accountWishlistList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountWishlistList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountWishlistListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountWishlistCreateResponse201 = {
+  data: WishlistItem[]
+  status: 201
+}
+
+export type accountWishlistCreateResponseSuccess = (accountWishlistCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type accountWishlistCreateResponse = (accountWishlistCreateResponseSuccess)
+
+export const getAccountWishlistCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/wishlist`
+}
+
+/**
+ * Signed-in customer of the current store; every queryset is scoped to that customer.
+ */
+export const accountWishlistCreate = async (wishlistAddRequest: WishlistAddRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountWishlistCreateResponse> => {
+
+  return apiFetch<accountWishlistCreateResponse>(getAccountWishlistCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(wishlistAddRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountWishlistCreateMutationKey = () => ['accountWishlistCreate'] as const;
+
+export const getAccountWishlistCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountWishlistCreate>>, TError,AccountWishlistCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountWishlistCreate>>, TError,AccountWishlistCreateMutationVariables, TContext> => {
+
+const mutationKey = getAccountWishlistCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountWishlistCreate>>, AccountWishlistCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountWishlistCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountWishlistCreateMutationResult = NonNullable<Awaited<ReturnType<typeof accountWishlistCreate>>>
+    export type AccountWishlistCreateMutationBody = WishlistAddRequest
+    export type AccountWishlistCreateMutationError = ErrorType<unknown>
+    export type AccountWishlistCreateMutationVariables = {data: WishlistAddRequest}
+
+    /** Signed-in customer of the current store; every queryset is scoped to that customer. */
+export const useAccountWishlistCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountWishlistCreate>>, TError,AccountWishlistCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountWishlistCreate>>,
+        TError,
+        AccountWishlistCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountWishlistCreateMutationOptions(options), queryClient);
+    }
+
+export type accountWishlistDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type accountWishlistDestroyResponseSuccess = (accountWishlistDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type accountWishlistDestroyResponse = (accountWishlistDestroyResponseSuccess)
+
+export const getAccountWishlistDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/store/account/wishlist/${id}`
+}
+
+/**
+ * Remove by product id (idempotent).
+ */
+export const accountWishlistDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<accountWishlistDestroyResponse> => {
+
+  return apiFetch<accountWishlistDestroyResponse>(getAccountWishlistDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountWishlistDestroyMutationKey = () => ['accountWishlistDestroy'] as const;
+
+export const getAccountWishlistDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountWishlistDestroy>>, TError,AccountWishlistDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountWishlistDestroy>>, TError,AccountWishlistDestroyMutationVariables, TContext> => {
+
+const mutationKey = getAccountWishlistDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountWishlistDestroy>>, AccountWishlistDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  accountWishlistDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountWishlistDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof accountWishlistDestroy>>>
+
+    export type AccountWishlistDestroyMutationError = ErrorType<unknown>
+    export type AccountWishlistDestroyMutationVariables = {id: string}
+
+    /** Remove by product id (idempotent). */
+export const useAccountWishlistDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountWishlistDestroy>>, TError,AccountWishlistDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountWishlistDestroy>>,
+        TError,
+        AccountWishlistDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountWishlistDestroyMutationOptions(options), queryClient);
+    }
 
 export type authLoginCreateResponse200 = {
   data: TokenResponse
@@ -1649,7 +2372,7 @@ export function useCatalogCategoriesRetrieve<TData = Awaited<ReturnType<typeof c
 
 
 export type catalogProductsListResponse200 = {
-  data: PublicProductCard[]
+  data: PublicProductPage
   status: 200
 }
 
@@ -1874,6 +2597,112 @@ export function useCatalogProductsRetrieve<TData = Awaited<ReturnType<typeof cat
 
 
 
+export type geoIndianStatesRetrieveResponse200 = {
+  data: States
+  status: 200
+}
+
+export type geoIndianStatesRetrieveResponseSuccess = (geoIndianStatesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type geoIndianStatesRetrieveResponse = (geoIndianStatesRetrieveResponseSuccess)
+
+export const getGeoIndianStatesRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/store/geo/indian-states`
+}
+
+export const geoIndianStatesRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<geoIndianStatesRetrieveResponse> => {
+
+  return apiFetch<geoIndianStatesRetrieveResponse>(getGeoIndianStatesRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGeoIndianStatesRetrieveQueryKey = () => {
+    return [
+    `/api/v1/store/geo/indian-states`
+    ] as const;
+    }
+
+
+export const getGeoIndianStatesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof geoIndianStatesRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof geoIndianStatesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGeoIndianStatesRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof geoIndianStatesRetrieve>>> = ({ signal }) => geoIndianStatesRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof geoIndianStatesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GeoIndianStatesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof geoIndianStatesRetrieve>>>
+export type GeoIndianStatesRetrieveQueryError = ErrorType<unknown>
+
+
+export function useGeoIndianStatesRetrieve<TData = Awaited<ReturnType<typeof geoIndianStatesRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof geoIndianStatesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof geoIndianStatesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof geoIndianStatesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGeoIndianStatesRetrieve<TData = Awaited<ReturnType<typeof geoIndianStatesRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof geoIndianStatesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof geoIndianStatesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof geoIndianStatesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGeoIndianStatesRetrieve<TData = Awaited<ReturnType<typeof geoIndianStatesRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof geoIndianStatesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGeoIndianStatesRetrieve<TData = Awaited<ReturnType<typeof geoIndianStatesRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof geoIndianStatesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGeoIndianStatesRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type newsletterCreateResponse202 = {
   data: void
   status: 202
@@ -2055,6 +2884,119 @@ export function usePagesRetrieve<TData = Awaited<ReturnType<typeof pagesRetrieve
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPagesRetrieveQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type sitemapRetrieveResponse200 = {
+  data: Sitemap
+  status: 200
+}
+
+export type sitemapRetrieveResponseSuccess = (sitemapRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type sitemapRetrieveResponse = (sitemapRetrieveResponseSuccess)
+
+export const getSitemapRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/store/sitemap`
+}
+
+/**
+ * Public URLs of the store for sitemap.xml (published pages, visible categories/products).
+ */
+export const sitemapRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sitemapRetrieveResponse> => {
+
+  return apiFetch<sitemapRetrieveResponse>(getSitemapRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSitemapRetrieveQueryKey = () => {
+    return [
+    `/api/v1/store/sitemap`
+    ] as const;
+    }
+
+
+export const getSitemapRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof sitemapRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sitemapRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSitemapRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sitemapRetrieve>>> = ({ signal }) => sitemapRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sitemapRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SitemapRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof sitemapRetrieve>>>
+export type SitemapRetrieveQueryError = ErrorType<unknown>
+
+
+/** Public URLs of the store for sitemap.xml (published pages, visible categories/products). */
+export function useSitemapRetrieve<TData = Awaited<ReturnType<typeof sitemapRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sitemapRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sitemapRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof sitemapRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Public URLs of the store for sitemap.xml (published pages, visible categories/products). */
+export function useSitemapRetrieve<TData = Awaited<ReturnType<typeof sitemapRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sitemapRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sitemapRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof sitemapRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Public URLs of the store for sitemap.xml (published pages, visible categories/products). */
+export function useSitemapRetrieve<TData = Awaited<ReturnType<typeof sitemapRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sitemapRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Public URLs of the store for sitemap.xml (published pages, visible categories/products). */
+export function useSitemapRetrieve<TData = Awaited<ReturnType<typeof sitemapRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sitemapRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSitemapRetrieveQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

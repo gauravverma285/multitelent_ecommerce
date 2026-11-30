@@ -23,9 +23,21 @@ class AccountScreen extends ConsumerWidget {
               user.emailVerified ? 'Yes' : 'Check your inbox for the verification link',
             ),
           ),
+          ListTile(
+            leading: const Icon(Icons.location_on_outlined),
+            title: const Text('Addresses'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/account/addresses'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.favorite_border),
+            title: const Text('Wishlist'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/wishlist'),
+          ),
           const ListTile(
-            title: Text('Orders, addresses and wishlist'),
-            subtitle: Text('Available once shopping opens.'),
+            title: Text('Orders'),
+            subtitle: Text('Available once online ordering opens.'),
           ),
           const SizedBox(height: 16),
           OutlinedButton(

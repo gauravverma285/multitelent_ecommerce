@@ -69,6 +69,7 @@ Widget _app(Map<String, (int, Object)> routes) {
 }
 
 void main() {
+  catalogTests();
   testWidgets('renders tenant branding from the bootstrap', (tester) async {
     await tester.pumpWidget(_app({'GET /api/v1/store/bootstrap': (200, _bootstrap)}));
     await tester.pumpAndSettle();
@@ -122,5 +123,135 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('My account'), findsOneWidget);
     expect(find.text('Asha'), findsOneWidget);
+  });
+}
+
+const _product = {
+  'id': 'p1',
+  'name': 'Runner',
+  'slug': 'runner',
+  'brand': 'Acme',
+  'description': 'Light shoe.',
+  'media': [],
+  'specifications': [
+    {'code': 'fabric', 'name': 'Fabric', 'value': 'Mesh'},
+  ],
+  'availability': 'in_stock',
+  'available_quantity': null,
+  'variant_attributes': [
+    {
+      'code': 'color',
+      'name': 'Colour',
+      'type': 'dropdown',
+      'options': [
+        {'value': 'red', 'label': 'Red', 'swatch': '#ff0000'},
+        {'value': 'blue', 'label': 'Blue', 'swatch': '#0000ff'},
+      ],
+    },
+  ],
+  'variants': [
+    {
+      'id': 'v1',
+      'sku': 'R-R',
+      'price': '1000.00',
+      'compare_at_price': null,
+      'options': {'color': 'red'},
+      'is_default': true,
+      'image_urls': [],
+      'availability': 'in_stock',
+      'available_quantity': null,
+    },
+    {
+      'id': 'v2',
+      'sku': 'R-B',
+      'price': '1200.00',
+      'compare_at_price': null,
+      'options': {'color': 'blue'},
+      'is_default': false,
+      'image_urls': [],
+      'availability': 'out_of_stock',
+      'available_quantity': null,
+    },
+  ],
+};
+
+const _card = {
+  'id': 'p1',
+  'name': 'Runner',
+  'slug': 'runner',
+  'brand': 'Acme',
+  'type': 'variable',
+  'price_min': '1000.00',
+  'price_max': '1200.00',
+  'compare_at_price': null,
+  'image_url': null,
+  'availability': 'in_stock',
+};
+
+void catalogTests() {
+  testWidgets('home renders builder sections natively and opens a product', (tester) async {
+    // A phone-shaped viewport: the square product image fills the width like on a device.
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app({
+        'GET /api/v1/store/bootstrap': (200, _bootstrap),
+        'GET /api/v1/store/pages/home': (
+          200,
+          {
+            'slug': 'home',
+            'title': 'Home',
+            'seo_title': 'Home',
+            'seo_description': '',
+            'version': 1,
+            'theme': {},
+            'content': {
+              'sections': [
+                {
+                  'id': 's_h',
+                  'type': 'hero_banner',
+                  'settings': {'heading': 'Summer sale'},
+                },
+                {'id': 's_x', 'type': 'some_future_type', 'settings': {}},
+                {
+                  'id': 's_f',
+                  'type': 'featured_products',
+                  'settings': {'heading': 'Picks', 'limit': 4, 'products': 'runner'},
+                },
+              ],
+            },
+          },
+        ),
+        'GET /api/v1/store/catalog/products': (
+          200,
+          {
+            'count': 1,
+            'next': null,
+            'previous': null,
+            'results': [_card],
+          },
+        ),
+        'GET /api/v1/store/catalog/products/runner': (200, _product),
+      }),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Summer sale'), findsOneWidget);
+    expect(find.text('Picks'), findsOneWidget);
+    expect(find.text('From ₹1,000.00'), findsOneWidget);
+    await tester.tap(find.text('Runner'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,000.00'), findsOneWidget);
+    expect(find.text('In stock'), findsOneWidget);
+    await tester.tap(find.text('Blue'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,200.00'), findsOneWidget);
+    expect(find.text('Out of stock'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Mesh'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Mesh'), findsOneWidget);
   });
 }

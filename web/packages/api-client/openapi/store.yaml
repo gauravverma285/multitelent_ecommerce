@@ -3,6 +3,143 @@ info:
   title: Commerce Platform API
   version: 1.0.0
 paths:
+  /api/v1/store/account/addresses:
+    get:
+      operationId: account_addresses_list
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Address'
+          description: ''
+    post:
+      operationId: account_addresses_create
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+          description: ''
+  /api/v1/store/account/addresses/{id}:
+    patch:
+      operationId: account_addresses_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this address.
+        required: true
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAddressWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+          description: ''
+    delete:
+      operationId: account_addresses_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this address.
+        required: true
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/store/account/wishlist:
+    get:
+      operationId: account_wishlist_list
+      description: Signed-in customer of the current store; every queryset is scoped
+        to that customer.
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WishlistItem'
+          description: ''
+    post:
+      operationId: account_wishlist_create
+      description: Signed-in customer of the current store; every queryset is scoped
+        to that customer.
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WishlistAddRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WishlistItem'
+          description: ''
+  /api/v1/store/account/wishlist/{id}:
+    delete:
+      operationId: account_wishlist_destroy
+      description: Remove by product id (idempotent).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/store/auth/login:
     post:
       operationId: auth_login_create
@@ -241,6 +378,11 @@ paths:
           type: string
         description: Comma-separated product ids (max 50)
       - in: query
+        name: in_stock
+        schema:
+          type: boolean
+        description: Only available products
+      - in: query
         name: max_price
         schema:
           type: number
@@ -261,6 +403,11 @@ paths:
         schema:
           type: string
       - in: query
+        name: slugs
+        schema:
+          type: string
+        description: Comma-separated product addresses (max 50), kept in this order
+      - in: query
         name: sort
         schema:
           type: string
@@ -279,9 +426,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/PublicProductCard'
+                $ref: '#/components/schemas/PublicProductPage'
           description: ''
   /api/v1/store/catalog/products/{slug}:
     get:
@@ -302,6 +447,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicProductDetail'
+          description: ''
+  /api/v1/store/geo/indian-states:
+    get:
+      operationId: geo_indian_states_retrieve
+      tags:
+      - geo
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/States'
           description: ''
   /api/v1/store/newsletter:
     post:
@@ -340,8 +499,100 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicPage'
           description: ''
+  /api/v1/store/sitemap:
+    get:
+      operationId: sitemap_retrieve
+      description: Public URLs of the store for sitemap.xml (published pages, visible
+        categories/products).
+      tags:
+      - sitemap
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sitemap'
+          description: ''
 components:
   schemas:
+    Address:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        label:
+          type: string
+          maxLength: 40
+        full_name:
+          type: string
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 20
+        line1:
+          type: string
+          maxLength: 200
+        line2:
+          type: string
+          maxLength: 200
+        landmark:
+          type: string
+          maxLength: 120
+        city:
+          type: string
+          maxLength: 100
+        state:
+          type: string
+          maxLength: 100
+        postal_code:
+          type: string
+          maxLength: 12
+        country:
+          type: string
+          maxLength: 2
+        is_default_shipping:
+          type: boolean
+        is_default_billing:
+          type: boolean
+      required:
+      - city
+      - full_name
+      - id
+      - line1
+      - phone
+      - postal_code
+      - state
+    AddressWriteRequest:
+      type: object
+      properties:
+        label:
+          type: string
+        full_name:
+          type: string
+        phone:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: string
+        landmark:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        postal_code:
+          type: string
+        country:
+          type: string
+        is_default_shipping:
+          type: boolean
+        is_default_billing:
+          type: boolean
     AvailabilityEnum:
       enum:
       - in_stock
@@ -533,6 +784,33 @@ components:
       required:
       - new_password
       - token
+    PatchedAddressWriteRequest:
+      type: object
+      properties:
+        label:
+          type: string
+        full_name:
+          type: string
+        phone:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: string
+        landmark:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        postal_code:
+          type: string
+        country:
+          type: string
+        is_default_shipping:
+          type: boolean
+        is_default_billing:
+          type: boolean
     PrincipalTypeEnum:
       enum:
       - platform_staff
@@ -829,6 +1107,26 @@ components:
       - type
       - variant_attributes
       - variants
+    PublicProductPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProductCard'
+      required:
+      - count
+      - next
+      - previous
+      - results
     PublicTenant:
       type: object
       properties:
@@ -939,6 +1237,26 @@ components:
       required:
       - email
       - password
+    Sitemap:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/SitemapEntry'
+      required:
+      - entries
+    SitemapEntry:
+      type: object
+      properties:
+        path:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - path
+      - updated_at
     Spec:
       type: object
       properties:
@@ -952,6 +1270,15 @@ components:
       - code
       - name
       - value
+    States:
+      type: object
+      properties:
+        states:
+          type: array
+          items:
+            type: string
+      required:
+      - states
     StoreBootstrap:
       type: object
       properties:
@@ -1059,6 +1386,26 @@ components:
       - mfa_enabled
       - phone
       - principal_type
+    WishlistAddRequest:
+      type: object
+      properties:
+        product:
+          type: string
+          minLength: 1
+          description: Product id or address (slug)
+      required:
+      - product
+    WishlistItem:
+      type: object
+      properties:
+        added_at:
+          type: string
+          format: date-time
+        product:
+          $ref: '#/components/schemas/PublicProductCard'
+      required:
+      - added_at
+      - product
   securitySchemes:
     bearerAuth:
       type: http

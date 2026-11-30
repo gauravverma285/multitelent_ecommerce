@@ -59,6 +59,35 @@ export interface Theme {
   favicon?: string;
 }
 
+export type Availability = "in_stock" | "low_stock" | "out_of_stock";
+
+/** Public product card (GET /api/v1/store/catalog/products). */
+export interface ProductCardData {
+  id: string;
+  name: string;
+  slug: string;
+  brand?: string;
+  price_min: string | null;
+  price_max: string | null;
+  compare_at_price: string | null;
+  image_url: string | null;
+  availability: Availability;
+}
+
+export interface CategoryCardData {
+  id: string;
+  name: string;
+  slug: string;
+  parent: string | null;
+  image_url: string | null;
+}
+
+/** Catalog data for the page's catalog sections, keyed by section id. */
+export interface CatalogData {
+  products: Record<string, ProductCardData[]>;
+  categories: CategoryCardData[];
+}
+
 /** What the renderer needs to know about where it is running. */
 export interface RenderContext {
   storeName: string;
@@ -66,4 +95,9 @@ export interface RenderContext {
   editing: boolean;
   /** Where the newsletter form posts (storefront only). */
   newsletterEndpoint?: string;
+  /** ISO currency for prices (store default). */
+  currency?: string;
+  catalog?: CatalogData;
+  productHref?: (slug: string) => string;
+  categoryHref?: (slug: string) => string;
 }

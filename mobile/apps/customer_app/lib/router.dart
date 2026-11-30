@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'screens/account_screen.dart';
-import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
+import 'screens/shop_screens.dart';
 
 /// Routes that need a signed-in customer. Browsing stays public.
-const _protected = {'/account'};
+const _protected = {'/account', '/account/addresses', '/wishlist'};
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -36,6 +36,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
+      GoRoute(path: '/account/addresses', builder: (_, _) => const AddressesScreen()),
+      GoRoute(path: '/wishlist', builder: (_, _) => const WishlistScreen()),
+      GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
+      GoRoute(
+        path: '/c/:slug',
+        builder: (_, state) => ProductListScreen(category: state.pathParameters['slug']),
+      ),
+      GoRoute(
+        path: '/search',
+        builder: (_, state) =>
+            ProductListScreen(initialQuery: state.uri.queryParameters['q'] ?? ''),
+      ),
+      GoRoute(
+        path: '/p/:slug',
+        builder: (_, state) => ProductScreen(slug: state.pathParameters['slug']!),
+      ),
     ],
   );
 });

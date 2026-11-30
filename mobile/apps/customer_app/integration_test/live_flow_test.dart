@@ -6,6 +6,7 @@
 // Requires the backend seeded with `seed_dev` (stores "demo" and "other").
 import 'package:commerce_core/commerce_core.dart';
 import 'package:customer_app/app.dart';
+import 'package:customer_app/screens/catalog_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +20,8 @@ Future<void> _pumpUntil(WidgetTester tester, Finder finder, {int seconds = 20}) 
     await tester.pump(const Duration(milliseconds: 200));
     if (finder.evaluate().isNotEmpty) return;
   }
-  throw TestFailure('Timed out waiting for $finder');
+  final visible = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).whereType<String>();
+  throw TestFailure('Timed out waiting for $finder. On screen: ${visible.take(30).join(' | ')}');
 }
 
 Widget _app(TenantConfig config) => ProviderScope(
@@ -39,10 +41,31 @@ void main() {
     await SecureTokenStore(tenantHost: config.tenantHost, realm: AppRealm.customer.name).clear();
   });
 
+  // The home screen renders the store's published builder page (or a welcome line when none is
+  // published), so the store is recognised by its app bar title.
+  final storeTitle = find.descendant(of: find.byType(AppBar), matching: find.text('Demo Store'));
+
   testWidgets('loads tenant branding from the live API', (tester) async {
     await tester.pumpWidget(_app(config));
-    await _pumpUntil(tester, find.text('Welcome to Demo Store'));
-    expect(find.text('Demo Store'), findsWidgets);
+    await _pumpUntil(tester, storeTitle);
+    expect(find.byTooltip('Search'), findsOneWidget);
+  });
+
+  testWidgets('browse: categories, search and a product page from the live catalog', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(config));
+    await _pumpUntil(tester, storeTitle);
+    await tester.tap(find.byTooltip('Search'));
+    await _pumpUntil(tester, find.byType(TextField));
+    // Any product of the demo store: an empty query lists the newest products.
+    await tester.enterText(find.byType(TextField), '');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _pumpUntil(tester, find.byType(ProductTile));
+    await tester.tap(find.byType(ProductTile).first);
+    await _pumpUntil(tester, find.byKey(const Key('price')));
+    expect(find.byKey(const Key('availability')), findsOneWidget);
+    expect(find.text('Add to cart (coming soon)'), findsOneWidget);
   });
 
   testWidgets('register -> account -> sign out -> sign in, tokens in secure storage', (
@@ -50,9 +73,11 @@ void main() {
   ) async {
     final email = 'device+${DateTime.now().millisecondsSinceEpoch}@example.com';
     await tester.pumpWidget(_app(config));
-    await _pumpUntil(tester, find.text('Create account'));
+    await _pumpUntil(tester, find.byTooltip('Sign in'));
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+    await tester.tap(find.byTooltip('Sign in'));
+    await _pumpUntil(tester, find.text('Create an account'));
+    await tester.tap(find.text('Create an account'));
     await _pumpUntil(tester, find.byKey(const Key('register-email')));
     await tester.enterText(find.byKey(const Key('register-first-name')), 'Device');
     await tester.enterText(find.byKey(const Key('register-email')), email);
@@ -67,8 +92,13 @@ void main() {
     ).read();
     expect(stored, isNotNull, reason: 'tokens must be persisted in secure storage');
 
+    // Close the keyboard left open by the form and bring the button on screen before tapping.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.ensureVisible(find.byKey(const Key('account-sign-out')));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const Key('account-sign-out')));
-    await _pumpUntil(tester, find.text('Welcome to Demo Store'));
+    await _pumpUntil(tester, storeTitle);
     expect(
       await SecureTokenStore(tenantHost: config.tenantHost, realm: AppRealm.customer.name).read(),
       isNull,
@@ -88,10 +118,12 @@ void main() {
     await _pumpUntil(tester, find.byTooltip('Sign in'));
     await tester.tap(find.byTooltip('Sign in'));
     await _pumpUntil(tester, find.byKey(const Key('login-email')));
-    await tester.enterText(find.byKey(const Key('login-email')), 'owner@demo.test');
+    // A fresh address each run: repeated wrong passwords for a real account trip the
+    // (intended) account lockout and would make the suite fail on re-runs.
+    final email = 'nobody+${DateTime.now().millisecondsSinceEpoch}@example.com';
+    await tester.enterText(find.byKey(const Key('login-email')), email);
     await tester.enterText(find.byKey(const Key('login-password')), 'definitely-wrong');
     await tester.tap(find.byKey(const Key('login-submit')));
-    // Store owners are staff, not customers: the customer realm must reject them.
     await _pumpUntil(tester, find.text('Invalid email or password.'));
   });
 }

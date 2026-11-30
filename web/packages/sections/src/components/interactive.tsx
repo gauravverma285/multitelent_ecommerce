@@ -56,27 +56,6 @@ export function ImageSlider({ settings: s, ctx }: SectionProps) {
   );
 }
 
-/** Product carousel: placeholder cards in the builder, hidden on the storefront until Phase 5. */
-export function ProductCarousel({ settings: s, ctx }: SectionProps) {
-  if (!ctx.editing) return null;
-  return (
-    <div className="cp-inner">
-      <Heading text={s.heading} />
-      <div className="cp-carousel">
-        {Array.from({ length: Math.min(num(s.limit, 10), 10) }, (_, i) => (
-          <div key={i} className="cp-card">
-            <div className="cp-media cp-placeholder">Product</div>
-            <p style={{ marginTop: "0.5rem" }}>Product name</p>
-          </div>
-        ))}
-      </div>
-      <p className="cp-muted" style={{ fontSize: "0.8rem" }}>
-        Products appear here once your catalog is set up.
-      </p>
-    </div>
-  );
-}
-
 export function Newsletter({ settings: s, ctx }: SectionProps) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");

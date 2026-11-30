@@ -68,3 +68,58 @@ export function getPage(slug: string, host: string) {
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) return Promise.resolve({ status: 404, data: null });
   return serverGet<PublishedPage>(`/api/v1/store/pages/${slug}`, host);
 }
+
+// ---------------------------------------------------------------------------
+// Catalog (Phase 7)
+// ---------------------------------------------------------------------------
+type StoreApi = typeof import("@platform/api-client/store");
+export type PublicCategory = Awaited<ReturnType<StoreApi["catalogCategoriesList"]>>["data"][number];
+export type PublicCategoryDetail = Awaited<ReturnType<StoreApi["catalogCategoriesRetrieve"]>>["data"];
+export type ProductPage = Awaited<ReturnType<StoreApi["catalogProductsList"]>>["data"];
+export type PublicProduct = Awaited<ReturnType<StoreApi["catalogProductsRetrieve"]>>["data"];
+
+const SLUG = /^[a-z0-9-]{1,200}$/;
+
+export function getCategories(host: string) {
+  return serverGet<PublicCategory[]>("/api/v1/store/catalog/categories", host);
+}
+
+export function getCategory(slug: string, host: string) {
+  if (!SLUG.test(slug)) return Promise.resolve({ status: 404, data: null });
+  return serverGet<PublicCategoryDetail>(`/api/v1/store/catalog/categories/${slug}`, host);
+}
+
+/** ``query`` must already be a URL-encoded query string built with URLSearchParams. */
+export function getProducts(query: string, host: string) {
+  return serverGet<ProductPage>(`/api/v1/store/catalog/products?${query}`, host);
+}
+
+export function getProduct(slug: string, host: string) {
+  if (!SLUG.test(slug)) return Promise.resolve({ status: 404, data: null });
+  return serverGet<PublicProduct>(`/api/v1/store/catalog/products/${slug}`, host);
+}
+
+export function getSitemap(host: string) {
+  return serverGet<{ entries: { path: string; updated_at: string }[] }>("/api/v1/store/sitemap", host, 15000);
+}
+
+/** Catalog data needed by a builder page's product / category sections. */
+export async function loadCatalog(
+  content: import("@platform/sections").PageContent,
+  host: string,
+): Promise<import("@platform/sections").CatalogData> {
+  const { catalogQueries } = await import("@platform/sections");
+  const { products, needsCategories } = catalogQueries(content);
+  const [cats, ...lists] = await Promise.all([
+    needsCategories ? getCategories(host) : Promise.resolve({ status: 200, data: [] as PublicCategory[] }),
+    ...products.map((p) => getProducts(p.query, host)),
+  ]);
+  const out: import("@platform/sections").CatalogData = { products: {}, categories: [] };
+  products.forEach((p, i) => {
+    out.products[p.sectionId] = (lists[i]?.data?.results ?? []) as never;
+  });
+  out.categories = (cats.data ?? []).map((c) => ({
+    id: c.id, name: c.name, slug: c.slug, parent: c.parent ?? null, image_url: c.image_url ?? null,
+  }));
+  return out;
+}

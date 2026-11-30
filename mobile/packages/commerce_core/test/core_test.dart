@@ -46,6 +46,7 @@ Map<String, dynamic> _user() => {
 };
 
 void main() {
+  catalogUnitTests();
   final config = TenantConfig(
     tenantHost: 'demo.localhost',
     apiBaseUrl: Uri.parse('http://10.0.2.2:8000'),
@@ -262,6 +263,79 @@ void main() {
       });
       expect(b.hasModule('core'), isTrue);
       expect(b.hasModule('multivendor'), isFalse);
+    });
+  });
+}
+
+void catalogUnitTests() {
+  group('catalog', () {
+    test('section product queries match the web renderer', () {
+      PageSection s(String type, Map<String, dynamic> settings) =>
+          PageSection(id: 's', type: type, settings: settings);
+      expect(
+        s('featured_products', {'limit': 4, 'products': 'Mug, tea-set, bad slug!'}).productQuery(),
+        {'page_size': '4', 'slugs': 'mug,tea-set'},
+      );
+      expect(s('new_arrivals', {'limit': 6, 'category': 'kitchen'}).productQuery(), {
+        'page_size': '6',
+        'category': 'kitchen',
+        'sort': 'newest',
+      });
+      expect(s('best_sellers', {}).productQuery(), isNull);
+      expect(s('product_carousel', {'source': 'best_sellers'}).productQuery(), isNull);
+      expect(s('product_carousel', {'limit': 30}).productQuery(), {
+        'page_size': '24',
+        'sort': 'newest',
+      });
+    });
+
+    test('prices use Indian digit grouping', () {
+      expect(formatPrice('1234567.5', 'INR'), '₹12,34,567.50');
+      expect(formatPrice('999', 'INR'), '₹999.00');
+      expect(formatPrice('10', 'USD'), 'USD 10.00');
+      expect(formatPrice(null, 'INR'), '');
+    });
+
+    test('variant matching and default selection', () {
+      final p = ProductDetail.fromJson({
+        'id': 'p',
+        'name': 'P',
+        'slug': 'p',
+        'media': [],
+        'specifications': [],
+        'availability': 'in_stock',
+        'variant_attributes': [
+          {
+            'code': 'c',
+            'name': 'C',
+            'options': [
+              {'value': 'r', 'label': 'R'},
+              {'value': 'b', 'label': 'B'},
+            ],
+          },
+        ],
+        'variants': [
+          {
+            'id': '1',
+            'sku': 'A',
+            'price': '1',
+            'options': {'c': 'r'},
+            'is_default': true,
+            'availability': 'out_of_stock',
+          },
+          {
+            'id': '2',
+            'sku': 'B',
+            'price': '2',
+            'options': {'c': 'b'},
+            'is_default': false,
+            'availability': 'in_stock',
+          },
+        ],
+      });
+      expect(p.initialSelection(), {'c': 'b'}); // default is sold out: start at a sellable one
+      expect(p.variantFor({'c': 'r'})?.sku, 'A');
+      expect(p.variantFor({'c': 'x'}), isNull);
     });
   });
 }

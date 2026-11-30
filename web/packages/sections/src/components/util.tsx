@@ -82,3 +82,18 @@ export function Paragraphs({ text, className }: { text: unknown; className?: str
     </>
   );
 }
+
+export interface SectionProps {
+  settings: Settings;
+  blocks: import("../types").Block[];
+  ctx: import("../types").RenderContext;
+  /** The section's id and type (catalog sections look up their data by id). */
+  sectionId?: string;
+  sectionType?: string;
+}
+
+export const Inner = ({ children, style }: { children: import("react").ReactNode; style?: import("react").CSSProperties }) => (
+  <div className="cp-inner" style={style}>
+    {children}
+  </div>
+);

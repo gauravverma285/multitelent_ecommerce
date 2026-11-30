@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 
-import { SiteHeader } from "@/components/site-header";
+import { StoreShell } from "@/components/store-shell";
 import { BuilderPage } from "@/features/pages/builder-page";
-import { getBootstrap, getPage } from "@/lib/server-api";
+import { getBootstrap, getPage, loadCatalog } from "@/lib/server-api";
 
 async function host() {
   return (await headers()).get("host") ?? "";
@@ -20,11 +20,12 @@ export default async function HomePage() {
   const h = await host();
   const [{ data: page }, { data: store }] = await Promise.all([getPage("home", h), getBootstrap(h)]);
   if (!store) return null;
-  if (page) return <BuilderPage page={page} storeName={store.branding.store_name} />;
+  if (page) {
+    const catalog = await loadCatalog(page.content, h);
+    return <BuilderPage page={page} storeName={store.branding.store_name} currency={store.tenant.currency} catalog={catalog} />;
+  }
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl px-4 py-8">
+    <StoreShell>
         <section className="grid gap-6 py-16 text-center">
           <h1 className="text-4xl font-bold tracking-tight">{store.branding.store_name}</h1>
           <p className="mx-auto max-w-xl text-muted-foreground">
@@ -39,7 +40,6 @@ export default async function HomePage() {
             </Link>
           </div>
         </section>
-      </main>
-    </>
+    </StoreShell>
   );
 }

@@ -28,6 +28,7 @@ import { useSession } from "@/features/auth/require-session";
 import { formatDateTime, fromLocalInput } from "@/lib/format";
 
 import { type PageDetail, useBuilderMutations, useBuilderSchema, usePage, useTheme, useVersions } from "./api";
+import { useCatalogPreview } from "./catalog-preview";
 import { SettingsForm } from "./field-input";
 import {
   type BuilderSchema,
@@ -145,6 +146,7 @@ function Editor({ schema, page }: { schema: BuilderSchema; page: PageDetail }) {
     setPanel("outline");
   };
 
+  const { catalog, currency } = useCatalogPreview(content);
   const fonts = fontStylesheetUrl(theme.data?.draft as never);
 
   return (
@@ -260,7 +262,7 @@ function Editor({ schema, page }: { schema: BuilderSchema; page: PageDetail }) {
             <PageView
               content={content}
               theme={theme.data?.draft as never}
-              ctx={{ storeName: me.tenant?.name ?? "Store", editing: true }}
+              ctx={{ storeName: me.tenant?.name ?? "Store", editing: true, catalog, currency }}
               wrap={(section, node) => (
                 <div
                   role="button"
