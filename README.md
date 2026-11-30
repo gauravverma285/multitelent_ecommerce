@@ -3,10 +3,10 @@
 Django REST API · Next.js admin + storefront · Flutter customer + seller apps · PostgreSQL (RLS) ·
 Redis · Celery.
 
-**Current status: Phase 5 complete (categories, attributes and products).** Reports:
+**Current status: Phase 6 complete (inventory and warehouses).** Reports:
 [Phase 1](docs/phase-1-report.md) · [Phase 2](docs/phase-2-report.md) ·
 [Phase 3](docs/phase-3-report.md) · [Phase 4](docs/phase-4-report.md) ·
-[Phase 5](docs/phase-5-report.md).
+[Phase 5](docs/phase-5-report.md) · [Phase 6](docs/phase-6-report.md).
 
 ## Repository layout
 

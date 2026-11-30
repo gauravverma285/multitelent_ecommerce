@@ -169,6 +169,16 @@ export interface AuditLog {
   readonly request_id: string;
 }
 
+export interface Batch {
+  readonly id: string;
+  /** @maxLength 60 */
+  number: string;
+  /** @nullable */
+  manufactured_on?: string | null;
+  /** @nullable */
+  expires_on?: string | null;
+}
+
 export type BlankEnum = typeof BlankEnum[keyof typeof BlankEnum];
 
 
@@ -270,6 +280,50 @@ export interface CategoryWriteRequest {
   seo_title?: string;
   seo_description?: string;
   is_active?: boolean;
+}
+
+export interface VariantRef {
+  id: string;
+  sku: string;
+  barcode: string;
+  label: string;
+  product_id: string;
+  track_inventory: boolean;
+}
+
+export interface CountLine {
+  readonly variant: VariantRef;
+  batch_number?: string;
+  expected: number;
+  counted: number;
+}
+
+export interface Count {
+  readonly id: string;
+  /** @maxLength 20 */
+  number: string;
+  location: string;
+  location_name: string;
+  /** @maxLength 300 */
+  note?: string;
+  readonly created_at: string;
+  lines: CountLine[];
+}
+
+export interface CountLineWriteRequest {
+  variant: string;
+  counted: number;
+  /** @nullable */
+  batch?: string | null;
+  batch_number?: string;
+  /** @nullable */
+  expires_on?: string | null;
+}
+
+export interface CountWriteRequest {
+  location: string;
+  note?: string;
+  lines: CountLineWriteRequest[];
 }
 
 /**
@@ -406,6 +460,87 @@ export interface GrantRequest {
   data_scope?: DataScopeEnum;
 }
 
+export interface Level {
+  location: string;
+  location_name: string;
+  batch: Batch | null;
+  on_hand: number;
+  reserved: number;
+  available: number;
+  damaged: number;
+}
+
+/**
+ * * `warehouse` - Warehouse
+ * * `store` - Store
+ * * `seller` - Seller location
+ */
+export type LocationTypeEnum = typeof LocationTypeEnum[keyof typeof LocationTypeEnum];
+
+
+export const LocationTypeEnum = {
+  warehouse: 'warehouse',
+  store: 'store',
+  seller: 'seller',
+} as const;
+
+export interface Location {
+  readonly id: string;
+  /**
+     * @maxLength 40
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  code: string;
+  /** @maxLength 120 */
+  name: string;
+  type?: LocationTypeEnum;
+  /** @maxLength 200 */
+  address_line1?: string;
+  /** @maxLength 200 */
+  address_line2?: string;
+  /** @maxLength 100 */
+  city?: string;
+  /** @maxLength 100 */
+  state?: string;
+  /** @maxLength 20 */
+  postal_code?: string;
+  /** @maxLength 2 */
+  country?: string;
+  /** @maxLength 30 */
+  phone?: string;
+  is_active?: boolean;
+  is_default?: boolean;
+  fulfils_online?: boolean;
+}
+
+/**
+ * * `warehouse` - warehouse
+ * * `store` - store
+ */
+export type LocationWriteTypeEnum = typeof LocationWriteTypeEnum[keyof typeof LocationWriteTypeEnum];
+
+
+export const LocationWriteTypeEnum = {
+  warehouse: 'warehouse',
+  store: 'store',
+} as const;
+
+export interface LocationWriteRequest {
+  code?: string;
+  name?: string;
+  type?: LocationWriteTypeEnum;
+  address_line1?: string;
+  address_line2?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+  phone?: string;
+  is_active?: boolean;
+  is_default?: boolean;
+  fulfils_online?: boolean;
+}
+
 /**
  * * `cookie` - cookie
  * * `body` - body
@@ -436,6 +571,17 @@ export interface LoginRequest {
      * * `body` - body
      */
   token_transport?: TokenTransportEnum;
+}
+
+export interface LowStockRow {
+  variant: VariantRef;
+  /** @nullable */
+  location: string | null;
+  /** @nullable */
+  location_name: string | null;
+  available: number;
+  reorder_point: number;
+  suggested_quantity: number;
 }
 
 export type MatrixRequestOptions = {[key: string]: string[]};
@@ -530,6 +676,81 @@ export interface MoveRequest {
   direction: DirectionEnum;
 }
 
+/**
+ * * `receipt` - Goods received
+ * * `adjustment` - Adjustment
+ * * `count` - Stock count
+ * * `damage` - Marked damaged
+ * * `write_off` - Damaged written off
+ * * `transfer_out` - Transfer out
+ * * `transfer_in` - Transfer in
+ * * `reserve` - Reserved
+ * * `release` - Reservation released
+ * * `sale` - Sold
+ * * `return` - Returned
+ */
+export type MovementKindEnum = typeof MovementKindEnum[keyof typeof MovementKindEnum];
+
+
+export const MovementKindEnum = {
+  receipt: 'receipt',
+  adjustment: 'adjustment',
+  count: 'count',
+  damage: 'damage',
+  write_off: 'write_off',
+  transfer_out: 'transfer_out',
+  transfer_in: 'transfer_in',
+  reserve: 'reserve',
+  release: 'release',
+  sale: 'sale',
+  return: 'return',
+} as const;
+
+export interface Movement {
+  readonly id: string;
+  readonly created_at: string;
+  kind: MovementKindEnum;
+  readonly variant: VariantRef;
+  location: string;
+  location_name: string;
+  /** @nullable */
+  batch?: string | null;
+  batch_number?: string;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  on_hand_change?: number;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  reserved_change?: number;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  damaged_change?: number;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  on_hand_after: number;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,4})?$
+     */
+  unit_cost?: string | null;
+  /** @maxLength 30 */
+  reason?: string;
+  /** @maxLength 300 */
+  note?: string;
+  /** @maxLength 60 */
+  reference?: string;
+  /** @nullable */
+  created_by_id?: string | null;
+}
+
 export interface PlanLimit {
   resource: string;
   used: number;
@@ -572,6 +793,23 @@ export interface OverrideRequest {
 
 export interface OverridesWriteRequest {
   overrides: OverrideRequest[];
+}
+
+export interface POLine {
+  id: string;
+  readonly variant: VariantRef;
+  quantity: number;
+  received_quantity: number;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  unit_cost: string;
+  readonly track_batches: boolean;
+}
+
+export interface POLineWriteRequest {
+  variant: string;
+  quantity: number;
+  /** @minLength 1 */
+  unit_cost: string;
 }
 
 export interface PageCreateRequest {
@@ -631,6 +869,15 @@ export interface PaginatedAuditLogList {
   results: AuditLog[];
 }
 
+export interface PaginatedCountList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: Count[];
+}
+
 export interface PaginatedDocumentList {
   count: number;
   /** @nullable */
@@ -647,6 +894,15 @@ export interface PaginatedMediaList {
   /** @nullable */
   previous?: string | null;
   results: Media[];
+}
+
+export interface PaginatedMovementList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: Movement[];
 }
 
 /**
@@ -722,6 +978,72 @@ export interface PaginatedProductListList {
 }
 
 /**
+ * * `draft` - Draft
+ * * `ordered` - Ordered
+ * * `partially_received` - Partially received
+ * * `received` - Received
+ * * `cancelled` - Cancelled
+ */
+export type PurchaseOrderStatusEnum = typeof PurchaseOrderStatusEnum[keyof typeof PurchaseOrderStatusEnum];
+
+
+export const PurchaseOrderStatusEnum = {
+  draft: 'draft',
+  ordered: 'ordered',
+  partially_received: 'partially_received',
+  received: 'received',
+  cancelled: 'cancelled',
+} as const;
+
+export interface ReceiptLine {
+  sku: string;
+  quantity: number;
+  batch_number?: string;
+}
+
+export interface Receipt {
+  readonly id: string;
+  /** @maxLength 20 */
+  number: string;
+  /** @maxLength 300 */
+  note?: string;
+  readonly created_at: string;
+  lines: ReceiptLine[];
+}
+
+export interface PurchaseOrder {
+  readonly id: string;
+  /** @maxLength 20 */
+  number: string;
+  status?: PurchaseOrderStatusEnum;
+  supplier: string;
+  supplier_name: string;
+  location: string;
+  location_name: string;
+  /** @nullable */
+  expected_on?: string | null;
+  /** @maxLength 2000 */
+  notes?: string;
+  /** @maxLength 3 */
+  currency?: string;
+  /** @nullable */
+  ordered_at?: string | null;
+  readonly created_at: string;
+  lines: POLine[];
+  receipts: Receipt[];
+  readonly total: string;
+}
+
+export interface PaginatedPurchaseOrderList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: PurchaseOrder[];
+}
+
+/**
  * * `active` - Active
  * * `disabled` - Disabled
  */
@@ -768,6 +1090,28 @@ export interface PaginatedStaffList {
   /** @nullable */
   previous?: string | null;
   results: Staff[];
+}
+
+export interface StockRow {
+  variant: VariantRef;
+  on_hand: number;
+  reserved: number;
+  available: number;
+  damaged: number;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,4})?$ */
+  average_cost: string;
+  /** @pattern ^-?\d{0,14}(?:\.\d{0,2})?$ */
+  value: string;
+  low: boolean;
+}
+
+export interface PaginatedStockRowList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: StockRow[];
 }
 
 export interface Subscriber {
@@ -837,6 +1181,56 @@ export interface PaginatedTicketList {
   results: Ticket[];
 }
 
+/**
+ * * `draft` - Draft
+ * * `in_transit` - In transit
+ * * `received` - Received
+ * * `cancelled` - Cancelled
+ */
+export type TransferStatusEnum = typeof TransferStatusEnum[keyof typeof TransferStatusEnum];
+
+
+export const TransferStatusEnum = {
+  draft: 'draft',
+  in_transit: 'in_transit',
+  received: 'received',
+  cancelled: 'cancelled',
+} as const;
+
+export interface TransferLine {
+  id: string;
+  readonly variant: VariantRef;
+  batch_number?: string;
+  quantity: number;
+  received_quantity: number;
+}
+
+export interface Transfer {
+  readonly id: string;
+  /** @maxLength 20 */
+  number: string;
+  status?: TransferStatusEnum;
+  from_location: string;
+  from_location_name: string;
+  to_location: string;
+  to_location_name: string;
+  /** @maxLength 300 */
+  note?: string;
+  /** @nullable */
+  dispatched_at?: string | null;
+  readonly created_at: string;
+  lines: TransferLine[];
+}
+
+export interface PaginatedTransferList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: Transfer[];
+}
+
 export interface PasswordChangeRequest {
   /**
      * @minLength 1
@@ -895,6 +1289,22 @@ export interface PatchedCategoryWriteRequest {
   is_active?: boolean;
 }
 
+export interface PatchedLocationWriteRequest {
+  code?: string;
+  name?: string;
+  type?: LocationWriteTypeEnum;
+  address_line1?: string;
+  address_line2?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+  phone?: string;
+  is_active?: boolean;
+  is_default?: boolean;
+  fulfils_online?: boolean;
+}
+
 export interface PatchedModuleToggleRequest {
   enabled?: boolean;
 }
@@ -935,6 +1345,40 @@ export interface PatchedStaffUpdateRequest {
   last_name?: string;
 }
 
+export interface PatchedStockSettingsWriteRequest {
+  show_quantities?: boolean;
+  low_stock_threshold?: number;
+  reservation_minutes?: number;
+}
+
+export interface SupplierItemRequest {
+  variant: string;
+  supplier_sku?: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  unit_cost?: string | null;
+  min_order_quantity?: number;
+}
+
+export interface PatchedSupplierWriteRequest {
+  code?: string;
+  name?: string;
+  contact_name?: string;
+  email?: string;
+  phone?: string;
+  tax_id?: string;
+  address?: string;
+  /** @nullable */
+  lead_time_days?: number | null;
+  payment_terms?: string;
+  currency?: string;
+  notes?: string;
+  is_active?: boolean;
+  items?: SupplierItemRequest[];
+}
+
 export interface PatchedTeamWriteRequest {
   /**
      * @minLength 1
@@ -944,6 +1388,17 @@ export interface PatchedTeamWriteRequest {
   /** @maxLength 255 */
   description?: string;
   member_ids?: string[];
+}
+
+export interface ReorderRuleRequest {
+  location: string;
+  reorder_point: number;
+  reorder_quantity: number;
+}
+
+export interface PatchedVariantConfigRequest {
+  track_batches?: boolean;
+  reorder_rules?: ReorderRuleRequest[];
 }
 
 export interface Permission {
@@ -1162,12 +1617,58 @@ export interface PublishRequest {
   note?: string;
 }
 
+export interface PurchaseOrderWriteRequest {
+  supplier: string;
+  location: string;
+  /** @nullable */
+  expected_on?: string | null;
+  notes?: string;
+  lines: POLineWriteRequest[];
+}
+
+export interface ReceiveLineWriteRequest {
+  line: string;
+  quantity: number;
+  /** @nullable */
+  batch?: string | null;
+  batch_number?: string;
+  /** @nullable */
+  expires_on?: string | null;
+  /** @nullable */
+  manufactured_on?: string | null;
+}
+
+export interface ReceiveRequest {
+  note?: string;
+  lines: ReceiveLineWriteRequest[];
+}
+
+/**
+ * {line id: quantity}; omit to receive everything
+ * @nullable
+ */
+export type ReceiveTransferRequestQuantities = {[key: string]: number} | null;
+
+export interface ReceiveTransferRequest {
+  /**
+     * {line id: quantity}; omit to receive everything
+     * @nullable
+     */
+  quantities?: ReceiveTransferRequestQuantities;
+}
+
 export interface RefreshRequest {
   /**
      * Mobile clients send the refresh token here; browsers rely on the cookie.
      * @maxLength 512
      */
   refresh_token?: string;
+}
+
+export interface ReorderRule {
+  location: string;
+  reorder_point: number;
+  reorder_quantity: number;
 }
 
 export interface ReplyRequest {
@@ -1254,6 +1755,101 @@ export interface StaffInviteRequest {
 
 export interface StaffStatusRequest {
   status: UserStatusEnum;
+}
+
+export interface StockDetail {
+  variant: VariantRef;
+  track_batches: boolean;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,4})?$ */
+  average_cost: string;
+  levels: Level[];
+  reorder_rules: ReorderRule[];
+  batches: Batch[];
+  movements: Movement[];
+}
+
+export interface StockOperationRequest {
+  variant: string;
+  location: string;
+  quantity?: number;
+  quantity_change?: number;
+  reason?: string;
+  note?: string;
+  /** @nullable */
+  batch?: string | null;
+  batch_number?: string;
+  /** @nullable */
+  expires_on?: string | null;
+  /** @nullable */
+  manufactured_on?: string | null;
+}
+
+export interface StockSettings {
+  show_quantities?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  low_stock_threshold?: number;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  reservation_minutes?: number;
+}
+
+export type SupplierItemsItem = {[key: string]: unknown};
+
+export interface Supplier {
+  readonly id: string;
+  /**
+     * @maxLength 40
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  code: string;
+  /** @maxLength 150 */
+  name: string;
+  /** @maxLength 120 */
+  contact_name?: string;
+  email?: string;
+  /** @maxLength 30 */
+  phone?: string;
+  /** @maxLength 40 */
+  tax_id?: string;
+  /** @maxLength 1000 */
+  address?: string;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     * @nullable
+     */
+  lead_time_days?: number | null;
+  /** @maxLength 100 */
+  payment_terms?: string;
+  /** @maxLength 3 */
+  currency?: string;
+  /** @maxLength 2000 */
+  notes?: string;
+  is_active?: boolean;
+  readonly items: readonly SupplierItemsItem[];
+  readonly open_orders: number;
+}
+
+export interface SupplierWriteRequest {
+  code?: string;
+  name?: string;
+  contact_name?: string;
+  email?: string;
+  phone?: string;
+  tax_id?: string;
+  address?: string;
+  /** @nullable */
+  lead_time_days?: number | null;
+  payment_terms?: string;
+  currency?: string;
+  notes?: string;
+  is_active?: boolean;
+  items?: SupplierItemRequest[];
 }
 
 export interface Team {
@@ -1347,8 +1943,35 @@ export interface TokenResponse {
   user: User;
 }
 
+export interface TransferLineWriteRequest {
+  variant: string;
+  quantity: number;
+  /** @nullable */
+  batch?: string | null;
+}
+
+export interface TransferWriteRequest {
+  from_location: string;
+  to_location: string;
+  note?: string;
+  lines: TransferLineWriteRequest[];
+}
+
 export interface UploadRequest {
   file: Blob | File;
+}
+
+export interface ValuationLocation {
+  location: string;
+  name: string;
+  /** @pattern ^-?\d{0,14}(?:\.\d{0,2})?$ */
+  value: string;
+}
+
+export interface Valuation {
+  /** @pattern ^-?\d{0,14}(?:\.\d{0,2})?$ */
+  total_value: string;
+  locations: ValuationLocation[];
 }
 
 export type VariantWriteOptions = {[key: string]: string};
@@ -1451,6 +2074,59 @@ export type CatalogProductsListParams = {
   q?: string;
   status?: string;
   type?: string;
+};
+
+export type InventoryCountsListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+};
+
+export type InventoryMovementsListParams = {
+  date_from?: string;
+  date_to?: string;
+  kind?: string;
+  location?: string;
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+  variant?: string;
+};
+
+export type InventoryMovementsExportRetrieveParams = {
+  date_from?: string;
+  date_to?: string;
+  kind?: string;
+  location?: string;
+  variant?: string;
+};
+
+export type InventoryPurchaseOrdersListParams = {
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+  status?: string;
+  supplier?: string;
+};
+
+export type InventoryStockListParams = {
+  location?: string;
+  low?: boolean;
+  page?: number;
+  page_size?: number;
+  q?: string;
+};
+
+export type InventoryStockLookupRetrieveParams = {
+  code: string;
+};
+
+export type InventoryTransfersListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
 };
 
 export type StaffListParams = {
@@ -7065,6 +7741,3693 @@ export const useCatalogProductsVariantMatrixCreate = <TError = ErrorType<unknown
         TContext
       > => {
       return useMutation(getCatalogProductsVariantMatrixCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryCountsListResponse200 = {
+  data: PaginatedCountList
+  status: 200
+}
+
+export type inventoryCountsListResponseSuccess = (inventoryCountsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountsListResponse = (inventoryCountsListResponseSuccess)
+
+export const getInventoryCountsListUrl = (params?: InventoryCountsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/inventory/counts?${stringifiedParams}` : `/api/v1/admin/inventory/counts`
+}
+
+export const inventoryCountsList = async (params?: InventoryCountsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountsListResponse> => {
+
+  return apiFetch<inventoryCountsListResponse>(getInventoryCountsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryCountsListQueryKey = (params?: InventoryCountsListParams,) => {
+    return [
+    `/api/v1/admin/inventory/counts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getInventoryCountsListQueryOptions = <TData = Awaited<ReturnType<typeof inventoryCountsList>>, TError = ErrorType<unknown>>(params?: InventoryCountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryCountsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryCountsList>>> = ({ signal }) => inventoryCountsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryCountsListQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryCountsList>>>
+export type InventoryCountsListQueryError = ErrorType<unknown>
+
+
+export function useInventoryCountsList<TData = Awaited<ReturnType<typeof inventoryCountsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  InventoryCountsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryCountsList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryCountsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryCountsList<TData = Awaited<ReturnType<typeof inventoryCountsList>>, TError = ErrorType<unknown>>(
+ params?: InventoryCountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryCountsList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryCountsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryCountsList<TData = Awaited<ReturnType<typeof inventoryCountsList>>, TError = ErrorType<unknown>>(
+ params?: InventoryCountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryCountsList<TData = Awaited<ReturnType<typeof inventoryCountsList>>, TError = ErrorType<unknown>>(
+ params?: InventoryCountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryCountsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryCountsCreateResponse201 = {
+  data: Count
+  status: 201
+}
+
+export type inventoryCountsCreateResponseSuccess = (inventoryCountsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountsCreateResponse = (inventoryCountsCreateResponseSuccess)
+
+export const getInventoryCountsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/counts`
+}
+
+export const inventoryCountsCreate = async (countWriteRequest: CountWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountsCreateResponse> => {
+
+  return apiFetch<inventoryCountsCreateResponse>(getInventoryCountsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(countWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryCountsCreateMutationKey = () => ['inventoryCountsCreate'] as const;
+
+export const getInventoryCountsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountsCreate>>, TError,InventoryCountsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryCountsCreate>>, TError,InventoryCountsCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryCountsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryCountsCreate>>, InventoryCountsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inventoryCountsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryCountsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryCountsCreate>>>
+    export type InventoryCountsCreateMutationBody = CountWriteRequest
+    export type InventoryCountsCreateMutationError = ErrorType<unknown>
+    export type InventoryCountsCreateMutationVariables = {data: CountWriteRequest}
+
+    export const useInventoryCountsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountsCreate>>, TError,InventoryCountsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryCountsCreate>>,
+        TError,
+        InventoryCountsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryCountsCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryCountsRetrieveResponse200 = {
+  data: Count
+  status: 200
+}
+
+export type inventoryCountsRetrieveResponseSuccess = (inventoryCountsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountsRetrieveResponse = (inventoryCountsRetrieveResponseSuccess)
+
+export const getInventoryCountsRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/counts/${id}`
+}
+
+export const inventoryCountsRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountsRetrieveResponse> => {
+
+  return apiFetch<inventoryCountsRetrieveResponse>(getInventoryCountsRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryCountsRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/inventory/counts/${id}`
+    ] as const;
+    }
+
+
+export const getInventoryCountsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof inventoryCountsRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryCountsRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryCountsRetrieve>>> = ({ signal }) => inventoryCountsRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryCountsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryCountsRetrieve>>>
+export type InventoryCountsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useInventoryCountsRetrieve<TData = Awaited<ReturnType<typeof inventoryCountsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryCountsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryCountsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryCountsRetrieve<TData = Awaited<ReturnType<typeof inventoryCountsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryCountsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryCountsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryCountsRetrieve<TData = Awaited<ReturnType<typeof inventoryCountsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryCountsRetrieve<TData = Awaited<ReturnType<typeof inventoryCountsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryCountsRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryLocationsListResponse200 = {
+  data: Location[]
+  status: 200
+}
+
+export type inventoryLocationsListResponseSuccess = (inventoryLocationsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryLocationsListResponse = (inventoryLocationsListResponseSuccess)
+
+export const getInventoryLocationsListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/locations`
+}
+
+export const inventoryLocationsList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<inventoryLocationsListResponse> => {
+
+  return apiFetch<inventoryLocationsListResponse>(getInventoryLocationsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryLocationsListQueryKey = () => {
+    return [
+    `/api/v1/admin/inventory/locations`
+    ] as const;
+    }
+
+
+export const getInventoryLocationsListQueryOptions = <TData = Awaited<ReturnType<typeof inventoryLocationsList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryLocationsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryLocationsList>>> = ({ signal }) => inventoryLocationsList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryLocationsListQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryLocationsList>>>
+export type InventoryLocationsListQueryError = ErrorType<unknown>
+
+
+export function useInventoryLocationsList<TData = Awaited<ReturnType<typeof inventoryLocationsList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryLocationsList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryLocationsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryLocationsList<TData = Awaited<ReturnType<typeof inventoryLocationsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryLocationsList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryLocationsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryLocationsList<TData = Awaited<ReturnType<typeof inventoryLocationsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryLocationsList<TData = Awaited<ReturnType<typeof inventoryLocationsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryLocationsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryLocationsCreateResponse201 = {
+  data: Location
+  status: 201
+}
+
+export type inventoryLocationsCreateResponseSuccess = (inventoryLocationsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type inventoryLocationsCreateResponse = (inventoryLocationsCreateResponseSuccess)
+
+export const getInventoryLocationsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/locations`
+}
+
+export const inventoryLocationsCreate = async (locationWriteRequest?: LocationWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryLocationsCreateResponse> => {
+
+  return apiFetch<inventoryLocationsCreateResponse>(getInventoryLocationsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(locationWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryLocationsCreateMutationKey = () => ['inventoryLocationsCreate'] as const;
+
+export const getInventoryLocationsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryLocationsCreate>>, TError,InventoryLocationsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryLocationsCreate>>, TError,InventoryLocationsCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryLocationsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryLocationsCreate>>, InventoryLocationsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inventoryLocationsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryLocationsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryLocationsCreate>>>
+    export type InventoryLocationsCreateMutationBody = LocationWriteRequest | undefined
+    export type InventoryLocationsCreateMutationError = ErrorType<unknown>
+    export type InventoryLocationsCreateMutationVariables = {data?: LocationWriteRequest}
+
+    export const useInventoryLocationsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryLocationsCreate>>, TError,InventoryLocationsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryLocationsCreate>>,
+        TError,
+        InventoryLocationsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryLocationsCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryLocationsRetrieveResponse200 = {
+  data: Location
+  status: 200
+}
+
+export type inventoryLocationsRetrieveResponseSuccess = (inventoryLocationsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryLocationsRetrieveResponse = (inventoryLocationsRetrieveResponseSuccess)
+
+export const getInventoryLocationsRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/locations/${id}`
+}
+
+export const inventoryLocationsRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryLocationsRetrieveResponse> => {
+
+  return apiFetch<inventoryLocationsRetrieveResponse>(getInventoryLocationsRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryLocationsRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/inventory/locations/${id}`
+    ] as const;
+    }
+
+
+export const getInventoryLocationsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof inventoryLocationsRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryLocationsRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryLocationsRetrieve>>> = ({ signal }) => inventoryLocationsRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryLocationsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryLocationsRetrieve>>>
+export type InventoryLocationsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useInventoryLocationsRetrieve<TData = Awaited<ReturnType<typeof inventoryLocationsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryLocationsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryLocationsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryLocationsRetrieve<TData = Awaited<ReturnType<typeof inventoryLocationsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryLocationsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryLocationsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryLocationsRetrieve<TData = Awaited<ReturnType<typeof inventoryLocationsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryLocationsRetrieve<TData = Awaited<ReturnType<typeof inventoryLocationsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryLocationsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryLocationsRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryLocationsPartialUpdateResponse200 = {
+  data: Location
+  status: 200
+}
+
+export type inventoryLocationsPartialUpdateResponseSuccess = (inventoryLocationsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryLocationsPartialUpdateResponse = (inventoryLocationsPartialUpdateResponseSuccess)
+
+export const getInventoryLocationsPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/locations/${id}`
+}
+
+export const inventoryLocationsPartialUpdate = async (id: string,
+    patchedLocationWriteRequest?: PatchedLocationWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryLocationsPartialUpdateResponse> => {
+
+  return apiFetch<inventoryLocationsPartialUpdateResponse>(getInventoryLocationsPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedLocationWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryLocationsPartialUpdateMutationKey = () => ['inventoryLocationsPartialUpdate'] as const;
+
+export const getInventoryLocationsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryLocationsPartialUpdate>>, TError,InventoryLocationsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryLocationsPartialUpdate>>, TError,InventoryLocationsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryLocationsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryLocationsPartialUpdate>>, InventoryLocationsPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  inventoryLocationsPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryLocationsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryLocationsPartialUpdate>>>
+    export type InventoryLocationsPartialUpdateMutationBody = PatchedLocationWriteRequest | undefined
+    export type InventoryLocationsPartialUpdateMutationError = ErrorType<unknown>
+    export type InventoryLocationsPartialUpdateMutationVariables = {id: string;data?: PatchedLocationWriteRequest}
+
+    export const useInventoryLocationsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryLocationsPartialUpdate>>, TError,InventoryLocationsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryLocationsPartialUpdate>>,
+        TError,
+        InventoryLocationsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryLocationsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type inventoryLocationsDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type inventoryLocationsDestroyResponseSuccess = (inventoryLocationsDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type inventoryLocationsDestroyResponse = (inventoryLocationsDestroyResponseSuccess)
+
+export const getInventoryLocationsDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/locations/${id}`
+}
+
+export const inventoryLocationsDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryLocationsDestroyResponse> => {
+
+  return apiFetch<inventoryLocationsDestroyResponse>(getInventoryLocationsDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryLocationsDestroyMutationKey = () => ['inventoryLocationsDestroy'] as const;
+
+export const getInventoryLocationsDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryLocationsDestroy>>, TError,InventoryLocationsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryLocationsDestroy>>, TError,InventoryLocationsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getInventoryLocationsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryLocationsDestroy>>, InventoryLocationsDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  inventoryLocationsDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryLocationsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryLocationsDestroy>>>
+
+    export type InventoryLocationsDestroyMutationError = ErrorType<unknown>
+    export type InventoryLocationsDestroyMutationVariables = {id: string}
+
+    export const useInventoryLocationsDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryLocationsDestroy>>, TError,InventoryLocationsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryLocationsDestroy>>,
+        TError,
+        InventoryLocationsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryLocationsDestroyMutationOptions(options), queryClient);
+    }
+
+export type inventoryMovementsListResponse200 = {
+  data: PaginatedMovementList
+  status: 200
+}
+
+export type inventoryMovementsListResponseSuccess = (inventoryMovementsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryMovementsListResponse = (inventoryMovementsListResponseSuccess)
+
+export const getInventoryMovementsListUrl = (params?: InventoryMovementsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/inventory/movements?${stringifiedParams}` : `/api/v1/admin/inventory/movements`
+}
+
+export const inventoryMovementsList = async (params?: InventoryMovementsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryMovementsListResponse> => {
+
+  return apiFetch<inventoryMovementsListResponse>(getInventoryMovementsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryMovementsListQueryKey = (params?: InventoryMovementsListParams,) => {
+    return [
+    `/api/v1/admin/inventory/movements`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getInventoryMovementsListQueryOptions = <TData = Awaited<ReturnType<typeof inventoryMovementsList>>, TError = ErrorType<unknown>>(params?: InventoryMovementsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryMovementsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryMovementsList>>> = ({ signal }) => inventoryMovementsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryMovementsListQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryMovementsList>>>
+export type InventoryMovementsListQueryError = ErrorType<unknown>
+
+
+export function useInventoryMovementsList<TData = Awaited<ReturnType<typeof inventoryMovementsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  InventoryMovementsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryMovementsList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryMovementsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryMovementsList<TData = Awaited<ReturnType<typeof inventoryMovementsList>>, TError = ErrorType<unknown>>(
+ params?: InventoryMovementsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryMovementsList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryMovementsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryMovementsList<TData = Awaited<ReturnType<typeof inventoryMovementsList>>, TError = ErrorType<unknown>>(
+ params?: InventoryMovementsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryMovementsList<TData = Awaited<ReturnType<typeof inventoryMovementsList>>, TError = ErrorType<unknown>>(
+ params?: InventoryMovementsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryMovementsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryMovementsExportRetrieveResponse200 = {
+  data: string
+  status: 200
+}
+
+export type inventoryMovementsExportRetrieveResponseSuccess = (inventoryMovementsExportRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryMovementsExportRetrieveResponse = (inventoryMovementsExportRetrieveResponseSuccess)
+
+export const getInventoryMovementsExportRetrieveUrl = (params?: InventoryMovementsExportRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/inventory/movements/export?${stringifiedParams}` : `/api/v1/admin/inventory/movements/export`
+}
+
+/**
+ * CSV of the filtered movements (streamed; spreadsheet formula injection neutralised).
+ */
+export const inventoryMovementsExportRetrieve = async (params?: InventoryMovementsExportRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryMovementsExportRetrieveResponse> => {
+
+  return apiFetch<inventoryMovementsExportRetrieveResponse>(getInventoryMovementsExportRetrieveUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryMovementsExportRetrieveQueryKey = (params?: InventoryMovementsExportRetrieveParams,) => {
+    return [
+    `/api/v1/admin/inventory/movements/export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getInventoryMovementsExportRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>, TError = ErrorType<unknown>>(params?: InventoryMovementsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryMovementsExportRetrieveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>> = ({ signal }) => inventoryMovementsExportRetrieve(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryMovementsExportRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>>
+export type InventoryMovementsExportRetrieveQueryError = ErrorType<unknown>
+
+
+/** CSV of the filtered movements (streamed; spreadsheet formula injection neutralised). */
+export function useInventoryMovementsExportRetrieve<TData = Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params: undefined |  InventoryMovementsExportRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** CSV of the filtered movements (streamed; spreadsheet formula injection neutralised). */
+export function useInventoryMovementsExportRetrieve<TData = Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params?: InventoryMovementsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** CSV of the filtered movements (streamed; spreadsheet formula injection neutralised). */
+export function useInventoryMovementsExportRetrieve<TData = Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params?: InventoryMovementsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** CSV of the filtered movements (streamed; spreadsheet formula injection neutralised). */
+export function useInventoryMovementsExportRetrieve<TData = Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params?: InventoryMovementsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryMovementsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryMovementsExportRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryPurchaseOrdersListResponse200 = {
+  data: PaginatedPurchaseOrderList
+  status: 200
+}
+
+export type inventoryPurchaseOrdersListResponseSuccess = (inventoryPurchaseOrdersListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryPurchaseOrdersListResponse = (inventoryPurchaseOrdersListResponseSuccess)
+
+export const getInventoryPurchaseOrdersListUrl = (params?: InventoryPurchaseOrdersListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/inventory/purchase-orders?${stringifiedParams}` : `/api/v1/admin/inventory/purchase-orders`
+}
+
+export const inventoryPurchaseOrdersList = async (params?: InventoryPurchaseOrdersListParams, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryPurchaseOrdersListResponse> => {
+
+  return apiFetch<inventoryPurchaseOrdersListResponse>(getInventoryPurchaseOrdersListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryPurchaseOrdersListQueryKey = (params?: InventoryPurchaseOrdersListParams,) => {
+    return [
+    `/api/v1/admin/inventory/purchase-orders`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getInventoryPurchaseOrdersListQueryOptions = <TData = Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>, TError = ErrorType<unknown>>(params?: InventoryPurchaseOrdersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryPurchaseOrdersListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>> = ({ signal }) => inventoryPurchaseOrdersList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryPurchaseOrdersListQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>>
+export type InventoryPurchaseOrdersListQueryError = ErrorType<unknown>
+
+
+export function useInventoryPurchaseOrdersList<TData = Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>, TError = ErrorType<unknown>>(
+ params: undefined |  InventoryPurchaseOrdersListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryPurchaseOrdersList<TData = Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>, TError = ErrorType<unknown>>(
+ params?: InventoryPurchaseOrdersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryPurchaseOrdersList<TData = Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>, TError = ErrorType<unknown>>(
+ params?: InventoryPurchaseOrdersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryPurchaseOrdersList<TData = Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>, TError = ErrorType<unknown>>(
+ params?: InventoryPurchaseOrdersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryPurchaseOrdersListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryPurchaseOrdersCreateResponse201 = {
+  data: PurchaseOrder
+  status: 201
+}
+
+export type inventoryPurchaseOrdersCreateResponseSuccess = (inventoryPurchaseOrdersCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type inventoryPurchaseOrdersCreateResponse = (inventoryPurchaseOrdersCreateResponseSuccess)
+
+export const getInventoryPurchaseOrdersCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/purchase-orders`
+}
+
+export const inventoryPurchaseOrdersCreate = async (purchaseOrderWriteRequest: PurchaseOrderWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryPurchaseOrdersCreateResponse> => {
+
+  return apiFetch<inventoryPurchaseOrdersCreateResponse>(getInventoryPurchaseOrdersCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(purchaseOrderWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryPurchaseOrdersCreateMutationKey = () => ['inventoryPurchaseOrdersCreate'] as const;
+
+export const getInventoryPurchaseOrdersCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersCreate>>, TError,InventoryPurchaseOrdersCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersCreate>>, TError,InventoryPurchaseOrdersCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryPurchaseOrdersCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryPurchaseOrdersCreate>>, InventoryPurchaseOrdersCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inventoryPurchaseOrdersCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryPurchaseOrdersCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryPurchaseOrdersCreate>>>
+    export type InventoryPurchaseOrdersCreateMutationBody = PurchaseOrderWriteRequest
+    export type InventoryPurchaseOrdersCreateMutationError = ErrorType<unknown>
+    export type InventoryPurchaseOrdersCreateMutationVariables = {data: PurchaseOrderWriteRequest}
+
+    export const useInventoryPurchaseOrdersCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersCreate>>, TError,InventoryPurchaseOrdersCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryPurchaseOrdersCreate>>,
+        TError,
+        InventoryPurchaseOrdersCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryPurchaseOrdersCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryPurchaseOrdersRetrieveResponse200 = {
+  data: PurchaseOrder
+  status: 200
+}
+
+export type inventoryPurchaseOrdersRetrieveResponseSuccess = (inventoryPurchaseOrdersRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryPurchaseOrdersRetrieveResponse = (inventoryPurchaseOrdersRetrieveResponseSuccess)
+
+export const getInventoryPurchaseOrdersRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/purchase-orders/${id}`
+}
+
+export const inventoryPurchaseOrdersRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryPurchaseOrdersRetrieveResponse> => {
+
+  return apiFetch<inventoryPurchaseOrdersRetrieveResponse>(getInventoryPurchaseOrdersRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryPurchaseOrdersRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/inventory/purchase-orders/${id}`
+    ] as const;
+    }
+
+
+export const getInventoryPurchaseOrdersRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryPurchaseOrdersRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>> = ({ signal }) => inventoryPurchaseOrdersRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryPurchaseOrdersRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>>
+export type InventoryPurchaseOrdersRetrieveQueryError = ErrorType<unknown>
+
+
+export function useInventoryPurchaseOrdersRetrieve<TData = Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryPurchaseOrdersRetrieve<TData = Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryPurchaseOrdersRetrieve<TData = Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryPurchaseOrdersRetrieve<TData = Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryPurchaseOrdersRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryPurchaseOrdersUpdateResponse200 = {
+  data: PurchaseOrder
+  status: 200
+}
+
+export type inventoryPurchaseOrdersUpdateResponseSuccess = (inventoryPurchaseOrdersUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryPurchaseOrdersUpdateResponse = (inventoryPurchaseOrdersUpdateResponseSuccess)
+
+export const getInventoryPurchaseOrdersUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/purchase-orders/${id}`
+}
+
+export const inventoryPurchaseOrdersUpdate = async (id: string,
+    purchaseOrderWriteRequest: PurchaseOrderWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryPurchaseOrdersUpdateResponse> => {
+
+  return apiFetch<inventoryPurchaseOrdersUpdateResponse>(getInventoryPurchaseOrdersUpdateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(purchaseOrderWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryPurchaseOrdersUpdateMutationKey = () => ['inventoryPurchaseOrdersUpdate'] as const;
+
+export const getInventoryPurchaseOrdersUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersUpdate>>, TError,InventoryPurchaseOrdersUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersUpdate>>, TError,InventoryPurchaseOrdersUpdateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryPurchaseOrdersUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryPurchaseOrdersUpdate>>, InventoryPurchaseOrdersUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  inventoryPurchaseOrdersUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryPurchaseOrdersUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryPurchaseOrdersUpdate>>>
+    export type InventoryPurchaseOrdersUpdateMutationBody = PurchaseOrderWriteRequest
+    export type InventoryPurchaseOrdersUpdateMutationError = ErrorType<unknown>
+    export type InventoryPurchaseOrdersUpdateMutationVariables = {id: string;data: PurchaseOrderWriteRequest}
+
+    export const useInventoryPurchaseOrdersUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersUpdate>>, TError,InventoryPurchaseOrdersUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryPurchaseOrdersUpdate>>,
+        TError,
+        InventoryPurchaseOrdersUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryPurchaseOrdersUpdateMutationOptions(options), queryClient);
+    }
+
+export type inventoryPurchaseOrdersCancelCreateResponse200 = {
+  data: PurchaseOrder
+  status: 200
+}
+
+export type inventoryPurchaseOrdersCancelCreateResponseSuccess = (inventoryPurchaseOrdersCancelCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryPurchaseOrdersCancelCreateResponse = (inventoryPurchaseOrdersCancelCreateResponseSuccess)
+
+export const getInventoryPurchaseOrdersCancelCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/purchase-orders/${id}/cancel`
+}
+
+export const inventoryPurchaseOrdersCancelCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryPurchaseOrdersCancelCreateResponse> => {
+
+  return apiFetch<inventoryPurchaseOrdersCancelCreateResponse>(getInventoryPurchaseOrdersCancelCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryPurchaseOrdersCancelCreateMutationKey = () => ['inventoryPurchaseOrdersCancelCreate'] as const;
+
+export const getInventoryPurchaseOrdersCancelCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersCancelCreate>>, TError,InventoryPurchaseOrdersCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersCancelCreate>>, TError,InventoryPurchaseOrdersCancelCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryPurchaseOrdersCancelCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryPurchaseOrdersCancelCreate>>, InventoryPurchaseOrdersCancelCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  inventoryPurchaseOrdersCancelCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryPurchaseOrdersCancelCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryPurchaseOrdersCancelCreate>>>
+
+    export type InventoryPurchaseOrdersCancelCreateMutationError = ErrorType<unknown>
+    export type InventoryPurchaseOrdersCancelCreateMutationVariables = {id: string}
+
+    export const useInventoryPurchaseOrdersCancelCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersCancelCreate>>, TError,InventoryPurchaseOrdersCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryPurchaseOrdersCancelCreate>>,
+        TError,
+        InventoryPurchaseOrdersCancelCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryPurchaseOrdersCancelCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryPurchaseOrdersPlaceCreateResponse200 = {
+  data: PurchaseOrder
+  status: 200
+}
+
+export type inventoryPurchaseOrdersPlaceCreateResponseSuccess = (inventoryPurchaseOrdersPlaceCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryPurchaseOrdersPlaceCreateResponse = (inventoryPurchaseOrdersPlaceCreateResponseSuccess)
+
+export const getInventoryPurchaseOrdersPlaceCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/purchase-orders/${id}/place`
+}
+
+export const inventoryPurchaseOrdersPlaceCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryPurchaseOrdersPlaceCreateResponse> => {
+
+  return apiFetch<inventoryPurchaseOrdersPlaceCreateResponse>(getInventoryPurchaseOrdersPlaceCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryPurchaseOrdersPlaceCreateMutationKey = () => ['inventoryPurchaseOrdersPlaceCreate'] as const;
+
+export const getInventoryPurchaseOrdersPlaceCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersPlaceCreate>>, TError,InventoryPurchaseOrdersPlaceCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersPlaceCreate>>, TError,InventoryPurchaseOrdersPlaceCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryPurchaseOrdersPlaceCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryPurchaseOrdersPlaceCreate>>, InventoryPurchaseOrdersPlaceCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  inventoryPurchaseOrdersPlaceCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryPurchaseOrdersPlaceCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryPurchaseOrdersPlaceCreate>>>
+
+    export type InventoryPurchaseOrdersPlaceCreateMutationError = ErrorType<unknown>
+    export type InventoryPurchaseOrdersPlaceCreateMutationVariables = {id: string}
+
+    export const useInventoryPurchaseOrdersPlaceCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersPlaceCreate>>, TError,InventoryPurchaseOrdersPlaceCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryPurchaseOrdersPlaceCreate>>,
+        TError,
+        InventoryPurchaseOrdersPlaceCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryPurchaseOrdersPlaceCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryPurchaseOrdersReceiveCreateResponse201 = {
+  data: PurchaseOrder
+  status: 201
+}
+
+export type inventoryPurchaseOrdersReceiveCreateResponseSuccess = (inventoryPurchaseOrdersReceiveCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type inventoryPurchaseOrdersReceiveCreateResponse = (inventoryPurchaseOrdersReceiveCreateResponseSuccess)
+
+export const getInventoryPurchaseOrdersReceiveCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/purchase-orders/${id}/receive`
+}
+
+export const inventoryPurchaseOrdersReceiveCreate = async (id: string,
+    receiveRequest: ReceiveRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryPurchaseOrdersReceiveCreateResponse> => {
+
+  return apiFetch<inventoryPurchaseOrdersReceiveCreateResponse>(getInventoryPurchaseOrdersReceiveCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(receiveRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryPurchaseOrdersReceiveCreateMutationKey = () => ['inventoryPurchaseOrdersReceiveCreate'] as const;
+
+export const getInventoryPurchaseOrdersReceiveCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersReceiveCreate>>, TError,InventoryPurchaseOrdersReceiveCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersReceiveCreate>>, TError,InventoryPurchaseOrdersReceiveCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryPurchaseOrdersReceiveCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryPurchaseOrdersReceiveCreate>>, InventoryPurchaseOrdersReceiveCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  inventoryPurchaseOrdersReceiveCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryPurchaseOrdersReceiveCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryPurchaseOrdersReceiveCreate>>>
+    export type InventoryPurchaseOrdersReceiveCreateMutationBody = ReceiveRequest
+    export type InventoryPurchaseOrdersReceiveCreateMutationError = ErrorType<unknown>
+    export type InventoryPurchaseOrdersReceiveCreateMutationVariables = {id: string;data: ReceiveRequest}
+
+    export const useInventoryPurchaseOrdersReceiveCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryPurchaseOrdersReceiveCreate>>, TError,InventoryPurchaseOrdersReceiveCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryPurchaseOrdersReceiveCreate>>,
+        TError,
+        InventoryPurchaseOrdersReceiveCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryPurchaseOrdersReceiveCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryReportsLowStockListResponse200 = {
+  data: LowStockRow[]
+  status: 200
+}
+
+export type inventoryReportsLowStockListResponseSuccess = (inventoryReportsLowStockListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryReportsLowStockListResponse = (inventoryReportsLowStockListResponseSuccess)
+
+export const getInventoryReportsLowStockListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/reports/low-stock`
+}
+
+export const inventoryReportsLowStockList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<inventoryReportsLowStockListResponse> => {
+
+  return apiFetch<inventoryReportsLowStockListResponse>(getInventoryReportsLowStockListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryReportsLowStockListQueryKey = () => {
+    return [
+    `/api/v1/admin/inventory/reports/low-stock`
+    ] as const;
+    }
+
+
+export const getInventoryReportsLowStockListQueryOptions = <TData = Awaited<ReturnType<typeof inventoryReportsLowStockList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsLowStockList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryReportsLowStockListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryReportsLowStockList>>> = ({ signal }) => inventoryReportsLowStockList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsLowStockList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryReportsLowStockListQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryReportsLowStockList>>>
+export type InventoryReportsLowStockListQueryError = ErrorType<unknown>
+
+
+export function useInventoryReportsLowStockList<TData = Awaited<ReturnType<typeof inventoryReportsLowStockList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsLowStockList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryReportsLowStockList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryReportsLowStockList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryReportsLowStockList<TData = Awaited<ReturnType<typeof inventoryReportsLowStockList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsLowStockList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryReportsLowStockList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryReportsLowStockList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryReportsLowStockList<TData = Awaited<ReturnType<typeof inventoryReportsLowStockList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsLowStockList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryReportsLowStockList<TData = Awaited<ReturnType<typeof inventoryReportsLowStockList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsLowStockList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryReportsLowStockListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryReportsValuationRetrieveResponse200 = {
+  data: Valuation
+  status: 200
+}
+
+export type inventoryReportsValuationRetrieveResponseSuccess = (inventoryReportsValuationRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryReportsValuationRetrieveResponse = (inventoryReportsValuationRetrieveResponseSuccess)
+
+export const getInventoryReportsValuationRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/reports/valuation`
+}
+
+export const inventoryReportsValuationRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<inventoryReportsValuationRetrieveResponse> => {
+
+  return apiFetch<inventoryReportsValuationRetrieveResponse>(getInventoryReportsValuationRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryReportsValuationRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/inventory/reports/valuation`
+    ] as const;
+    }
+
+
+export const getInventoryReportsValuationRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryReportsValuationRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>> = ({ signal }) => inventoryReportsValuationRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryReportsValuationRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>>
+export type InventoryReportsValuationRetrieveQueryError = ErrorType<unknown>
+
+
+export function useInventoryReportsValuationRetrieve<TData = Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryReportsValuationRetrieve<TData = Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryReportsValuationRetrieve<TData = Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryReportsValuationRetrieve<TData = Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryReportsValuationRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryReportsValuationRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventorySettingsRetrieveResponse200 = {
+  data: StockSettings
+  status: 200
+}
+
+export type inventorySettingsRetrieveResponseSuccess = (inventorySettingsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventorySettingsRetrieveResponse = (inventorySettingsRetrieveResponseSuccess)
+
+export const getInventorySettingsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/settings`
+}
+
+export const inventorySettingsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<inventorySettingsRetrieveResponse> => {
+
+  return apiFetch<inventorySettingsRetrieveResponse>(getInventorySettingsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventorySettingsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/inventory/settings`
+    ] as const;
+    }
+
+
+export const getInventorySettingsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof inventorySettingsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventorySettingsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventorySettingsRetrieve>>> = ({ signal }) => inventorySettingsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventorySettingsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventorySettingsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof inventorySettingsRetrieve>>>
+export type InventorySettingsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useInventorySettingsRetrieve<TData = Awaited<ReturnType<typeof inventorySettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySettingsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventorySettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventorySettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventorySettingsRetrieve<TData = Awaited<ReturnType<typeof inventorySettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySettingsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventorySettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventorySettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventorySettingsRetrieve<TData = Awaited<ReturnType<typeof inventorySettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventorySettingsRetrieve<TData = Awaited<ReturnType<typeof inventorySettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventorySettingsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventorySettingsPartialUpdateResponse200 = {
+  data: StockSettings
+  status: 200
+}
+
+export type inventorySettingsPartialUpdateResponseSuccess = (inventorySettingsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventorySettingsPartialUpdateResponse = (inventorySettingsPartialUpdateResponseSuccess)
+
+export const getInventorySettingsPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/settings`
+}
+
+export const inventorySettingsPartialUpdate = async (patchedStockSettingsWriteRequest?: PatchedStockSettingsWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventorySettingsPartialUpdateResponse> => {
+
+  return apiFetch<inventorySettingsPartialUpdateResponse>(getInventorySettingsPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedStockSettingsWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getInventorySettingsPartialUpdateMutationKey = () => ['inventorySettingsPartialUpdate'] as const;
+
+export const getInventorySettingsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventorySettingsPartialUpdate>>, TError,InventorySettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventorySettingsPartialUpdate>>, TError,InventorySettingsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getInventorySettingsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventorySettingsPartialUpdate>>, InventorySettingsPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inventorySettingsPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventorySettingsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof inventorySettingsPartialUpdate>>>
+    export type InventorySettingsPartialUpdateMutationBody = PatchedStockSettingsWriteRequest | undefined
+    export type InventorySettingsPartialUpdateMutationError = ErrorType<unknown>
+    export type InventorySettingsPartialUpdateMutationVariables = {data?: PatchedStockSettingsWriteRequest}
+
+    export const useInventorySettingsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventorySettingsPartialUpdate>>, TError,InventorySettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventorySettingsPartialUpdate>>,
+        TError,
+        InventorySettingsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventorySettingsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type inventoryStockListResponse200 = {
+  data: PaginatedStockRowList
+  status: 200
+}
+
+export type inventoryStockListResponseSuccess = (inventoryStockListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryStockListResponse = (inventoryStockListResponseSuccess)
+
+export const getInventoryStockListUrl = (params?: InventoryStockListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/inventory/stock?${stringifiedParams}` : `/api/v1/admin/inventory/stock`
+}
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const inventoryStockList = async (params?: InventoryStockListParams, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryStockListResponse> => {
+
+  return apiFetch<inventoryStockListResponse>(getInventoryStockListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryStockListQueryKey = (params?: InventoryStockListParams,) => {
+    return [
+    `/api/v1/admin/inventory/stock`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getInventoryStockListQueryOptions = <TData = Awaited<ReturnType<typeof inventoryStockList>>, TError = ErrorType<unknown>>(params?: InventoryStockListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryStockListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryStockList>>> = ({ signal }) => inventoryStockList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryStockList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryStockListQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryStockList>>>
+export type InventoryStockListQueryError = ErrorType<unknown>
+
+
+/** Stock per product variant: list, card, operations, lookup. */
+export function useInventoryStockList<TData = Awaited<ReturnType<typeof inventoryStockList>>, TError = ErrorType<unknown>>(
+ params: undefined |  InventoryStockListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryStockList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryStockList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Stock per product variant: list, card, operations, lookup. */
+export function useInventoryStockList<TData = Awaited<ReturnType<typeof inventoryStockList>>, TError = ErrorType<unknown>>(
+ params?: InventoryStockListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryStockList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryStockList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Stock per product variant: list, card, operations, lookup. */
+export function useInventoryStockList<TData = Awaited<ReturnType<typeof inventoryStockList>>, TError = ErrorType<unknown>>(
+ params?: InventoryStockListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Stock per product variant: list, card, operations, lookup. */
+export function useInventoryStockList<TData = Awaited<ReturnType<typeof inventoryStockList>>, TError = ErrorType<unknown>>(
+ params?: InventoryStockListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryStockListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryStockRetrieveResponse200 = {
+  data: StockDetail
+  status: 200
+}
+
+export type inventoryStockRetrieveResponseSuccess = (inventoryStockRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryStockRetrieveResponse = (inventoryStockRetrieveResponseSuccess)
+
+export const getInventoryStockRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/stock/${id}`
+}
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const inventoryStockRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryStockRetrieveResponse> => {
+
+  return apiFetch<inventoryStockRetrieveResponse>(getInventoryStockRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryStockRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/inventory/stock/${id}`
+    ] as const;
+    }
+
+
+export const getInventoryStockRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof inventoryStockRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryStockRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryStockRetrieve>>> = ({ signal }) => inventoryStockRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryStockRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryStockRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryStockRetrieve>>>
+export type InventoryStockRetrieveQueryError = ErrorType<unknown>
+
+
+/** Stock per product variant: list, card, operations, lookup. */
+export function useInventoryStockRetrieve<TData = Awaited<ReturnType<typeof inventoryStockRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryStockRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryStockRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Stock per product variant: list, card, operations, lookup. */
+export function useInventoryStockRetrieve<TData = Awaited<ReturnType<typeof inventoryStockRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryStockRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryStockRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Stock per product variant: list, card, operations, lookup. */
+export function useInventoryStockRetrieve<TData = Awaited<ReturnType<typeof inventoryStockRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Stock per product variant: list, card, operations, lookup. */
+export function useInventoryStockRetrieve<TData = Awaited<ReturnType<typeof inventoryStockRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryStockRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryStockSettingsPartialUpdateResponse200 = {
+  data: StockDetail
+  status: 200
+}
+
+export type inventoryStockSettingsPartialUpdateResponseSuccess = (inventoryStockSettingsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryStockSettingsPartialUpdateResponse = (inventoryStockSettingsPartialUpdateResponseSuccess)
+
+export const getInventoryStockSettingsPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/stock/${id}/settings`
+}
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const inventoryStockSettingsPartialUpdate = async (id: string,
+    patchedVariantConfigRequest?: PatchedVariantConfigRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryStockSettingsPartialUpdateResponse> => {
+
+  return apiFetch<inventoryStockSettingsPartialUpdateResponse>(getInventoryStockSettingsPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedVariantConfigRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryStockSettingsPartialUpdateMutationKey = () => ['inventoryStockSettingsPartialUpdate'] as const;
+
+export const getInventoryStockSettingsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryStockSettingsPartialUpdate>>, TError,InventoryStockSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryStockSettingsPartialUpdate>>, TError,InventoryStockSettingsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryStockSettingsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryStockSettingsPartialUpdate>>, InventoryStockSettingsPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  inventoryStockSettingsPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryStockSettingsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryStockSettingsPartialUpdate>>>
+    export type InventoryStockSettingsPartialUpdateMutationBody = PatchedVariantConfigRequest | undefined
+    export type InventoryStockSettingsPartialUpdateMutationError = ErrorType<unknown>
+    export type InventoryStockSettingsPartialUpdateMutationVariables = {id: string;data?: PatchedVariantConfigRequest}
+
+    /** Stock per product variant: list, card, operations, lookup. */
+export const useInventoryStockSettingsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryStockSettingsPartialUpdate>>, TError,InventoryStockSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryStockSettingsPartialUpdate>>,
+        TError,
+        InventoryStockSettingsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryStockSettingsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type inventoryStockAdjustCreateResponse201 = {
+  data: Movement
+  status: 201
+}
+
+export type inventoryStockAdjustCreateResponseSuccess = (inventoryStockAdjustCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type inventoryStockAdjustCreateResponse = (inventoryStockAdjustCreateResponseSuccess)
+
+export const getInventoryStockAdjustCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/stock/adjust`
+}
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const inventoryStockAdjustCreate = async (stockOperationRequest: StockOperationRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryStockAdjustCreateResponse> => {
+
+  return apiFetch<inventoryStockAdjustCreateResponse>(getInventoryStockAdjustCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(stockOperationRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryStockAdjustCreateMutationKey = () => ['inventoryStockAdjustCreate'] as const;
+
+export const getInventoryStockAdjustCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryStockAdjustCreate>>, TError,InventoryStockAdjustCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryStockAdjustCreate>>, TError,InventoryStockAdjustCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryStockAdjustCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryStockAdjustCreate>>, InventoryStockAdjustCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inventoryStockAdjustCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryStockAdjustCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryStockAdjustCreate>>>
+    export type InventoryStockAdjustCreateMutationBody = StockOperationRequest
+    export type InventoryStockAdjustCreateMutationError = ErrorType<unknown>
+    export type InventoryStockAdjustCreateMutationVariables = {data: StockOperationRequest}
+
+    /** Stock per product variant: list, card, operations, lookup. */
+export const useInventoryStockAdjustCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryStockAdjustCreate>>, TError,InventoryStockAdjustCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryStockAdjustCreate>>,
+        TError,
+        InventoryStockAdjustCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryStockAdjustCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryStockDamageCreateResponse201 = {
+  data: Movement
+  status: 201
+}
+
+export type inventoryStockDamageCreateResponseSuccess = (inventoryStockDamageCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type inventoryStockDamageCreateResponse = (inventoryStockDamageCreateResponseSuccess)
+
+export const getInventoryStockDamageCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/stock/damage`
+}
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const inventoryStockDamageCreate = async (stockOperationRequest: StockOperationRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryStockDamageCreateResponse> => {
+
+  return apiFetch<inventoryStockDamageCreateResponse>(getInventoryStockDamageCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(stockOperationRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryStockDamageCreateMutationKey = () => ['inventoryStockDamageCreate'] as const;
+
+export const getInventoryStockDamageCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryStockDamageCreate>>, TError,InventoryStockDamageCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryStockDamageCreate>>, TError,InventoryStockDamageCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryStockDamageCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryStockDamageCreate>>, InventoryStockDamageCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inventoryStockDamageCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryStockDamageCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryStockDamageCreate>>>
+    export type InventoryStockDamageCreateMutationBody = StockOperationRequest
+    export type InventoryStockDamageCreateMutationError = ErrorType<unknown>
+    export type InventoryStockDamageCreateMutationVariables = {data: StockOperationRequest}
+
+    /** Stock per product variant: list, card, operations, lookup. */
+export const useInventoryStockDamageCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryStockDamageCreate>>, TError,InventoryStockDamageCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryStockDamageCreate>>,
+        TError,
+        InventoryStockDamageCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryStockDamageCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryStockLookupRetrieveResponse200 = {
+  data: VariantRef
+  status: 200
+}
+
+export type inventoryStockLookupRetrieveResponseSuccess = (inventoryStockLookupRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryStockLookupRetrieveResponse = (inventoryStockLookupRetrieveResponseSuccess)
+
+export const getInventoryStockLookupRetrieveUrl = (params: InventoryStockLookupRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/inventory/stock/lookup?${stringifiedParams}` : `/api/v1/admin/inventory/stock/lookup`
+}
+
+/**
+ * Find a variant by barcode or SKU (scanner input).
+ */
+export const inventoryStockLookupRetrieve = async (params: InventoryStockLookupRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryStockLookupRetrieveResponse> => {
+
+  return apiFetch<inventoryStockLookupRetrieveResponse>(getInventoryStockLookupRetrieveUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryStockLookupRetrieveQueryKey = (params?: InventoryStockLookupRetrieveParams,) => {
+    return [
+    `/api/v1/admin/inventory/stock/lookup`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getInventoryStockLookupRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>, TError = ErrorType<unknown>>(params: InventoryStockLookupRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryStockLookupRetrieveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>> = ({ signal }) => inventoryStockLookupRetrieve(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryStockLookupRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>>
+export type InventoryStockLookupRetrieveQueryError = ErrorType<unknown>
+
+
+/** Find a variant by barcode or SKU (scanner input). */
+export function useInventoryStockLookupRetrieve<TData = Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>, TError = ErrorType<unknown>>(
+ params: InventoryStockLookupRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Find a variant by barcode or SKU (scanner input). */
+export function useInventoryStockLookupRetrieve<TData = Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>, TError = ErrorType<unknown>>(
+ params: InventoryStockLookupRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Find a variant by barcode or SKU (scanner input). */
+export function useInventoryStockLookupRetrieve<TData = Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>, TError = ErrorType<unknown>>(
+ params: InventoryStockLookupRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Find a variant by barcode or SKU (scanner input). */
+export function useInventoryStockLookupRetrieve<TData = Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>, TError = ErrorType<unknown>>(
+ params: InventoryStockLookupRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryStockLookupRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryStockLookupRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryStockWriteOffCreateResponse201 = {
+  data: Movement
+  status: 201
+}
+
+export type inventoryStockWriteOffCreateResponseSuccess = (inventoryStockWriteOffCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type inventoryStockWriteOffCreateResponse = (inventoryStockWriteOffCreateResponseSuccess)
+
+export const getInventoryStockWriteOffCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/stock/write-off`
+}
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const inventoryStockWriteOffCreate = async (stockOperationRequest: StockOperationRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryStockWriteOffCreateResponse> => {
+
+  return apiFetch<inventoryStockWriteOffCreateResponse>(getInventoryStockWriteOffCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(stockOperationRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryStockWriteOffCreateMutationKey = () => ['inventoryStockWriteOffCreate'] as const;
+
+export const getInventoryStockWriteOffCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryStockWriteOffCreate>>, TError,InventoryStockWriteOffCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryStockWriteOffCreate>>, TError,InventoryStockWriteOffCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryStockWriteOffCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryStockWriteOffCreate>>, InventoryStockWriteOffCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inventoryStockWriteOffCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryStockWriteOffCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryStockWriteOffCreate>>>
+    export type InventoryStockWriteOffCreateMutationBody = StockOperationRequest
+    export type InventoryStockWriteOffCreateMutationError = ErrorType<unknown>
+    export type InventoryStockWriteOffCreateMutationVariables = {data: StockOperationRequest}
+
+    /** Stock per product variant: list, card, operations, lookup. */
+export const useInventoryStockWriteOffCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryStockWriteOffCreate>>, TError,InventoryStockWriteOffCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryStockWriteOffCreate>>,
+        TError,
+        InventoryStockWriteOffCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryStockWriteOffCreateMutationOptions(options), queryClient);
+    }
+
+export type inventorySuppliersListResponse200 = {
+  data: Supplier[]
+  status: 200
+}
+
+export type inventorySuppliersListResponseSuccess = (inventorySuppliersListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventorySuppliersListResponse = (inventorySuppliersListResponseSuccess)
+
+export const getInventorySuppliersListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/suppliers`
+}
+
+export const inventorySuppliersList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<inventorySuppliersListResponse> => {
+
+  return apiFetch<inventorySuppliersListResponse>(getInventorySuppliersListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventorySuppliersListQueryKey = () => {
+    return [
+    `/api/v1/admin/inventory/suppliers`
+    ] as const;
+    }
+
+
+export const getInventorySuppliersListQueryOptions = <TData = Awaited<ReturnType<typeof inventorySuppliersList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventorySuppliersListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventorySuppliersList>>> = ({ signal }) => inventorySuppliersList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventorySuppliersListQueryResult = NonNullable<Awaited<ReturnType<typeof inventorySuppliersList>>>
+export type InventorySuppliersListQueryError = ErrorType<unknown>
+
+
+export function useInventorySuppliersList<TData = Awaited<ReturnType<typeof inventorySuppliersList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventorySuppliersList>>,
+          TError,
+          Awaited<ReturnType<typeof inventorySuppliersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventorySuppliersList<TData = Awaited<ReturnType<typeof inventorySuppliersList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventorySuppliersList>>,
+          TError,
+          Awaited<ReturnType<typeof inventorySuppliersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventorySuppliersList<TData = Awaited<ReturnType<typeof inventorySuppliersList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventorySuppliersList<TData = Awaited<ReturnType<typeof inventorySuppliersList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventorySuppliersListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventorySuppliersCreateResponse201 = {
+  data: Supplier
+  status: 201
+}
+
+export type inventorySuppliersCreateResponseSuccess = (inventorySuppliersCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type inventorySuppliersCreateResponse = (inventorySuppliersCreateResponseSuccess)
+
+export const getInventorySuppliersCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/suppliers`
+}
+
+export const inventorySuppliersCreate = async (supplierWriteRequest?: SupplierWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventorySuppliersCreateResponse> => {
+
+  return apiFetch<inventorySuppliersCreateResponse>(getInventorySuppliersCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(supplierWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getInventorySuppliersCreateMutationKey = () => ['inventorySuppliersCreate'] as const;
+
+export const getInventorySuppliersCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventorySuppliersCreate>>, TError,InventorySuppliersCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventorySuppliersCreate>>, TError,InventorySuppliersCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventorySuppliersCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventorySuppliersCreate>>, InventorySuppliersCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inventorySuppliersCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventorySuppliersCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventorySuppliersCreate>>>
+    export type InventorySuppliersCreateMutationBody = SupplierWriteRequest | undefined
+    export type InventorySuppliersCreateMutationError = ErrorType<unknown>
+    export type InventorySuppliersCreateMutationVariables = {data?: SupplierWriteRequest}
+
+    export const useInventorySuppliersCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventorySuppliersCreate>>, TError,InventorySuppliersCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventorySuppliersCreate>>,
+        TError,
+        InventorySuppliersCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventorySuppliersCreateMutationOptions(options), queryClient);
+    }
+
+export type inventorySuppliersRetrieveResponse200 = {
+  data: Supplier
+  status: 200
+}
+
+export type inventorySuppliersRetrieveResponseSuccess = (inventorySuppliersRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventorySuppliersRetrieveResponse = (inventorySuppliersRetrieveResponseSuccess)
+
+export const getInventorySuppliersRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/suppliers/${id}`
+}
+
+export const inventorySuppliersRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventorySuppliersRetrieveResponse> => {
+
+  return apiFetch<inventorySuppliersRetrieveResponse>(getInventorySuppliersRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventorySuppliersRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/inventory/suppliers/${id}`
+    ] as const;
+    }
+
+
+export const getInventorySuppliersRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof inventorySuppliersRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventorySuppliersRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventorySuppliersRetrieve>>> = ({ signal }) => inventorySuppliersRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventorySuppliersRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof inventorySuppliersRetrieve>>>
+export type InventorySuppliersRetrieveQueryError = ErrorType<unknown>
+
+
+export function useInventorySuppliersRetrieve<TData = Awaited<ReturnType<typeof inventorySuppliersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventorySuppliersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventorySuppliersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventorySuppliersRetrieve<TData = Awaited<ReturnType<typeof inventorySuppliersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventorySuppliersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventorySuppliersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventorySuppliersRetrieve<TData = Awaited<ReturnType<typeof inventorySuppliersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventorySuppliersRetrieve<TData = Awaited<ReturnType<typeof inventorySuppliersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventorySuppliersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventorySuppliersRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventorySuppliersPartialUpdateResponse200 = {
+  data: Supplier
+  status: 200
+}
+
+export type inventorySuppliersPartialUpdateResponseSuccess = (inventorySuppliersPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventorySuppliersPartialUpdateResponse = (inventorySuppliersPartialUpdateResponseSuccess)
+
+export const getInventorySuppliersPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/suppliers/${id}`
+}
+
+export const inventorySuppliersPartialUpdate = async (id: string,
+    patchedSupplierWriteRequest?: PatchedSupplierWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventorySuppliersPartialUpdateResponse> => {
+
+  return apiFetch<inventorySuppliersPartialUpdateResponse>(getInventorySuppliersPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedSupplierWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getInventorySuppliersPartialUpdateMutationKey = () => ['inventorySuppliersPartialUpdate'] as const;
+
+export const getInventorySuppliersPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventorySuppliersPartialUpdate>>, TError,InventorySuppliersPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventorySuppliersPartialUpdate>>, TError,InventorySuppliersPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getInventorySuppliersPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventorySuppliersPartialUpdate>>, InventorySuppliersPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  inventorySuppliersPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventorySuppliersPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof inventorySuppliersPartialUpdate>>>
+    export type InventorySuppliersPartialUpdateMutationBody = PatchedSupplierWriteRequest | undefined
+    export type InventorySuppliersPartialUpdateMutationError = ErrorType<unknown>
+    export type InventorySuppliersPartialUpdateMutationVariables = {id: string;data?: PatchedSupplierWriteRequest}
+
+    export const useInventorySuppliersPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventorySuppliersPartialUpdate>>, TError,InventorySuppliersPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventorySuppliersPartialUpdate>>,
+        TError,
+        InventorySuppliersPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventorySuppliersPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type inventorySuppliersDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type inventorySuppliersDestroyResponseSuccess = (inventorySuppliersDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type inventorySuppliersDestroyResponse = (inventorySuppliersDestroyResponseSuccess)
+
+export const getInventorySuppliersDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/suppliers/${id}`
+}
+
+export const inventorySuppliersDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventorySuppliersDestroyResponse> => {
+
+  return apiFetch<inventorySuppliersDestroyResponse>(getInventorySuppliersDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventorySuppliersDestroyMutationKey = () => ['inventorySuppliersDestroy'] as const;
+
+export const getInventorySuppliersDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventorySuppliersDestroy>>, TError,InventorySuppliersDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventorySuppliersDestroy>>, TError,InventorySuppliersDestroyMutationVariables, TContext> => {
+
+const mutationKey = getInventorySuppliersDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventorySuppliersDestroy>>, InventorySuppliersDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  inventorySuppliersDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventorySuppliersDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof inventorySuppliersDestroy>>>
+
+    export type InventorySuppliersDestroyMutationError = ErrorType<unknown>
+    export type InventorySuppliersDestroyMutationVariables = {id: string}
+
+    export const useInventorySuppliersDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventorySuppliersDestroy>>, TError,InventorySuppliersDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventorySuppliersDestroy>>,
+        TError,
+        InventorySuppliersDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventorySuppliersDestroyMutationOptions(options), queryClient);
+    }
+
+export type inventoryTransfersListResponse200 = {
+  data: PaginatedTransferList
+  status: 200
+}
+
+export type inventoryTransfersListResponseSuccess = (inventoryTransfersListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryTransfersListResponse = (inventoryTransfersListResponseSuccess)
+
+export const getInventoryTransfersListUrl = (params?: InventoryTransfersListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/inventory/transfers?${stringifiedParams}` : `/api/v1/admin/inventory/transfers`
+}
+
+export const inventoryTransfersList = async (params?: InventoryTransfersListParams, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryTransfersListResponse> => {
+
+  return apiFetch<inventoryTransfersListResponse>(getInventoryTransfersListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryTransfersListQueryKey = (params?: InventoryTransfersListParams,) => {
+    return [
+    `/api/v1/admin/inventory/transfers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getInventoryTransfersListQueryOptions = <TData = Awaited<ReturnType<typeof inventoryTransfersList>>, TError = ErrorType<unknown>>(params?: InventoryTransfersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryTransfersListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryTransfersList>>> = ({ signal }) => inventoryTransfersList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryTransfersListQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryTransfersList>>>
+export type InventoryTransfersListQueryError = ErrorType<unknown>
+
+
+export function useInventoryTransfersList<TData = Awaited<ReturnType<typeof inventoryTransfersList>>, TError = ErrorType<unknown>>(
+ params: undefined |  InventoryTransfersListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryTransfersList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryTransfersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryTransfersList<TData = Awaited<ReturnType<typeof inventoryTransfersList>>, TError = ErrorType<unknown>>(
+ params?: InventoryTransfersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryTransfersList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryTransfersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryTransfersList<TData = Awaited<ReturnType<typeof inventoryTransfersList>>, TError = ErrorType<unknown>>(
+ params?: InventoryTransfersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryTransfersList<TData = Awaited<ReturnType<typeof inventoryTransfersList>>, TError = ErrorType<unknown>>(
+ params?: InventoryTransfersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryTransfersListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryTransfersCreateResponse201 = {
+  data: Transfer
+  status: 201
+}
+
+export type inventoryTransfersCreateResponseSuccess = (inventoryTransfersCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type inventoryTransfersCreateResponse = (inventoryTransfersCreateResponseSuccess)
+
+export const getInventoryTransfersCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/transfers`
+}
+
+export const inventoryTransfersCreate = async (transferWriteRequest: TransferWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryTransfersCreateResponse> => {
+
+  return apiFetch<inventoryTransfersCreateResponse>(getInventoryTransfersCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(transferWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryTransfersCreateMutationKey = () => ['inventoryTransfersCreate'] as const;
+
+export const getInventoryTransfersCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersCreate>>, TError,InventoryTransfersCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersCreate>>, TError,InventoryTransfersCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryTransfersCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryTransfersCreate>>, InventoryTransfersCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inventoryTransfersCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryTransfersCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryTransfersCreate>>>
+    export type InventoryTransfersCreateMutationBody = TransferWriteRequest
+    export type InventoryTransfersCreateMutationError = ErrorType<unknown>
+    export type InventoryTransfersCreateMutationVariables = {data: TransferWriteRequest}
+
+    export const useInventoryTransfersCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersCreate>>, TError,InventoryTransfersCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryTransfersCreate>>,
+        TError,
+        InventoryTransfersCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryTransfersCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryTransfersRetrieveResponse200 = {
+  data: Transfer
+  status: 200
+}
+
+export type inventoryTransfersRetrieveResponseSuccess = (inventoryTransfersRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryTransfersRetrieveResponse = (inventoryTransfersRetrieveResponseSuccess)
+
+export const getInventoryTransfersRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/transfers/${id}`
+}
+
+export const inventoryTransfersRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryTransfersRetrieveResponse> => {
+
+  return apiFetch<inventoryTransfersRetrieveResponse>(getInventoryTransfersRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryTransfersRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/inventory/transfers/${id}`
+    ] as const;
+    }
+
+
+export const getInventoryTransfersRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof inventoryTransfersRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryTransfersRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryTransfersRetrieve>>> = ({ signal }) => inventoryTransfersRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryTransfersRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryTransfersRetrieve>>>
+export type InventoryTransfersRetrieveQueryError = ErrorType<unknown>
+
+
+export function useInventoryTransfersRetrieve<TData = Awaited<ReturnType<typeof inventoryTransfersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryTransfersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryTransfersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryTransfersRetrieve<TData = Awaited<ReturnType<typeof inventoryTransfersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryTransfersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryTransfersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryTransfersRetrieve<TData = Awaited<ReturnType<typeof inventoryTransfersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useInventoryTransfersRetrieve<TData = Awaited<ReturnType<typeof inventoryTransfersRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryTransfersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryTransfersRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryTransfersCancelCreateResponse200 = {
+  data: Transfer
+  status: 200
+}
+
+export type inventoryTransfersCancelCreateResponseSuccess = (inventoryTransfersCancelCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryTransfersCancelCreateResponse = (inventoryTransfersCancelCreateResponseSuccess)
+
+export const getInventoryTransfersCancelCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/transfers/${id}/cancel`
+}
+
+export const inventoryTransfersCancelCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryTransfersCancelCreateResponse> => {
+
+  return apiFetch<inventoryTransfersCancelCreateResponse>(getInventoryTransfersCancelCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryTransfersCancelCreateMutationKey = () => ['inventoryTransfersCancelCreate'] as const;
+
+export const getInventoryTransfersCancelCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersCancelCreate>>, TError,InventoryTransfersCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersCancelCreate>>, TError,InventoryTransfersCancelCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryTransfersCancelCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryTransfersCancelCreate>>, InventoryTransfersCancelCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  inventoryTransfersCancelCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryTransfersCancelCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryTransfersCancelCreate>>>
+
+    export type InventoryTransfersCancelCreateMutationError = ErrorType<unknown>
+    export type InventoryTransfersCancelCreateMutationVariables = {id: string}
+
+    export const useInventoryTransfersCancelCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersCancelCreate>>, TError,InventoryTransfersCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryTransfersCancelCreate>>,
+        TError,
+        InventoryTransfersCancelCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryTransfersCancelCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryTransfersDispatchCreateResponse200 = {
+  data: Transfer
+  status: 200
+}
+
+export type inventoryTransfersDispatchCreateResponseSuccess = (inventoryTransfersDispatchCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryTransfersDispatchCreateResponse = (inventoryTransfersDispatchCreateResponseSuccess)
+
+export const getInventoryTransfersDispatchCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/transfers/${id}/dispatch`
+}
+
+export const inventoryTransfersDispatchCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryTransfersDispatchCreateResponse> => {
+
+  return apiFetch<inventoryTransfersDispatchCreateResponse>(getInventoryTransfersDispatchCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryTransfersDispatchCreateMutationKey = () => ['inventoryTransfersDispatchCreate'] as const;
+
+export const getInventoryTransfersDispatchCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersDispatchCreate>>, TError,InventoryTransfersDispatchCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersDispatchCreate>>, TError,InventoryTransfersDispatchCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryTransfersDispatchCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryTransfersDispatchCreate>>, InventoryTransfersDispatchCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  inventoryTransfersDispatchCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryTransfersDispatchCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryTransfersDispatchCreate>>>
+
+    export type InventoryTransfersDispatchCreateMutationError = ErrorType<unknown>
+    export type InventoryTransfersDispatchCreateMutationVariables = {id: string}
+
+    export const useInventoryTransfersDispatchCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersDispatchCreate>>, TError,InventoryTransfersDispatchCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryTransfersDispatchCreate>>,
+        TError,
+        InventoryTransfersDispatchCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryTransfersDispatchCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryTransfersReceiveCreateResponse200 = {
+  data: Transfer
+  status: 200
+}
+
+export type inventoryTransfersReceiveCreateResponseSuccess = (inventoryTransfersReceiveCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryTransfersReceiveCreateResponse = (inventoryTransfersReceiveCreateResponseSuccess)
+
+export const getInventoryTransfersReceiveCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/transfers/${id}/receive`
+}
+
+export const inventoryTransfersReceiveCreate = async (id: string,
+    receiveTransferRequest?: ReceiveTransferRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryTransfersReceiveCreateResponse> => {
+
+  return apiFetch<inventoryTransfersReceiveCreateResponse>(getInventoryTransfersReceiveCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(receiveTransferRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryTransfersReceiveCreateMutationKey = () => ['inventoryTransfersReceiveCreate'] as const;
+
+export const getInventoryTransfersReceiveCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersReceiveCreate>>, TError,InventoryTransfersReceiveCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersReceiveCreate>>, TError,InventoryTransfersReceiveCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryTransfersReceiveCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryTransfersReceiveCreate>>, InventoryTransfersReceiveCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  inventoryTransfersReceiveCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryTransfersReceiveCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryTransfersReceiveCreate>>>
+    export type InventoryTransfersReceiveCreateMutationBody = ReceiveTransferRequest | undefined
+    export type InventoryTransfersReceiveCreateMutationError = ErrorType<unknown>
+    export type InventoryTransfersReceiveCreateMutationVariables = {id: string;data?: ReceiveTransferRequest}
+
+    export const useInventoryTransfersReceiveCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryTransfersReceiveCreate>>, TError,InventoryTransfersReceiveCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryTransfersReceiveCreate>>,
+        TError,
+        InventoryTransfersReceiveCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryTransfersReceiveCreateMutationOptions(options), queryClient);
     }
 
 export type modulesListResponse200 = {

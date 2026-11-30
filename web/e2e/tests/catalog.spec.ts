@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { PASSWORD, adminUrl, storeUrl } from "./env";
+import { PASSWORD, adminUrl, storeApi } from "./env";
 
 test.describe.configure({ mode: "serial" });
 
@@ -107,21 +107,21 @@ test("owner creates a variable product with generated variants and activates it"
   await expect(page.getByRole("heading", { name: polo })).toBeVisible();
 
   // Not public while it is a draft.
-  expect((await page.request.get(storeUrl("demo", `/api/v1/store/catalog/products/${poloSlug}`))).status()).toBe(404);
+  expect((await storeApi(page.context(), "demo", `/api/v1/store/catalog/products/${poloSlug}`)).status).toBe(404);
 
   await page.getByLabel("Status").selectOption("active");
   await page.getByRole("button", { name: "Save product" }).click();
   await expect(page.getByText("Product saved.")).toBeVisible();
 
-  const detail = await page.request.get(storeUrl("demo", `/api/v1/store/catalog/products/${poloSlug}`));
-  expect(detail.status()).toBe(200);
-  const body = await detail.json();
+  const detail = await storeApi(page.context(), "demo", `/api/v1/store/catalog/products/${poloSlug}`);
+  expect(detail.status).toBe(200);
+  const body = detail.body;
   expect(body.variants.map((v: { price: string }) => v.price).sort()).toEqual(["799.00", "849.00"]);
   expect(body.specifications).toEqual([{ code: `fabric_${run}`, name: fabric, value: "Organic pique" }]);
   expect(JSON.stringify(body)).not.toContain("cost");
 
-  const filtered = await page.request.get(storeUrl("demo", `/api/v1/store/catalog/products?f.${colorCode}=blue&q=pique`));
-  const names = (await filtered.json()).results.map((p: { name: string }) => p.name);
+  const filtered = await storeApi(page.context(), "demo", `/api/v1/store/catalog/products?f.${colorCode}=blue&q=pique`);
+  const names = filtered.body.results.map((p: { name: string }) => p.name);
   expect(names).toContain(polo);
 });
 
@@ -144,6 +144,6 @@ test("bulk archive removes the product from the store", async ({ page }) => {
   await page.getByLabel(`Select ${polo}`).check();
   await page.getByRole("button", { name: "Archive" }).click();
   await expect(page.getByText("1 product(s) updated.")).toBeVisible();
-  const r = await page.request.get(storeUrl("demo", `/api/v1/store/catalog/products/${poloSlug}`));
-  expect(r.status()).toBe(404);
+  const r = await storeApi(page.context(), "demo", `/api/v1/store/catalog/products/${poloSlug}`);
+  expect(r.status).toBe(404);
 });

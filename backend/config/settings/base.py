@@ -8,6 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -75,6 +76,7 @@ INSTALLED_APPS = [
     "apps.support",
     "apps.builder",
     "apps.catalog",
+    "apps.inventory",
 ]
 
 MIDDLEWARE = [
@@ -235,6 +237,14 @@ CELERY_BEAT_SCHEDULE = {
     "publish-scheduled-pages": {
         "task": "apps.builder.tasks.publish_scheduled_pages",
         "schedule": 60.0,
+    },
+    "release-expired-reservations": {
+        "task": "apps.inventory.tasks.release_expired_reservations",
+        "schedule": 60.0,
+    },
+    "low-stock-digest": {
+        "task": "apps.inventory.tasks.send_low_stock_digests",
+        "schedule": crontab(hour=6, minute=0),
     },
 }
 

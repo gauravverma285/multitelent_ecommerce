@@ -899,8 +899,11 @@ def test_public_catalog_visibility_filters_search_and_sort(client, setup) -> Non
         "Organic": "Yes",
         "GSM": "220",
     }
+    # Cost and barcode never appear: check keys and the exact cost value (a bare "300" could
+    # occur inside a random UUID and made this assertion flaky).
     flat = str(detail)
-    assert "cost" not in flat and "300" not in flat and "barcode" not in flat
+    assert all("cost" not in v and "barcode" not in v for v in detail["variants"])
+    assert "cost" not in detail and "300.00" not in flat and "barcode" not in flat
     assert get(client, "/products/secret-draft").status_code == 404
 
     # Deactivating a parent category hides its whole subtree and their products.

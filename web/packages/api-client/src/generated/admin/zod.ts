@@ -2061,6 +2061,1904 @@ export const CatalogProductsVariantMatrixCreateResponseItem = zod.object({
 export const CatalogProductsVariantMatrixCreateResponse = zod.array(CatalogProductsVariantMatrixCreateResponseItem)
 
 
+export const InventoryCountsListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const inventoryCountsListResponseResultsItemNumberMax = 20;
+
+export const inventoryCountsListResponseResultsItemNoteMax = 300;
+
+
+
+export const InventoryCountsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryCountsListResponseResultsItemNumberMax),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "note": zod.string().max(inventoryCountsListResponseResultsItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "expected": zod.int(),
+  "counted": zod.int()
+}))
+}))
+})
+
+
+export const InventoryCountsCreateBody = zod.object({
+  "location": zod.uuid(),
+  "note": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "counted": zod.int(),
+  "batch": zod.uuid().nullish(),
+  "batch_number": zod.string().optional(),
+  "expires_on": zod.string().nullish()
+}))
+})
+
+export const inventoryCountsCreateResponseNumberMax = 20;
+
+export const inventoryCountsCreateResponseNoteMax = 300;
+
+
+
+export const InventoryCountsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryCountsCreateResponseNumberMax),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "note": zod.string().max(inventoryCountsCreateResponseNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "expected": zod.int(),
+  "counted": zod.int()
+}))
+})
+
+
+export const InventoryCountsRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this stock count.')
+})
+
+export const inventoryCountsRetrieveResponseNumberMax = 20;
+
+export const inventoryCountsRetrieveResponseNoteMax = 300;
+
+
+
+export const InventoryCountsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryCountsRetrieveResponseNumberMax),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "note": zod.string().max(inventoryCountsRetrieveResponseNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "expected": zod.int(),
+  "counted": zod.int()
+}))
+})
+
+
+export const inventoryLocationsListResponseCodeMax = 40;
+
+
+export const inventoryLocationsListResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const inventoryLocationsListResponseNameMax = 120;
+
+export const inventoryLocationsListResponseAddressLine1Max = 200;
+
+export const inventoryLocationsListResponseAddressLine2Max = 200;
+
+export const inventoryLocationsListResponseCityMax = 100;
+
+export const inventoryLocationsListResponseStateMax = 100;
+
+export const inventoryLocationsListResponsePostalCodeMax = 20;
+
+export const inventoryLocationsListResponseCountryMax = 2;
+
+export const inventoryLocationsListResponsePhoneMax = 30;
+
+
+
+export const InventoryLocationsListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(inventoryLocationsListResponseCodeMax).regex(inventoryLocationsListResponseCodeRegExp),
+  "name": zod.string().max(inventoryLocationsListResponseNameMax),
+  "type": zod.enum(['warehouse', 'store', 'seller']).optional().describe('* `warehouse` - Warehouse\n* `store` - Store\n* `seller` - Seller location'),
+  "address_line1": zod.string().max(inventoryLocationsListResponseAddressLine1Max).optional(),
+  "address_line2": zod.string().max(inventoryLocationsListResponseAddressLine2Max).optional(),
+  "city": zod.string().max(inventoryLocationsListResponseCityMax).optional(),
+  "state": zod.string().max(inventoryLocationsListResponseStateMax).optional(),
+  "postal_code": zod.string().max(inventoryLocationsListResponsePostalCodeMax).optional(),
+  "country": zod.string().max(inventoryLocationsListResponseCountryMax).optional(),
+  "phone": zod.string().max(inventoryLocationsListResponsePhoneMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_default": zod.boolean().optional(),
+  "fulfils_online": zod.boolean().optional()
+})
+export const InventoryLocationsListResponse = zod.array(InventoryLocationsListResponseItem)
+
+
+export const InventoryLocationsCreateBody = zod.object({
+  "code": zod.string().optional(),
+  "name": zod.string().optional(),
+  "type": zod.enum(['warehouse', 'store']).optional().describe('* `warehouse` - warehouse\n* `store` - store'),
+  "address_line1": zod.string().optional(),
+  "address_line2": zod.string().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "postal_code": zod.string().optional(),
+  "country": zod.string().optional(),
+  "phone": zod.string().optional(),
+  "is_active": zod.boolean().optional(),
+  "is_default": zod.boolean().optional(),
+  "fulfils_online": zod.boolean().optional()
+})
+
+export const inventoryLocationsCreateResponseCodeMax = 40;
+
+
+export const inventoryLocationsCreateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const inventoryLocationsCreateResponseNameMax = 120;
+
+export const inventoryLocationsCreateResponseAddressLine1Max = 200;
+
+export const inventoryLocationsCreateResponseAddressLine2Max = 200;
+
+export const inventoryLocationsCreateResponseCityMax = 100;
+
+export const inventoryLocationsCreateResponseStateMax = 100;
+
+export const inventoryLocationsCreateResponsePostalCodeMax = 20;
+
+export const inventoryLocationsCreateResponseCountryMax = 2;
+
+export const inventoryLocationsCreateResponsePhoneMax = 30;
+
+
+
+export const InventoryLocationsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(inventoryLocationsCreateResponseCodeMax).regex(inventoryLocationsCreateResponseCodeRegExp),
+  "name": zod.string().max(inventoryLocationsCreateResponseNameMax),
+  "type": zod.enum(['warehouse', 'store', 'seller']).optional().describe('* `warehouse` - Warehouse\n* `store` - Store\n* `seller` - Seller location'),
+  "address_line1": zod.string().max(inventoryLocationsCreateResponseAddressLine1Max).optional(),
+  "address_line2": zod.string().max(inventoryLocationsCreateResponseAddressLine2Max).optional(),
+  "city": zod.string().max(inventoryLocationsCreateResponseCityMax).optional(),
+  "state": zod.string().max(inventoryLocationsCreateResponseStateMax).optional(),
+  "postal_code": zod.string().max(inventoryLocationsCreateResponsePostalCodeMax).optional(),
+  "country": zod.string().max(inventoryLocationsCreateResponseCountryMax).optional(),
+  "phone": zod.string().max(inventoryLocationsCreateResponsePhoneMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_default": zod.boolean().optional(),
+  "fulfils_online": zod.boolean().optional()
+})
+
+
+export const InventoryLocationsRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this location.')
+})
+
+export const inventoryLocationsRetrieveResponseCodeMax = 40;
+
+
+export const inventoryLocationsRetrieveResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const inventoryLocationsRetrieveResponseNameMax = 120;
+
+export const inventoryLocationsRetrieveResponseAddressLine1Max = 200;
+
+export const inventoryLocationsRetrieveResponseAddressLine2Max = 200;
+
+export const inventoryLocationsRetrieveResponseCityMax = 100;
+
+export const inventoryLocationsRetrieveResponseStateMax = 100;
+
+export const inventoryLocationsRetrieveResponsePostalCodeMax = 20;
+
+export const inventoryLocationsRetrieveResponseCountryMax = 2;
+
+export const inventoryLocationsRetrieveResponsePhoneMax = 30;
+
+
+
+export const InventoryLocationsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(inventoryLocationsRetrieveResponseCodeMax).regex(inventoryLocationsRetrieveResponseCodeRegExp),
+  "name": zod.string().max(inventoryLocationsRetrieveResponseNameMax),
+  "type": zod.enum(['warehouse', 'store', 'seller']).optional().describe('* `warehouse` - Warehouse\n* `store` - Store\n* `seller` - Seller location'),
+  "address_line1": zod.string().max(inventoryLocationsRetrieveResponseAddressLine1Max).optional(),
+  "address_line2": zod.string().max(inventoryLocationsRetrieveResponseAddressLine2Max).optional(),
+  "city": zod.string().max(inventoryLocationsRetrieveResponseCityMax).optional(),
+  "state": zod.string().max(inventoryLocationsRetrieveResponseStateMax).optional(),
+  "postal_code": zod.string().max(inventoryLocationsRetrieveResponsePostalCodeMax).optional(),
+  "country": zod.string().max(inventoryLocationsRetrieveResponseCountryMax).optional(),
+  "phone": zod.string().max(inventoryLocationsRetrieveResponsePhoneMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_default": zod.boolean().optional(),
+  "fulfils_online": zod.boolean().optional()
+})
+
+
+export const InventoryLocationsPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this location.')
+})
+
+export const InventoryLocationsPartialUpdateBody = zod.object({
+  "code": zod.string().optional(),
+  "name": zod.string().optional(),
+  "type": zod.enum(['warehouse', 'store']).optional().describe('* `warehouse` - warehouse\n* `store` - store'),
+  "address_line1": zod.string().optional(),
+  "address_line2": zod.string().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "postal_code": zod.string().optional(),
+  "country": zod.string().optional(),
+  "phone": zod.string().optional(),
+  "is_active": zod.boolean().optional(),
+  "is_default": zod.boolean().optional(),
+  "fulfils_online": zod.boolean().optional()
+})
+
+export const inventoryLocationsPartialUpdateResponseCodeMax = 40;
+
+
+export const inventoryLocationsPartialUpdateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const inventoryLocationsPartialUpdateResponseNameMax = 120;
+
+export const inventoryLocationsPartialUpdateResponseAddressLine1Max = 200;
+
+export const inventoryLocationsPartialUpdateResponseAddressLine2Max = 200;
+
+export const inventoryLocationsPartialUpdateResponseCityMax = 100;
+
+export const inventoryLocationsPartialUpdateResponseStateMax = 100;
+
+export const inventoryLocationsPartialUpdateResponsePostalCodeMax = 20;
+
+export const inventoryLocationsPartialUpdateResponseCountryMax = 2;
+
+export const inventoryLocationsPartialUpdateResponsePhoneMax = 30;
+
+
+
+export const InventoryLocationsPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(inventoryLocationsPartialUpdateResponseCodeMax).regex(inventoryLocationsPartialUpdateResponseCodeRegExp),
+  "name": zod.string().max(inventoryLocationsPartialUpdateResponseNameMax),
+  "type": zod.enum(['warehouse', 'store', 'seller']).optional().describe('* `warehouse` - Warehouse\n* `store` - Store\n* `seller` - Seller location'),
+  "address_line1": zod.string().max(inventoryLocationsPartialUpdateResponseAddressLine1Max).optional(),
+  "address_line2": zod.string().max(inventoryLocationsPartialUpdateResponseAddressLine2Max).optional(),
+  "city": zod.string().max(inventoryLocationsPartialUpdateResponseCityMax).optional(),
+  "state": zod.string().max(inventoryLocationsPartialUpdateResponseStateMax).optional(),
+  "postal_code": zod.string().max(inventoryLocationsPartialUpdateResponsePostalCodeMax).optional(),
+  "country": zod.string().max(inventoryLocationsPartialUpdateResponseCountryMax).optional(),
+  "phone": zod.string().max(inventoryLocationsPartialUpdateResponsePhoneMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "is_default": zod.boolean().optional(),
+  "fulfils_online": zod.boolean().optional()
+})
+
+
+export const InventoryLocationsDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this location.')
+})
+
+export const InventoryLocationsDestroyResponse = zod.void()
+
+
+export const InventoryMovementsListQueryParams = zod.object({
+  "date_from": zod.iso.date().optional(),
+  "date_to": zod.iso.date().optional(),
+  "kind": zod.string().optional(),
+  "location": zod.uuid().optional(),
+  "page": zod.int().optional(),
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "variant": zod.uuid().optional()
+})
+
+export const inventoryMovementsListResponseResultsItemOnHandChangeMin = -2147483648;
+export const inventoryMovementsListResponseResultsItemOnHandChangeMax = 2147483647;
+
+export const inventoryMovementsListResponseResultsItemReservedChangeMin = -2147483648;
+export const inventoryMovementsListResponseResultsItemReservedChangeMax = 2147483647;
+
+export const inventoryMovementsListResponseResultsItemDamagedChangeMin = -2147483648;
+export const inventoryMovementsListResponseResultsItemDamagedChangeMax = 2147483647;
+
+export const inventoryMovementsListResponseResultsItemOnHandAfterMin = -2147483648;
+export const inventoryMovementsListResponseResultsItemOnHandAfterMax = 2147483647;
+
+export const inventoryMovementsListResponseResultsItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,4})?$');
+export const inventoryMovementsListResponseResultsItemReasonMax = 30;
+
+export const inventoryMovementsListResponseResultsItemNoteMax = 300;
+
+export const inventoryMovementsListResponseResultsItemReferenceMax = 60;
+
+
+
+export const InventoryMovementsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.enum(['receipt', 'adjustment', 'count', 'damage', 'write_off', 'transfer_out', 'transfer_in', 'reserve', 'release', 'sale', 'return']).describe('* `receipt` - Goods received\n* `adjustment` - Adjustment\n* `count` - Stock count\n* `damage` - Marked damaged\n* `write_off` - Damaged written off\n* `transfer_out` - Transfer out\n* `transfer_in` - Transfer in\n* `reserve` - Reserved\n* `release` - Reservation released\n* `sale` - Sold\n* `return` - Returned'),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "batch": zod.uuid().nullish(),
+  "batch_number": zod.string().optional(),
+  "on_hand_change": zod.int().min(inventoryMovementsListResponseResultsItemOnHandChangeMin).max(inventoryMovementsListResponseResultsItemOnHandChangeMax).optional(),
+  "reserved_change": zod.int().min(inventoryMovementsListResponseResultsItemReservedChangeMin).max(inventoryMovementsListResponseResultsItemReservedChangeMax).optional(),
+  "damaged_change": zod.int().min(inventoryMovementsListResponseResultsItemDamagedChangeMin).max(inventoryMovementsListResponseResultsItemDamagedChangeMax).optional(),
+  "on_hand_after": zod.int().min(inventoryMovementsListResponseResultsItemOnHandAfterMin).max(inventoryMovementsListResponseResultsItemOnHandAfterMax),
+  "unit_cost": zod.stringFormat('decimal', inventoryMovementsListResponseResultsItemUnitCostRegExp).nullish(),
+  "reason": zod.string().max(inventoryMovementsListResponseResultsItemReasonMax).optional(),
+  "note": zod.string().max(inventoryMovementsListResponseResultsItemNoteMax).optional(),
+  "reference": zod.string().max(inventoryMovementsListResponseResultsItemReferenceMax).optional(),
+  "created_by_id": zod.uuid().nullish()
+}))
+})
+
+
+/**
+ * CSV of the filtered movements (streamed; spreadsheet formula injection neutralised).
+ */
+export const InventoryMovementsExportRetrieveQueryParams = zod.object({
+  "date_from": zod.iso.date().optional(),
+  "date_to": zod.iso.date().optional(),
+  "kind": zod.string().optional(),
+  "location": zod.uuid().optional(),
+  "variant": zod.uuid().optional()
+})
+
+export const InventoryMovementsExportRetrieveResponse = zod.unknown()
+
+
+export const InventoryPurchaseOrdersListQueryParams = zod.object({
+  "page": zod.int().optional(),
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "status": zod.string().optional(),
+  "supplier": zod.uuid().optional()
+})
+
+export const inventoryPurchaseOrdersListResponseResultsItemNumberMax = 20;
+
+export const inventoryPurchaseOrdersListResponseResultsItemNotesMax = 2000;
+
+export const inventoryPurchaseOrdersListResponseResultsItemCurrencyMax = 3;
+
+export const inventoryPurchaseOrdersListResponseResultsItemLinesItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const inventoryPurchaseOrdersListResponseResultsItemReceiptsItemNumberMax = 20;
+
+export const inventoryPurchaseOrdersListResponseResultsItemReceiptsItemNoteMax = 300;
+
+
+
+export const InventoryPurchaseOrdersListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersListResponseResultsItemNumberMax),
+  "status": zod.enum(['draft', 'ordered', 'partially_received', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `ordered` - Ordered\n* `partially_received` - Partially received\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "supplier": zod.uuid(),
+  "supplier_name": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "expected_on": zod.iso.date().nullish(),
+  "notes": zod.string().max(inventoryPurchaseOrdersListResponseResultsItemNotesMax).optional(),
+  "currency": zod.string().max(inventoryPurchaseOrdersListResponseResultsItemCurrencyMax).optional(),
+  "ordered_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "quantity": zod.int(),
+  "received_quantity": zod.int(),
+  "unit_cost": zod.stringFormat('decimal', inventoryPurchaseOrdersListResponseResultsItemLinesItemUnitCostRegExp),
+  "track_batches": zod.boolean()
+})),
+  "receipts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersListResponseResultsItemReceiptsItemNumberMax),
+  "note": zod.string().max(inventoryPurchaseOrdersListResponseResultsItemReceiptsItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "sku": zod.string(),
+  "quantity": zod.int(),
+  "batch_number": zod.string().optional()
+}))
+})),
+  "total": zod.string()
+}))
+})
+
+
+export const inventoryPurchaseOrdersCreateBodyLinesItemUnitCostMin = 1;
+
+
+
+export const InventoryPurchaseOrdersCreateBody = zod.object({
+  "supplier": zod.uuid(),
+  "location": zod.uuid(),
+  "expected_on": zod.string().nullish(),
+  "notes": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "unit_cost": zod.string().min(inventoryPurchaseOrdersCreateBodyLinesItemUnitCostMin)
+}))
+})
+
+export const inventoryPurchaseOrdersCreateResponseNumberMax = 20;
+
+export const inventoryPurchaseOrdersCreateResponseNotesMax = 2000;
+
+export const inventoryPurchaseOrdersCreateResponseCurrencyMax = 3;
+
+export const inventoryPurchaseOrdersCreateResponseLinesItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const inventoryPurchaseOrdersCreateResponseReceiptsItemNumberMax = 20;
+
+export const inventoryPurchaseOrdersCreateResponseReceiptsItemNoteMax = 300;
+
+
+
+export const InventoryPurchaseOrdersCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersCreateResponseNumberMax),
+  "status": zod.enum(['draft', 'ordered', 'partially_received', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `ordered` - Ordered\n* `partially_received` - Partially received\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "supplier": zod.uuid(),
+  "supplier_name": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "expected_on": zod.iso.date().nullish(),
+  "notes": zod.string().max(inventoryPurchaseOrdersCreateResponseNotesMax).optional(),
+  "currency": zod.string().max(inventoryPurchaseOrdersCreateResponseCurrencyMax).optional(),
+  "ordered_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "quantity": zod.int(),
+  "received_quantity": zod.int(),
+  "unit_cost": zod.stringFormat('decimal', inventoryPurchaseOrdersCreateResponseLinesItemUnitCostRegExp),
+  "track_batches": zod.boolean()
+})),
+  "receipts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersCreateResponseReceiptsItemNumberMax),
+  "note": zod.string().max(inventoryPurchaseOrdersCreateResponseReceiptsItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "sku": zod.string(),
+  "quantity": zod.int(),
+  "batch_number": zod.string().optional()
+}))
+})),
+  "total": zod.string()
+})
+
+
+export const InventoryPurchaseOrdersRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this purchase order.')
+})
+
+export const inventoryPurchaseOrdersRetrieveResponseNumberMax = 20;
+
+export const inventoryPurchaseOrdersRetrieveResponseNotesMax = 2000;
+
+export const inventoryPurchaseOrdersRetrieveResponseCurrencyMax = 3;
+
+export const inventoryPurchaseOrdersRetrieveResponseLinesItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const inventoryPurchaseOrdersRetrieveResponseReceiptsItemNumberMax = 20;
+
+export const inventoryPurchaseOrdersRetrieveResponseReceiptsItemNoteMax = 300;
+
+
+
+export const InventoryPurchaseOrdersRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersRetrieveResponseNumberMax),
+  "status": zod.enum(['draft', 'ordered', 'partially_received', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `ordered` - Ordered\n* `partially_received` - Partially received\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "supplier": zod.uuid(),
+  "supplier_name": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "expected_on": zod.iso.date().nullish(),
+  "notes": zod.string().max(inventoryPurchaseOrdersRetrieveResponseNotesMax).optional(),
+  "currency": zod.string().max(inventoryPurchaseOrdersRetrieveResponseCurrencyMax).optional(),
+  "ordered_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "quantity": zod.int(),
+  "received_quantity": zod.int(),
+  "unit_cost": zod.stringFormat('decimal', inventoryPurchaseOrdersRetrieveResponseLinesItemUnitCostRegExp),
+  "track_batches": zod.boolean()
+})),
+  "receipts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersRetrieveResponseReceiptsItemNumberMax),
+  "note": zod.string().max(inventoryPurchaseOrdersRetrieveResponseReceiptsItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "sku": zod.string(),
+  "quantity": zod.int(),
+  "batch_number": zod.string().optional()
+}))
+})),
+  "total": zod.string()
+})
+
+
+export const InventoryPurchaseOrdersUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this purchase order.')
+})
+
+export const inventoryPurchaseOrdersUpdateBodyLinesItemUnitCostMin = 1;
+
+
+
+export const InventoryPurchaseOrdersUpdateBody = zod.object({
+  "supplier": zod.uuid(),
+  "location": zod.uuid(),
+  "expected_on": zod.string().nullish(),
+  "notes": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "unit_cost": zod.string().min(inventoryPurchaseOrdersUpdateBodyLinesItemUnitCostMin)
+}))
+})
+
+export const inventoryPurchaseOrdersUpdateResponseNumberMax = 20;
+
+export const inventoryPurchaseOrdersUpdateResponseNotesMax = 2000;
+
+export const inventoryPurchaseOrdersUpdateResponseCurrencyMax = 3;
+
+export const inventoryPurchaseOrdersUpdateResponseLinesItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const inventoryPurchaseOrdersUpdateResponseReceiptsItemNumberMax = 20;
+
+export const inventoryPurchaseOrdersUpdateResponseReceiptsItemNoteMax = 300;
+
+
+
+export const InventoryPurchaseOrdersUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersUpdateResponseNumberMax),
+  "status": zod.enum(['draft', 'ordered', 'partially_received', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `ordered` - Ordered\n* `partially_received` - Partially received\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "supplier": zod.uuid(),
+  "supplier_name": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "expected_on": zod.iso.date().nullish(),
+  "notes": zod.string().max(inventoryPurchaseOrdersUpdateResponseNotesMax).optional(),
+  "currency": zod.string().max(inventoryPurchaseOrdersUpdateResponseCurrencyMax).optional(),
+  "ordered_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "quantity": zod.int(),
+  "received_quantity": zod.int(),
+  "unit_cost": zod.stringFormat('decimal', inventoryPurchaseOrdersUpdateResponseLinesItemUnitCostRegExp),
+  "track_batches": zod.boolean()
+})),
+  "receipts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersUpdateResponseReceiptsItemNumberMax),
+  "note": zod.string().max(inventoryPurchaseOrdersUpdateResponseReceiptsItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "sku": zod.string(),
+  "quantity": zod.int(),
+  "batch_number": zod.string().optional()
+}))
+})),
+  "total": zod.string()
+})
+
+
+export const InventoryPurchaseOrdersCancelCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this purchase order.')
+})
+
+export const inventoryPurchaseOrdersCancelCreateResponseNumberMax = 20;
+
+export const inventoryPurchaseOrdersCancelCreateResponseNotesMax = 2000;
+
+export const inventoryPurchaseOrdersCancelCreateResponseCurrencyMax = 3;
+
+export const inventoryPurchaseOrdersCancelCreateResponseLinesItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const inventoryPurchaseOrdersCancelCreateResponseReceiptsItemNumberMax = 20;
+
+export const inventoryPurchaseOrdersCancelCreateResponseReceiptsItemNoteMax = 300;
+
+
+
+export const InventoryPurchaseOrdersCancelCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersCancelCreateResponseNumberMax),
+  "status": zod.enum(['draft', 'ordered', 'partially_received', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `ordered` - Ordered\n* `partially_received` - Partially received\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "supplier": zod.uuid(),
+  "supplier_name": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "expected_on": zod.iso.date().nullish(),
+  "notes": zod.string().max(inventoryPurchaseOrdersCancelCreateResponseNotesMax).optional(),
+  "currency": zod.string().max(inventoryPurchaseOrdersCancelCreateResponseCurrencyMax).optional(),
+  "ordered_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "quantity": zod.int(),
+  "received_quantity": zod.int(),
+  "unit_cost": zod.stringFormat('decimal', inventoryPurchaseOrdersCancelCreateResponseLinesItemUnitCostRegExp),
+  "track_batches": zod.boolean()
+})),
+  "receipts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersCancelCreateResponseReceiptsItemNumberMax),
+  "note": zod.string().max(inventoryPurchaseOrdersCancelCreateResponseReceiptsItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "sku": zod.string(),
+  "quantity": zod.int(),
+  "batch_number": zod.string().optional()
+}))
+})),
+  "total": zod.string()
+})
+
+
+export const InventoryPurchaseOrdersPlaceCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this purchase order.')
+})
+
+export const inventoryPurchaseOrdersPlaceCreateResponseNumberMax = 20;
+
+export const inventoryPurchaseOrdersPlaceCreateResponseNotesMax = 2000;
+
+export const inventoryPurchaseOrdersPlaceCreateResponseCurrencyMax = 3;
+
+export const inventoryPurchaseOrdersPlaceCreateResponseLinesItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const inventoryPurchaseOrdersPlaceCreateResponseReceiptsItemNumberMax = 20;
+
+export const inventoryPurchaseOrdersPlaceCreateResponseReceiptsItemNoteMax = 300;
+
+
+
+export const InventoryPurchaseOrdersPlaceCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersPlaceCreateResponseNumberMax),
+  "status": zod.enum(['draft', 'ordered', 'partially_received', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `ordered` - Ordered\n* `partially_received` - Partially received\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "supplier": zod.uuid(),
+  "supplier_name": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "expected_on": zod.iso.date().nullish(),
+  "notes": zod.string().max(inventoryPurchaseOrdersPlaceCreateResponseNotesMax).optional(),
+  "currency": zod.string().max(inventoryPurchaseOrdersPlaceCreateResponseCurrencyMax).optional(),
+  "ordered_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "quantity": zod.int(),
+  "received_quantity": zod.int(),
+  "unit_cost": zod.stringFormat('decimal', inventoryPurchaseOrdersPlaceCreateResponseLinesItemUnitCostRegExp),
+  "track_batches": zod.boolean()
+})),
+  "receipts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersPlaceCreateResponseReceiptsItemNumberMax),
+  "note": zod.string().max(inventoryPurchaseOrdersPlaceCreateResponseReceiptsItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "sku": zod.string(),
+  "quantity": zod.int(),
+  "batch_number": zod.string().optional()
+}))
+})),
+  "total": zod.string()
+})
+
+
+export const InventoryPurchaseOrdersReceiveCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this purchase order.')
+})
+
+export const InventoryPurchaseOrdersReceiveCreateBody = zod.object({
+  "note": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "line": zod.uuid(),
+  "quantity": zod.int(),
+  "batch": zod.uuid().nullish(),
+  "batch_number": zod.string().optional(),
+  "expires_on": zod.string().nullish(),
+  "manufactured_on": zod.string().nullish()
+}))
+})
+
+export const inventoryPurchaseOrdersReceiveCreateResponseNumberMax = 20;
+
+export const inventoryPurchaseOrdersReceiveCreateResponseNotesMax = 2000;
+
+export const inventoryPurchaseOrdersReceiveCreateResponseCurrencyMax = 3;
+
+export const inventoryPurchaseOrdersReceiveCreateResponseLinesItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const inventoryPurchaseOrdersReceiveCreateResponseReceiptsItemNumberMax = 20;
+
+export const inventoryPurchaseOrdersReceiveCreateResponseReceiptsItemNoteMax = 300;
+
+
+
+export const InventoryPurchaseOrdersReceiveCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersReceiveCreateResponseNumberMax),
+  "status": zod.enum(['draft', 'ordered', 'partially_received', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `ordered` - Ordered\n* `partially_received` - Partially received\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "supplier": zod.uuid(),
+  "supplier_name": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "expected_on": zod.iso.date().nullish(),
+  "notes": zod.string().max(inventoryPurchaseOrdersReceiveCreateResponseNotesMax).optional(),
+  "currency": zod.string().max(inventoryPurchaseOrdersReceiveCreateResponseCurrencyMax).optional(),
+  "ordered_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "quantity": zod.int(),
+  "received_quantity": zod.int(),
+  "unit_cost": zod.stringFormat('decimal', inventoryPurchaseOrdersReceiveCreateResponseLinesItemUnitCostRegExp),
+  "track_batches": zod.boolean()
+})),
+  "receipts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryPurchaseOrdersReceiveCreateResponseReceiptsItemNumberMax),
+  "note": zod.string().max(inventoryPurchaseOrdersReceiveCreateResponseReceiptsItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "sku": zod.string(),
+  "quantity": zod.int(),
+  "batch_number": zod.string().optional()
+}))
+})),
+  "total": zod.string()
+})
+
+
+export const InventoryReportsLowStockListResponseItem = zod.object({
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "location": zod.uuid().nullable(),
+  "location_name": zod.string().nullable(),
+  "available": zod.int(),
+  "reorder_point": zod.int(),
+  "suggested_quantity": zod.int()
+})
+export const InventoryReportsLowStockListResponse = zod.array(InventoryReportsLowStockListResponseItem)
+
+
+export const inventoryReportsValuationRetrieveResponseTotalValueRegExp = new RegExp('^-?\\d{0,14}(?:\\.\\d{0,2})?$');
+export const inventoryReportsValuationRetrieveResponseLocationsItemValueRegExp = new RegExp('^-?\\d{0,14}(?:\\.\\d{0,2})?$');
+
+
+export const InventoryReportsValuationRetrieveResponse = zod.object({
+  "total_value": zod.stringFormat('decimal', inventoryReportsValuationRetrieveResponseTotalValueRegExp),
+  "locations": zod.array(zod.object({
+  "location": zod.uuid(),
+  "name": zod.string(),
+  "value": zod.stringFormat('decimal', inventoryReportsValuationRetrieveResponseLocationsItemValueRegExp)
+}))
+})
+
+
+export const inventorySettingsRetrieveResponseLowStockThresholdMin = 0;
+export const inventorySettingsRetrieveResponseLowStockThresholdMax = 2147483647;
+
+export const inventorySettingsRetrieveResponseReservationMinutesMin = 0;
+export const inventorySettingsRetrieveResponseReservationMinutesMax = 2147483647;
+
+
+
+export const InventorySettingsRetrieveResponse = zod.object({
+  "show_quantities": zod.boolean().optional(),
+  "low_stock_threshold": zod.int().min(inventorySettingsRetrieveResponseLowStockThresholdMin).max(inventorySettingsRetrieveResponseLowStockThresholdMax).optional(),
+  "reservation_minutes": zod.int().min(inventorySettingsRetrieveResponseReservationMinutesMin).max(inventorySettingsRetrieveResponseReservationMinutesMax).optional()
+})
+
+
+export const InventorySettingsPartialUpdateBody = zod.object({
+  "show_quantities": zod.boolean().optional(),
+  "low_stock_threshold": zod.int().optional(),
+  "reservation_minutes": zod.int().optional()
+})
+
+export const inventorySettingsPartialUpdateResponseLowStockThresholdMin = 0;
+export const inventorySettingsPartialUpdateResponseLowStockThresholdMax = 2147483647;
+
+export const inventorySettingsPartialUpdateResponseReservationMinutesMin = 0;
+export const inventorySettingsPartialUpdateResponseReservationMinutesMax = 2147483647;
+
+
+
+export const InventorySettingsPartialUpdateResponse = zod.object({
+  "show_quantities": zod.boolean().optional(),
+  "low_stock_threshold": zod.int().min(inventorySettingsPartialUpdateResponseLowStockThresholdMin).max(inventorySettingsPartialUpdateResponseLowStockThresholdMax).optional(),
+  "reservation_minutes": zod.int().min(inventorySettingsPartialUpdateResponseReservationMinutesMin).max(inventorySettingsPartialUpdateResponseReservationMinutesMax).optional()
+})
+
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const InventoryStockListQueryParams = zod.object({
+  "location": zod.uuid().optional(),
+  "low": zod.boolean().optional(),
+  "page": zod.int().optional(),
+  "page_size": zod.int().optional(),
+  "q": zod.string().optional()
+})
+
+export const inventoryStockListResponseResultsItemAverageCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,4})?$');
+export const inventoryStockListResponseResultsItemValueRegExp = new RegExp('^-?\\d{0,14}(?:\\.\\d{0,2})?$');
+
+
+export const InventoryStockListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "on_hand": zod.int(),
+  "reserved": zod.int(),
+  "available": zod.int(),
+  "damaged": zod.int(),
+  "average_cost": zod.stringFormat('decimal', inventoryStockListResponseResultsItemAverageCostRegExp),
+  "value": zod.stringFormat('decimal', inventoryStockListResponseResultsItemValueRegExp),
+  "low": zod.boolean()
+}))
+})
+
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const inventoryStockRetrievePathIdRegExp = new RegExp('^[0-9a-f-]{36}$');
+
+
+export const InventoryStockRetrieveParams = zod.object({
+  "id": zod.string().regex(inventoryStockRetrievePathIdRegExp)
+})
+
+export const inventoryStockRetrieveResponseAverageCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,4})?$');
+export const inventoryStockRetrieveResponseLevelsItemBatchOneNumberMax = 60;
+
+export const inventoryStockRetrieveResponseBatchesItemNumberMax = 60;
+
+export const inventoryStockRetrieveResponseMovementsItemOnHandChangeMin = -2147483648;
+export const inventoryStockRetrieveResponseMovementsItemOnHandChangeMax = 2147483647;
+
+export const inventoryStockRetrieveResponseMovementsItemReservedChangeMin = -2147483648;
+export const inventoryStockRetrieveResponseMovementsItemReservedChangeMax = 2147483647;
+
+export const inventoryStockRetrieveResponseMovementsItemDamagedChangeMin = -2147483648;
+export const inventoryStockRetrieveResponseMovementsItemDamagedChangeMax = 2147483647;
+
+export const inventoryStockRetrieveResponseMovementsItemOnHandAfterMin = -2147483648;
+export const inventoryStockRetrieveResponseMovementsItemOnHandAfterMax = 2147483647;
+
+export const inventoryStockRetrieveResponseMovementsItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,4})?$');
+export const inventoryStockRetrieveResponseMovementsItemReasonMax = 30;
+
+export const inventoryStockRetrieveResponseMovementsItemNoteMax = 300;
+
+export const inventoryStockRetrieveResponseMovementsItemReferenceMax = 60;
+
+
+
+export const InventoryStockRetrieveResponse = zod.object({
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "track_batches": zod.boolean(),
+  "average_cost": zod.stringFormat('decimal', inventoryStockRetrieveResponseAverageCostRegExp),
+  "levels": zod.array(zod.object({
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "batch": zod.union([zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryStockRetrieveResponseLevelsItemBatchOneNumberMax),
+  "manufactured_on": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish()
+}),zod.null()]),
+  "on_hand": zod.int(),
+  "reserved": zod.int(),
+  "available": zod.int(),
+  "damaged": zod.int()
+})),
+  "reorder_rules": zod.array(zod.object({
+  "location": zod.uuid(),
+  "reorder_point": zod.int(),
+  "reorder_quantity": zod.int()
+})),
+  "batches": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryStockRetrieveResponseBatchesItemNumberMax),
+  "manufactured_on": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish()
+})),
+  "movements": zod.array(zod.object({
+  "id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.enum(['receipt', 'adjustment', 'count', 'damage', 'write_off', 'transfer_out', 'transfer_in', 'reserve', 'release', 'sale', 'return']).describe('* `receipt` - Goods received\n* `adjustment` - Adjustment\n* `count` - Stock count\n* `damage` - Marked damaged\n* `write_off` - Damaged written off\n* `transfer_out` - Transfer out\n* `transfer_in` - Transfer in\n* `reserve` - Reserved\n* `release` - Reservation released\n* `sale` - Sold\n* `return` - Returned'),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "batch": zod.uuid().nullish(),
+  "batch_number": zod.string().optional(),
+  "on_hand_change": zod.int().min(inventoryStockRetrieveResponseMovementsItemOnHandChangeMin).max(inventoryStockRetrieveResponseMovementsItemOnHandChangeMax).optional(),
+  "reserved_change": zod.int().min(inventoryStockRetrieveResponseMovementsItemReservedChangeMin).max(inventoryStockRetrieveResponseMovementsItemReservedChangeMax).optional(),
+  "damaged_change": zod.int().min(inventoryStockRetrieveResponseMovementsItemDamagedChangeMin).max(inventoryStockRetrieveResponseMovementsItemDamagedChangeMax).optional(),
+  "on_hand_after": zod.int().min(inventoryStockRetrieveResponseMovementsItemOnHandAfterMin).max(inventoryStockRetrieveResponseMovementsItemOnHandAfterMax),
+  "unit_cost": zod.stringFormat('decimal', inventoryStockRetrieveResponseMovementsItemUnitCostRegExp).nullish(),
+  "reason": zod.string().max(inventoryStockRetrieveResponseMovementsItemReasonMax).optional(),
+  "note": zod.string().max(inventoryStockRetrieveResponseMovementsItemNoteMax).optional(),
+  "reference": zod.string().max(inventoryStockRetrieveResponseMovementsItemReferenceMax).optional(),
+  "created_by_id": zod.uuid().nullish()
+}))
+})
+
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const inventoryStockSettingsPartialUpdatePathIdRegExp = new RegExp('^[0-9a-f-]{36}$');
+
+
+export const InventoryStockSettingsPartialUpdateParams = zod.object({
+  "id": zod.string().regex(inventoryStockSettingsPartialUpdatePathIdRegExp)
+})
+
+export const InventoryStockSettingsPartialUpdateBody = zod.object({
+  "track_batches": zod.boolean().optional(),
+  "reorder_rules": zod.array(zod.object({
+  "location": zod.uuid(),
+  "reorder_point": zod.int(),
+  "reorder_quantity": zod.int()
+})).optional()
+})
+
+export const inventoryStockSettingsPartialUpdateResponseAverageCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,4})?$');
+export const inventoryStockSettingsPartialUpdateResponseLevelsItemBatchOneNumberMax = 60;
+
+export const inventoryStockSettingsPartialUpdateResponseBatchesItemNumberMax = 60;
+
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemOnHandChangeMin = -2147483648;
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemOnHandChangeMax = 2147483647;
+
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemReservedChangeMin = -2147483648;
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemReservedChangeMax = 2147483647;
+
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemDamagedChangeMin = -2147483648;
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemDamagedChangeMax = 2147483647;
+
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemOnHandAfterMin = -2147483648;
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemOnHandAfterMax = 2147483647;
+
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,4})?$');
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemReasonMax = 30;
+
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemNoteMax = 300;
+
+export const inventoryStockSettingsPartialUpdateResponseMovementsItemReferenceMax = 60;
+
+
+
+export const InventoryStockSettingsPartialUpdateResponse = zod.object({
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "track_batches": zod.boolean(),
+  "average_cost": zod.stringFormat('decimal', inventoryStockSettingsPartialUpdateResponseAverageCostRegExp),
+  "levels": zod.array(zod.object({
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "batch": zod.union([zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryStockSettingsPartialUpdateResponseLevelsItemBatchOneNumberMax),
+  "manufactured_on": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish()
+}),zod.null()]),
+  "on_hand": zod.int(),
+  "reserved": zod.int(),
+  "available": zod.int(),
+  "damaged": zod.int()
+})),
+  "reorder_rules": zod.array(zod.object({
+  "location": zod.uuid(),
+  "reorder_point": zod.int(),
+  "reorder_quantity": zod.int()
+})),
+  "batches": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryStockSettingsPartialUpdateResponseBatchesItemNumberMax),
+  "manufactured_on": zod.iso.date().nullish(),
+  "expires_on": zod.iso.date().nullish()
+})),
+  "movements": zod.array(zod.object({
+  "id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.enum(['receipt', 'adjustment', 'count', 'damage', 'write_off', 'transfer_out', 'transfer_in', 'reserve', 'release', 'sale', 'return']).describe('* `receipt` - Goods received\n* `adjustment` - Adjustment\n* `count` - Stock count\n* `damage` - Marked damaged\n* `write_off` - Damaged written off\n* `transfer_out` - Transfer out\n* `transfer_in` - Transfer in\n* `reserve` - Reserved\n* `release` - Reservation released\n* `sale` - Sold\n* `return` - Returned'),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "batch": zod.uuid().nullish(),
+  "batch_number": zod.string().optional(),
+  "on_hand_change": zod.int().min(inventoryStockSettingsPartialUpdateResponseMovementsItemOnHandChangeMin).max(inventoryStockSettingsPartialUpdateResponseMovementsItemOnHandChangeMax).optional(),
+  "reserved_change": zod.int().min(inventoryStockSettingsPartialUpdateResponseMovementsItemReservedChangeMin).max(inventoryStockSettingsPartialUpdateResponseMovementsItemReservedChangeMax).optional(),
+  "damaged_change": zod.int().min(inventoryStockSettingsPartialUpdateResponseMovementsItemDamagedChangeMin).max(inventoryStockSettingsPartialUpdateResponseMovementsItemDamagedChangeMax).optional(),
+  "on_hand_after": zod.int().min(inventoryStockSettingsPartialUpdateResponseMovementsItemOnHandAfterMin).max(inventoryStockSettingsPartialUpdateResponseMovementsItemOnHandAfterMax),
+  "unit_cost": zod.stringFormat('decimal', inventoryStockSettingsPartialUpdateResponseMovementsItemUnitCostRegExp).nullish(),
+  "reason": zod.string().max(inventoryStockSettingsPartialUpdateResponseMovementsItemReasonMax).optional(),
+  "note": zod.string().max(inventoryStockSettingsPartialUpdateResponseMovementsItemNoteMax).optional(),
+  "reference": zod.string().max(inventoryStockSettingsPartialUpdateResponseMovementsItemReferenceMax).optional(),
+  "created_by_id": zod.uuid().nullish()
+}))
+})
+
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const InventoryStockAdjustCreateBody = zod.object({
+  "variant": zod.uuid(),
+  "location": zod.uuid(),
+  "quantity": zod.int().optional(),
+  "quantity_change": zod.int().optional(),
+  "reason": zod.string().optional(),
+  "note": zod.string().optional(),
+  "batch": zod.uuid().nullish(),
+  "batch_number": zod.string().optional(),
+  "expires_on": zod.string().nullish(),
+  "manufactured_on": zod.string().nullish()
+})
+
+export const inventoryStockAdjustCreateResponseOnHandChangeMin = -2147483648;
+export const inventoryStockAdjustCreateResponseOnHandChangeMax = 2147483647;
+
+export const inventoryStockAdjustCreateResponseReservedChangeMin = -2147483648;
+export const inventoryStockAdjustCreateResponseReservedChangeMax = 2147483647;
+
+export const inventoryStockAdjustCreateResponseDamagedChangeMin = -2147483648;
+export const inventoryStockAdjustCreateResponseDamagedChangeMax = 2147483647;
+
+export const inventoryStockAdjustCreateResponseOnHandAfterMin = -2147483648;
+export const inventoryStockAdjustCreateResponseOnHandAfterMax = 2147483647;
+
+export const inventoryStockAdjustCreateResponseUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,4})?$');
+export const inventoryStockAdjustCreateResponseReasonMax = 30;
+
+export const inventoryStockAdjustCreateResponseNoteMax = 300;
+
+export const inventoryStockAdjustCreateResponseReferenceMax = 60;
+
+
+
+export const InventoryStockAdjustCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.enum(['receipt', 'adjustment', 'count', 'damage', 'write_off', 'transfer_out', 'transfer_in', 'reserve', 'release', 'sale', 'return']).describe('* `receipt` - Goods received\n* `adjustment` - Adjustment\n* `count` - Stock count\n* `damage` - Marked damaged\n* `write_off` - Damaged written off\n* `transfer_out` - Transfer out\n* `transfer_in` - Transfer in\n* `reserve` - Reserved\n* `release` - Reservation released\n* `sale` - Sold\n* `return` - Returned'),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "batch": zod.uuid().nullish(),
+  "batch_number": zod.string().optional(),
+  "on_hand_change": zod.int().min(inventoryStockAdjustCreateResponseOnHandChangeMin).max(inventoryStockAdjustCreateResponseOnHandChangeMax).optional(),
+  "reserved_change": zod.int().min(inventoryStockAdjustCreateResponseReservedChangeMin).max(inventoryStockAdjustCreateResponseReservedChangeMax).optional(),
+  "damaged_change": zod.int().min(inventoryStockAdjustCreateResponseDamagedChangeMin).max(inventoryStockAdjustCreateResponseDamagedChangeMax).optional(),
+  "on_hand_after": zod.int().min(inventoryStockAdjustCreateResponseOnHandAfterMin).max(inventoryStockAdjustCreateResponseOnHandAfterMax),
+  "unit_cost": zod.stringFormat('decimal', inventoryStockAdjustCreateResponseUnitCostRegExp).nullish(),
+  "reason": zod.string().max(inventoryStockAdjustCreateResponseReasonMax).optional(),
+  "note": zod.string().max(inventoryStockAdjustCreateResponseNoteMax).optional(),
+  "reference": zod.string().max(inventoryStockAdjustCreateResponseReferenceMax).optional(),
+  "created_by_id": zod.uuid().nullish()
+})
+
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const InventoryStockDamageCreateBody = zod.object({
+  "variant": zod.uuid(),
+  "location": zod.uuid(),
+  "quantity": zod.int().optional(),
+  "quantity_change": zod.int().optional(),
+  "reason": zod.string().optional(),
+  "note": zod.string().optional(),
+  "batch": zod.uuid().nullish(),
+  "batch_number": zod.string().optional(),
+  "expires_on": zod.string().nullish(),
+  "manufactured_on": zod.string().nullish()
+})
+
+export const inventoryStockDamageCreateResponseOnHandChangeMin = -2147483648;
+export const inventoryStockDamageCreateResponseOnHandChangeMax = 2147483647;
+
+export const inventoryStockDamageCreateResponseReservedChangeMin = -2147483648;
+export const inventoryStockDamageCreateResponseReservedChangeMax = 2147483647;
+
+export const inventoryStockDamageCreateResponseDamagedChangeMin = -2147483648;
+export const inventoryStockDamageCreateResponseDamagedChangeMax = 2147483647;
+
+export const inventoryStockDamageCreateResponseOnHandAfterMin = -2147483648;
+export const inventoryStockDamageCreateResponseOnHandAfterMax = 2147483647;
+
+export const inventoryStockDamageCreateResponseUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,4})?$');
+export const inventoryStockDamageCreateResponseReasonMax = 30;
+
+export const inventoryStockDamageCreateResponseNoteMax = 300;
+
+export const inventoryStockDamageCreateResponseReferenceMax = 60;
+
+
+
+export const InventoryStockDamageCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.enum(['receipt', 'adjustment', 'count', 'damage', 'write_off', 'transfer_out', 'transfer_in', 'reserve', 'release', 'sale', 'return']).describe('* `receipt` - Goods received\n* `adjustment` - Adjustment\n* `count` - Stock count\n* `damage` - Marked damaged\n* `write_off` - Damaged written off\n* `transfer_out` - Transfer out\n* `transfer_in` - Transfer in\n* `reserve` - Reserved\n* `release` - Reservation released\n* `sale` - Sold\n* `return` - Returned'),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "batch": zod.uuid().nullish(),
+  "batch_number": zod.string().optional(),
+  "on_hand_change": zod.int().min(inventoryStockDamageCreateResponseOnHandChangeMin).max(inventoryStockDamageCreateResponseOnHandChangeMax).optional(),
+  "reserved_change": zod.int().min(inventoryStockDamageCreateResponseReservedChangeMin).max(inventoryStockDamageCreateResponseReservedChangeMax).optional(),
+  "damaged_change": zod.int().min(inventoryStockDamageCreateResponseDamagedChangeMin).max(inventoryStockDamageCreateResponseDamagedChangeMax).optional(),
+  "on_hand_after": zod.int().min(inventoryStockDamageCreateResponseOnHandAfterMin).max(inventoryStockDamageCreateResponseOnHandAfterMax),
+  "unit_cost": zod.stringFormat('decimal', inventoryStockDamageCreateResponseUnitCostRegExp).nullish(),
+  "reason": zod.string().max(inventoryStockDamageCreateResponseReasonMax).optional(),
+  "note": zod.string().max(inventoryStockDamageCreateResponseNoteMax).optional(),
+  "reference": zod.string().max(inventoryStockDamageCreateResponseReferenceMax).optional(),
+  "created_by_id": zod.uuid().nullish()
+})
+
+
+/**
+ * Find a variant by barcode or SKU (scanner input).
+ */
+export const InventoryStockLookupRetrieveQueryParams = zod.object({
+  "code": zod.string()
+})
+
+export const InventoryStockLookupRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+})
+
+
+/**
+ * Stock per product variant: list, card, operations, lookup.
+ */
+export const InventoryStockWriteOffCreateBody = zod.object({
+  "variant": zod.uuid(),
+  "location": zod.uuid(),
+  "quantity": zod.int().optional(),
+  "quantity_change": zod.int().optional(),
+  "reason": zod.string().optional(),
+  "note": zod.string().optional(),
+  "batch": zod.uuid().nullish(),
+  "batch_number": zod.string().optional(),
+  "expires_on": zod.string().nullish(),
+  "manufactured_on": zod.string().nullish()
+})
+
+export const inventoryStockWriteOffCreateResponseOnHandChangeMin = -2147483648;
+export const inventoryStockWriteOffCreateResponseOnHandChangeMax = 2147483647;
+
+export const inventoryStockWriteOffCreateResponseReservedChangeMin = -2147483648;
+export const inventoryStockWriteOffCreateResponseReservedChangeMax = 2147483647;
+
+export const inventoryStockWriteOffCreateResponseDamagedChangeMin = -2147483648;
+export const inventoryStockWriteOffCreateResponseDamagedChangeMax = 2147483647;
+
+export const inventoryStockWriteOffCreateResponseOnHandAfterMin = -2147483648;
+export const inventoryStockWriteOffCreateResponseOnHandAfterMax = 2147483647;
+
+export const inventoryStockWriteOffCreateResponseUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,4})?$');
+export const inventoryStockWriteOffCreateResponseReasonMax = 30;
+
+export const inventoryStockWriteOffCreateResponseNoteMax = 300;
+
+export const inventoryStockWriteOffCreateResponseReferenceMax = 60;
+
+
+
+export const InventoryStockWriteOffCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.enum(['receipt', 'adjustment', 'count', 'damage', 'write_off', 'transfer_out', 'transfer_in', 'reserve', 'release', 'sale', 'return']).describe('* `receipt` - Goods received\n* `adjustment` - Adjustment\n* `count` - Stock count\n* `damage` - Marked damaged\n* `write_off` - Damaged written off\n* `transfer_out` - Transfer out\n* `transfer_in` - Transfer in\n* `reserve` - Reserved\n* `release` - Reservation released\n* `sale` - Sold\n* `return` - Returned'),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "batch": zod.uuid().nullish(),
+  "batch_number": zod.string().optional(),
+  "on_hand_change": zod.int().min(inventoryStockWriteOffCreateResponseOnHandChangeMin).max(inventoryStockWriteOffCreateResponseOnHandChangeMax).optional(),
+  "reserved_change": zod.int().min(inventoryStockWriteOffCreateResponseReservedChangeMin).max(inventoryStockWriteOffCreateResponseReservedChangeMax).optional(),
+  "damaged_change": zod.int().min(inventoryStockWriteOffCreateResponseDamagedChangeMin).max(inventoryStockWriteOffCreateResponseDamagedChangeMax).optional(),
+  "on_hand_after": zod.int().min(inventoryStockWriteOffCreateResponseOnHandAfterMin).max(inventoryStockWriteOffCreateResponseOnHandAfterMax),
+  "unit_cost": zod.stringFormat('decimal', inventoryStockWriteOffCreateResponseUnitCostRegExp).nullish(),
+  "reason": zod.string().max(inventoryStockWriteOffCreateResponseReasonMax).optional(),
+  "note": zod.string().max(inventoryStockWriteOffCreateResponseNoteMax).optional(),
+  "reference": zod.string().max(inventoryStockWriteOffCreateResponseReferenceMax).optional(),
+  "created_by_id": zod.uuid().nullish()
+})
+
+
+export const inventorySuppliersListResponseCodeMax = 40;
+
+
+export const inventorySuppliersListResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const inventorySuppliersListResponseNameMax = 150;
+
+export const inventorySuppliersListResponseContactNameMax = 120;
+
+export const inventorySuppliersListResponseEmailOneMax = 254;
+
+export const inventorySuppliersListResponseEmailTwoMax = 0;
+
+export const inventorySuppliersListResponsePhoneMax = 30;
+
+export const inventorySuppliersListResponseTaxIdMax = 40;
+
+export const inventorySuppliersListResponseAddressMax = 1000;
+
+export const inventorySuppliersListResponseLeadTimeDaysMin = 0;
+export const inventorySuppliersListResponseLeadTimeDaysMax = 32767;
+
+export const inventorySuppliersListResponsePaymentTermsMax = 100;
+
+export const inventorySuppliersListResponseCurrencyMax = 3;
+
+export const inventorySuppliersListResponseNotesMax = 2000;
+
+export const inventorySuppliersListResponseOpenOrdersDefault = 0;
+
+export const InventorySuppliersListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(inventorySuppliersListResponseCodeMax).regex(inventorySuppliersListResponseCodeRegExp),
+  "name": zod.string().max(inventorySuppliersListResponseNameMax),
+  "contact_name": zod.string().max(inventorySuppliersListResponseContactNameMax).optional(),
+  "email": zod.union([zod.email().max(inventorySuppliersListResponseEmailOneMax),zod.string().max(inventorySuppliersListResponseEmailTwoMax)]).optional(),
+  "phone": zod.string().max(inventorySuppliersListResponsePhoneMax).optional(),
+  "tax_id": zod.string().max(inventorySuppliersListResponseTaxIdMax).optional(),
+  "address": zod.string().max(inventorySuppliersListResponseAddressMax).optional(),
+  "lead_time_days": zod.int().min(inventorySuppliersListResponseLeadTimeDaysMin).max(inventorySuppliersListResponseLeadTimeDaysMax).nullish(),
+  "payment_terms": zod.string().max(inventorySuppliersListResponsePaymentTermsMax).optional(),
+  "currency": zod.string().max(inventorySuppliersListResponseCurrencyMax).optional(),
+  "notes": zod.string().max(inventorySuppliersListResponseNotesMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "open_orders": zod.int().default(inventorySuppliersListResponseOpenOrdersDefault)
+})
+export const InventorySuppliersListResponse = zod.array(InventorySuppliersListResponseItem)
+
+
+export const inventorySuppliersCreateBodyItemsItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const InventorySuppliersCreateBody = zod.object({
+  "code": zod.string().optional(),
+  "name": zod.string().optional(),
+  "contact_name": zod.string().optional(),
+  "email": zod.string().optional(),
+  "phone": zod.string().optional(),
+  "tax_id": zod.string().optional(),
+  "address": zod.string().optional(),
+  "lead_time_days": zod.int().nullish(),
+  "payment_terms": zod.string().optional(),
+  "currency": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "is_active": zod.boolean().optional(),
+  "items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "supplier_sku": zod.string().optional(),
+  "unit_cost": zod.stringFormat('decimal', inventorySuppliersCreateBodyItemsItemUnitCostRegExp).nullish(),
+  "min_order_quantity": zod.int().optional()
+})).optional()
+})
+
+export const inventorySuppliersCreateResponseCodeMax = 40;
+
+
+export const inventorySuppliersCreateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const inventorySuppliersCreateResponseNameMax = 150;
+
+export const inventorySuppliersCreateResponseContactNameMax = 120;
+
+export const inventorySuppliersCreateResponseEmailOneMax = 254;
+
+export const inventorySuppliersCreateResponseEmailTwoMax = 0;
+
+export const inventorySuppliersCreateResponsePhoneMax = 30;
+
+export const inventorySuppliersCreateResponseTaxIdMax = 40;
+
+export const inventorySuppliersCreateResponseAddressMax = 1000;
+
+export const inventorySuppliersCreateResponseLeadTimeDaysMin = 0;
+export const inventorySuppliersCreateResponseLeadTimeDaysMax = 32767;
+
+export const inventorySuppliersCreateResponsePaymentTermsMax = 100;
+
+export const inventorySuppliersCreateResponseCurrencyMax = 3;
+
+export const inventorySuppliersCreateResponseNotesMax = 2000;
+
+export const inventorySuppliersCreateResponseOpenOrdersDefault = 0;
+
+export const InventorySuppliersCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(inventorySuppliersCreateResponseCodeMax).regex(inventorySuppliersCreateResponseCodeRegExp),
+  "name": zod.string().max(inventorySuppliersCreateResponseNameMax),
+  "contact_name": zod.string().max(inventorySuppliersCreateResponseContactNameMax).optional(),
+  "email": zod.union([zod.email().max(inventorySuppliersCreateResponseEmailOneMax),zod.string().max(inventorySuppliersCreateResponseEmailTwoMax)]).optional(),
+  "phone": zod.string().max(inventorySuppliersCreateResponsePhoneMax).optional(),
+  "tax_id": zod.string().max(inventorySuppliersCreateResponseTaxIdMax).optional(),
+  "address": zod.string().max(inventorySuppliersCreateResponseAddressMax).optional(),
+  "lead_time_days": zod.int().min(inventorySuppliersCreateResponseLeadTimeDaysMin).max(inventorySuppliersCreateResponseLeadTimeDaysMax).nullish(),
+  "payment_terms": zod.string().max(inventorySuppliersCreateResponsePaymentTermsMax).optional(),
+  "currency": zod.string().max(inventorySuppliersCreateResponseCurrencyMax).optional(),
+  "notes": zod.string().max(inventorySuppliersCreateResponseNotesMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "open_orders": zod.int().default(inventorySuppliersCreateResponseOpenOrdersDefault)
+})
+
+
+export const InventorySuppliersRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this supplier.')
+})
+
+export const inventorySuppliersRetrieveResponseCodeMax = 40;
+
+
+export const inventorySuppliersRetrieveResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const inventorySuppliersRetrieveResponseNameMax = 150;
+
+export const inventorySuppliersRetrieveResponseContactNameMax = 120;
+
+export const inventorySuppliersRetrieveResponseEmailOneMax = 254;
+
+export const inventorySuppliersRetrieveResponseEmailTwoMax = 0;
+
+export const inventorySuppliersRetrieveResponsePhoneMax = 30;
+
+export const inventorySuppliersRetrieveResponseTaxIdMax = 40;
+
+export const inventorySuppliersRetrieveResponseAddressMax = 1000;
+
+export const inventorySuppliersRetrieveResponseLeadTimeDaysMin = 0;
+export const inventorySuppliersRetrieveResponseLeadTimeDaysMax = 32767;
+
+export const inventorySuppliersRetrieveResponsePaymentTermsMax = 100;
+
+export const inventorySuppliersRetrieveResponseCurrencyMax = 3;
+
+export const inventorySuppliersRetrieveResponseNotesMax = 2000;
+
+export const inventorySuppliersRetrieveResponseOpenOrdersDefault = 0;
+
+export const InventorySuppliersRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(inventorySuppliersRetrieveResponseCodeMax).regex(inventorySuppliersRetrieveResponseCodeRegExp),
+  "name": zod.string().max(inventorySuppliersRetrieveResponseNameMax),
+  "contact_name": zod.string().max(inventorySuppliersRetrieveResponseContactNameMax).optional(),
+  "email": zod.union([zod.email().max(inventorySuppliersRetrieveResponseEmailOneMax),zod.string().max(inventorySuppliersRetrieveResponseEmailTwoMax)]).optional(),
+  "phone": zod.string().max(inventorySuppliersRetrieveResponsePhoneMax).optional(),
+  "tax_id": zod.string().max(inventorySuppliersRetrieveResponseTaxIdMax).optional(),
+  "address": zod.string().max(inventorySuppliersRetrieveResponseAddressMax).optional(),
+  "lead_time_days": zod.int().min(inventorySuppliersRetrieveResponseLeadTimeDaysMin).max(inventorySuppliersRetrieveResponseLeadTimeDaysMax).nullish(),
+  "payment_terms": zod.string().max(inventorySuppliersRetrieveResponsePaymentTermsMax).optional(),
+  "currency": zod.string().max(inventorySuppliersRetrieveResponseCurrencyMax).optional(),
+  "notes": zod.string().max(inventorySuppliersRetrieveResponseNotesMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "open_orders": zod.int().default(inventorySuppliersRetrieveResponseOpenOrdersDefault)
+})
+
+
+export const InventorySuppliersPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this supplier.')
+})
+
+export const inventorySuppliersPartialUpdateBodyItemsItemUnitCostRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const InventorySuppliersPartialUpdateBody = zod.object({
+  "code": zod.string().optional(),
+  "name": zod.string().optional(),
+  "contact_name": zod.string().optional(),
+  "email": zod.string().optional(),
+  "phone": zod.string().optional(),
+  "tax_id": zod.string().optional(),
+  "address": zod.string().optional(),
+  "lead_time_days": zod.int().nullish(),
+  "payment_terms": zod.string().optional(),
+  "currency": zod.string().optional(),
+  "notes": zod.string().optional(),
+  "is_active": zod.boolean().optional(),
+  "items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "supplier_sku": zod.string().optional(),
+  "unit_cost": zod.stringFormat('decimal', inventorySuppliersPartialUpdateBodyItemsItemUnitCostRegExp).nullish(),
+  "min_order_quantity": zod.int().optional()
+})).optional()
+})
+
+export const inventorySuppliersPartialUpdateResponseCodeMax = 40;
+
+
+export const inventorySuppliersPartialUpdateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const inventorySuppliersPartialUpdateResponseNameMax = 150;
+
+export const inventorySuppliersPartialUpdateResponseContactNameMax = 120;
+
+export const inventorySuppliersPartialUpdateResponseEmailOneMax = 254;
+
+export const inventorySuppliersPartialUpdateResponseEmailTwoMax = 0;
+
+export const inventorySuppliersPartialUpdateResponsePhoneMax = 30;
+
+export const inventorySuppliersPartialUpdateResponseTaxIdMax = 40;
+
+export const inventorySuppliersPartialUpdateResponseAddressMax = 1000;
+
+export const inventorySuppliersPartialUpdateResponseLeadTimeDaysMin = 0;
+export const inventorySuppliersPartialUpdateResponseLeadTimeDaysMax = 32767;
+
+export const inventorySuppliersPartialUpdateResponsePaymentTermsMax = 100;
+
+export const inventorySuppliersPartialUpdateResponseCurrencyMax = 3;
+
+export const inventorySuppliersPartialUpdateResponseNotesMax = 2000;
+
+export const inventorySuppliersPartialUpdateResponseOpenOrdersDefault = 0;
+
+export const InventorySuppliersPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(inventorySuppliersPartialUpdateResponseCodeMax).regex(inventorySuppliersPartialUpdateResponseCodeRegExp),
+  "name": zod.string().max(inventorySuppliersPartialUpdateResponseNameMax),
+  "contact_name": zod.string().max(inventorySuppliersPartialUpdateResponseContactNameMax).optional(),
+  "email": zod.union([zod.email().max(inventorySuppliersPartialUpdateResponseEmailOneMax),zod.string().max(inventorySuppliersPartialUpdateResponseEmailTwoMax)]).optional(),
+  "phone": zod.string().max(inventorySuppliersPartialUpdateResponsePhoneMax).optional(),
+  "tax_id": zod.string().max(inventorySuppliersPartialUpdateResponseTaxIdMax).optional(),
+  "address": zod.string().max(inventorySuppliersPartialUpdateResponseAddressMax).optional(),
+  "lead_time_days": zod.int().min(inventorySuppliersPartialUpdateResponseLeadTimeDaysMin).max(inventorySuppliersPartialUpdateResponseLeadTimeDaysMax).nullish(),
+  "payment_terms": zod.string().max(inventorySuppliersPartialUpdateResponsePaymentTermsMax).optional(),
+  "currency": zod.string().max(inventorySuppliersPartialUpdateResponseCurrencyMax).optional(),
+  "notes": zod.string().max(inventorySuppliersPartialUpdateResponseNotesMax).optional(),
+  "is_active": zod.boolean().optional(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "open_orders": zod.int().default(inventorySuppliersPartialUpdateResponseOpenOrdersDefault)
+})
+
+
+export const InventorySuppliersDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this supplier.')
+})
+
+export const InventorySuppliersDestroyResponse = zod.void()
+
+
+export const InventoryTransfersListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const inventoryTransfersListResponseResultsItemNumberMax = 20;
+
+export const inventoryTransfersListResponseResultsItemNoteMax = 300;
+
+
+
+export const InventoryTransfersListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryTransfersListResponseResultsItemNumberMax),
+  "status": zod.enum(['draft', 'in_transit', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `in_transit` - In transit\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "from_location": zod.uuid(),
+  "from_location_name": zod.string(),
+  "to_location": zod.uuid(),
+  "to_location_name": zod.string(),
+  "note": zod.string().max(inventoryTransfersListResponseResultsItemNoteMax).optional(),
+  "dispatched_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "quantity": zod.int(),
+  "received_quantity": zod.int()
+}))
+}))
+})
+
+
+export const InventoryTransfersCreateBody = zod.object({
+  "from_location": zod.uuid(),
+  "to_location": zod.uuid(),
+  "note": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "batch": zod.uuid().nullish()
+}))
+})
+
+export const inventoryTransfersCreateResponseNumberMax = 20;
+
+export const inventoryTransfersCreateResponseNoteMax = 300;
+
+
+
+export const InventoryTransfersCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryTransfersCreateResponseNumberMax),
+  "status": zod.enum(['draft', 'in_transit', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `in_transit` - In transit\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "from_location": zod.uuid(),
+  "from_location_name": zod.string(),
+  "to_location": zod.uuid(),
+  "to_location_name": zod.string(),
+  "note": zod.string().max(inventoryTransfersCreateResponseNoteMax).optional(),
+  "dispatched_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "quantity": zod.int(),
+  "received_quantity": zod.int()
+}))
+})
+
+
+export const InventoryTransfersRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this transfer.')
+})
+
+export const inventoryTransfersRetrieveResponseNumberMax = 20;
+
+export const inventoryTransfersRetrieveResponseNoteMax = 300;
+
+
+
+export const InventoryTransfersRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryTransfersRetrieveResponseNumberMax),
+  "status": zod.enum(['draft', 'in_transit', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `in_transit` - In transit\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "from_location": zod.uuid(),
+  "from_location_name": zod.string(),
+  "to_location": zod.uuid(),
+  "to_location_name": zod.string(),
+  "note": zod.string().max(inventoryTransfersRetrieveResponseNoteMax).optional(),
+  "dispatched_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "quantity": zod.int(),
+  "received_quantity": zod.int()
+}))
+})
+
+
+export const InventoryTransfersCancelCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this transfer.')
+})
+
+export const inventoryTransfersCancelCreateResponseNumberMax = 20;
+
+export const inventoryTransfersCancelCreateResponseNoteMax = 300;
+
+
+
+export const InventoryTransfersCancelCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryTransfersCancelCreateResponseNumberMax),
+  "status": zod.enum(['draft', 'in_transit', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `in_transit` - In transit\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "from_location": zod.uuid(),
+  "from_location_name": zod.string(),
+  "to_location": zod.uuid(),
+  "to_location_name": zod.string(),
+  "note": zod.string().max(inventoryTransfersCancelCreateResponseNoteMax).optional(),
+  "dispatched_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "quantity": zod.int(),
+  "received_quantity": zod.int()
+}))
+})
+
+
+export const InventoryTransfersDispatchCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this transfer.')
+})
+
+export const inventoryTransfersDispatchCreateResponseNumberMax = 20;
+
+export const inventoryTransfersDispatchCreateResponseNoteMax = 300;
+
+
+
+export const InventoryTransfersDispatchCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryTransfersDispatchCreateResponseNumberMax),
+  "status": zod.enum(['draft', 'in_transit', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `in_transit` - In transit\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "from_location": zod.uuid(),
+  "from_location_name": zod.string(),
+  "to_location": zod.uuid(),
+  "to_location_name": zod.string(),
+  "note": zod.string().max(inventoryTransfersDispatchCreateResponseNoteMax).optional(),
+  "dispatched_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "quantity": zod.int(),
+  "received_quantity": zod.int()
+}))
+})
+
+
+export const InventoryTransfersReceiveCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this transfer.')
+})
+
+export const InventoryTransfersReceiveCreateBody = zod.object({
+  "quantities": zod.record(zod.string(), zod.int()).nullish().describe('{line id: quantity}; omit to receive everything')
+})
+
+export const inventoryTransfersReceiveCreateResponseNumberMax = 20;
+
+export const inventoryTransfersReceiveCreateResponseNoteMax = 300;
+
+
+
+export const InventoryTransfersReceiveCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string().max(inventoryTransfersReceiveCreateResponseNumberMax),
+  "status": zod.enum(['draft', 'in_transit', 'received', 'cancelled']).optional().describe('* `draft` - Draft\n* `in_transit` - In transit\n* `received` - Received\n* `cancelled` - Cancelled'),
+  "from_location": zod.uuid(),
+  "from_location_name": zod.string(),
+  "to_location": zod.uuid(),
+  "to_location_name": zod.string(),
+  "note": zod.string().max(inventoryTransfersReceiveCreateResponseNoteMax).optional(),
+  "dispatched_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "quantity": zod.int(),
+  "received_quantity": zod.int()
+}))
+})
+
+
 export const ModulesListResponseItem = zod.object({
   "code": zod.string(),
   "name": zod.string(),

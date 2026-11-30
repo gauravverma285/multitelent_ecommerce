@@ -12,7 +12,7 @@ from typing import Any
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Max, Min, Q
+from django.db.models import Max, Min, ProtectedError, Q
 from django.utils import timezone
 from django.utils.text import slugify
 
@@ -1034,7 +1034,16 @@ def _write_variants(product: Product, variants: list[_Variant]) -> None:
             409,
             {"variants": "Used in a bundle."},
         )
-    ProductVariant.objects.filter(pk__in=removed).delete()
+    try:
+        with transaction.atomic():
+            ProductVariant.objects.filter(pk__in=removed).delete()
+    except ProtectedError as exc:
+        raise CatalogError(
+            "has_stock_history",
+            "A removed variant has stock history. Deactivate it instead of removing it.",
+            409,
+            {"variants": "Has stock history."},
+        ) from exc
     # Release unique values first so variants can swap SKUs / barcodes / default within one save.
     for pk, v in existing.items():
         if pk in keep:
@@ -1221,7 +1230,15 @@ def bulk_update(actor: User, products: list[Product], action: str) -> int:
         for p in products:
             audit.record("catalog.product_deleted", actor=actor, target=p, changes={"slug": p.slug})
         BundleItem.objects.filter(bundle_id__in=ids).delete()
-        Product.objects.filter(pk__in=ids).delete()
+        try:
+            with transaction.atomic():
+                Product.objects.filter(pk__in=ids).delete()
+        except ProtectedError as exc:
+            raise CatalogError(
+                "has_stock_history",
+                "Products with stock history cannot be deleted. Archive them instead.",
+                409,
+            ) from exc
         return len(ids)
     status = {
         "activate": Product.Status.ACTIVE,

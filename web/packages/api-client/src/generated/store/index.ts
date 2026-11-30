@@ -25,6 +25,20 @@ import type {
 
 import { apiFetch } from '../../http';
 import type { ErrorType } from '../../http';
+/**
+ * * `in_stock` - in_stock
+ * * `low_stock` - low_stock
+ * * `out_of_stock` - out_of_stock
+ */
+export type AvailabilityEnum = typeof AvailabilityEnum[keyof typeof AvailabilityEnum];
+
+
+export const AvailabilityEnum = {
+  in_stock: 'in_stock',
+  low_stock: 'low_stock',
+  out_of_stock: 'out_of_stock',
+} as const;
+
 export interface Branding {
   store_name: string;
   /** @nullable */
@@ -256,6 +270,7 @@ export interface PublicProductCard {
   readonly compare_at_price: string | null;
   /** @nullable */
   readonly image_url: string | null;
+  readonly availability: string;
 }
 
 export interface Spec {
@@ -279,6 +294,9 @@ export interface PublicVariant {
   options: PublicVariantOptions;
   is_default: boolean;
   image_urls: string[];
+  availability: AvailabilityEnum;
+  /** @nullable */
+  available_quantity: number | null;
 }
 
 export interface PublicProductDetail {
@@ -319,6 +337,9 @@ export interface PublicProductDetail {
   variants: PublicVariant[];
   bundle_items: PublicBundleItem[];
   customization_fields: CustomizationField[];
+  availability: AvailabilityEnum;
+  /** @nullable */
+  available_quantity: number | null;
 }
 
 export interface PublicTenant {

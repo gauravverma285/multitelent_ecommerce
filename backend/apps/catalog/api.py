@@ -872,6 +872,71 @@ class PublicCategoryDetailSerializer(PublicCategorySerializer):
     filters = FilterSerializer(many=True)
 
 
+RANK = {"out_of_stock": 0, "low_stock": 1, "in_stock": 2}
+
+
+def product_availability(products: list[Product]) -> dict[Any, dict[str, Any]]:
+    """Per product: overall status plus per-variant status (Phase 6 inventory).
+
+    A bundle is available as many times as its scarcest component allows.
+    """
+    from apps.inventory.services import availability, settings_for_tenant
+
+    variants: dict[Any, ProductVariant] = {}
+    for p in products:
+        for v in p.variants.all():
+            if v.is_active:
+                variants[v.pk] = v
+        if p.type == Product.Type.BUNDLE:
+            for item in p.bundle_items.all():
+                variants[item.variant_id] = item.variant
+    avail = availability(list(variants.values()))
+    threshold = settings_for_tenant().low_stock_threshold
+    show = settings_for_tenant().show_quantities
+    out: dict[Any, dict[str, Any]] = {}
+    for p in products:
+        per_variant = {v.pk: avail[v.pk] for v in p.variants.all() if v.is_active}
+        if p.type == Product.Type.BUNDLE and p.bundle_items.all():
+            counts = []
+            for item in p.bundle_items.all():
+                a = avail[item.variant_id]
+                if not item.variant.track_inventory:
+                    continue
+                # Exact component counts are needed even when the store hides quantities.
+                n = a.quantity if a.quantity is not None else _raw_available(item.variant)
+                counts.append(n // item.quantity)
+            if counts:
+                n = min(counts)
+                status = "out_of_stock" if n <= 0 else "low_stock" if n <= threshold else "in_stock"
+                out[p.pk] = {
+                    "status": status,
+                    "quantity": n if show else None,
+                    "variants": per_variant,
+                }
+                continue
+        best = max(
+            (a.status for a in per_variant.values()), key=RANK.__getitem__, default="out_of_stock"
+        )
+        out[p.pk] = {"status": best, "quantity": None, "variants": per_variant}
+    return out
+
+
+def _raw_available(variant: ProductVariant) -> int:
+    from django.db.models import Sum
+
+    from apps.inventory.models import StockLevel
+    from apps.inventory.services import _sellable_batch
+
+    agg = (
+        StockLevel.objects.filter(
+            variant=variant, location__is_active=True, location__fulfils_online=True
+        )
+        .filter(_sellable_batch())
+        .aggregate(o=Sum("on_hand"), r=Sum("reserved"))
+    )
+    return max(0, (agg["o"] or 0) - (agg["r"] or 0))
+
+
 class PublicProductCardSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     name = serializers.CharField()
@@ -882,6 +947,10 @@ class PublicProductCardSerializer(serializers.Serializer):
     price_max = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
     compare_at_price = serializers.SerializerMethodField()
     image_url = serializers.SerializerMethodField()
+    availability = serializers.SerializerMethodField()
+
+    def get_availability(self, obj: Product) -> str:
+        return self.context["availability"][obj.pk]["status"]
 
     def get_compare_at_price(self, obj: Product) -> str | None:
         active = [v for v in obj.variants.all() if v.is_active]
@@ -912,6 +981,8 @@ class PublicVariantSerializer(serializers.Serializer):
     options = serializers.DictField(child=serializers.CharField())
     is_default = serializers.BooleanField()
     image_urls = serializers.ListField(child=serializers.CharField())
+    availability = serializers.ChoiceField(choices=["in_stock", "low_stock", "out_of_stock"])
+    available_quantity = serializers.IntegerField(allow_null=True)
 
 
 class PublicBundleItemSerializer(serializers.Serializer):
@@ -948,6 +1019,8 @@ class PublicProductDetailSerializer(serializers.Serializer):
     variants = PublicVariantSerializer(many=True)
     bundle_items = PublicBundleItemSerializer(many=True)
     customization_fields = CustomizationFieldSerializer(many=True)
+    availability = serializers.ChoiceField(choices=["in_stock", "low_stock", "out_of_stock"])
+    available_quantity = serializers.IntegerField(allow_null=True)
 
 
 class _Public(StoreAPIView):
@@ -1114,11 +1187,16 @@ class PublicProductsView(_Public):
         else:
             qs = qs.order_by(*SORTS.get(sort, SORTS["newest"]))
         qs = qs.prefetch_related(
-            Prefetch("media", queryset=ProductMedia.objects.select_related("asset")), "variants"
+            Prefetch("media", queryset=ProductMedia.objects.select_related("asset")),
+            "variants",
+            "bundle_items__variant",
         )
         paginator = SmallPagePagination()
         page = paginator.paginate_queryset(qs, request, view=self)
-        return paginator.get_paginated_response(PublicProductCardSerializer(page, many=True).data)
+        context = {"availability": product_availability(list(page or []))}
+        return paginator.get_paginated_response(
+            PublicProductCardSerializer(page, many=True, context=context).data
+        )
 
 
 class PublicProductView(_Public):
@@ -1155,6 +1233,7 @@ class PublicProductView(_Public):
             if a.is_specification and code in product.attributes and a.type not in hidden_types
         ]
         visible_ids = set(visible_products(cats).values_list("pk", flat=True))
+        stock = product_availability([product])[product.pk]
         by_hex = {c.id.hex: c for c in cats}
         fields = (
             "id",
@@ -1205,6 +1284,8 @@ class PublicProductView(_Public):
                     "options": v.options,
                     "is_default": v.is_default,
                     "image_urls": [_url(m.asset.file) for m in v.media.all()],
+                    "availability": stock["variants"][v.pk].status,
+                    "available_quantity": stock["variants"][v.pk].quantity,
                 }
                 for v in product.variants.all()
             ],
@@ -1219,5 +1300,7 @@ class PublicProductView(_Public):
                 if i.variant.product_id in visible_ids
             ],
             "customization_fields": list(product.customization_fields.all()),
+            "availability": stock["status"],
+            "available_quantity": stock["quantity"],
         }
         return Response(PublicProductDetailSerializer(body).data)

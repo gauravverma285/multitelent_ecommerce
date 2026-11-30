@@ -39,6 +39,13 @@ MODULES: tuple[ModuleDef, ...] = (
         default_enabled=True,
     ),
     ModuleDef(
+        "inventory",
+        "Inventory",
+        "Locations, stock levels, transfers, counts, suppliers and purchase orders.",
+        is_core=True,
+        default_enabled=True,
+    ),
+    ModuleDef(
         "multivendor",
         "Multi-vendor marketplace",
         "Seller onboarding, commissions and payouts. Functionality ships in Phase 9; "

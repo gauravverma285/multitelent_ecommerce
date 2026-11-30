@@ -1346,6 +1346,907 @@ paths:
                 items:
                   $ref: '#/components/schemas/VariantWrite'
           description: ''
+  /api/v1/admin/inventory/counts:
+    get:
+      operationId: inventory_counts_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCountList'
+          description: ''
+    post:
+      operationId: inventory_counts_create
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+          description: ''
+  /api/v1/admin/inventory/counts/{id}:
+    get:
+      operationId: inventory_counts_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this stock count.
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+          description: ''
+  /api/v1/admin/inventory/locations:
+    get:
+      operationId: inventory_locations_list
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Location'
+          description: ''
+    post:
+      operationId: inventory_locations_create
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+  /api/v1/admin/inventory/locations/{id}:
+    get:
+      operationId: inventory_locations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this location.
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+    patch:
+      operationId: inventory_locations_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this location.
+        required: true
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLocationWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+    delete:
+      operationId: inventory_locations_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this location.
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/inventory/movements:
+    get:
+      operationId: inventory_movements_list
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - in: query
+        name: location
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: variant
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMovementList'
+          description: ''
+  /api/v1/admin/inventory/movements/export:
+    get:
+      operationId: inventory_movements_export_retrieve
+      description: CSV of the filtered movements (streamed; spreadsheet formula injection
+        neutralised).
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: kind
+        schema:
+          type: string
+      - in: query
+        name: location
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: variant
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/v1/admin/inventory/purchase-orders:
+    get:
+      operationId: inventory_purchase_orders_list
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: supplier
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPurchaseOrderList'
+          description: ''
+    post:
+      operationId: inventory_purchase_orders_create
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/admin/inventory/purchase-orders/{id}:
+    get:
+      operationId: inventory_purchase_orders_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+    put:
+      operationId: inventory_purchase_orders_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/admin/inventory/purchase-orders/{id}/cancel:
+    post:
+      operationId: inventory_purchase_orders_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/admin/inventory/purchase-orders/{id}/place:
+    post:
+      operationId: inventory_purchase_orders_place_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/admin/inventory/purchase-orders/{id}/receive:
+    post:
+      operationId: inventory_purchase_orders_receive_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this purchase order.
+        required: true
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiveRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrder'
+          description: ''
+  /api/v1/admin/inventory/reports/low-stock:
+    get:
+      operationId: inventory_reports_low_stock_list
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LowStockRow'
+          description: ''
+  /api/v1/admin/inventory/reports/valuation:
+    get:
+      operationId: inventory_reports_valuation_retrieve
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Valuation'
+          description: ''
+  /api/v1/admin/inventory/settings:
+    get:
+      operationId: inventory_settings_retrieve
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockSettings'
+          description: ''
+    patch:
+      operationId: inventory_settings_partial_update
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStockSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockSettings'
+          description: ''
+  /api/v1/admin/inventory/stock:
+    get:
+      operationId: inventory_stock_list
+      description: 'Stock per product variant: list, card, operations, lookup.'
+      parameters:
+      - in: query
+        name: location
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: low
+        schema:
+          type: boolean
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStockRowList'
+          description: ''
+  /api/v1/admin/inventory/stock/{id}:
+    get:
+      operationId: inventory_stock_retrieve
+      description: 'Stock per product variant: list, card, operations, lookup.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockDetail'
+          description: ''
+  /api/v1/admin/inventory/stock/{id}/settings:
+    patch:
+      operationId: inventory_stock_settings_partial_update
+      description: 'Stock per product variant: list, card, operations, lookup.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVariantConfigRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockDetail'
+          description: ''
+  /api/v1/admin/inventory/stock/adjust:
+    post:
+      operationId: inventory_stock_adjust_create
+      description: 'Stock per product variant: list, card, operations, lookup.'
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockOperationRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movement'
+          description: ''
+  /api/v1/admin/inventory/stock/damage:
+    post:
+      operationId: inventory_stock_damage_create
+      description: 'Stock per product variant: list, card, operations, lookup.'
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockOperationRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movement'
+          description: ''
+  /api/v1/admin/inventory/stock/lookup:
+    get:
+      operationId: inventory_stock_lookup_retrieve
+      description: Find a variant by barcode or SKU (scanner input).
+      parameters:
+      - in: query
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VariantRef'
+          description: ''
+  /api/v1/admin/inventory/stock/write-off:
+    post:
+      operationId: inventory_stock_write_off_create
+      description: 'Stock per product variant: list, card, operations, lookup.'
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockOperationRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movement'
+          description: ''
+  /api/v1/admin/inventory/suppliers:
+    get:
+      operationId: inventory_suppliers_list
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Supplier'
+          description: ''
+    post:
+      operationId: inventory_suppliers_create
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+  /api/v1/admin/inventory/suppliers/{id}:
+    get:
+      operationId: inventory_suppliers_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier.
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+    patch:
+      operationId: inventory_suppliers_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier.
+        required: true
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplierWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+    delete:
+      operationId: inventory_suppliers_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this supplier.
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/inventory/transfers:
+    get:
+      operationId: inventory_transfers_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransferList'
+          description: ''
+    post:
+      operationId: inventory_transfers_create
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/admin/inventory/transfers/{id}:
+    get:
+      operationId: inventory_transfers_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this transfer.
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/admin/inventory/transfers/{id}/cancel:
+    post:
+      operationId: inventory_transfers_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this transfer.
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/admin/inventory/transfers/{id}/dispatch:
+    post:
+      operationId: inventory_transfers_dispatch_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this transfer.
+        required: true
+      tags:
+      - inventory
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
+  /api/v1/admin/inventory/transfers/{id}/receive:
+    post:
+      operationId: inventory_transfers_receive_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this transfer.
+        required: true
+      tags:
+      - inventory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiveTransferRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transfer'
+          description: ''
   /api/v1/admin/modules:
     get:
       operationId: modules_list
@@ -2110,6 +3011,27 @@ components:
       - request_id
       - target_id
       - target_type
+    Batch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          maxLength: 60
+        manufactured_on:
+          type: string
+          format: date
+          nullable: true
+        expires_on:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - id
+      - number
     BlankEnum:
       enum:
       - ''
@@ -2271,6 +3193,91 @@ components:
           type: string
         is_active:
           type: boolean
+    Count:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          maxLength: 20
+        location:
+          type: string
+          format: uuid
+        location_name:
+          type: string
+        note:
+          type: string
+          maxLength: 300
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountLine'
+      required:
+      - created_at
+      - id
+      - lines
+      - location
+      - location_name
+      - number
+    CountLine:
+      type: object
+      properties:
+        variant:
+          allOf:
+          - $ref: '#/components/schemas/VariantRef'
+          readOnly: true
+        batch_number:
+          type: string
+        expected:
+          type: integer
+        counted:
+          type: integer
+      required:
+      - counted
+      - expected
+      - variant
+    CountLineWriteRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        counted:
+          type: integer
+        batch:
+          type: string
+          format: uuid
+          nullable: true
+        batch_number:
+          type: string
+        expires_on:
+          type: string
+          nullable: true
+      required:
+      - counted
+      - variant
+    CountWriteRequest:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+        note:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountLineWriteRequest'
+      required:
+      - lines
+      - location
     CustomizationField:
       type: object
       properties:
@@ -2442,6 +3449,128 @@ components:
           default: all
       required:
       - code
+    Level:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+        location_name:
+          type: string
+        batch:
+          allOf:
+          - $ref: '#/components/schemas/Batch'
+          nullable: true
+        on_hand:
+          type: integer
+        reserved:
+          type: integer
+        available:
+          type: integer
+        damaged:
+          type: integer
+      required:
+      - available
+      - batch
+      - damaged
+      - location
+      - location_name
+      - on_hand
+      - reserved
+    Location:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 120
+        type:
+          $ref: '#/components/schemas/LocationTypeEnum'
+        address_line1:
+          type: string
+          maxLength: 200
+        address_line2:
+          type: string
+          maxLength: 200
+        city:
+          type: string
+          maxLength: 100
+        state:
+          type: string
+          maxLength: 100
+        postal_code:
+          type: string
+          maxLength: 20
+        country:
+          type: string
+          maxLength: 2
+        phone:
+          type: string
+          maxLength: 30
+        is_active:
+          type: boolean
+        is_default:
+          type: boolean
+        fulfils_online:
+          type: boolean
+      required:
+      - code
+      - id
+      - name
+    LocationTypeEnum:
+      enum:
+      - warehouse
+      - store
+      - seller
+      type: string
+      description: |-
+        * `warehouse` - Warehouse
+        * `store` - Store
+        * `seller` - Seller location
+    LocationWriteRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/LocationWriteTypeEnum'
+        address_line1:
+          type: string
+        address_line2:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        postal_code:
+          type: string
+        country:
+          type: string
+        phone:
+          type: string
+        is_active:
+          type: boolean
+        is_default:
+          type: boolean
+        fulfils_online:
+          type: boolean
+    LocationWriteTypeEnum:
+      enum:
+      - warehouse
+      - store
+      type: string
+      description: |-
+        * `warehouse` - warehouse
+        * `store` - store
     LoginRequest:
       type: object
       properties:
@@ -2466,6 +3595,31 @@ components:
       required:
       - email
       - password
+    LowStockRow:
+      type: object
+      properties:
+        variant:
+          $ref: '#/components/schemas/VariantRef'
+        location:
+          type: string
+          format: uuid
+          nullable: true
+        location_name:
+          type: string
+          nullable: true
+        available:
+          type: integer
+        reorder_point:
+          type: integer
+        suggested_quantity:
+          type: integer
+      required:
+      - available
+      - location
+      - location_name
+      - reorder_point
+      - suggested_quantity
+      - variant
     MatrixRequest:
       type: object
       properties:
@@ -2597,6 +3751,102 @@ components:
           $ref: '#/components/schemas/DirectionEnum'
       required:
       - direction
+    Movement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/MovementKindEnum'
+        variant:
+          allOf:
+          - $ref: '#/components/schemas/VariantRef'
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+        location_name:
+          type: string
+        batch:
+          type: string
+          format: uuid
+          nullable: true
+        batch_number:
+          type: string
+        on_hand_change:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        reserved_change:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        damaged_change:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        on_hand_after:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+        reason:
+          type: string
+          maxLength: 30
+        note:
+          type: string
+          maxLength: 300
+        reference:
+          type: string
+          maxLength: 60
+        created_by_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - created_at
+      - id
+      - kind
+      - location
+      - location_name
+      - on_hand_after
+      - variant
+    MovementKindEnum:
+      enum:
+      - receipt
+      - adjustment
+      - count
+      - damage
+      - write_off
+      - transfer_out
+      - transfer_in
+      - reserve
+      - release
+      - sale
+      - return
+      type: string
+      description: |-
+        * `receipt` - Goods received
+        * `adjustment` - Adjustment
+        * `count` - Stock count
+        * `damage` - Marked damaged
+        * `write_off` - Damaged written off
+        * `transfer_out` - Transfer out
+        * `transfer_in` - Transfer in
+        * `reserve` - Reserved
+        * `release` - Reservation released
+        * `sale` - Sold
+        * `return` - Returned
     MySubscription:
       type: object
       properties:
@@ -2696,6 +3946,49 @@ components:
             $ref: '#/components/schemas/OverrideRequest'
       required:
       - overrides
+    POLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        variant:
+          allOf:
+          - $ref: '#/components/schemas/VariantRef'
+          readOnly: true
+        quantity:
+          type: integer
+        received_quantity:
+          type: integer
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        track_batches:
+          type: boolean
+          readOnly: true
+      required:
+      - id
+      - quantity
+      - received_quantity
+      - track_batches
+      - unit_cost
+      - variant
+    POLineWriteRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        unit_cost:
+          type: string
+          minLength: 1
+      required:
+      - quantity
+      - unit_cost
+      - variant
     PageCreateRequest:
       type: object
       properties:
@@ -2853,6 +4146,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditLog'
+    PaginatedCountList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Count'
     PaginatedDocumentList:
       type: object
       required:
@@ -2899,6 +4215,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Media'
+    PaginatedMovementList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Movement'
     PaginatedProductListList:
       type: object
       required:
@@ -2922,6 +4261,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProductList'
+    PaginatedPurchaseOrderList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrder'
     PaginatedStaffList:
       type: object
       required:
@@ -2945,6 +4307,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Staff'
+    PaginatedStockRowList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockRow'
     PaginatedSubscriberList:
       type: object
       required:
@@ -2991,6 +4376,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Ticket'
+    PaginatedTransferList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transfer'
     PasswordChangeRequest:
       type: object
       properties:
@@ -3078,6 +4486,35 @@ components:
           type: string
         is_active:
           type: boolean
+    PatchedLocationWriteRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/LocationWriteTypeEnum'
+        address_line1:
+          type: string
+        address_line2:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        postal_code:
+          type: string
+        country:
+          type: string
+        phone:
+          type: string
+        is_active:
+          type: boolean
+        is_default:
+          type: boolean
+        fulfils_online:
+          type: boolean
     PatchedModuleToggleRequest:
       type: object
       properties:
@@ -3125,6 +4562,47 @@ components:
         last_name:
           type: string
           maxLength: 100
+    PatchedStockSettingsWriteRequest:
+      type: object
+      properties:
+        show_quantities:
+          type: boolean
+        low_stock_threshold:
+          type: integer
+        reservation_minutes:
+          type: integer
+    PatchedSupplierWriteRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        contact_name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        tax_id:
+          type: string
+        address:
+          type: string
+        lead_time_days:
+          type: integer
+          nullable: true
+        payment_terms:
+          type: string
+        currency:
+          type: string
+        notes:
+          type: string
+        is_active:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplierItemRequest'
     PatchedTeamWriteRequest:
       type: object
       properties:
@@ -3141,6 +4619,15 @@ components:
           items:
             type: string
             format: uuid
+    PatchedVariantConfigRequest:
+      type: object
+      properties:
+        track_batches:
+          type: boolean
+        reorder_rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReorderRuleRequest'
     Permission:
       type: object
       properties:
@@ -3548,6 +5035,185 @@ components:
           type: string
           default: ''
           maxLength: 200
+    PurchaseOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          maxLength: 20
+        status:
+          $ref: '#/components/schemas/PurchaseOrderStatusEnum'
+        supplier:
+          type: string
+          format: uuid
+        supplier_name:
+          type: string
+        location:
+          type: string
+          format: uuid
+        location_name:
+          type: string
+        expected_on:
+          type: string
+          format: date
+          nullable: true
+        notes:
+          type: string
+          maxLength: 2000
+        currency:
+          type: string
+          maxLength: 3
+        ordered_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/POLine'
+        receipts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Receipt'
+        total:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - lines
+      - location
+      - location_name
+      - number
+      - receipts
+      - supplier
+      - supplier_name
+      - total
+    PurchaseOrderStatusEnum:
+      enum:
+      - draft
+      - ordered
+      - partially_received
+      - received
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `ordered` - Ordered
+        * `partially_received` - Partially received
+        * `received` - Received
+        * `cancelled` - Cancelled
+    PurchaseOrderWriteRequest:
+      type: object
+      properties:
+        supplier:
+          type: string
+          format: uuid
+        location:
+          type: string
+          format: uuid
+        expected_on:
+          type: string
+          nullable: true
+        notes:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/POLineWriteRequest'
+      required:
+      - lines
+      - location
+      - supplier
+    Receipt:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          maxLength: 20
+        note:
+          type: string
+          maxLength: 300
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptLine'
+      required:
+      - created_at
+      - id
+      - lines
+      - number
+    ReceiptLine:
+      type: object
+      properties:
+        sku:
+          type: string
+        quantity:
+          type: integer
+        batch_number:
+          type: string
+      required:
+      - quantity
+      - sku
+    ReceiveLineWriteRequest:
+      type: object
+      properties:
+        line:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        batch:
+          type: string
+          format: uuid
+          nullable: true
+        batch_number:
+          type: string
+        expires_on:
+          type: string
+          nullable: true
+        manufactured_on:
+          type: string
+          nullable: true
+      required:
+      - line
+      - quantity
+    ReceiveRequest:
+      type: object
+      properties:
+        note:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiveLineWriteRequest'
+      required:
+      - lines
+    ReceiveTransferRequest:
+      type: object
+      properties:
+        quantities:
+          type: object
+          additionalProperties:
+            type: integer
+          nullable: true
+          description: '{line id: quantity}; omit to receive everything'
     RefreshRequest:
       type: object
       properties:
@@ -3556,6 +5222,34 @@ components:
           description: Mobile clients send the refresh token here; browsers rely on
             the cookie.
           maxLength: 512
+    ReorderRule:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+        reorder_point:
+          type: integer
+        reorder_quantity:
+          type: integer
+      required:
+      - location
+      - reorder_point
+      - reorder_quantity
+    ReorderRuleRequest:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+        reorder_point:
+          type: integer
+        reorder_quantity:
+          type: integer
+      required:
+      - location
+      - reorder_point
+      - reorder_quantity
     ReplyRequest:
       type: object
       properties:
@@ -3798,6 +5492,118 @@ components:
           $ref: '#/components/schemas/UserStatusEnum'
       required:
       - status
+    StockDetail:
+      type: object
+      properties:
+        variant:
+          $ref: '#/components/schemas/VariantRef'
+        track_batches:
+          type: boolean
+        average_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Level'
+        reorder_rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReorderRule'
+        batches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Batch'
+        movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Movement'
+      required:
+      - average_cost
+      - batches
+      - levels
+      - movements
+      - reorder_rules
+      - track_batches
+      - variant
+    StockOperationRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        location:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        quantity_change:
+          type: integer
+        reason:
+          type: string
+        note:
+          type: string
+        batch:
+          type: string
+          format: uuid
+          nullable: true
+        batch_number:
+          type: string
+        expires_on:
+          type: string
+          nullable: true
+        manufactured_on:
+          type: string
+          nullable: true
+      required:
+      - location
+      - variant
+    StockRow:
+      type: object
+      properties:
+        variant:
+          $ref: '#/components/schemas/VariantRef'
+        on_hand:
+          type: integer
+        reserved:
+          type: integer
+        available:
+          type: integer
+        damaged:
+          type: integer
+        average_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        low:
+          type: boolean
+      required:
+      - available
+      - average_cost
+      - damaged
+      - low
+      - on_hand
+      - reserved
+      - value
+      - variant
+    StockSettings:
+      type: object
+      properties:
+        show_quantities:
+          type: boolean
+        low_stock_threshold:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        reservation_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
     Subscriber:
       type: object
       properties:
@@ -3829,6 +5635,120 @@ components:
         * `week` - Week
         * `month` - Month
         * `year` - Year
+    Supplier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 150
+        contact_name:
+          type: string
+          maxLength: 120
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 30
+        tax_id:
+          type: string
+          maxLength: 40
+        address:
+          type: string
+          maxLength: 1000
+        lead_time_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        payment_terms:
+          type: string
+          maxLength: 100
+        currency:
+          type: string
+          maxLength: 3
+        notes:
+          type: string
+          maxLength: 2000
+        is_active:
+          type: boolean
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        open_orders:
+          type: integer
+          readOnly: true
+          default: 0
+      required:
+      - code
+      - id
+      - items
+      - name
+      - open_orders
+    SupplierItemRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        supplier_sku:
+          type: string
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        min_order_quantity:
+          type: integer
+      required:
+      - variant
+    SupplierWriteRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        contact_name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        tax_id:
+          type: string
+        address:
+          type: string
+        lead_time_days:
+          type: integer
+          nullable: true
+        payment_terms:
+          type: string
+        currency:
+          type: string
+        notes:
+          type: string
+        is_active:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplierItemRequest'
     Team:
       type: object
       properties:
@@ -4150,6 +6070,119 @@ components:
       description: |-
         * `cookie` - cookie
         * `body` - body
+    Transfer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          maxLength: 20
+        status:
+          $ref: '#/components/schemas/TransferStatusEnum'
+        from_location:
+          type: string
+          format: uuid
+        from_location_name:
+          type: string
+        to_location:
+          type: string
+          format: uuid
+        to_location_name:
+          type: string
+        note:
+          type: string
+          maxLength: 300
+        dispatched_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferLine'
+      required:
+      - created_at
+      - from_location
+      - from_location_name
+      - id
+      - lines
+      - number
+      - to_location
+      - to_location_name
+    TransferLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        variant:
+          allOf:
+          - $ref: '#/components/schemas/VariantRef'
+          readOnly: true
+        batch_number:
+          type: string
+        quantity:
+          type: integer
+        received_quantity:
+          type: integer
+      required:
+      - id
+      - quantity
+      - received_quantity
+      - variant
+    TransferLineWriteRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        batch:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - quantity
+      - variant
+    TransferStatusEnum:
+      enum:
+      - draft
+      - in_transit
+      - received
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `in_transit` - In transit
+        * `received` - Received
+        * `cancelled` - Cancelled
+    TransferWriteRequest:
+      type: object
+      properties:
+        from_location:
+          type: string
+          format: uuid
+        to_location:
+          type: string
+          format: uuid
+        note:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferLineWriteRequest'
+      required:
+      - from_location
+      - lines
+      - to_location
     UploadRequest:
       type: object
       properties:
@@ -4210,6 +6243,36 @@ components:
       description: |-
         * `active` - Active
         * `disabled` - Disabled
+    Valuation:
+      type: object
+      properties:
+        total_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        locations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValuationLocation'
+      required:
+      - locations
+      - total_value
+    ValuationLocation:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+        name:
+          type: string
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+      required:
+      - location
+      - name
+      - value
     Variant:
       type: object
       properties:
@@ -4263,6 +6326,30 @@ components:
       - media
       - price
       - sku
+    VariantRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        barcode:
+          type: string
+        label:
+          type: string
+        product_id:
+          type: string
+          format: uuid
+        track_inventory:
+          type: boolean
+      required:
+      - barcode
+      - id
+      - label
+      - product_id
+      - sku
+      - track_inventory
     VariantWrite:
       type: object
       properties:

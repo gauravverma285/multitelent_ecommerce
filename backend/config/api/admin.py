@@ -7,6 +7,7 @@ from apps.accounts.api import views as auth
 from apps.audit.api import TenantAuditLogViewSet
 from apps.builder import api as builder
 from apps.catalog import api as catalog
+from apps.inventory import api as inventory
 from apps.rbac.api import (
     TenantPermissionCatalogViewSet,
     TenantRoleViewSet,
@@ -31,6 +32,15 @@ router.register("catalog/categories", catalog.CategoryViewSet, basename="catalog
 router.register("catalog/attributes", catalog.AttributeViewSet, basename="catalog-attribute")
 router.register("catalog/documents", catalog.DocumentViewSet, basename="catalog-document")
 router.register("catalog/products", catalog.ProductViewSet, basename="catalog-product")
+router.register("inventory/locations", inventory.LocationViewSet, basename="inventory-location")
+router.register("inventory/stock", inventory.StockViewSet, basename="inventory-stock")
+router.register("inventory/counts", inventory.CountViewSet, basename="inventory-count")
+router.register("inventory/transfers", inventory.TransferViewSet, basename="inventory-transfer")
+router.register("inventory/suppliers", inventory.SupplierViewSet, basename="inventory-supplier")
+router.register(
+    "inventory/purchase-orders", inventory.PurchaseOrderViewSet, basename="inventory-po"
+)
+router.register("inventory/movements", inventory.MovementViewSet, basename="inventory-movement")
 
 app_name = "admin"
 
@@ -75,6 +85,21 @@ urlpatterns = [
         "api/v1/admin/builder/theme/publish",
         builder.ThemePublishView.as_view(),
         name="builder-theme-publish",
+    ),
+    path(
+        "api/v1/admin/inventory/settings",
+        inventory.StockSettingsView.as_view(),
+        name="inventory-settings",
+    ),
+    path(
+        "api/v1/admin/inventory/reports/low-stock",
+        inventory.LowStockView.as_view(),
+        name="inventory-low-stock",
+    ),
+    path(
+        "api/v1/admin/inventory/reports/valuation",
+        inventory.ValuationView.as_view(),
+        name="inventory-valuation",
     ),
     path("api/v1/admin/", include(router.urls)),
 ]

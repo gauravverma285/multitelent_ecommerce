@@ -318,7 +318,8 @@ export const CatalogProductsListResponseItem = zod.object({
   "price_min": zod.stringFormat('decimal', catalogProductsListResponsePriceMinRegExp).nullable(),
   "price_max": zod.stringFormat('decimal', catalogProductsListResponsePriceMaxRegExp).nullable(),
   "compare_at_price": zod.string().nullable(),
-  "image_url": zod.string().nullable()
+  "image_url": zod.string().nullable(),
+  "availability": zod.string()
 })
 export const CatalogProductsListResponse = zod.array(CatalogProductsListResponseItem)
 
@@ -383,7 +384,9 @@ export const CatalogProductsRetrieveResponse = zod.object({
   "compare_at_price": zod.stringFormat('decimal', catalogProductsRetrieveResponseVariantsItemCompareAtPriceRegExp).nullable(),
   "options": zod.record(zod.string(), zod.string()),
   "is_default": zod.boolean(),
-  "image_urls": zod.array(zod.string())
+  "image_urls": zod.array(zod.string()),
+  "availability": zod.enum(['in_stock', 'low_stock', 'out_of_stock']).describe('* `in_stock` - in_stock\n* `low_stock` - low_stock\n* `out_of_stock` - out_of_stock'),
+  "available_quantity": zod.int().nullable()
 })),
   "bundle_items": zod.array(zod.object({
   "name": zod.string(),
@@ -397,7 +400,9 @@ export const CatalogProductsRetrieveResponse = zod.object({
   "kind": zod.enum(['text', 'textarea']).describe('* `text` - Single line\n* `textarea` - Multiple lines'),
   "is_required": zod.boolean(),
   "max_length": zod.int()
-}))
+})),
+  "availability": zod.enum(['in_stock', 'low_stock', 'out_of_stock']).describe('* `in_stock` - in_stock\n* `low_stock` - low_stock\n* `out_of_stock` - out_of_stock'),
+  "available_quantity": zod.int().nullable()
 })
 
 

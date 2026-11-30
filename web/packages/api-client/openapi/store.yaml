@@ -342,6 +342,16 @@ paths:
           description: ''
 components:
   schemas:
+    AvailabilityEnum:
+      enum:
+      - in_stock
+      - low_stock
+      - out_of_stock
+      type: string
+      description: |-
+        * `in_stock` - in_stock
+        * `low_stock` - low_stock
+        * `out_of_stock` - out_of_stock
     Branding:
       type: object
       properties:
@@ -692,7 +702,11 @@ components:
           type: string
           nullable: true
           readOnly: true
+        availability:
+          type: string
+          readOnly: true
       required:
+      - availability
       - brand
       - compare_at_price
       - id
@@ -781,7 +795,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CustomizationField'
+        availability:
+          $ref: '#/components/schemas/AvailabilityEnum'
+        available_quantity:
+          type: integer
+          nullable: true
       required:
+      - availability
+      - available_quantity
       - brand
       - breadcrumb
       - bundle_items
@@ -858,7 +879,14 @@ components:
           type: array
           items:
             type: string
+        availability:
+          $ref: '#/components/schemas/AvailabilityEnum'
+        available_quantity:
+          type: integer
+          nullable: true
       required:
+      - availability
+      - available_quantity
       - compare_at_price
       - id
       - image_urls

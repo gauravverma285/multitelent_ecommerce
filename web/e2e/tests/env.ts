@@ -66,3 +66,28 @@ export async function latestLinkFor(recipient: string, timeoutMs = 15_000): Prom
   }
   throw new Error(`No email with a link was delivered to ${recipient}.`);
 }
+
+/**
+ * GET a public store API path through the browser (Chromium resolves *.localhost itself;
+ * Node's resolver used by `page.request` may not). Returns status and parsed JSON.
+ */
+export async function storeApi(
+  context: import("@playwright/test").BrowserContext,
+  slug: string,
+  path: string,
+): Promise<{ status: number; body: any }> {
+  const tab = await context.newPage();
+  try {
+    const res = await tab.goto(storeUrl(slug, path));
+    const text = await tab.locator("body").innerText();
+    let body: unknown = null;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = text;
+    }
+    return { status: res?.status() ?? 0, body };
+  } finally {
+    await tab.close();
+  }
+}
