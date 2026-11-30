@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     "apps.subscriptions",
     "apps.platform_ops",
     "apps.support",
+    "apps.builder",
 ]
 
 MIDDLEWARE = [
@@ -177,7 +178,7 @@ REST_FRAMEWORK = {
     # Deny by default: public endpoints must opt in with AllowAny.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],  # uploads opt in per view
     "DEFAULT_PAGINATION_CLASS": "core.api.pagination.DefaultCursorPagination",
     "PAGE_SIZE": 25,
     "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
@@ -225,6 +226,12 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_TASK_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TIMEZONE = "UTC"
+CELERY_BEAT_SCHEDULE = {
+    "publish-scheduled-pages": {
+        "task": "apps.builder.tasks.publish_scheduled_pages",
+        "schedule": 60.0,
+    },
+}
 
 # ---------------------------------------------------------------------------
 # Email
@@ -255,9 +262,29 @@ STORAGES = {
             "file_overwrite": False,
         },
     },
+    # Public storefront media (page-builder images): no signed URLs, cacheable via CDN.
+    "media": {
+        "BACKEND": env("MEDIA_STORAGE_BACKEND", default="storages.backends.s3.S3Storage"),
+        "OPTIONS": {
+            "bucket_name": env("S3_MEDIA_BUCKET", default="commerce-public-media"),
+            "endpoint_url": env("S3_ENDPOINT_URL", default=None),
+            "access_key": env("S3_ACCESS_KEY", default=None),
+            "secret_key": env("S3_SECRET_KEY", default=None),
+            "region_name": env("S3_REGION", default="us-east-1"),
+            "custom_domain": env("MEDIA_CDN_DOMAIN", default=None),
+            "querystring_auth": False,
+            "file_overwrite": False,
+            "default_acl": None,
+        },
+    },
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 STATIC_URL = "/static/"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_MAX_BYTES = 5 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # ---------------------------------------------------------------------------

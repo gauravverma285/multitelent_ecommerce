@@ -765,11 +765,33 @@ export interface PatchedRoleWriteRequest {
   grants?: GrantRequest[];
 }
 
+export interface PatchedSectionTypeToggleRequest {
+  is_enabled?: boolean;
+}
+
 export interface PatchedStaffUpdateRequest {
   /** @maxLength 100 */
   first_name?: string;
   /** @maxLength 100 */
   last_name?: string;
+}
+
+export interface PatchedTemplateRequest {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  code?: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name?: string;
+  /** @maxLength 500 */
+  description?: string;
+  preview_image?: string;
+  content?: unknown;
 }
 
 export interface PatchedTenantUpdateRequest {
@@ -981,6 +1003,14 @@ export interface RoleWriteRequest {
   grants?: GrantRequest[];
 }
 
+export interface SectionTypeState {
+  type: string;
+  label: string;
+  category: string;
+  version: number;
+  is_enabled: boolean;
+}
+
 export interface SettingItem {
   key: string;
   label: string;
@@ -1004,6 +1034,45 @@ export interface StaffInviteRequest {
 
 export interface StaffStatusRequest {
   status: UserStatusEnum;
+}
+
+export interface Template {
+  readonly id: string;
+  /**
+     * @maxLength 60
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  code: string;
+  /** @maxLength 100 */
+  name: string;
+  /** @maxLength 500 */
+  description?: string;
+  preview_image?: string;
+  readonly version: number;
+  readonly is_published: boolean;
+  /** @nullable */
+  readonly published_at: string | null;
+  content: unknown;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export interface TemplateRequest {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  code: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /** @maxLength 500 */
+  description?: string;
+  preview_image?: string;
+  content: unknown;
 }
 
 export interface TenantCreateRequest {
@@ -1117,6 +1186,8 @@ export const SupportTicketsListStatus = {
   pending: 'pending',
   resolved: 'resolved',
 } as const;
+
+export type TemplatesStarterRetrieve200 = { [key: string]: unknown };
 
 export type TenantsListParams = {
   /** A page number within the paginated result set. */
@@ -4478,6 +4549,193 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getRolesDestroyMutationOptions(options), queryClient);
     }
 
+export type sectionTypesListResponse200 = {
+  data: SectionTypeState[]
+  status: 200
+}
+
+export type sectionTypesListResponseSuccess = (sectionTypesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type sectionTypesListResponse = (sectionTypesListResponseSuccess)
+
+export const getSectionTypesListUrl = () => {
+
+
+
+
+  return `/api/v1/platform/section-types`
+}
+
+export const sectionTypesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sectionTypesListResponse> => {
+
+  return apiFetch<sectionTypesListResponse>(getSectionTypesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSectionTypesListQueryKey = () => {
+    return [
+    `/api/v1/platform/section-types`
+    ] as const;
+    }
+
+
+export const getSectionTypesListQueryOptions = <TData = Awaited<ReturnType<typeof sectionTypesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sectionTypesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSectionTypesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sectionTypesList>>> = ({ signal }) => sectionTypesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sectionTypesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SectionTypesListQueryResult = NonNullable<Awaited<ReturnType<typeof sectionTypesList>>>
+export type SectionTypesListQueryError = ErrorType<unknown>
+
+
+export function useSectionTypesList<TData = Awaited<ReturnType<typeof sectionTypesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sectionTypesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sectionTypesList>>,
+          TError,
+          Awaited<ReturnType<typeof sectionTypesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSectionTypesList<TData = Awaited<ReturnType<typeof sectionTypesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sectionTypesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sectionTypesList>>,
+          TError,
+          Awaited<ReturnType<typeof sectionTypesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSectionTypesList<TData = Awaited<ReturnType<typeof sectionTypesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sectionTypesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSectionTypesList<TData = Awaited<ReturnType<typeof sectionTypesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sectionTypesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSectionTypesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type sectionTypesPartialUpdateResponse200 = {
+  data: SectionTypeState
+  status: 200
+}
+
+export type sectionTypesPartialUpdateResponseSuccess = (sectionTypesPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type sectionTypesPartialUpdateResponse = (sectionTypesPartialUpdateResponseSuccess)
+
+export const getSectionTypesPartialUpdateUrl = (type: string,) => {
+
+
+
+
+  return `/api/v1/platform/section-types/${type}`
+}
+
+export const sectionTypesPartialUpdate = async (type: string,
+    patchedSectionTypeToggleRequest?: PatchedSectionTypeToggleRequest, options?: Parameters<typeof apiFetch>[1]): Promise<sectionTypesPartialUpdateResponse> => {
+
+  return apiFetch<sectionTypesPartialUpdateResponse>(getSectionTypesPartialUpdateUrl(type),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedSectionTypeToggleRequest)
+  }
+);}
+
+
+
+
+
+export const getSectionTypesPartialUpdateMutationKey = () => ['sectionTypesPartialUpdate'] as const;
+
+export const getSectionTypesPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sectionTypesPartialUpdate>>, TError,SectionTypesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sectionTypesPartialUpdate>>, TError,SectionTypesPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSectionTypesPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sectionTypesPartialUpdate>>, SectionTypesPartialUpdateMutationVariables> = (props) => {
+          const {type,data} = props ?? {};
+
+          return  sectionTypesPartialUpdate(type,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SectionTypesPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof sectionTypesPartialUpdate>>>
+    export type SectionTypesPartialUpdateMutationBody = PatchedSectionTypeToggleRequest | undefined
+    export type SectionTypesPartialUpdateMutationError = ErrorType<unknown>
+    export type SectionTypesPartialUpdateMutationVariables = {type: string;data?: PatchedSectionTypeToggleRequest}
+
+    export const useSectionTypesPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sectionTypesPartialUpdate>>, TError,SectionTypesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sectionTypesPartialUpdate>>,
+        TError,
+        SectionTypesPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSectionTypesPartialUpdateMutationOptions(options), queryClient);
+    }
+
 export type settingsListResponse200 = {
   data: SettingItem[]
   status: 200
@@ -5911,6 +6169,813 @@ export const useSupportTicketsMessagesCreate = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getSupportTicketsMessagesCreateMutationOptions(options), queryClient);
     }
+
+export type templatesListResponse200 = {
+  data: Template[]
+  status: 200
+}
+
+export type templatesListResponseSuccess = (templatesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type templatesListResponse = (templatesListResponseSuccess)
+
+export const getTemplatesListUrl = () => {
+
+
+
+
+  return `/api/v1/platform/templates`
+}
+
+export const templatesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<templatesListResponse> => {
+
+  return apiFetch<templatesListResponse>(getTemplatesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTemplatesListQueryKey = () => {
+    return [
+    `/api/v1/platform/templates`
+    ] as const;
+    }
+
+
+export const getTemplatesListQueryOptions = <TData = Awaited<ReturnType<typeof templatesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTemplatesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof templatesList>>> = ({ signal }) => templatesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof templatesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TemplatesListQueryResult = NonNullable<Awaited<ReturnType<typeof templatesList>>>
+export type TemplatesListQueryError = ErrorType<unknown>
+
+
+export function useTemplatesList<TData = Awaited<ReturnType<typeof templatesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof templatesList>>,
+          TError,
+          Awaited<ReturnType<typeof templatesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTemplatesList<TData = Awaited<ReturnType<typeof templatesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof templatesList>>,
+          TError,
+          Awaited<ReturnType<typeof templatesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTemplatesList<TData = Awaited<ReturnType<typeof templatesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTemplatesList<TData = Awaited<ReturnType<typeof templatesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTemplatesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type templatesCreateResponse201 = {
+  data: Template
+  status: 201
+}
+
+export type templatesCreateResponseSuccess = (templatesCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type templatesCreateResponse = (templatesCreateResponseSuccess)
+
+export const getTemplatesCreateUrl = () => {
+
+
+
+
+  return `/api/v1/platform/templates`
+}
+
+export const templatesCreate = async (templateRequest: TemplateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<templatesCreateResponse> => {
+
+  return apiFetch<templatesCreateResponse>(getTemplatesCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(templateRequest)
+  }
+);}
+
+
+
+
+
+export const getTemplatesCreateMutationKey = () => ['templatesCreate'] as const;
+
+export const getTemplatesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesCreate>>, TError,TemplatesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof templatesCreate>>, TError,TemplatesCreateMutationVariables, TContext> => {
+
+const mutationKey = getTemplatesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof templatesCreate>>, TemplatesCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  templatesCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TemplatesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof templatesCreate>>>
+    export type TemplatesCreateMutationBody = TemplateRequest
+    export type TemplatesCreateMutationError = ErrorType<unknown>
+    export type TemplatesCreateMutationVariables = {data: TemplateRequest}
+
+    export const useTemplatesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesCreate>>, TError,TemplatesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof templatesCreate>>,
+        TError,
+        TemplatesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTemplatesCreateMutationOptions(options), queryClient);
+    }
+
+export type templatesRetrieveResponse200 = {
+  data: Template
+  status: 200
+}
+
+export type templatesRetrieveResponseSuccess = (templatesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type templatesRetrieveResponse = (templatesRetrieveResponseSuccess)
+
+export const getTemplatesRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/templates/${id}`
+}
+
+export const templatesRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<templatesRetrieveResponse> => {
+
+  return apiFetch<templatesRetrieveResponse>(getTemplatesRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTemplatesRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/platform/templates/${id}`
+    ] as const;
+    }
+
+
+export const getTemplatesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof templatesRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTemplatesRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof templatesRetrieve>>> = ({ signal }) => templatesRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof templatesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TemplatesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof templatesRetrieve>>>
+export type TemplatesRetrieveQueryError = ErrorType<unknown>
+
+
+export function useTemplatesRetrieve<TData = Awaited<ReturnType<typeof templatesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof templatesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof templatesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTemplatesRetrieve<TData = Awaited<ReturnType<typeof templatesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof templatesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof templatesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTemplatesRetrieve<TData = Awaited<ReturnType<typeof templatesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTemplatesRetrieve<TData = Awaited<ReturnType<typeof templatesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTemplatesRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type templatesUpdateResponse200 = {
+  data: Template
+  status: 200
+}
+
+export type templatesUpdateResponseSuccess = (templatesUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type templatesUpdateResponse = (templatesUpdateResponseSuccess)
+
+export const getTemplatesUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/templates/${id}`
+}
+
+export const templatesUpdate = async (id: string,
+    templateRequest: TemplateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<templatesUpdateResponse> => {
+
+  return apiFetch<templatesUpdateResponse>(getTemplatesUpdateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(templateRequest)
+  }
+);}
+
+
+
+
+
+export const getTemplatesUpdateMutationKey = () => ['templatesUpdate'] as const;
+
+export const getTemplatesUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesUpdate>>, TError,TemplatesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof templatesUpdate>>, TError,TemplatesUpdateMutationVariables, TContext> => {
+
+const mutationKey = getTemplatesUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof templatesUpdate>>, TemplatesUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  templatesUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TemplatesUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof templatesUpdate>>>
+    export type TemplatesUpdateMutationBody = TemplateRequest
+    export type TemplatesUpdateMutationError = ErrorType<unknown>
+    export type TemplatesUpdateMutationVariables = {id: string;data: TemplateRequest}
+
+    export const useTemplatesUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesUpdate>>, TError,TemplatesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof templatesUpdate>>,
+        TError,
+        TemplatesUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTemplatesUpdateMutationOptions(options), queryClient);
+    }
+
+export type templatesPartialUpdateResponse200 = {
+  data: Template
+  status: 200
+}
+
+export type templatesPartialUpdateResponseSuccess = (templatesPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type templatesPartialUpdateResponse = (templatesPartialUpdateResponseSuccess)
+
+export const getTemplatesPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/templates/${id}`
+}
+
+export const templatesPartialUpdate = async (id: string,
+    patchedTemplateRequest?: PatchedTemplateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<templatesPartialUpdateResponse> => {
+
+  return apiFetch<templatesPartialUpdateResponse>(getTemplatesPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedTemplateRequest)
+  }
+);}
+
+
+
+
+
+export const getTemplatesPartialUpdateMutationKey = () => ['templatesPartialUpdate'] as const;
+
+export const getTemplatesPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesPartialUpdate>>, TError,TemplatesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof templatesPartialUpdate>>, TError,TemplatesPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getTemplatesPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof templatesPartialUpdate>>, TemplatesPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  templatesPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TemplatesPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof templatesPartialUpdate>>>
+    export type TemplatesPartialUpdateMutationBody = PatchedTemplateRequest | undefined
+    export type TemplatesPartialUpdateMutationError = ErrorType<unknown>
+    export type TemplatesPartialUpdateMutationVariables = {id: string;data?: PatchedTemplateRequest}
+
+    export const useTemplatesPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesPartialUpdate>>, TError,TemplatesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof templatesPartialUpdate>>,
+        TError,
+        TemplatesPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTemplatesPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type templatesDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type templatesDestroyResponseSuccess = (templatesDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type templatesDestroyResponse = (templatesDestroyResponseSuccess)
+
+export const getTemplatesDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/templates/${id}`
+}
+
+export const templatesDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<templatesDestroyResponse> => {
+
+  return apiFetch<templatesDestroyResponse>(getTemplatesDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getTemplatesDestroyMutationKey = () => ['templatesDestroy'] as const;
+
+export const getTemplatesDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesDestroy>>, TError,TemplatesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof templatesDestroy>>, TError,TemplatesDestroyMutationVariables, TContext> => {
+
+const mutationKey = getTemplatesDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof templatesDestroy>>, TemplatesDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  templatesDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TemplatesDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof templatesDestroy>>>
+
+    export type TemplatesDestroyMutationError = ErrorType<unknown>
+    export type TemplatesDestroyMutationVariables = {id: string}
+
+    export const useTemplatesDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesDestroy>>, TError,TemplatesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof templatesDestroy>>,
+        TError,
+        TemplatesDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTemplatesDestroyMutationOptions(options), queryClient);
+    }
+
+export type templatesPublishCreateResponse200 = {
+  data: Template
+  status: 200
+}
+
+export type templatesPublishCreateResponseSuccess = (templatesPublishCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type templatesPublishCreateResponse = (templatesPublishCreateResponseSuccess)
+
+export const getTemplatesPublishCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/templates/${id}/publish`
+}
+
+export const templatesPublishCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<templatesPublishCreateResponse> => {
+
+  return apiFetch<templatesPublishCreateResponse>(getTemplatesPublishCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTemplatesPublishCreateMutationKey = () => ['templatesPublishCreate'] as const;
+
+export const getTemplatesPublishCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesPublishCreate>>, TError,TemplatesPublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof templatesPublishCreate>>, TError,TemplatesPublishCreateMutationVariables, TContext> => {
+
+const mutationKey = getTemplatesPublishCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof templatesPublishCreate>>, TemplatesPublishCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  templatesPublishCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TemplatesPublishCreateMutationResult = NonNullable<Awaited<ReturnType<typeof templatesPublishCreate>>>
+
+    export type TemplatesPublishCreateMutationError = ErrorType<unknown>
+    export type TemplatesPublishCreateMutationVariables = {id: string}
+
+    export const useTemplatesPublishCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesPublishCreate>>, TError,TemplatesPublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof templatesPublishCreate>>,
+        TError,
+        TemplatesPublishCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTemplatesPublishCreateMutationOptions(options), queryClient);
+    }
+
+export type templatesUnpublishCreateResponse200 = {
+  data: Template
+  status: 200
+}
+
+export type templatesUnpublishCreateResponseSuccess = (templatesUnpublishCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type templatesUnpublishCreateResponse = (templatesUnpublishCreateResponseSuccess)
+
+export const getTemplatesUnpublishCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/platform/templates/${id}/unpublish`
+}
+
+export const templatesUnpublishCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<templatesUnpublishCreateResponse> => {
+
+  return apiFetch<templatesUnpublishCreateResponse>(getTemplatesUnpublishCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTemplatesUnpublishCreateMutationKey = () => ['templatesUnpublishCreate'] as const;
+
+export const getTemplatesUnpublishCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesUnpublishCreate>>, TError,TemplatesUnpublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof templatesUnpublishCreate>>, TError,TemplatesUnpublishCreateMutationVariables, TContext> => {
+
+const mutationKey = getTemplatesUnpublishCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof templatesUnpublishCreate>>, TemplatesUnpublishCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  templatesUnpublishCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TemplatesUnpublishCreateMutationResult = NonNullable<Awaited<ReturnType<typeof templatesUnpublishCreate>>>
+
+    export type TemplatesUnpublishCreateMutationError = ErrorType<unknown>
+    export type TemplatesUnpublishCreateMutationVariables = {id: string}
+
+    export const useTemplatesUnpublishCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof templatesUnpublishCreate>>, TError,TemplatesUnpublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof templatesUnpublishCreate>>,
+        TError,
+        TemplatesUnpublishCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTemplatesUnpublishCreateMutationOptions(options), queryClient);
+    }
+
+export type templatesStarterRetrieveResponse200 = {
+  data: TemplatesStarterRetrieve200
+  status: 200
+}
+
+export type templatesStarterRetrieveResponseSuccess = (templatesStarterRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type templatesStarterRetrieveResponse = (templatesStarterRetrieveResponseSuccess)
+
+export const getTemplatesStarterRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/platform/templates/starter`
+}
+
+/**
+ * A complete example template content to start from.
+ */
+export const templatesStarterRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<templatesStarterRetrieveResponse> => {
+
+  return apiFetch<templatesStarterRetrieveResponse>(getTemplatesStarterRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTemplatesStarterRetrieveQueryKey = () => {
+    return [
+    `/api/v1/platform/templates/starter`
+    ] as const;
+    }
+
+
+export const getTemplatesStarterRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof templatesStarterRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesStarterRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTemplatesStarterRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof templatesStarterRetrieve>>> = ({ signal }) => templatesStarterRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof templatesStarterRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TemplatesStarterRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof templatesStarterRetrieve>>>
+export type TemplatesStarterRetrieveQueryError = ErrorType<unknown>
+
+
+/** A complete example template content to start from. */
+export function useTemplatesStarterRetrieve<TData = Awaited<ReturnType<typeof templatesStarterRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesStarterRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof templatesStarterRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof templatesStarterRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** A complete example template content to start from. */
+export function useTemplatesStarterRetrieve<TData = Awaited<ReturnType<typeof templatesStarterRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesStarterRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof templatesStarterRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof templatesStarterRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** A complete example template content to start from. */
+export function useTemplatesStarterRetrieve<TData = Awaited<ReturnType<typeof templatesStarterRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesStarterRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** A complete example template content to start from. */
+export function useTemplatesStarterRetrieve<TData = Awaited<ReturnType<typeof templatesStarterRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof templatesStarterRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTemplatesStarterRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type tenantsListResponse200 = {
   data: PaginatedTenantList

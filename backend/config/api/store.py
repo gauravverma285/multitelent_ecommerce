@@ -3,12 +3,15 @@
 from django.urls import path
 
 from apps.accounts.api import views as auth
+from apps.builder.api import NewsletterView, PublicPageView
 from apps.tenancy.api.views import StoreBootstrapView
 
 app_name = "store"
 
 urlpatterns = [
     path("api/v1/store/bootstrap", StoreBootstrapView.as_view(), name="bootstrap"),
+    path("api/v1/store/pages/<slug:slug>", PublicPageView.as_view(), name="page"),
+    path("api/v1/store/newsletter", NewsletterView.as_view(), name="newsletter"),
     path("api/v1/store/auth/register", auth.CustomerRegisterView.as_view(), name="auth-register"),
     path("api/v1/store/auth/login", auth.CustomerLoginView.as_view(), name="auth-login"),
     path("api/v1/store/auth/refresh", auth.CustomerRefreshView.as_view(), name="auth-refresh"),

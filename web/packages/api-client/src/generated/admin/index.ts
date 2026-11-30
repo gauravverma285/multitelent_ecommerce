@@ -39,6 +39,15 @@ export const ActorTypeEnum = {
   anonymous: 'anonymous',
 } as const;
 
+export interface ApplyTemplateRequest {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  code: string;
+}
+
 export interface AuditLog {
   readonly id: string;
   readonly created_at: string;
@@ -86,6 +95,17 @@ export const DataScopeEnum = {
   all: 'all',
 } as const;
 
+export interface DraftRequest {
+  content: unknown;
+  /** @minimum 1 */
+  revision: number;
+}
+
+export interface DraftSaved {
+  revision: number;
+  draft_content: unknown;
+}
+
 /**
  * * `grant` - Grant
  * * `deny` - Deny
@@ -120,6 +140,22 @@ export interface GrantRequest {
   code: string;
   data_scope?: DataScopeEnum;
 }
+
+/**
+ * * `published` - Published
+ * * `scheduled` - Scheduled
+ * * `cancelled` - Cancelled schedule
+ * * `backup` - Draft backup
+ */
+export type KindEnum = typeof KindEnum[keyof typeof KindEnum];
+
+
+export const KindEnum = {
+  published: 'published',
+  scheduled: 'scheduled',
+  cancelled: 'cancelled',
+  backup: 'backup',
+} as const;
 
 /**
  * * `cookie` - cookie
@@ -194,6 +230,17 @@ export interface Me {
   modules: string[];
 }
 
+export interface Media {
+  readonly id: string;
+  readonly url: string;
+  readonly original_name: string;
+  readonly content_type: string;
+  readonly size: number;
+  readonly width: number;
+  readonly height: number;
+  readonly created_at: string;
+}
+
 /**
  * * `tenant` - Store
  * * `platform` - Platform support
@@ -259,12 +306,70 @@ export interface OverridesWriteRequest {
   overrides: OverrideRequest[];
 }
 
+export interface PageCreateRequest {
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  title: string;
+  slug?: string;
+  is_home?: boolean;
+}
+
+export interface PageDetail {
+  readonly id: string;
+  /** @pattern ^[-a-zA-Z0-9_]+$ */
+  readonly slug: string;
+  readonly title: string;
+  readonly is_home: boolean;
+  readonly seo_title: string;
+  readonly seo_description: string;
+  readonly draft_revision: number;
+  readonly updated_at: string;
+  /** @nullable */
+  readonly published_version_number: number | null;
+  /** @nullable */
+  readonly published_at: string | null;
+  /** @nullable */
+  readonly scheduled_for: string | null;
+  readonly source_template: string;
+  readonly draft_content: unknown;
+}
+
+export interface PageList {
+  readonly id: string;
+  /** @pattern ^[-a-zA-Z0-9_]+$ */
+  readonly slug: string;
+  readonly title: string;
+  readonly is_home: boolean;
+  readonly seo_title: string;
+  readonly seo_description: string;
+  readonly draft_revision: number;
+  readonly updated_at: string;
+  /** @nullable */
+  readonly published_version_number: number | null;
+  /** @nullable */
+  readonly published_at: string | null;
+  /** @nullable */
+  readonly scheduled_for: string | null;
+  readonly source_template: string;
+}
+
 export interface PaginatedAuditLogList {
   /** @nullable */
   next?: string | null;
   /** @nullable */
   previous?: string | null;
   results: AuditLog[];
+}
+
+export interface PaginatedMediaList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: Media[];
 }
 
 /**
@@ -314,6 +419,21 @@ export interface PaginatedStaffList {
   /** @nullable */
   previous?: string | null;
   results: Staff[];
+}
+
+export interface Subscriber {
+  readonly id: string;
+  readonly email: string;
+  readonly created_at: string;
+}
+
+export interface PaginatedSubscriberList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: Subscriber[];
 }
 
 /**
@@ -398,6 +518,24 @@ export interface PatchedModuleToggleRequest {
   enabled?: boolean;
 }
 
+export interface PatchedPageMetaRequest {
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  title?: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     * @pattern ^[-a-zA-Z0-9_]+$
+     */
+  slug?: string;
+  /** @maxLength 70 */
+  seo_title?: string;
+  /** @maxLength 160 */
+  seo_description?: string;
+}
+
 export interface PatchedRoleWriteRequest {
   /**
      * @minLength 1
@@ -433,6 +571,11 @@ export interface Permission {
   readonly resource: string;
   readonly action: string;
   readonly description: string;
+}
+
+export interface PublishRequest {
+  /** @maxLength 200 */
+  note?: string;
 }
 
 export interface RefreshRequest {
@@ -475,6 +618,27 @@ export interface RoleWriteRequest {
   /** @maxLength 255 */
   description?: string;
   grants?: GrantRequest[];
+}
+
+export interface ScheduleRequest {
+  /** @maxLength 200 */
+  note?: string;
+  publish_at: string;
+}
+
+export type SectionSchemaTypesItem = {[key: string]: unknown};
+
+export type SectionSchemaStyleFieldsItem = {[key: string]: unknown};
+
+export type SectionSchemaResponsiveFieldsItem = {[key: string]: unknown};
+
+export type SectionSchemaThemeFieldsItem = {[key: string]: unknown};
+
+export interface SectionSchema {
+  types: SectionSchemaTypesItem[];
+  style_fields: SectionSchemaStyleFieldsItem[];
+  responsive_fields: SectionSchemaResponsiveFieldsItem[];
+  theme_fields: SectionSchemaThemeFieldsItem[];
 }
 
 /**
@@ -528,6 +692,16 @@ export interface TeamWriteRequest {
   member_ids?: string[];
 }
 
+export interface TemplateSummary {
+  /** @pattern ^[-a-zA-Z0-9_]+$ */
+  readonly code: string;
+  readonly name: string;
+  readonly description: string;
+  readonly preview_image: string;
+  readonly version: number;
+  readonly page_count: number;
+}
+
 export interface TenantAnnouncement {
   readonly id: string;
   readonly title: string;
@@ -545,6 +719,13 @@ export interface TenantModule {
   is_core: boolean;
   entitled: boolean;
   enabled: boolean;
+}
+
+export interface Theme {
+  draft: unknown;
+  published: unknown;
+  /** @nullable */
+  published_at: string | null;
 }
 
 export interface TicketCreateRequest {
@@ -582,6 +763,23 @@ export interface TokenResponse {
   user: User;
 }
 
+export interface UploadRequest {
+  file: Blob | File;
+}
+
+export interface Version {
+  readonly id: string;
+  readonly number: number;
+  readonly kind: KindEnum;
+  readonly note: string;
+  readonly created_at: string;
+  /** @nullable */
+  readonly scheduled_for: string | null;
+  /** @nullable */
+  readonly published_at: string | null;
+  readonly is_live: boolean;
+}
+
 export type AuditLogsListParams = {
   /** Exact action or prefix ending in '*' */
   action?: string;
@@ -596,6 +794,22 @@ export type AuditLogsListParams = {
   /** ISO 8601 datetime */
   until?: string;
 };
+
+export type BuilderMediaListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+};
+
+export type BuilderSubscribersListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+};
+
+export type BuilderThemeUpdateBody = { [key: string]: unknown };
 
 export type StaffListParams = {
   /** A page number within the paginated result set. */
@@ -1578,6 +1792,2078 @@ export const useAuthRefreshCreate = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getAuthRefreshCreateMutationOptions(options), queryClient);
+    }
+
+export type builderMediaListResponse200 = {
+  data: PaginatedMediaList
+  status: 200
+}
+
+export type builderMediaListResponseSuccess = (builderMediaListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderMediaListResponse = (builderMediaListResponseSuccess)
+
+export const getBuilderMediaListUrl = (params?: BuilderMediaListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/builder/media?${stringifiedParams}` : `/api/v1/admin/builder/media`
+}
+
+export const builderMediaList = async (params?: BuilderMediaListParams, options?: Parameters<typeof apiFetch>[1]): Promise<builderMediaListResponse> => {
+
+  return apiFetch<builderMediaListResponse>(getBuilderMediaListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderMediaListQueryKey = (params?: BuilderMediaListParams,) => {
+    return [
+    `/api/v1/admin/builder/media`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBuilderMediaListQueryOptions = <TData = Awaited<ReturnType<typeof builderMediaList>>, TError = ErrorType<unknown>>(params?: BuilderMediaListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderMediaList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBuilderMediaListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof builderMediaList>>> = ({ signal }) => builderMediaList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof builderMediaList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BuilderMediaListQueryResult = NonNullable<Awaited<ReturnType<typeof builderMediaList>>>
+export type BuilderMediaListQueryError = ErrorType<unknown>
+
+
+export function useBuilderMediaList<TData = Awaited<ReturnType<typeof builderMediaList>>, TError = ErrorType<unknown>>(
+ params: undefined |  BuilderMediaListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderMediaList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderMediaList>>,
+          TError,
+          Awaited<ReturnType<typeof builderMediaList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderMediaList<TData = Awaited<ReturnType<typeof builderMediaList>>, TError = ErrorType<unknown>>(
+ params?: BuilderMediaListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderMediaList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderMediaList>>,
+          TError,
+          Awaited<ReturnType<typeof builderMediaList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderMediaList<TData = Awaited<ReturnType<typeof builderMediaList>>, TError = ErrorType<unknown>>(
+ params?: BuilderMediaListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderMediaList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderMediaList<TData = Awaited<ReturnType<typeof builderMediaList>>, TError = ErrorType<unknown>>(
+ params?: BuilderMediaListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderMediaList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBuilderMediaListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type builderMediaCreateResponse201 = {
+  data: Media
+  status: 201
+}
+
+export type builderMediaCreateResponseSuccess = (builderMediaCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type builderMediaCreateResponse = (builderMediaCreateResponseSuccess)
+
+export const getBuilderMediaCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/builder/media`
+}
+
+export const builderMediaCreate = async (uploadRequest: UploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<builderMediaCreateResponse> => {
+    const formData = new FormData();
+formData.append(`file`, uploadRequest.file);
+
+  return apiFetch<builderMediaCreateResponse>(getBuilderMediaCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getBuilderMediaCreateMutationKey = () => ['builderMediaCreate'] as const;
+
+export const getBuilderMediaCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderMediaCreate>>, TError,BuilderMediaCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderMediaCreate>>, TError,BuilderMediaCreateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderMediaCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderMediaCreate>>, BuilderMediaCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  builderMediaCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderMediaCreateMutationResult = NonNullable<Awaited<ReturnType<typeof builderMediaCreate>>>
+    export type BuilderMediaCreateMutationBody = UploadRequest
+    export type BuilderMediaCreateMutationError = ErrorType<unknown>
+    export type BuilderMediaCreateMutationVariables = {data: UploadRequest}
+
+    export const useBuilderMediaCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderMediaCreate>>, TError,BuilderMediaCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderMediaCreate>>,
+        TError,
+        BuilderMediaCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderMediaCreateMutationOptions(options), queryClient);
+    }
+
+export type builderMediaDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type builderMediaDestroyResponseSuccess = (builderMediaDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type builderMediaDestroyResponse = (builderMediaDestroyResponseSuccess)
+
+export const getBuilderMediaDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/media/${id}`
+}
+
+export const builderMediaDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<builderMediaDestroyResponse> => {
+
+  return apiFetch<builderMediaDestroyResponse>(getBuilderMediaDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderMediaDestroyMutationKey = () => ['builderMediaDestroy'] as const;
+
+export const getBuilderMediaDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderMediaDestroy>>, TError,BuilderMediaDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderMediaDestroy>>, TError,BuilderMediaDestroyMutationVariables, TContext> => {
+
+const mutationKey = getBuilderMediaDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderMediaDestroy>>, BuilderMediaDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  builderMediaDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderMediaDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof builderMediaDestroy>>>
+
+    export type BuilderMediaDestroyMutationError = ErrorType<unknown>
+    export type BuilderMediaDestroyMutationVariables = {id: string}
+
+    export const useBuilderMediaDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderMediaDestroy>>, TError,BuilderMediaDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderMediaDestroy>>,
+        TError,
+        BuilderMediaDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderMediaDestroyMutationOptions(options), queryClient);
+    }
+
+export type builderPagesListResponse200 = {
+  data: PageList[]
+  status: 200
+}
+
+export type builderPagesListResponseSuccess = (builderPagesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesListResponse = (builderPagesListResponseSuccess)
+
+export const getBuilderPagesListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/builder/pages`
+}
+
+export const builderPagesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesListResponse> => {
+
+  return apiFetch<builderPagesListResponse>(getBuilderPagesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesListQueryKey = () => {
+    return [
+    `/api/v1/admin/builder/pages`
+    ] as const;
+    }
+
+
+export const getBuilderPagesListQueryOptions = <TData = Awaited<ReturnType<typeof builderPagesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBuilderPagesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof builderPagesList>>> = ({ signal }) => builderPagesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof builderPagesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BuilderPagesListQueryResult = NonNullable<Awaited<ReturnType<typeof builderPagesList>>>
+export type BuilderPagesListQueryError = ErrorType<unknown>
+
+
+export function useBuilderPagesList<TData = Awaited<ReturnType<typeof builderPagesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderPagesList>>,
+          TError,
+          Awaited<ReturnType<typeof builderPagesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderPagesList<TData = Awaited<ReturnType<typeof builderPagesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderPagesList>>,
+          TError,
+          Awaited<ReturnType<typeof builderPagesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderPagesList<TData = Awaited<ReturnType<typeof builderPagesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderPagesList<TData = Awaited<ReturnType<typeof builderPagesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBuilderPagesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type builderPagesCreateResponse201 = {
+  data: PageDetail
+  status: 201
+}
+
+export type builderPagesCreateResponseSuccess = (builderPagesCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesCreateResponse = (builderPagesCreateResponseSuccess)
+
+export const getBuilderPagesCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/builder/pages`
+}
+
+export const builderPagesCreate = async (pageCreateRequest: PageCreateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesCreateResponse> => {
+
+  return apiFetch<builderPagesCreateResponse>(getBuilderPagesCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pageCreateRequest)
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesCreateMutationKey = () => ['builderPagesCreate'] as const;
+
+export const getBuilderPagesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesCreate>>, TError,BuilderPagesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderPagesCreate>>, TError,BuilderPagesCreateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderPagesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderPagesCreate>>, BuilderPagesCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  builderPagesCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderPagesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof builderPagesCreate>>>
+    export type BuilderPagesCreateMutationBody = PageCreateRequest
+    export type BuilderPagesCreateMutationError = ErrorType<unknown>
+    export type BuilderPagesCreateMutationVariables = {data: PageCreateRequest}
+
+    export const useBuilderPagesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesCreate>>, TError,BuilderPagesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderPagesCreate>>,
+        TError,
+        BuilderPagesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderPagesCreateMutationOptions(options), queryClient);
+    }
+
+export type builderPagesRetrieveResponse200 = {
+  data: PageDetail
+  status: 200
+}
+
+export type builderPagesRetrieveResponseSuccess = (builderPagesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesRetrieveResponse = (builderPagesRetrieveResponseSuccess)
+
+export const getBuilderPagesRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/pages/${id}`
+}
+
+export const builderPagesRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesRetrieveResponse> => {
+
+  return apiFetch<builderPagesRetrieveResponse>(getBuilderPagesRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/builder/pages/${id}`
+    ] as const;
+    }
+
+
+export const getBuilderPagesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof builderPagesRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBuilderPagesRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof builderPagesRetrieve>>> = ({ signal }) => builderPagesRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof builderPagesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BuilderPagesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof builderPagesRetrieve>>>
+export type BuilderPagesRetrieveQueryError = ErrorType<unknown>
+
+
+export function useBuilderPagesRetrieve<TData = Awaited<ReturnType<typeof builderPagesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderPagesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof builderPagesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderPagesRetrieve<TData = Awaited<ReturnType<typeof builderPagesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderPagesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof builderPagesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderPagesRetrieve<TData = Awaited<ReturnType<typeof builderPagesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderPagesRetrieve<TData = Awaited<ReturnType<typeof builderPagesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBuilderPagesRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type builderPagesPartialUpdateResponse200 = {
+  data: PageDetail
+  status: 200
+}
+
+export type builderPagesPartialUpdateResponseSuccess = (builderPagesPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesPartialUpdateResponse = (builderPagesPartialUpdateResponseSuccess)
+
+export const getBuilderPagesPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/pages/${id}`
+}
+
+export const builderPagesPartialUpdate = async (id: string,
+    patchedPageMetaRequest?: PatchedPageMetaRequest, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesPartialUpdateResponse> => {
+
+  return apiFetch<builderPagesPartialUpdateResponse>(getBuilderPagesPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedPageMetaRequest)
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesPartialUpdateMutationKey = () => ['builderPagesPartialUpdate'] as const;
+
+export const getBuilderPagesPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesPartialUpdate>>, TError,BuilderPagesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderPagesPartialUpdate>>, TError,BuilderPagesPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderPagesPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderPagesPartialUpdate>>, BuilderPagesPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  builderPagesPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderPagesPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof builderPagesPartialUpdate>>>
+    export type BuilderPagesPartialUpdateMutationBody = PatchedPageMetaRequest | undefined
+    export type BuilderPagesPartialUpdateMutationError = ErrorType<unknown>
+    export type BuilderPagesPartialUpdateMutationVariables = {id: string;data?: PatchedPageMetaRequest}
+
+    export const useBuilderPagesPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesPartialUpdate>>, TError,BuilderPagesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderPagesPartialUpdate>>,
+        TError,
+        BuilderPagesPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderPagesPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type builderPagesDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type builderPagesDestroyResponseSuccess = (builderPagesDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesDestroyResponse = (builderPagesDestroyResponseSuccess)
+
+export const getBuilderPagesDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/pages/${id}`
+}
+
+export const builderPagesDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesDestroyResponse> => {
+
+  return apiFetch<builderPagesDestroyResponse>(getBuilderPagesDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesDestroyMutationKey = () => ['builderPagesDestroy'] as const;
+
+export const getBuilderPagesDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesDestroy>>, TError,BuilderPagesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderPagesDestroy>>, TError,BuilderPagesDestroyMutationVariables, TContext> => {
+
+const mutationKey = getBuilderPagesDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderPagesDestroy>>, BuilderPagesDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  builderPagesDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderPagesDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof builderPagesDestroy>>>
+
+    export type BuilderPagesDestroyMutationError = ErrorType<unknown>
+    export type BuilderPagesDestroyMutationVariables = {id: string}
+
+    export const useBuilderPagesDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesDestroy>>, TError,BuilderPagesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderPagesDestroy>>,
+        TError,
+        BuilderPagesDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderPagesDestroyMutationOptions(options), queryClient);
+    }
+
+export type builderPagesDraftUpdateResponse200 = {
+  data: DraftSaved
+  status: 200
+}
+
+export type builderPagesDraftUpdateResponseSuccess = (builderPagesDraftUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesDraftUpdateResponse = (builderPagesDraftUpdateResponseSuccess)
+
+export const getBuilderPagesDraftUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/pages/${id}/draft`
+}
+
+export const builderPagesDraftUpdate = async (id: string,
+    draftRequest: DraftRequest, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesDraftUpdateResponse> => {
+
+  return apiFetch<builderPagesDraftUpdateResponse>(getBuilderPagesDraftUpdateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(draftRequest)
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesDraftUpdateMutationKey = () => ['builderPagesDraftUpdate'] as const;
+
+export const getBuilderPagesDraftUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesDraftUpdate>>, TError,BuilderPagesDraftUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderPagesDraftUpdate>>, TError,BuilderPagesDraftUpdateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderPagesDraftUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderPagesDraftUpdate>>, BuilderPagesDraftUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  builderPagesDraftUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderPagesDraftUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof builderPagesDraftUpdate>>>
+    export type BuilderPagesDraftUpdateMutationBody = DraftRequest
+    export type BuilderPagesDraftUpdateMutationError = ErrorType<unknown>
+    export type BuilderPagesDraftUpdateMutationVariables = {id: string;data: DraftRequest}
+
+    export const useBuilderPagesDraftUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesDraftUpdate>>, TError,BuilderPagesDraftUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderPagesDraftUpdate>>,
+        TError,
+        BuilderPagesDraftUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderPagesDraftUpdateMutationOptions(options), queryClient);
+    }
+
+export type builderPagesDuplicateCreateResponse201 = {
+  data: PageDetail
+  status: 201
+}
+
+export type builderPagesDuplicateCreateResponseSuccess = (builderPagesDuplicateCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesDuplicateCreateResponse = (builderPagesDuplicateCreateResponseSuccess)
+
+export const getBuilderPagesDuplicateCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/pages/${id}/duplicate`
+}
+
+export const builderPagesDuplicateCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesDuplicateCreateResponse> => {
+
+  return apiFetch<builderPagesDuplicateCreateResponse>(getBuilderPagesDuplicateCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesDuplicateCreateMutationKey = () => ['builderPagesDuplicateCreate'] as const;
+
+export const getBuilderPagesDuplicateCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesDuplicateCreate>>, TError,BuilderPagesDuplicateCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderPagesDuplicateCreate>>, TError,BuilderPagesDuplicateCreateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderPagesDuplicateCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderPagesDuplicateCreate>>, BuilderPagesDuplicateCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  builderPagesDuplicateCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderPagesDuplicateCreateMutationResult = NonNullable<Awaited<ReturnType<typeof builderPagesDuplicateCreate>>>
+
+    export type BuilderPagesDuplicateCreateMutationError = ErrorType<unknown>
+    export type BuilderPagesDuplicateCreateMutationVariables = {id: string}
+
+    export const useBuilderPagesDuplicateCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesDuplicateCreate>>, TError,BuilderPagesDuplicateCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderPagesDuplicateCreate>>,
+        TError,
+        BuilderPagesDuplicateCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderPagesDuplicateCreateMutationOptions(options), queryClient);
+    }
+
+export type builderPagesPublishCreateResponse200 = {
+  data: PageDetail
+  status: 200
+}
+
+export type builderPagesPublishCreateResponseSuccess = (builderPagesPublishCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesPublishCreateResponse = (builderPagesPublishCreateResponseSuccess)
+
+export const getBuilderPagesPublishCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/pages/${id}/publish`
+}
+
+export const builderPagesPublishCreate = async (id: string,
+    publishRequest?: PublishRequest, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesPublishCreateResponse> => {
+
+  return apiFetch<builderPagesPublishCreateResponse>(getBuilderPagesPublishCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(publishRequest)
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesPublishCreateMutationKey = () => ['builderPagesPublishCreate'] as const;
+
+export const getBuilderPagesPublishCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesPublishCreate>>, TError,BuilderPagesPublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderPagesPublishCreate>>, TError,BuilderPagesPublishCreateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderPagesPublishCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderPagesPublishCreate>>, BuilderPagesPublishCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  builderPagesPublishCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderPagesPublishCreateMutationResult = NonNullable<Awaited<ReturnType<typeof builderPagesPublishCreate>>>
+    export type BuilderPagesPublishCreateMutationBody = PublishRequest | undefined
+    export type BuilderPagesPublishCreateMutationError = ErrorType<unknown>
+    export type BuilderPagesPublishCreateMutationVariables = {id: string;data?: PublishRequest}
+
+    export const useBuilderPagesPublishCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesPublishCreate>>, TError,BuilderPagesPublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderPagesPublishCreate>>,
+        TError,
+        BuilderPagesPublishCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderPagesPublishCreateMutationOptions(options), queryClient);
+    }
+
+export type builderPagesScheduleCreateResponse201 = {
+  data: Version
+  status: 201
+}
+
+export type builderPagesScheduleCreateResponseSuccess = (builderPagesScheduleCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesScheduleCreateResponse = (builderPagesScheduleCreateResponseSuccess)
+
+export const getBuilderPagesScheduleCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/pages/${id}/schedule`
+}
+
+export const builderPagesScheduleCreate = async (id: string,
+    scheduleRequest: ScheduleRequest, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesScheduleCreateResponse> => {
+
+  return apiFetch<builderPagesScheduleCreateResponse>(getBuilderPagesScheduleCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(scheduleRequest)
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesScheduleCreateMutationKey = () => ['builderPagesScheduleCreate'] as const;
+
+export const getBuilderPagesScheduleCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesScheduleCreate>>, TError,BuilderPagesScheduleCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderPagesScheduleCreate>>, TError,BuilderPagesScheduleCreateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderPagesScheduleCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderPagesScheduleCreate>>, BuilderPagesScheduleCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  builderPagesScheduleCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderPagesScheduleCreateMutationResult = NonNullable<Awaited<ReturnType<typeof builderPagesScheduleCreate>>>
+    export type BuilderPagesScheduleCreateMutationBody = ScheduleRequest
+    export type BuilderPagesScheduleCreateMutationError = ErrorType<unknown>
+    export type BuilderPagesScheduleCreateMutationVariables = {id: string;data: ScheduleRequest}
+
+    export const useBuilderPagesScheduleCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesScheduleCreate>>, TError,BuilderPagesScheduleCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderPagesScheduleCreate>>,
+        TError,
+        BuilderPagesScheduleCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderPagesScheduleCreateMutationOptions(options), queryClient);
+    }
+
+export type builderPagesUnpublishCreateResponse200 = {
+  data: PageDetail
+  status: 200
+}
+
+export type builderPagesUnpublishCreateResponseSuccess = (builderPagesUnpublishCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesUnpublishCreateResponse = (builderPagesUnpublishCreateResponseSuccess)
+
+export const getBuilderPagesUnpublishCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/pages/${id}/unpublish`
+}
+
+export const builderPagesUnpublishCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesUnpublishCreateResponse> => {
+
+  return apiFetch<builderPagesUnpublishCreateResponse>(getBuilderPagesUnpublishCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesUnpublishCreateMutationKey = () => ['builderPagesUnpublishCreate'] as const;
+
+export const getBuilderPagesUnpublishCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesUnpublishCreate>>, TError,BuilderPagesUnpublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderPagesUnpublishCreate>>, TError,BuilderPagesUnpublishCreateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderPagesUnpublishCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderPagesUnpublishCreate>>, BuilderPagesUnpublishCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  builderPagesUnpublishCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderPagesUnpublishCreateMutationResult = NonNullable<Awaited<ReturnType<typeof builderPagesUnpublishCreate>>>
+
+    export type BuilderPagesUnpublishCreateMutationError = ErrorType<unknown>
+    export type BuilderPagesUnpublishCreateMutationVariables = {id: string}
+
+    export const useBuilderPagesUnpublishCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesUnpublishCreate>>, TError,BuilderPagesUnpublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderPagesUnpublishCreate>>,
+        TError,
+        BuilderPagesUnpublishCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderPagesUnpublishCreateMutationOptions(options), queryClient);
+    }
+
+export type builderPagesVersionsListResponse200 = {
+  data: Version[]
+  status: 200
+}
+
+export type builderPagesVersionsListResponseSuccess = (builderPagesVersionsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesVersionsListResponse = (builderPagesVersionsListResponseSuccess)
+
+export const getBuilderPagesVersionsListUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/pages/${id}/versions`
+}
+
+export const builderPagesVersionsList = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesVersionsListResponse> => {
+
+  return apiFetch<builderPagesVersionsListResponse>(getBuilderPagesVersionsListUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesVersionsListQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/builder/pages/${id}/versions`
+    ] as const;
+    }
+
+
+export const getBuilderPagesVersionsListQueryOptions = <TData = Awaited<ReturnType<typeof builderPagesVersionsList>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesVersionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBuilderPagesVersionsListQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof builderPagesVersionsList>>> = ({ signal }) => builderPagesVersionsList(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof builderPagesVersionsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BuilderPagesVersionsListQueryResult = NonNullable<Awaited<ReturnType<typeof builderPagesVersionsList>>>
+export type BuilderPagesVersionsListQueryError = ErrorType<unknown>
+
+
+export function useBuilderPagesVersionsList<TData = Awaited<ReturnType<typeof builderPagesVersionsList>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesVersionsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderPagesVersionsList>>,
+          TError,
+          Awaited<ReturnType<typeof builderPagesVersionsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderPagesVersionsList<TData = Awaited<ReturnType<typeof builderPagesVersionsList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesVersionsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderPagesVersionsList>>,
+          TError,
+          Awaited<ReturnType<typeof builderPagesVersionsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderPagesVersionsList<TData = Awaited<ReturnType<typeof builderPagesVersionsList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesVersionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderPagesVersionsList<TData = Awaited<ReturnType<typeof builderPagesVersionsList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderPagesVersionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBuilderPagesVersionsListQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type builderPagesVersionsCancelCreateResponse200 = {
+  data: Version
+  status: 200
+}
+
+export type builderPagesVersionsCancelCreateResponseSuccess = (builderPagesVersionsCancelCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesVersionsCancelCreateResponse = (builderPagesVersionsCancelCreateResponseSuccess)
+
+export const getBuilderPagesVersionsCancelCreateUrl = (id: string,
+    versionId: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/pages/${id}/versions/${versionId}/cancel`
+}
+
+export const builderPagesVersionsCancelCreate = async (id: string,
+    versionId: string, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesVersionsCancelCreateResponse> => {
+
+  return apiFetch<builderPagesVersionsCancelCreateResponse>(getBuilderPagesVersionsCancelCreateUrl(id,versionId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesVersionsCancelCreateMutationKey = () => ['builderPagesVersionsCancelCreate'] as const;
+
+export const getBuilderPagesVersionsCancelCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesVersionsCancelCreate>>, TError,BuilderPagesVersionsCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderPagesVersionsCancelCreate>>, TError,BuilderPagesVersionsCancelCreateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderPagesVersionsCancelCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderPagesVersionsCancelCreate>>, BuilderPagesVersionsCancelCreateMutationVariables> = (props) => {
+          const {id,versionId} = props ?? {};
+
+          return  builderPagesVersionsCancelCreate(id,versionId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderPagesVersionsCancelCreateMutationResult = NonNullable<Awaited<ReturnType<typeof builderPagesVersionsCancelCreate>>>
+
+    export type BuilderPagesVersionsCancelCreateMutationError = ErrorType<unknown>
+    export type BuilderPagesVersionsCancelCreateMutationVariables = {id: string;versionId: string}
+
+    export const useBuilderPagesVersionsCancelCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesVersionsCancelCreate>>, TError,BuilderPagesVersionsCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderPagesVersionsCancelCreate>>,
+        TError,
+        BuilderPagesVersionsCancelCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderPagesVersionsCancelCreateMutationOptions(options), queryClient);
+    }
+
+export type builderPagesVersionsRestoreCreateResponse200 = {
+  data: PageDetail
+  status: 200
+}
+
+export type builderPagesVersionsRestoreCreateResponseSuccess = (builderPagesVersionsRestoreCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderPagesVersionsRestoreCreateResponse = (builderPagesVersionsRestoreCreateResponseSuccess)
+
+export const getBuilderPagesVersionsRestoreCreateUrl = (id: string,
+    versionId: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/pages/${id}/versions/${versionId}/restore`
+}
+
+export const builderPagesVersionsRestoreCreate = async (id: string,
+    versionId: string, options?: Parameters<typeof apiFetch>[1]): Promise<builderPagesVersionsRestoreCreateResponse> => {
+
+  return apiFetch<builderPagesVersionsRestoreCreateResponse>(getBuilderPagesVersionsRestoreCreateUrl(id,versionId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderPagesVersionsRestoreCreateMutationKey = () => ['builderPagesVersionsRestoreCreate'] as const;
+
+export const getBuilderPagesVersionsRestoreCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesVersionsRestoreCreate>>, TError,BuilderPagesVersionsRestoreCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderPagesVersionsRestoreCreate>>, TError,BuilderPagesVersionsRestoreCreateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderPagesVersionsRestoreCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderPagesVersionsRestoreCreate>>, BuilderPagesVersionsRestoreCreateMutationVariables> = (props) => {
+          const {id,versionId} = props ?? {};
+
+          return  builderPagesVersionsRestoreCreate(id,versionId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderPagesVersionsRestoreCreateMutationResult = NonNullable<Awaited<ReturnType<typeof builderPagesVersionsRestoreCreate>>>
+
+    export type BuilderPagesVersionsRestoreCreateMutationError = ErrorType<unknown>
+    export type BuilderPagesVersionsRestoreCreateMutationVariables = {id: string;versionId: string}
+
+    export const useBuilderPagesVersionsRestoreCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderPagesVersionsRestoreCreate>>, TError,BuilderPagesVersionsRestoreCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderPagesVersionsRestoreCreate>>,
+        TError,
+        BuilderPagesVersionsRestoreCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderPagesVersionsRestoreCreateMutationOptions(options), queryClient);
+    }
+
+export type builderSchemaRetrieveResponse200 = {
+  data: SectionSchema
+  status: 200
+}
+
+export type builderSchemaRetrieveResponseSuccess = (builderSchemaRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderSchemaRetrieveResponse = (builderSchemaRetrieveResponseSuccess)
+
+export const getBuilderSchemaRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/builder/schema`
+}
+
+export const builderSchemaRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<builderSchemaRetrieveResponse> => {
+
+  return apiFetch<builderSchemaRetrieveResponse>(getBuilderSchemaRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderSchemaRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/builder/schema`
+    ] as const;
+    }
+
+
+export const getBuilderSchemaRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof builderSchemaRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderSchemaRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBuilderSchemaRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof builderSchemaRetrieve>>> = ({ signal }) => builderSchemaRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof builderSchemaRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BuilderSchemaRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof builderSchemaRetrieve>>>
+export type BuilderSchemaRetrieveQueryError = ErrorType<unknown>
+
+
+export function useBuilderSchemaRetrieve<TData = Awaited<ReturnType<typeof builderSchemaRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderSchemaRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderSchemaRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof builderSchemaRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderSchemaRetrieve<TData = Awaited<ReturnType<typeof builderSchemaRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderSchemaRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderSchemaRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof builderSchemaRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderSchemaRetrieve<TData = Awaited<ReturnType<typeof builderSchemaRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderSchemaRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderSchemaRetrieve<TData = Awaited<ReturnType<typeof builderSchemaRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderSchemaRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBuilderSchemaRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type builderSubscribersListResponse200 = {
+  data: PaginatedSubscriberList
+  status: 200
+}
+
+export type builderSubscribersListResponseSuccess = (builderSubscribersListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderSubscribersListResponse = (builderSubscribersListResponseSuccess)
+
+export const getBuilderSubscribersListUrl = (params?: BuilderSubscribersListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/builder/subscribers?${stringifiedParams}` : `/api/v1/admin/builder/subscribers`
+}
+
+export const builderSubscribersList = async (params?: BuilderSubscribersListParams, options?: Parameters<typeof apiFetch>[1]): Promise<builderSubscribersListResponse> => {
+
+  return apiFetch<builderSubscribersListResponse>(getBuilderSubscribersListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderSubscribersListQueryKey = (params?: BuilderSubscribersListParams,) => {
+    return [
+    `/api/v1/admin/builder/subscribers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBuilderSubscribersListQueryOptions = <TData = Awaited<ReturnType<typeof builderSubscribersList>>, TError = ErrorType<unknown>>(params?: BuilderSubscribersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderSubscribersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBuilderSubscribersListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof builderSubscribersList>>> = ({ signal }) => builderSubscribersList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof builderSubscribersList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BuilderSubscribersListQueryResult = NonNullable<Awaited<ReturnType<typeof builderSubscribersList>>>
+export type BuilderSubscribersListQueryError = ErrorType<unknown>
+
+
+export function useBuilderSubscribersList<TData = Awaited<ReturnType<typeof builderSubscribersList>>, TError = ErrorType<unknown>>(
+ params: undefined |  BuilderSubscribersListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderSubscribersList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderSubscribersList>>,
+          TError,
+          Awaited<ReturnType<typeof builderSubscribersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderSubscribersList<TData = Awaited<ReturnType<typeof builderSubscribersList>>, TError = ErrorType<unknown>>(
+ params?: BuilderSubscribersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderSubscribersList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderSubscribersList>>,
+          TError,
+          Awaited<ReturnType<typeof builderSubscribersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderSubscribersList<TData = Awaited<ReturnType<typeof builderSubscribersList>>, TError = ErrorType<unknown>>(
+ params?: BuilderSubscribersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderSubscribersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderSubscribersList<TData = Awaited<ReturnType<typeof builderSubscribersList>>, TError = ErrorType<unknown>>(
+ params?: BuilderSubscribersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderSubscribersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBuilderSubscribersListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type builderTemplatesListResponse200 = {
+  data: TemplateSummary[]
+  status: 200
+}
+
+export type builderTemplatesListResponseSuccess = (builderTemplatesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderTemplatesListResponse = (builderTemplatesListResponseSuccess)
+
+export const getBuilderTemplatesListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/builder/templates`
+}
+
+export const builderTemplatesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<builderTemplatesListResponse> => {
+
+  return apiFetch<builderTemplatesListResponse>(getBuilderTemplatesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderTemplatesListQueryKey = () => {
+    return [
+    `/api/v1/admin/builder/templates`
+    ] as const;
+    }
+
+
+export const getBuilderTemplatesListQueryOptions = <TData = Awaited<ReturnType<typeof builderTemplatesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBuilderTemplatesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof builderTemplatesList>>> = ({ signal }) => builderTemplatesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BuilderTemplatesListQueryResult = NonNullable<Awaited<ReturnType<typeof builderTemplatesList>>>
+export type BuilderTemplatesListQueryError = ErrorType<unknown>
+
+
+export function useBuilderTemplatesList<TData = Awaited<ReturnType<typeof builderTemplatesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderTemplatesList>>,
+          TError,
+          Awaited<ReturnType<typeof builderTemplatesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderTemplatesList<TData = Awaited<ReturnType<typeof builderTemplatesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderTemplatesList>>,
+          TError,
+          Awaited<ReturnType<typeof builderTemplatesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderTemplatesList<TData = Awaited<ReturnType<typeof builderTemplatesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderTemplatesList<TData = Awaited<ReturnType<typeof builderTemplatesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBuilderTemplatesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type builderTemplatesApplyCreateResponse200 = {
+  data: PageList[]
+  status: 200
+}
+
+export type builderTemplatesApplyCreateResponseSuccess = (builderTemplatesApplyCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderTemplatesApplyCreateResponse = (builderTemplatesApplyCreateResponseSuccess)
+
+export const getBuilderTemplatesApplyCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/builder/templates/apply`
+}
+
+export const builderTemplatesApplyCreate = async (applyTemplateRequest: ApplyTemplateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<builderTemplatesApplyCreateResponse> => {
+
+  return apiFetch<builderTemplatesApplyCreateResponse>(getBuilderTemplatesApplyCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(applyTemplateRequest)
+  }
+);}
+
+
+
+
+
+export const getBuilderTemplatesApplyCreateMutationKey = () => ['builderTemplatesApplyCreate'] as const;
+
+export const getBuilderTemplatesApplyCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderTemplatesApplyCreate>>, TError,BuilderTemplatesApplyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderTemplatesApplyCreate>>, TError,BuilderTemplatesApplyCreateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderTemplatesApplyCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderTemplatesApplyCreate>>, BuilderTemplatesApplyCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  builderTemplatesApplyCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderTemplatesApplyCreateMutationResult = NonNullable<Awaited<ReturnType<typeof builderTemplatesApplyCreate>>>
+    export type BuilderTemplatesApplyCreateMutationBody = ApplyTemplateRequest
+    export type BuilderTemplatesApplyCreateMutationError = ErrorType<unknown>
+    export type BuilderTemplatesApplyCreateMutationVariables = {data: ApplyTemplateRequest}
+
+    export const useBuilderTemplatesApplyCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderTemplatesApplyCreate>>, TError,BuilderTemplatesApplyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderTemplatesApplyCreate>>,
+        TError,
+        BuilderTemplatesApplyCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderTemplatesApplyCreateMutationOptions(options), queryClient);
+    }
+
+export type builderThemeRetrieveResponse200 = {
+  data: Theme
+  status: 200
+}
+
+export type builderThemeRetrieveResponseSuccess = (builderThemeRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderThemeRetrieveResponse = (builderThemeRetrieveResponseSuccess)
+
+export const getBuilderThemeRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/builder/theme`
+}
+
+export const builderThemeRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<builderThemeRetrieveResponse> => {
+
+  return apiFetch<builderThemeRetrieveResponse>(getBuilderThemeRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderThemeRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/builder/theme`
+    ] as const;
+    }
+
+
+export const getBuilderThemeRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof builderThemeRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderThemeRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBuilderThemeRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof builderThemeRetrieve>>> = ({ signal }) => builderThemeRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof builderThemeRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BuilderThemeRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof builderThemeRetrieve>>>
+export type BuilderThemeRetrieveQueryError = ErrorType<unknown>
+
+
+export function useBuilderThemeRetrieve<TData = Awaited<ReturnType<typeof builderThemeRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderThemeRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderThemeRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof builderThemeRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderThemeRetrieve<TData = Awaited<ReturnType<typeof builderThemeRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderThemeRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderThemeRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof builderThemeRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderThemeRetrieve<TData = Awaited<ReturnType<typeof builderThemeRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderThemeRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderThemeRetrieve<TData = Awaited<ReturnType<typeof builderThemeRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderThemeRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBuilderThemeRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type builderThemeUpdateResponse200 = {
+  data: Theme
+  status: 200
+}
+
+export type builderThemeUpdateResponseSuccess = (builderThemeUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderThemeUpdateResponse = (builderThemeUpdateResponseSuccess)
+
+export const getBuilderThemeUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/builder/theme`
+}
+
+export const builderThemeUpdate = async (builderThemeUpdateBody?: BuilderThemeUpdateBody, options?: Parameters<typeof apiFetch>[1]): Promise<builderThemeUpdateResponse> => {
+
+  return apiFetch<builderThemeUpdateResponse>(getBuilderThemeUpdateUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(builderThemeUpdateBody)
+  }
+);}
+
+
+
+
+
+export const getBuilderThemeUpdateMutationKey = () => ['builderThemeUpdate'] as const;
+
+export const getBuilderThemeUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderThemeUpdate>>, TError,BuilderThemeUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderThemeUpdate>>, TError,BuilderThemeUpdateMutationVariables, TContext> => {
+
+const mutationKey = getBuilderThemeUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderThemeUpdate>>, BuilderThemeUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  builderThemeUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderThemeUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof builderThemeUpdate>>>
+    export type BuilderThemeUpdateMutationBody = BuilderThemeUpdateBody | undefined
+    export type BuilderThemeUpdateMutationError = ErrorType<unknown>
+    export type BuilderThemeUpdateMutationVariables = {data?: BuilderThemeUpdateBody}
+
+    export const useBuilderThemeUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderThemeUpdate>>, TError,BuilderThemeUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderThemeUpdate>>,
+        TError,
+        BuilderThemeUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBuilderThemeUpdateMutationOptions(options), queryClient);
+    }
+
+export type builderThemePublishCreateResponse200 = {
+  data: Theme
+  status: 200
+}
+
+export type builderThemePublishCreateResponseSuccess = (builderThemePublishCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderThemePublishCreateResponse = (builderThemePublishCreateResponseSuccess)
+
+export const getBuilderThemePublishCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/builder/theme/publish`
+}
+
+export const builderThemePublishCreate = async ( options?: Parameters<typeof apiFetch>[1]): Promise<builderThemePublishCreateResponse> => {
+
+  return apiFetch<builderThemePublishCreateResponse>(getBuilderThemePublishCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderThemePublishCreateMutationKey = () => ['builderThemePublishCreate'] as const;
+
+export const getBuilderThemePublishCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderThemePublishCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof builderThemePublishCreate>>, TError,void, TContext> => {
+
+const mutationKey = getBuilderThemePublishCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof builderThemePublishCreate>>, void> = () => {
+
+
+          return  builderThemePublishCreate(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuilderThemePublishCreateMutationResult = NonNullable<Awaited<ReturnType<typeof builderThemePublishCreate>>>
+
+    export type BuilderThemePublishCreateMutationError = ErrorType<unknown>
+
+
+    export const useBuilderThemePublishCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof builderThemePublishCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof builderThemePublishCreate>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getBuilderThemePublishCreateMutationOptions(options), queryClient);
     }
 
 export type modulesListResponse200 = {

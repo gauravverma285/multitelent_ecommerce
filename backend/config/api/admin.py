@@ -5,6 +5,7 @@ from rest_framework.routers import SimpleRouter
 
 from apps.accounts.api import views as auth
 from apps.audit.api import TenantAuditLogViewSet
+from apps.builder import api as builder
 from apps.rbac.api import (
     TenantPermissionCatalogViewSet,
     TenantRoleViewSet,
@@ -21,6 +22,10 @@ router.register("permissions", TenantPermissionCatalogViewSet, basename="permiss
 router.register("roles", TenantRoleViewSet, basename="role")
 router.register("staff", TenantStaffViewSet, basename="staff")
 router.register("teams", TenantTeamViewSet, basename="team")
+router.register("builder/pages", builder.PageViewSet, basename="builder-page")
+router.register("builder/media", builder.MediaViewSet, basename="builder-media")
+router.register("builder/templates", builder.StoreTemplateViewSet, basename="builder-template")
+router.register("builder/subscribers", builder.SubscriberViewSet, basename="builder-subscriber")
 
 app_name = "admin"
 
@@ -58,6 +63,13 @@ urlpatterns = [
         "api/v1/admin/announcements",
         store_admin.TenantAnnouncementsView.as_view(),
         name="announcements",
+    ),
+    path("api/v1/admin/builder/schema", builder.SectionSchemaView.as_view(), name="builder-schema"),
+    path("api/v1/admin/builder/theme", builder.ThemeView.as_view(), name="builder-theme"),
+    path(
+        "api/v1/admin/builder/theme/publish",
+        builder.ThemePublishView.as_view(),
+        name="builder-theme-publish",
     ),
     path("api/v1/admin/", include(router.urls)),
 ]

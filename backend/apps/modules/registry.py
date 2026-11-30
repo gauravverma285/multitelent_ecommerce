@@ -25,6 +25,13 @@ MODULES: tuple[ModuleDef, ...] = (
         default_enabled=True,
     ),
     ModuleDef(
+        "builder",
+        "Store builder",
+        "Pages, sections, theme and templates for the storefront.",
+        is_core=True,
+        default_enabled=True,
+    ),
+    ModuleDef(
         "multivendor",
         "Multi-vendor marketplace",
         "Seller onboarding, commissions and payouts. Functionality ships in Phase 9; "

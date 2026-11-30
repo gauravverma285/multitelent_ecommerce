@@ -63,8 +63,10 @@ class TenantContextMiddleware:
         request.host_kind = None  # type: ignore[attr-defined]
 
         path = request.path
-        if path.startswith(EXEMPT_PREFIXES) or (
-            settings.API_DOCS_ENABLED and path.startswith(DOCS_PREFIXES)
+        if (
+            path.startswith(EXEMPT_PREFIXES)
+            or (settings.API_DOCS_ENABLED and path.startswith(DOCS_PREFIXES))
+            or (settings.DEBUG and path.startswith(settings.MEDIA_URL))
         ):
             return self.get_response(request)
 

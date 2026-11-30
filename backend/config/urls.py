@@ -30,3 +30,10 @@ if settings.API_DOCS_ENABLED:
                 name=f"docs-{ns}",
             ),
         ]
+
+if settings.DEBUG:
+    # Local development only: page-builder images stored on disk. Production serves media
+    # from the public bucket / CDN (STORAGES["media"]).
+    from django.conf.urls.static import static
+
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

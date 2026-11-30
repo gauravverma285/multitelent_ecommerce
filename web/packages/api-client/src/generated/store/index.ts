@@ -114,6 +114,14 @@ export interface Me {
   modules: string[];
 }
 
+export interface NewsletterRequest {
+  /**
+     * @minLength 1
+     * @maxLength 254
+     */
+  email: string;
+}
+
 export interface PasswordChangeRequest {
   /**
      * @minLength 1
@@ -138,6 +146,16 @@ export interface PasswordResetRequest {
      * @maxLength 256
      */
   new_password: string;
+}
+
+export interface PublicPage {
+  slug: string;
+  title: string;
+  seo_title: string;
+  seo_description: string;
+  content: unknown;
+  theme: unknown;
+  version: number;
 }
 
 export interface PublicTenant {
@@ -1198,6 +1216,199 @@ export function useBootstrapRetrieve<TData = Awaited<ReturnType<typeof bootstrap
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getBootstrapRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type newsletterCreateResponse202 = {
+  data: void
+  status: 202
+}
+
+export type newsletterCreateResponseSuccess = (newsletterCreateResponse202) & {
+  headers: Headers;
+};
+;
+
+export type newsletterCreateResponse = (newsletterCreateResponseSuccess)
+
+export const getNewsletterCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/newsletter`
+}
+
+export const newsletterCreate = async (newsletterRequest: NewsletterRequest, options?: Parameters<typeof apiFetch>[1]): Promise<newsletterCreateResponse> => {
+
+  return apiFetch<newsletterCreateResponse>(getNewsletterCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(newsletterRequest)
+  }
+);}
+
+
+
+
+
+export const getNewsletterCreateMutationKey = () => ['newsletterCreate'] as const;
+
+export const getNewsletterCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof newsletterCreate>>, TError,NewsletterCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof newsletterCreate>>, TError,NewsletterCreateMutationVariables, TContext> => {
+
+const mutationKey = getNewsletterCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof newsletterCreate>>, NewsletterCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  newsletterCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NewsletterCreateMutationResult = NonNullable<Awaited<ReturnType<typeof newsletterCreate>>>
+    export type NewsletterCreateMutationBody = NewsletterRequest
+    export type NewsletterCreateMutationError = ErrorType<unknown>
+    export type NewsletterCreateMutationVariables = {data: NewsletterRequest}
+
+    export const useNewsletterCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof newsletterCreate>>, TError,NewsletterCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof newsletterCreate>>,
+        TError,
+        NewsletterCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getNewsletterCreateMutationOptions(options), queryClient);
+    }
+
+export type pagesRetrieveResponse200 = {
+  data: PublicPage
+  status: 200
+}
+
+export type pagesRetrieveResponseSuccess = (pagesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type pagesRetrieveResponse = (pagesRetrieveResponseSuccess)
+
+export const getPagesRetrieveUrl = (slug: string,) => {
+
+
+
+
+  return `/api/v1/store/pages/${slug}`
+}
+
+/**
+ * Published page content + published theme. Drafts are never exposed.
+ */
+export const pagesRetrieve = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<pagesRetrieveResponse> => {
+
+  return apiFetch<pagesRetrieveResponse>(getPagesRetrieveUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPagesRetrieveQueryKey = (slug: string,) => {
+    return [
+    `/api/v1/store/pages/${slug}`
+    ] as const;
+    }
+
+
+export const getPagesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof pagesRetrieve>>, TError = ErrorType<unknown>>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pagesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPagesRetrieveQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof pagesRetrieve>>> = ({ signal }) => pagesRetrieve(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof pagesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PagesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof pagesRetrieve>>>
+export type PagesRetrieveQueryError = ErrorType<unknown>
+
+
+/** Published page content + published theme. Drafts are never exposed. */
+export function usePagesRetrieve<TData = Awaited<ReturnType<typeof pagesRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pagesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof pagesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof pagesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Published page content + published theme. Drafts are never exposed. */
+export function usePagesRetrieve<TData = Awaited<ReturnType<typeof pagesRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pagesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof pagesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof pagesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Published page content + published theme. Drafts are never exposed. */
+export function usePagesRetrieve<TData = Awaited<ReturnType<typeof pagesRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pagesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Published page content + published theme. Drafts are never exposed. */
+export function usePagesRetrieve<TData = Awaited<ReturnType<typeof pagesRetrieve>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pagesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPagesRetrieveQueryOptions(slug,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

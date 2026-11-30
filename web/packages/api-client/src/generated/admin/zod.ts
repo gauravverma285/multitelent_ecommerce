@@ -205,6 +205,470 @@ export const AuthRefreshCreateResponse = zod.object({
 })
 
 
+export const BuilderMediaListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const BuilderMediaListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "url": zod.string(),
+  "original_name": zod.string(),
+  "content_type": zod.string(),
+  "size": zod.int(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const BuilderMediaCreateBody = zod.object({
+  "file": zod.instanceof(Blob)
+})
+
+export const BuilderMediaCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "url": zod.string(),
+  "original_name": zod.string(),
+  "content_type": zod.string(),
+  "size": zod.int(),
+  "width": zod.int(),
+  "height": zod.int(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const BuilderMediaDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this media asset.')
+})
+
+export const BuilderMediaDestroyResponse = zod.void()
+
+
+export const builderPagesListResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderPagesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string().regex(builderPagesListResponseSlugRegExp),
+  "title": zod.string(),
+  "is_home": zod.boolean(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "draft_revision": zod.int(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_version_number": zod.int().nullable(),
+  "published_at": zod.string().nullable(),
+  "scheduled_for": zod.string().nullable(),
+  "source_template": zod.string()
+})
+export const BuilderPagesListResponse = zod.array(BuilderPagesListResponseItem)
+
+
+export const builderPagesCreateBodyTitleMin = 1;
+export const builderPagesCreateBodyTitleMax = 150;
+
+export const builderPagesCreateBodySlugOneMax = 80;
+
+
+export const builderPagesCreateBodySlugOneRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const builderPagesCreateBodySlugTwoMax = 0;
+
+export const builderPagesCreateBodyIsHomeDefault = false;
+
+export const BuilderPagesCreateBody = zod.object({
+  "title": zod.string().min(builderPagesCreateBodyTitleMin).max(builderPagesCreateBodyTitleMax),
+  "slug": zod.union([zod.string().max(builderPagesCreateBodySlugOneMax).regex(builderPagesCreateBodySlugOneRegExp),zod.string().max(builderPagesCreateBodySlugTwoMax)]).optional(),
+  "is_home": zod.boolean().default(builderPagesCreateBodyIsHomeDefault)
+})
+
+export const builderPagesCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderPagesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string().regex(builderPagesCreateResponseSlugRegExp),
+  "title": zod.string(),
+  "is_home": zod.boolean(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "draft_revision": zod.int(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_version_number": zod.int().nullable(),
+  "published_at": zod.string().nullable(),
+  "scheduled_for": zod.string().nullable(),
+  "source_template": zod.string(),
+  "draft_content": zod.unknown()
+})
+
+
+export const BuilderPagesRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this page.')
+})
+
+export const builderPagesRetrieveResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderPagesRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string().regex(builderPagesRetrieveResponseSlugRegExp),
+  "title": zod.string(),
+  "is_home": zod.boolean(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "draft_revision": zod.int(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_version_number": zod.int().nullable(),
+  "published_at": zod.string().nullable(),
+  "scheduled_for": zod.string().nullable(),
+  "source_template": zod.string(),
+  "draft_content": zod.unknown()
+})
+
+
+export const BuilderPagesPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this page.')
+})
+
+export const builderPagesPartialUpdateBodyTitleMin = 1;
+export const builderPagesPartialUpdateBodyTitleMax = 150;
+
+export const builderPagesPartialUpdateBodySlugMin = 1;
+export const builderPagesPartialUpdateBodySlugMax = 80;
+
+
+export const builderPagesPartialUpdateBodySlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const builderPagesPartialUpdateBodySeoTitleMax = 70;
+
+export const builderPagesPartialUpdateBodySeoDescriptionMax = 160;
+
+
+
+export const BuilderPagesPartialUpdateBody = zod.object({
+  "title": zod.string().min(builderPagesPartialUpdateBodyTitleMin).max(builderPagesPartialUpdateBodyTitleMax).optional(),
+  "slug": zod.string().min(builderPagesPartialUpdateBodySlugMin).max(builderPagesPartialUpdateBodySlugMax).regex(builderPagesPartialUpdateBodySlugRegExp).optional(),
+  "seo_title": zod.string().max(builderPagesPartialUpdateBodySeoTitleMax).optional(),
+  "seo_description": zod.string().max(builderPagesPartialUpdateBodySeoDescriptionMax).optional()
+})
+
+export const builderPagesPartialUpdateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderPagesPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string().regex(builderPagesPartialUpdateResponseSlugRegExp),
+  "title": zod.string(),
+  "is_home": zod.boolean(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "draft_revision": zod.int(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_version_number": zod.int().nullable(),
+  "published_at": zod.string().nullable(),
+  "scheduled_for": zod.string().nullable(),
+  "source_template": zod.string(),
+  "draft_content": zod.unknown()
+})
+
+
+export const BuilderPagesDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this page.')
+})
+
+export const BuilderPagesDestroyResponse = zod.void()
+
+
+export const BuilderPagesDraftUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this page.')
+})
+
+export const builderPagesDraftUpdateBodyRevisionMin = 1;
+
+
+
+export const BuilderPagesDraftUpdateBody = zod.object({
+  "content": zod.unknown(),
+  "revision": zod.int().min(builderPagesDraftUpdateBodyRevisionMin)
+})
+
+export const BuilderPagesDraftUpdateResponse = zod.object({
+  "revision": zod.int(),
+  "draft_content": zod.unknown()
+})
+
+
+export const BuilderPagesDuplicateCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this page.')
+})
+
+export const builderPagesDuplicateCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderPagesDuplicateCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string().regex(builderPagesDuplicateCreateResponseSlugRegExp),
+  "title": zod.string(),
+  "is_home": zod.boolean(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "draft_revision": zod.int(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_version_number": zod.int().nullable(),
+  "published_at": zod.string().nullable(),
+  "scheduled_for": zod.string().nullable(),
+  "source_template": zod.string(),
+  "draft_content": zod.unknown()
+})
+
+
+export const BuilderPagesPublishCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this page.')
+})
+
+export const builderPagesPublishCreateBodyNoteDefault = ``;
+export const builderPagesPublishCreateBodyNoteMax = 200;
+
+
+
+export const BuilderPagesPublishCreateBody = zod.object({
+  "note": zod.string().max(builderPagesPublishCreateBodyNoteMax).default(builderPagesPublishCreateBodyNoteDefault)
+})
+
+export const builderPagesPublishCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderPagesPublishCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string().regex(builderPagesPublishCreateResponseSlugRegExp),
+  "title": zod.string(),
+  "is_home": zod.boolean(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "draft_revision": zod.int(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_version_number": zod.int().nullable(),
+  "published_at": zod.string().nullable(),
+  "scheduled_for": zod.string().nullable(),
+  "source_template": zod.string(),
+  "draft_content": zod.unknown()
+})
+
+
+export const BuilderPagesScheduleCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this page.')
+})
+
+export const builderPagesScheduleCreateBodyNoteDefault = ``;
+export const builderPagesScheduleCreateBodyNoteMax = 200;
+
+
+
+export const BuilderPagesScheduleCreateBody = zod.object({
+  "note": zod.string().max(builderPagesScheduleCreateBodyNoteMax).default(builderPagesScheduleCreateBodyNoteDefault),
+  "publish_at": zod.iso.datetime({"offset":true})
+})
+
+export const BuilderPagesScheduleCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.int(),
+  "kind": zod.enum(['published', 'scheduled', 'cancelled', 'backup']).describe('* `published` - Published\n* `scheduled` - Scheduled\n* `cancelled` - Cancelled schedule\n* `backup` - Draft backup'),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "scheduled_for": zod.iso.datetime({"offset":true}).nullable(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "is_live": zod.boolean()
+})
+
+
+export const BuilderPagesUnpublishCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this page.')
+})
+
+export const builderPagesUnpublishCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderPagesUnpublishCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string().regex(builderPagesUnpublishCreateResponseSlugRegExp),
+  "title": zod.string(),
+  "is_home": zod.boolean(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "draft_revision": zod.int(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_version_number": zod.int().nullable(),
+  "published_at": zod.string().nullable(),
+  "scheduled_for": zod.string().nullable(),
+  "source_template": zod.string(),
+  "draft_content": zod.unknown()
+})
+
+
+export const BuilderPagesVersionsListParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this page.')
+})
+
+export const BuilderPagesVersionsListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "number": zod.int(),
+  "kind": zod.enum(['published', 'scheduled', 'cancelled', 'backup']).describe('* `published` - Published\n* `scheduled` - Scheduled\n* `cancelled` - Cancelled schedule\n* `backup` - Draft backup'),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "scheduled_for": zod.iso.datetime({"offset":true}).nullable(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "is_live": zod.boolean()
+})
+export const BuilderPagesVersionsListResponse = zod.array(BuilderPagesVersionsListResponseItem)
+
+
+export const builderPagesVersionsCancelCreatePathVersionIdRegExp = new RegExp('^[0-9a-f-]{36}$');
+
+
+export const BuilderPagesVersionsCancelCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this page.'),
+  "version_id": zod.string().regex(builderPagesVersionsCancelCreatePathVersionIdRegExp)
+})
+
+export const BuilderPagesVersionsCancelCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.int(),
+  "kind": zod.enum(['published', 'scheduled', 'cancelled', 'backup']).describe('* `published` - Published\n* `scheduled` - Scheduled\n* `cancelled` - Cancelled schedule\n* `backup` - Draft backup'),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "scheduled_for": zod.iso.datetime({"offset":true}).nullable(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "is_live": zod.boolean()
+})
+
+
+export const builderPagesVersionsRestoreCreatePathVersionIdRegExp = new RegExp('^[0-9a-f-]{36}$');
+
+
+export const BuilderPagesVersionsRestoreCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this page.'),
+  "version_id": zod.string().regex(builderPagesVersionsRestoreCreatePathVersionIdRegExp)
+})
+
+export const builderPagesVersionsRestoreCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderPagesVersionsRestoreCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string().regex(builderPagesVersionsRestoreCreateResponseSlugRegExp),
+  "title": zod.string(),
+  "is_home": zod.boolean(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "draft_revision": zod.int(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_version_number": zod.int().nullable(),
+  "published_at": zod.string().nullable(),
+  "scheduled_for": zod.string().nullable(),
+  "source_template": zod.string(),
+  "draft_content": zod.unknown()
+})
+
+
+export const BuilderSchemaRetrieveResponse = zod.object({
+  "types": zod.array(zod.record(zod.string(), zod.unknown())),
+  "style_fields": zod.array(zod.record(zod.string(), zod.unknown())),
+  "responsive_fields": zod.array(zod.record(zod.string(), zod.unknown())),
+  "theme_fields": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
+export const BuilderSubscribersListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const BuilderSubscribersListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const builderTemplatesListResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderTemplatesListResponseItem = zod.object({
+  "code": zod.string().regex(builderTemplatesListResponseCodeRegExp),
+  "name": zod.string(),
+  "description": zod.string(),
+  "preview_image": zod.url(),
+  "version": zod.int(),
+  "page_count": zod.int()
+})
+export const BuilderTemplatesListResponse = zod.array(BuilderTemplatesListResponseItem)
+
+
+export const builderTemplatesApplyCreateBodyCodeMin = 1;
+export const builderTemplatesApplyCreateBodyCodeMax = 60;
+
+
+export const builderTemplatesApplyCreateBodyCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderTemplatesApplyCreateBody = zod.object({
+  "code": zod.string().min(builderTemplatesApplyCreateBodyCodeMin).max(builderTemplatesApplyCreateBodyCodeMax).regex(builderTemplatesApplyCreateBodyCodeRegExp)
+})
+
+export const builderTemplatesApplyCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderTemplatesApplyCreateResponseItem = zod.object({
+  "id": zod.uuid(),
+  "slug": zod.string().regex(builderTemplatesApplyCreateResponseSlugRegExp),
+  "title": zod.string(),
+  "is_home": zod.boolean(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "draft_revision": zod.int(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_version_number": zod.int().nullable(),
+  "published_at": zod.string().nullable(),
+  "scheduled_for": zod.string().nullable(),
+  "source_template": zod.string()
+})
+export const BuilderTemplatesApplyCreateResponse = zod.array(BuilderTemplatesApplyCreateResponseItem)
+
+
+export const BuilderThemeRetrieveResponse = zod.object({
+  "draft": zod.unknown(),
+  "published": zod.unknown(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable()
+})
+
+
+export const BuilderThemeUpdateBody = zod.looseObject({
+
+})
+
+export const BuilderThemeUpdateResponse = zod.object({
+  "draft": zod.unknown(),
+  "published": zod.unknown(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable()
+})
+
+
+export const BuilderThemePublishCreateResponse = zod.object({
+  "draft": zod.unknown(),
+  "published": zod.unknown(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable()
+})
+
+
 export const ModulesListResponseItem = zod.object({
   "code": zod.string(),
   "name": zod.string(),

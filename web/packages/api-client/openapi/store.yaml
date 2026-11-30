@@ -188,6 +188,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/StoreBootstrap'
           description: ''
+  /api/v1/store/newsletter:
+    post:
+      operationId: newsletter_create
+      tags:
+      - newsletter
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsletterRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          description: No response body
+  /api/v1/store/pages/{slug}:
+    get:
+      operationId: pages_retrieve
+      description: Published page content + published theme. Drafts are never exposed.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - pages
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicPage'
+          description: ''
 components:
   schemas:
     Branding:
@@ -263,6 +300,16 @@ components:
       - permissions
       - tenant
       - user
+    NewsletterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+      required:
+      - email
     PasswordChangeRequest:
       type: object
       properties:
@@ -303,6 +350,29 @@ components:
         * `tenant_staff` - Tenant staff
         * `customer` - Customer
         * `seller` - Seller
+    PublicPage:
+      type: object
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        seo_title:
+          type: string
+        seo_description:
+          type: string
+        content: {}
+        theme: {}
+        version:
+          type: integer
+      required:
+      - content
+      - seo_description
+      - seo_title
+      - slug
+      - theme
+      - title
+      - version
     PublicTenant:
       type: object
       properties:

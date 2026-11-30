@@ -1,5 +1,5 @@
 from .base import *  # noqa: F403
-from .base import env
+from .base import MEDIA_ROOT, MEDIA_URL, STORAGES, env
 
 DEBUG = env.bool("DJANGO_DEBUG", default=True)
 AUTH_COOKIE_SECURE = env.bool("AUTH_COOKIE_SECURE", default=False)
@@ -13,3 +13,13 @@ if env.bool("USE_LOCMEM_CACHE", default=False):
 if env.bool("CELERY_EAGER", default=False):
     CELERY_TASK_ALWAYS_EAGER = True
     CELERY_TASK_EAGER_PROPAGATES = True
+
+if env.bool("USE_LOCAL_MEDIA", default=True):
+    # Local development without S3: media on disk, served by Django at /media/ (DEBUG only).
+    STORAGES = {
+        **STORAGES,
+        "media": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {"location": str(MEDIA_ROOT), "base_url": MEDIA_URL},
+        },
+    }

@@ -246,3 +246,33 @@ export const BootstrapRetrieveResponse = zod.object({
 }),
   "modules": zod.array(zod.string())
 })
+
+
+export const newsletterCreateBodyEmailMin = 1;
+export const newsletterCreateBodyEmailMax = 254;
+
+
+
+export const NewsletterCreateBody = zod.object({
+  "email": zod.email().min(newsletterCreateBodyEmailMin).max(newsletterCreateBodyEmailMax)
+})
+
+export const NewsletterCreateResponse = zod.void()
+
+
+/**
+ * Published page content + published theme. Drafts are never exposed.
+ */
+export const PagesRetrieveParams = zod.object({
+  "slug": zod.string()
+})
+
+export const PagesRetrieveResponse = zod.object({
+  "slug": zod.string(),
+  "title": zod.string(),
+  "seo_title": zod.string(),
+  "seo_description": zod.string(),
+  "content": zod.unknown(),
+  "theme": zod.unknown(),
+  "version": zod.int()
+})

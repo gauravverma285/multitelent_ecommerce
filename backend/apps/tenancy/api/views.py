@@ -33,9 +33,23 @@ class StoreBootstrapSerializer(serializers.Serializer):
     modules = serializers.ListField(child=serializers.CharField())
 
 
-# Phase 1 placeholder branding. Tenant-editable branding/themes arrive with
-# the Phase 4 builder; until then every store renders with these defaults.
+# Defaults until the store publishes a theme in the page builder.
 DEFAULT_BRANDING = {"logo_url": None, "primary_color": "#111827", "secondary_color": "#f59e0b"}
+
+
+def _branding() -> dict[str, object]:
+    """Published theme colors/logo when the store has published one, else defaults."""
+    from apps.builder.models import Theme
+
+    theme = Theme.objects.only("published", "published_at").first()
+    if theme is None or theme.published_at is None:
+        return dict(DEFAULT_BRANDING)
+    t = theme.published
+    return {
+        "logo_url": t.get("logo") or None,
+        "primary_color": t.get("primary") or DEFAULT_BRANDING["primary_color"],
+        "secondary_color": t.get("secondary") or DEFAULT_BRANDING["secondary_color"],
+    }
 
 
 class StoreBootstrapView(StoreAPIView):
@@ -57,7 +71,7 @@ class StoreBootstrapView(StoreAPIView):
                     "locale": tenant.default_locale,
                     "timezone": tenant.timezone,
                 },
-                "branding": {"store_name": tenant.name, **DEFAULT_BRANDING},
+                "branding": {"store_name": tenant.name, **_branding()},
                 "modules": sorted(enabled_module_codes()),
             }
         )

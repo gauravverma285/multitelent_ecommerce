@@ -6,6 +6,7 @@ from rest_framework.routers import SimpleRouter
 from apps.accounts.api import mfa_views
 from apps.accounts.api import views as auth
 from apps.audit.api import PlatformAuditLogViewSet
+from apps.builder import api as builder
 from apps.platform_ops.api.platform import AnalyticsViewSet, AnnouncementViewSet, SettingsView
 from apps.rbac.api import (
     PlatformPermissionCatalogViewSet,
@@ -27,6 +28,7 @@ router.register("analytics", AnalyticsViewSet, basename="analytics")
 router.register("permissions", PlatformPermissionCatalogViewSet, basename="permission")
 router.register("roles", PlatformRoleViewSet, basename="role")
 router.register("staff", PlatformStaffViewSet, basename="staff")
+router.register("templates", builder.PlatformTemplateViewSet, basename="template")
 
 app_name = "platform"
 
@@ -70,5 +72,15 @@ urlpatterns = [
         "api/v1/platform/auth/mfa/disable", mfa_views.MfaDisableView.as_view(), name="mfa-disable"
     ),
     path("api/v1/platform/settings", SettingsView.as_view(), name="settings"),
+    path(
+        "api/v1/platform/section-types",
+        builder.PlatformSectionTypesView.as_view(),
+        name="section-types",
+    ),
+    path(
+        "api/v1/platform/section-types/<slug:type_>",
+        builder.PlatformSectionTypeToggleView.as_view(),
+        name="section-type-toggle",
+    ),
     path("api/v1/platform/", include(router.urls)),
 ]

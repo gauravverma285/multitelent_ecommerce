@@ -761,6 +761,47 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/platform/section-types:
+    get:
+      operationId: section_types_list
+      tags:
+      - section-types
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SectionTypeState'
+          description: ''
+  /api/v1/platform/section-types/{type_}:
+    patch:
+      operationId: section_types_partial_update
+      parameters:
+      - in: path
+        name: type_
+        schema:
+          type: string
+        required: true
+      tags:
+      - section-types
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSectionTypeToggleRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SectionTypeState'
+          description: ''
   /api/v1/platform/settings:
     get:
       operationId: settings_list
@@ -1146,6 +1187,193 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Message'
+          description: ''
+  /api/v1/platform/templates:
+    get:
+      operationId: templates_list
+      tags:
+      - templates
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Template'
+          description: ''
+    post:
+      operationId: templates_create
+      tags:
+      - templates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+  /api/v1/platform/templates/{id}:
+    get:
+      operationId: templates_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this template.
+        required: true
+      tags:
+      - templates
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+    put:
+      operationId: templates_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this template.
+        required: true
+      tags:
+      - templates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+    patch:
+      operationId: templates_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this template.
+        required: true
+      tags:
+      - templates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTemplateRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+    delete:
+      operationId: templates_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this template.
+        required: true
+      tags:
+      - templates
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/platform/templates/{id}/publish:
+    post:
+      operationId: templates_publish_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this template.
+        required: true
+      tags:
+      - templates
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+  /api/v1/platform/templates/{id}/unpublish:
+    post:
+      operationId: templates_unpublish_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this template.
+        required: true
+      tags:
+      - templates
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+          description: ''
+  /api/v1/platform/templates/starter:
+    get:
+      operationId: templates_starter_retrieve
+      description: A complete example template content to start from.
+      tags:
+      - templates
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
           description: ''
   /api/v1/platform/tenants:
     get:
@@ -2386,6 +2614,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GrantRequest'
+    PatchedSectionTypeToggleRequest:
+      type: object
+      properties:
+        is_enabled:
+          type: boolean
     PatchedStaffUpdateRequest:
       type: object
       properties:
@@ -2395,6 +2628,29 @@ components:
         last_name:
           type: string
           maxLength: 100
+    PatchedTemplateRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 60
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        preview_image:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        content: {}
     PatchedTenantUpdateRequest:
       type: object
       properties:
@@ -2874,6 +3130,25 @@ components:
             $ref: '#/components/schemas/GrantRequest'
       required:
       - name
+    SectionTypeState:
+      type: object
+      properties:
+        type:
+          type: string
+        label:
+          type: string
+        category:
+          type: string
+        version:
+          type: integer
+        is_enabled:
+          type: boolean
+      required:
+      - category
+      - is_enabled
+      - label
+      - type
+      - version
     SettingItem:
       type: object
       properties:
@@ -3047,6 +3322,87 @@ components:
           type: string
       required:
       - id
+      - name
+    Template:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 60
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        preview_image:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        version:
+          type: integer
+          readOnly: true
+        is_published:
+          type: boolean
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        content: {}
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - content
+      - created_at
+      - id
+      - is_published
+      - name
+      - published_at
+      - updated_at
+      - version
+    TemplateRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 60
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        preview_image:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        content: {}
+      required:
+      - code
+      - content
       - name
     Tenant:
       type: object

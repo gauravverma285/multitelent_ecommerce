@@ -1194,6 +1194,33 @@ export const RolesDestroyParams = zod.object({
 export const RolesDestroyResponse = zod.void()
 
 
+export const SectionTypesListResponseItem = zod.object({
+  "type": zod.string(),
+  "label": zod.string(),
+  "category": zod.string(),
+  "version": zod.int(),
+  "is_enabled": zod.boolean()
+})
+export const SectionTypesListResponse = zod.array(SectionTypesListResponseItem)
+
+
+export const SectionTypesPartialUpdateParams = zod.object({
+  "type_": zod.string()
+})
+
+export const SectionTypesPartialUpdateBody = zod.object({
+  "is_enabled": zod.boolean().optional()
+})
+
+export const SectionTypesPartialUpdateResponse = zod.object({
+  "type": zod.string(),
+  "label": zod.string(),
+  "category": zod.string(),
+  "version": zod.int(),
+  "is_enabled": zod.boolean()
+})
+
+
 export const SettingsListResponseItem = zod.object({
   "key": zod.string(),
   "label": zod.string(),
@@ -1656,6 +1683,315 @@ export const SupportTicketsMessagesCreateResponse = zod.object({
   "is_internal": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 })
+
+
+export const templatesListResponseCodeMax = 60;
+
+
+export const templatesListResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const templatesListResponseNameMax = 100;
+
+export const templatesListResponseDescriptionMax = 500;
+
+export const templatesListResponsePreviewImageOneMax = 500;
+
+export const templatesListResponsePreviewImageTwoMax = 0;
+
+
+
+export const TemplatesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(templatesListResponseCodeMax).regex(templatesListResponseCodeRegExp),
+  "name": zod.string().max(templatesListResponseNameMax),
+  "description": zod.string().max(templatesListResponseDescriptionMax).optional(),
+  "preview_image": zod.union([zod.url().max(templatesListResponsePreviewImageOneMax),zod.string().max(templatesListResponsePreviewImageTwoMax)]).optional(),
+  "version": zod.int(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "content": zod.unknown(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+export const TemplatesListResponse = zod.array(TemplatesListResponseItem)
+
+
+export const templatesCreateBodyCodeMin = 1;
+export const templatesCreateBodyCodeMax = 60;
+
+
+export const templatesCreateBodyCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const templatesCreateBodyNameMin = 1;
+export const templatesCreateBodyNameMax = 100;
+
+export const templatesCreateBodyDescriptionMax = 500;
+
+export const templatesCreateBodyPreviewImageOneMax = 500;
+
+export const templatesCreateBodyPreviewImageTwoMax = 0;
+
+
+
+export const TemplatesCreateBody = zod.object({
+  "code": zod.string().min(templatesCreateBodyCodeMin).max(templatesCreateBodyCodeMax).regex(templatesCreateBodyCodeRegExp),
+  "name": zod.string().min(templatesCreateBodyNameMin).max(templatesCreateBodyNameMax),
+  "description": zod.string().max(templatesCreateBodyDescriptionMax).optional(),
+  "preview_image": zod.union([zod.url().max(templatesCreateBodyPreviewImageOneMax),zod.string().max(templatesCreateBodyPreviewImageTwoMax)]).optional(),
+  "content": zod.unknown()
+})
+
+export const templatesCreateResponseCodeMax = 60;
+
+
+export const templatesCreateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const templatesCreateResponseNameMax = 100;
+
+export const templatesCreateResponseDescriptionMax = 500;
+
+export const templatesCreateResponsePreviewImageOneMax = 500;
+
+export const templatesCreateResponsePreviewImageTwoMax = 0;
+
+
+
+export const TemplatesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(templatesCreateResponseCodeMax).regex(templatesCreateResponseCodeRegExp),
+  "name": zod.string().max(templatesCreateResponseNameMax),
+  "description": zod.string().max(templatesCreateResponseDescriptionMax).optional(),
+  "preview_image": zod.union([zod.url().max(templatesCreateResponsePreviewImageOneMax),zod.string().max(templatesCreateResponsePreviewImageTwoMax)]).optional(),
+  "version": zod.int(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "content": zod.unknown(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const TemplatesRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this template.')
+})
+
+export const templatesRetrieveResponseCodeMax = 60;
+
+
+export const templatesRetrieveResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const templatesRetrieveResponseNameMax = 100;
+
+export const templatesRetrieveResponseDescriptionMax = 500;
+
+export const templatesRetrieveResponsePreviewImageOneMax = 500;
+
+export const templatesRetrieveResponsePreviewImageTwoMax = 0;
+
+
+
+export const TemplatesRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(templatesRetrieveResponseCodeMax).regex(templatesRetrieveResponseCodeRegExp),
+  "name": zod.string().max(templatesRetrieveResponseNameMax),
+  "description": zod.string().max(templatesRetrieveResponseDescriptionMax).optional(),
+  "preview_image": zod.union([zod.url().max(templatesRetrieveResponsePreviewImageOneMax),zod.string().max(templatesRetrieveResponsePreviewImageTwoMax)]).optional(),
+  "version": zod.int(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "content": zod.unknown(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const TemplatesUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this template.')
+})
+
+export const templatesUpdateBodyCodeMin = 1;
+export const templatesUpdateBodyCodeMax = 60;
+
+
+export const templatesUpdateBodyCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const templatesUpdateBodyNameMin = 1;
+export const templatesUpdateBodyNameMax = 100;
+
+export const templatesUpdateBodyDescriptionMax = 500;
+
+export const templatesUpdateBodyPreviewImageOneMax = 500;
+
+export const templatesUpdateBodyPreviewImageTwoMax = 0;
+
+
+
+export const TemplatesUpdateBody = zod.object({
+  "code": zod.string().min(templatesUpdateBodyCodeMin).max(templatesUpdateBodyCodeMax).regex(templatesUpdateBodyCodeRegExp),
+  "name": zod.string().min(templatesUpdateBodyNameMin).max(templatesUpdateBodyNameMax),
+  "description": zod.string().max(templatesUpdateBodyDescriptionMax).optional(),
+  "preview_image": zod.union([zod.url().max(templatesUpdateBodyPreviewImageOneMax),zod.string().max(templatesUpdateBodyPreviewImageTwoMax)]).optional(),
+  "content": zod.unknown()
+})
+
+export const templatesUpdateResponseCodeMax = 60;
+
+
+export const templatesUpdateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const templatesUpdateResponseNameMax = 100;
+
+export const templatesUpdateResponseDescriptionMax = 500;
+
+export const templatesUpdateResponsePreviewImageOneMax = 500;
+
+export const templatesUpdateResponsePreviewImageTwoMax = 0;
+
+
+
+export const TemplatesUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(templatesUpdateResponseCodeMax).regex(templatesUpdateResponseCodeRegExp),
+  "name": zod.string().max(templatesUpdateResponseNameMax),
+  "description": zod.string().max(templatesUpdateResponseDescriptionMax).optional(),
+  "preview_image": zod.union([zod.url().max(templatesUpdateResponsePreviewImageOneMax),zod.string().max(templatesUpdateResponsePreviewImageTwoMax)]).optional(),
+  "version": zod.int(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "content": zod.unknown(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const TemplatesPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this template.')
+})
+
+export const templatesPartialUpdateBodyCodeMin = 1;
+export const templatesPartialUpdateBodyCodeMax = 60;
+
+
+export const templatesPartialUpdateBodyCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const templatesPartialUpdateBodyNameMin = 1;
+export const templatesPartialUpdateBodyNameMax = 100;
+
+export const templatesPartialUpdateBodyDescriptionMax = 500;
+
+export const templatesPartialUpdateBodyPreviewImageOneMax = 500;
+
+export const templatesPartialUpdateBodyPreviewImageTwoMax = 0;
+
+
+
+export const TemplatesPartialUpdateBody = zod.object({
+  "code": zod.string().min(templatesPartialUpdateBodyCodeMin).max(templatesPartialUpdateBodyCodeMax).regex(templatesPartialUpdateBodyCodeRegExp).optional(),
+  "name": zod.string().min(templatesPartialUpdateBodyNameMin).max(templatesPartialUpdateBodyNameMax).optional(),
+  "description": zod.string().max(templatesPartialUpdateBodyDescriptionMax).optional(),
+  "preview_image": zod.union([zod.url().max(templatesPartialUpdateBodyPreviewImageOneMax),zod.string().max(templatesPartialUpdateBodyPreviewImageTwoMax)]).optional(),
+  "content": zod.unknown().optional()
+})
+
+export const templatesPartialUpdateResponseCodeMax = 60;
+
+
+export const templatesPartialUpdateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const templatesPartialUpdateResponseNameMax = 100;
+
+export const templatesPartialUpdateResponseDescriptionMax = 500;
+
+export const templatesPartialUpdateResponsePreviewImageOneMax = 500;
+
+export const templatesPartialUpdateResponsePreviewImageTwoMax = 0;
+
+
+
+export const TemplatesPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(templatesPartialUpdateResponseCodeMax).regex(templatesPartialUpdateResponseCodeRegExp),
+  "name": zod.string().max(templatesPartialUpdateResponseNameMax),
+  "description": zod.string().max(templatesPartialUpdateResponseDescriptionMax).optional(),
+  "preview_image": zod.union([zod.url().max(templatesPartialUpdateResponsePreviewImageOneMax),zod.string().max(templatesPartialUpdateResponsePreviewImageTwoMax)]).optional(),
+  "version": zod.int(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "content": zod.unknown(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const TemplatesDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this template.')
+})
+
+export const TemplatesDestroyResponse = zod.void()
+
+
+export const TemplatesPublishCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this template.')
+})
+
+export const templatesPublishCreateResponseCodeMax = 60;
+
+
+export const templatesPublishCreateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const templatesPublishCreateResponseNameMax = 100;
+
+export const templatesPublishCreateResponseDescriptionMax = 500;
+
+export const templatesPublishCreateResponsePreviewImageOneMax = 500;
+
+export const templatesPublishCreateResponsePreviewImageTwoMax = 0;
+
+
+
+export const TemplatesPublishCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(templatesPublishCreateResponseCodeMax).regex(templatesPublishCreateResponseCodeRegExp),
+  "name": zod.string().max(templatesPublishCreateResponseNameMax),
+  "description": zod.string().max(templatesPublishCreateResponseDescriptionMax).optional(),
+  "preview_image": zod.union([zod.url().max(templatesPublishCreateResponsePreviewImageOneMax),zod.string().max(templatesPublishCreateResponsePreviewImageTwoMax)]).optional(),
+  "version": zod.int(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "content": zod.unknown(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const TemplatesUnpublishCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this template.')
+})
+
+export const templatesUnpublishCreateResponseCodeMax = 60;
+
+
+export const templatesUnpublishCreateResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const templatesUnpublishCreateResponseNameMax = 100;
+
+export const templatesUnpublishCreateResponseDescriptionMax = 500;
+
+export const templatesUnpublishCreateResponsePreviewImageOneMax = 500;
+
+export const templatesUnpublishCreateResponsePreviewImageTwoMax = 0;
+
+
+
+export const TemplatesUnpublishCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().max(templatesUnpublishCreateResponseCodeMax).regex(templatesUnpublishCreateResponseCodeRegExp),
+  "name": zod.string().max(templatesUnpublishCreateResponseNameMax),
+  "description": zod.string().max(templatesUnpublishCreateResponseDescriptionMax).optional(),
+  "preview_image": zod.union([zod.url().max(templatesUnpublishCreateResponsePreviewImageOneMax),zod.string().max(templatesUnpublishCreateResponsePreviewImageTwoMax)]).optional(),
+  "version": zod.int(),
+  "is_published": zod.boolean(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "content": zod.unknown(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * A complete example template content to start from.
+ */
+export const TemplatesStarterRetrieveResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**

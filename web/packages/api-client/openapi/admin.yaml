@@ -199,6 +199,502 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenResponse'
           description: ''
+  /api/v1/admin/builder/media:
+    get:
+      operationId: builder_media_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMediaList'
+          description: ''
+    post:
+      operationId: builder_media_create
+      tags:
+      - builder
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+          description: ''
+  /api/v1/admin/builder/media/{id}:
+    delete:
+      operationId: builder_media_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this media asset.
+        required: true
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/builder/pages:
+    get:
+      operationId: builder_pages_list
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PageList'
+          description: ''
+    post:
+      operationId: builder_pages_create
+      tags:
+      - builder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PageCreateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDetail'
+          description: ''
+  /api/v1/admin/builder/pages/{id}:
+    get:
+      operationId: builder_pages_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this page.
+        required: true
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDetail'
+          description: ''
+    patch:
+      operationId: builder_pages_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this page.
+        required: true
+      tags:
+      - builder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPageMetaRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDetail'
+          description: ''
+    delete:
+      operationId: builder_pages_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this page.
+        required: true
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/builder/pages/{id}/draft:
+    put:
+      operationId: builder_pages_draft_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this page.
+        required: true
+      tags:
+      - builder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftSaved'
+          description: ''
+  /api/v1/admin/builder/pages/{id}/duplicate:
+    post:
+      operationId: builder_pages_duplicate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this page.
+        required: true
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDetail'
+          description: ''
+  /api/v1/admin/builder/pages/{id}/publish:
+    post:
+      operationId: builder_pages_publish_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this page.
+        required: true
+      tags:
+      - builder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDetail'
+          description: ''
+  /api/v1/admin/builder/pages/{id}/schedule:
+    post:
+      operationId: builder_pages_schedule_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this page.
+        required: true
+      tags:
+      - builder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          description: ''
+  /api/v1/admin/builder/pages/{id}/unpublish:
+    post:
+      operationId: builder_pages_unpublish_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this page.
+        required: true
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDetail'
+          description: ''
+  /api/v1/admin/builder/pages/{id}/versions:
+    get:
+      operationId: builder_pages_versions_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this page.
+        required: true
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Version'
+          description: ''
+  /api/v1/admin/builder/pages/{id}/versions/{version_id}/cancel:
+    post:
+      operationId: builder_pages_versions_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this page.
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          description: ''
+  /api/v1/admin/builder/pages/{id}/versions/{version_id}/restore:
+    post:
+      operationId: builder_pages_versions_restore_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this page.
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageDetail'
+          description: ''
+  /api/v1/admin/builder/schema:
+    get:
+      operationId: builder_schema_retrieve
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SectionSchema'
+          description: ''
+  /api/v1/admin/builder/subscribers:
+    get:
+      operationId: builder_subscribers_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSubscriberList'
+          description: ''
+  /api/v1/admin/builder/templates:
+    get:
+      operationId: builder_templates_list
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TemplateSummary'
+          description: ''
+  /api/v1/admin/builder/templates/apply:
+    post:
+      operationId: builder_templates_apply_create
+      tags:
+      - builder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyTemplateRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PageList'
+          description: ''
+  /api/v1/admin/builder/theme:
+    get:
+      operationId: builder_theme_retrieve
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Theme'
+          description: ''
+    put:
+      operationId: builder_theme_update
+      tags:
+      - builder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Theme'
+          description: ''
+  /api/v1/admin/builder/theme/publish:
+    post:
+      operationId: builder_theme_publish_create
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Theme'
+          description: ''
   /api/v1/admin/modules:
     get:
       operationId: modules_list
@@ -781,6 +1277,16 @@ components:
         * `user` - User
         * `system` - System
         * `anonymous` - Anonymous
+    ApplyTemplateRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 60
+          pattern: ^[-a-zA-Z0-9_]+$
+      required:
+      - code
     AuditLog:
       type: object
       properties:
@@ -854,6 +1360,25 @@ components:
         * `assigned` - Assigned records
         * `team` - Team records
         * `all` - All records
+    DraftRequest:
+      type: object
+      properties:
+        content: {}
+        revision:
+          type: integer
+          minimum: 1
+      required:
+      - content
+      - revision
+    DraftSaved:
+      type: object
+      properties:
+        revision:
+          type: integer
+        draft_content: {}
+      required:
+      - draft_content
+      - revision
     EffectEnum:
       enum:
       - grant
@@ -897,6 +1422,18 @@ components:
           default: all
       required:
       - code
+    KindEnum:
+      enum:
+      - published
+      - scheduled
+      - cancelled
+      - backup
+      type: string
+      description: |-
+        * `published` - Published
+        * `scheduled` - Scheduled
+        * `cancelled` - Cancelled schedule
+        * `backup` - Draft backup
     LoginRequest:
       type: object
       properties:
@@ -943,6 +1480,44 @@ components:
       - permissions
       - tenant
       - user
+    Media:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        url:
+          type: string
+          readOnly: true
+        original_name:
+          type: string
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+        width:
+          type: integer
+          readOnly: true
+        height:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - content_type
+      - created_at
+      - height
+      - id
+      - original_name
+      - size
+      - url
+      - width
     Message:
       type: object
       properties:
@@ -1048,6 +1623,144 @@ components:
             $ref: '#/components/schemas/OverrideRequest'
       required:
       - overrides
+    PageCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 80
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        is_home:
+          type: boolean
+          default: false
+      required:
+      - title
+    PageDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          readOnly: true
+        is_home:
+          type: boolean
+          readOnly: true
+        seo_title:
+          type: string
+          readOnly: true
+        seo_description:
+          type: string
+          readOnly: true
+        draft_revision:
+          type: integer
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        published_version_number:
+          type: integer
+          nullable: true
+          readOnly: true
+        published_at:
+          type: string
+          nullable: true
+          readOnly: true
+        scheduled_for:
+          type: string
+          nullable: true
+          readOnly: true
+        source_template:
+          type: string
+          readOnly: true
+        draft_content:
+          readOnly: true
+      required:
+      - draft_content
+      - draft_revision
+      - id
+      - is_home
+      - published_at
+      - published_version_number
+      - scheduled_for
+      - seo_description
+      - seo_title
+      - slug
+      - source_template
+      - title
+      - updated_at
+    PageList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          readOnly: true
+        is_home:
+          type: boolean
+          readOnly: true
+        seo_title:
+          type: string
+          readOnly: true
+        seo_description:
+          type: string
+          readOnly: true
+        draft_revision:
+          type: integer
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        published_version_number:
+          type: integer
+          nullable: true
+          readOnly: true
+        published_at:
+          type: string
+          nullable: true
+          readOnly: true
+        scheduled_for:
+          type: string
+          nullable: true
+          readOnly: true
+        source_template:
+          type: string
+          readOnly: true
+      required:
+      - draft_revision
+      - id
+      - is_home
+      - published_at
+      - published_version_number
+      - scheduled_for
+      - seo_description
+      - seo_title
+      - slug
+      - source_template
+      - title
+      - updated_at
     PaginatedAuditLogList:
       type: object
       required:
@@ -1067,6 +1780,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditLog'
+    PaginatedMediaList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
     PaginatedStaffList:
       type: object
       required:
@@ -1090,6 +1826,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Staff'
+    PaginatedSubscriberList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subscriber'
     PaginatedTicketList:
       type: object
       required:
@@ -1146,6 +1905,24 @@ components:
       properties:
         enabled:
           type: boolean
+    PatchedPageMetaRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[-a-zA-Z0-9_]+$
+        seo_title:
+          type: string
+          maxLength: 70
+        seo_description:
+          type: string
+          maxLength: 160
     PatchedRoleWriteRequest:
       type: object
       properties:
@@ -1251,6 +2028,13 @@ components:
         * `normal` - Normal
         * `high` - High
         * `urgent` - Urgent
+    PublishRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
+          maxLength: 200
     RefreshRequest:
       type: object
       properties:
@@ -1349,6 +2133,46 @@ components:
             $ref: '#/components/schemas/GrantRequest'
       required:
       - name
+    ScheduleRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+        publish_at:
+          type: string
+          format: date-time
+      required:
+      - publish_at
+    SectionSchema:
+      type: object
+      properties:
+        types:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        style_fields:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        responsive_fields:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        theme_fields:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - responsive_fields
+      - style_fields
+      - theme_fields
+      - types
     SeverityEnum:
       enum:
       - info
@@ -1461,6 +2285,25 @@ components:
           $ref: '#/components/schemas/UserStatusEnum'
       required:
       - status
+    Subscriber:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - id
     Team:
       type: object
       properties:
@@ -1519,6 +2362,36 @@ components:
             format: uuid
       required:
       - name
+    TemplateSummary:
+      type: object
+      properties:
+        code:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        preview_image:
+          type: string
+          format: uri
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        page_count:
+          type: integer
+          readOnly: true
+      required:
+      - code
+      - description
+      - name
+      - page_count
+      - preview_image
+      - version
     TenantAnnouncement:
       type: object
       properties:
@@ -1588,6 +2461,19 @@ components:
       - id
       - name
       - slug
+    Theme:
+      type: object
+      properties:
+        draft: {}
+        published: {}
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - draft
+      - published
+      - published_at
     Ticket:
       type: object
       properties:
@@ -1739,6 +2625,14 @@ components:
       description: |-
         * `cookie` - cookie
         * `body` - body
+    UploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
     User:
       type: object
       properties:
@@ -1791,6 +2685,49 @@ components:
       description: |-
         * `active` - Active
         * `disabled` - Disabled
+    Version:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/KindEnum'
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        scheduled_for:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_live:
+          type: boolean
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_live
+      - kind
+      - note
+      - number
+      - published_at
+      - scheduled_for
   securitySchemes:
     bearerAuth:
       type: http
