@@ -31,8 +31,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with: { python-version: "3.12" }
       - name: Create non-superuser test role
         run: |
@@ -50,15 +50,15 @@ jobs:
     # Fails when the committed OpenAPI documents or generated clients are stale.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with: { python-version: "3.12" }
       - run: uv sync --frozen
         working-directory: backend
       - run: uv run sh scripts/export_openapi.sh
         working-directory: backend
-      - uses: actions/setup-node@v4
-        with: { node-version: "22" }
+      - uses: actions/setup-node@v7
+        with: { node-version: "22", package-manager-cache: false }
       - run: corepack enable && pnpm install --frozen-lockfile
         working-directory: web
       - run: pnpm --filter @platform/api-client generate
@@ -71,9 +71,9 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: "22" }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "22", package-manager-cache: false }
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
@@ -86,7 +86,7 @@ jobs:
       run:
         working-directory: mobile
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with: { channel: stable, flutter-version: "3.47.5" }
       - run: flutter pub get
@@ -131,11 +131,12 @@ jobs:
       DEV_API_ORIGIN: http://127.0.0.1:8000
       INTERNAL_API_URL: http://127.0.0.1:8000
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with: { python-version: "3.12" }
-      - uses: actions/setup-node@v4
-        with: { node-version: "22" }
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        # The dev server started with `uv run` still holds the cache at job end; pruning then fails.
+        with: { python-version: "3.12", prune-cache: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: "22", package-manager-cache: false }
       - name: Database roles (non-superuser, no BYPASSRLS)
         run: >
           psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1
@@ -179,7 +180,7 @@ jobs:
         run: pnpm e2e
       - name: Upload failure artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-artifacts
           path: |
@@ -189,7 +190,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
       - name: Build backend image
         run: docker build -f infra/docker/backend.Dockerfile --target prod -t commerce-backend:ci .
