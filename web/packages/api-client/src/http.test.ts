@@ -45,6 +45,23 @@ describe("apiFetch", () => {
     expect(new Headers(calls[1]!.init.headers).get("X-CSRF-Token")).toBeNull();
   });
 
+  it("lets the browser set the multipart boundary for uploads", async () => {
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return jsonResponse(201, {});
+    });
+    const form = new FormData();
+    form.append("file", new Blob(["x"]), "x.png");
+    await apiFetch("/api/v1/admin/builder/media", {
+      method: "POST",
+      body: form,
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    const headers = new Headers(calls[0]!.init.headers);
+    expect(headers.get("Content-Type")).toBeNull();
+    expect(headers.get("X-CSRF-Token")).toBe("abc123");
+  });
+
   it("refreshes once for concurrent 401s and retries", async () => {
     let refreshed = false;
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {

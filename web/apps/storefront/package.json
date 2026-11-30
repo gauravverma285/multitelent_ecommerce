@@ -14,6 +14,7 @@
   "dependencies": {
     "@hookform/resolvers": "7.0.9",
     "@platform/api-client": "workspace:*",
+    "@platform/sections": "workspace:*",
     "@platform/ui": "workspace:*",
     "@tanstack/react-query": "5.108.4",
     "next": "16.4.6",

@@ -7,6 +7,8 @@ const NAV: NavItem[] = [
   { href: "/", label: "Overview", permission: "platform.analytics.view" },
   { href: "/tenants", label: "Stores", permission: "platform.tenant.view" },
   { href: "/plans", label: "Plans", permission: "platform.plan.view" },
+  { href: "/templates", label: "Templates", permission: "platform.template.view" },
+  { href: "/section-types", label: "Section types", permission: "platform.section.manage_settings" },
   { href: "/announcements", label: "Announcements", permission: "platform.announcement.view" },
   { href: "/support", label: "Support", permission: "platform.support.view" },
   { href: "/audit", label: "Audit log", permission: "platform.audit.view" },

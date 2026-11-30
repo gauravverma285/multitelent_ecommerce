@@ -214,6 +214,18 @@ class Video(Field):
     def clean(self, value: Any, path: str) -> str:
         if value in (None, ""):
             return ""
+        # Accept the stored (normalised) form too, so re-validating saved content is idempotent.
+        if isinstance(value, str):
+            provider, _, rest = value.partition(":")
+            if provider == "youtube" and YOUTUBE_ID.match(rest):
+                return value
+            if provider == "vimeo" and VIMEO_ID.match(rest):
+                return value
+            if provider == "mp4":
+                url = clean_url(rest, path)
+                if urlparse(url).scheme == "https" and urlparse(url).path.lower().endswith(".mp4"):
+                    return f"mp4:{url}"
+                raise FieldError(path, "Use a YouTube or Vimeo link, or an https .mp4 file.")
         url = clean_url(value, path)
         parsed = urlparse(url)
         host = (parsed.hostname or "").lower()

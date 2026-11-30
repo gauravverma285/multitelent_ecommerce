@@ -102,6 +102,42 @@ def test_video_rejects_other_sources(value) -> None:
         S.Video("v", "V").clean(value, "v")
 
 
+@pytest.mark.parametrize(
+    "value",
+    [
+        "https://youtu.be/dQw4w9WgXcQ",
+        "https://vimeo.com/123456789",
+        "https://cdn.example.com/clip.mp4",
+    ],
+)
+def test_video_clean_is_idempotent(value) -> None:
+    """Saved content is re-validated on publish, so the stored form must validate."""
+    field = S.Video("v", "V")
+    once = field.clean(value, "v")
+    assert field.clean(once, "v") == once
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "youtube:bad",
+        "vimeo:abc",
+        "mp4:http://x.com/a.mp4",
+        "mp4:javascript:x",
+        "mp4:https://x.com/a.mov",
+    ],
+)
+def test_video_rejects_malformed_stored_values(value) -> None:
+    with pytest.raises(S.FieldError):
+        S.Video("v", "V").clean(value, "v")
+
+
+def test_every_section_type_cleans_idempotently() -> None:
+    content = {"sections": [new_section(t) for t in SECTION_TYPES]}
+    once = clean_page_content(content)
+    assert clean_page_content(once) == once
+
+
 def test_text_and_color_and_images() -> None:
     assert S.Text("t", "T").clean("  a\nb ", "t") == "a b"
     assert S.Text("t", "T", multiline=True).clean("a\r\nb", "t") == "a\nb"
@@ -561,3 +597,27 @@ def test_starter_template_is_valid() -> None:
     content = validate_template_content(starter_template_content())
     assert [p["slug"] for p in content["pages"]] == ["home", "about"]
     assert PASSWORD  # shared fixture constant import guard
+
+
+def test_page_with_video_link_saves_and_publishes(client, tenant_a) -> None:
+    token = owner(client)
+    page = _home(client, token)
+    content = page["draft_content"]
+    video = new_section("video")
+    video["settings"] = {**video["settings"], "video": "https://youtu.be/dQw4w9WgXcQ"}
+    content["sections"].append(video)
+    saved = call(
+        client,
+        "put",
+        f"/pages/{page['id']}/draft",
+        token,
+        {"content": content, "revision": page["draft_revision"]},
+    )
+    assert saved.status_code == 200, saved.json()
+    assert (
+        saved.json()["draft_content"]["sections"][-1]["settings"]["video"] == "youtube:dQw4w9WgXcQ"
+    )
+    published = call(client, "post", f"/pages/{page['id']}/publish", token, {})
+    assert published.status_code == 200, published.json()
+    live = public(client, "home").json()
+    assert live["content"]["sections"][-1]["settings"]["video"] == "youtube:dQw4w9WgXcQ"

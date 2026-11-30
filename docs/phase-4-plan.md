@@ -1,6 +1,6 @@
 # Phase 4 plan — Page builder and templates
 
-Status: in progress (started 2026-11-30). Decided autonomously per owner instruction.
+Status: complete (2026-11-30). See [phase-4-report.md](phase-4-report.md). Decided autonomously per owner instruction.
 
 ## Content model (JSON, validated server-side)
 
@@ -47,8 +47,9 @@ Status: in progress (started 2026-11-30). Decided autonomously per owner instruc
 | Storefront | Renders published home and custom pages with the published theme |
 | Section types | 16 required (announcement bar … footer) + rich text + columns (nested) |
 
-Product-driven sections (featured, best sellers, new arrivals, carousel, category grid) render
-placeholders until catalog data exists (Phase 5/7). Newsletter section stores subscriptions.
+Product-driven sections (featured, best sellers, new arrivals, carousel, category grid) show
+placeholders in the editor and stay hidden on the storefront until catalog data exists (Phase 5/7).
+Newsletter section stores subscriptions.
 
 ## Security
 

@@ -1,0 +1,104 @@
+/*
+ * Storefront section styles. Plain CSS (no Tailwind dependency) so both the storefront and
+ * the builder canvas render identically. Responsive behaviour uses CONTAINER queries on
+ * .cp-page, so the builder's tablet/mobile previews match real devices exactly.
+ */
+.cp-page {
+  container-type: inline-size;
+  container-name: page;
+  background: var(--cp-bg);
+  color: var(--cp-fg);
+  font-family: var(--cp-body-font);
+}
+.cp-page h1, .cp-page h2, .cp-page h3 { font-family: var(--cp-heading-font); line-height: 1.2; margin: 0; }
+.cp-page p { margin: 0; }
+.cp-page img { max-width: 100%; display: block; }
+
+.cp-sec { padding-top: var(--pt); padding-bottom: var(--pb); text-align: var(--al); }
+.cp-inner { margin: 0 auto; padding: 0 1.25rem; display: grid; gap: 1rem; }
+.cp-w-narrow > .cp-inner { max-width: 720px; }
+.cp-w-wide > .cp-inner { max-width: 1200px; }
+.cp-w-full > .cp-inner { max-width: none; padding: 0; }
+.cp-heading { font-size: var(--heading-size); font-weight: 700; }
+.cp-muted { opacity: 0.75; }
+
+.cp-btn {
+  display: inline-block; padding: 0.7rem 1.3rem; border-radius: var(--cp-btn-radius);
+  background: var(--cp-primary); color: var(--cp-primary-fg); font-weight: 600;
+  text-decoration: none; border: 2px solid var(--cp-primary); cursor: pointer;
+}
+.cp-btn-outline .cp-btn { background: transparent; color: inherit; border-color: currentColor; }
+.cp-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: var(--jc, flex-start); }
+
+.cp-grid { display: grid; gap: 1rem; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
+.cp-card { border-radius: var(--cp-radius); overflow: hidden; }
+.cp-media { aspect-ratio: 4 / 3; background: #e4e4e7; width: 100%; object-fit: cover; border-radius: var(--cp-radius); }
+.cp-placeholder { display: grid; place-items: center; color: #71717a; font-size: 0.85rem; }
+
+.cp-hero { position: relative; display: grid; align-items: center; min-height: var(--hero-h, 420px); overflow: hidden; border-radius: inherit; }
+.cp-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cp-hero-overlay { position: absolute; inset: 0; background: #000; }
+.cp-hero-body { position: relative; padding: 2rem 1.25rem; max-width: 1200px; margin: 0 auto; width: 100%; display: grid; gap: 1rem; }
+.cp-hero-body.cp-on-image { color: #fff; }
+
+.cp-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.cp-header nav, .cp-nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+.cp-header a, .cp-nav a, .cp-footer a { color: inherit; text-decoration: none; }
+.cp-sticky { position: sticky; top: 0; z-index: 10; }
+.cp-logo { height: 40px; width: auto; }
+
+.cp-slider { position: relative; }
+.cp-slider-dots { display: flex; gap: 0.5rem; justify-content: center; margin-top: 0.75rem; }
+.cp-slider-dots button { width: 10px; height: 10px; border-radius: 999px; border: 0; background: #d4d4d8; cursor: pointer; }
+.cp-slider-dots button[aria-current="true"] { background: var(--cp-primary); }
+
+.cp-carousel { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; }
+.cp-carousel > * { scroll-snap-align: start; }
+
+.cp-video { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: var(--cp-radius); overflow: hidden; background: #000; }
+.cp-video iframe, .cp-video video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+.cp-quote { padding: 1.25rem; border-radius: var(--cp-radius); background: rgba(0, 0, 0, 0.04); display: grid; gap: 0.75rem; text-align: left; }
+.cp-avatar { width: 40px; height: 40px; border-radius: 999px; object-fit: cover; }
+.cp-stars { color: var(--cp-accent); letter-spacing: 2px; }
+
+.cp-logos { display: flex; flex-wrap: wrap; gap: 2rem; align-items: center; justify-content: center; }
+.cp-logos img { max-height: 48px; width: auto; }
+.cp-grayscale img { filter: grayscale(1); opacity: 0.8; }
+
+.cp-form { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: inherit; }
+.cp-form input { flex: 1 1 220px; max-width: 360px; padding: 0.7rem 0.9rem; border-radius: var(--cp-btn-radius); border: 1px solid #d4d4d8; font: inherit; }
+
+.cp-footer-cols { display: grid; gap: 1.5rem; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); text-align: left; }
+.cp-footer ul { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.4rem; }
+
+.cp-promo { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center; }
+.cp-promo.cp-image-right > :first-child { order: 2; }
+
+@container page (min-width: 1024px) {
+  .cp-hide-desktop { display: none !important; }
+}
+@container page (max-width: 1023px) {
+  .cp-sec {
+    padding-top: var(--pt-t, var(--pt));
+    padding-bottom: var(--pb-t, var(--pb));
+    text-align: var(--al-t, var(--al));
+  }
+  .cp-row { justify-content: var(--jc-t, var(--jc, flex-start)); }
+  .cp-hide-tablet { display: none !important; }
+  .cp-grid { grid-template-columns: repeat(min(var(--cols, 3), 3), minmax(0, 1fr)); }
+}
+@container page (max-width: 639px) {
+  .cp-sec {
+    padding-top: var(--pt-m, var(--pt-t, var(--pt)));
+    padding-bottom: var(--pb-m, var(--pb-t, var(--pb)));
+    text-align: var(--al-m, var(--al-t, var(--al)));
+  }
+  .cp-row { justify-content: var(--jc-m, var(--jc-t, var(--jc, flex-start))); }
+  /* Phones are narrower than the tablet breakpoint too: only mobile visibility applies. */
+  .cp-hide-tablet:not(.cp-hide-mobile) { display: revert !important; }
+  .cp-hide-mobile { display: none !important; }
+  .cp-grid, .cp-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cp-promo { grid-template-columns: 1fr; }
+  .cp-promo.cp-image-right > :first-child { order: 0; }
+}

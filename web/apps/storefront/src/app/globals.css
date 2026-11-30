@@ -1,4 +1,5 @@
 @import "tailwindcss";
 @import "@platform/ui/styles.css";
+@import "@platform/sections/sections.css";
 
 @source "../../../../packages/ui/src";

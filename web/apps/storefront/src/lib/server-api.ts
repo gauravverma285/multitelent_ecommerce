@@ -52,3 +52,19 @@ export function serverGet<T>(path: string, host: string, timeoutMs = 5000): Prom
 export function getBootstrap(host: string) {
   return serverGet<StoreBootstrap>("/api/v1/store/bootstrap", host);
 }
+
+export interface PublishedPage {
+  slug: string;
+  title: string;
+  seo_title: string;
+  seo_description: string;
+  content: import("@platform/sections").PageContent;
+  theme: Partial<import("@platform/sections").Theme>;
+  version: number;
+}
+
+/** Published builder page ("home" = home page). Drafts are never served. */
+export function getPage(slug: string, host: string) {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return Promise.resolve({ status: 404, data: null });
+  return serverGet<PublishedPage>(`/api/v1/store/pages/${slug}`, host);
+}

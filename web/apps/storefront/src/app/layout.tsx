@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
-import { SiteHeader } from "@/components/site-header";
 import { StoreProvider } from "@/features/store/store-context";
 import { brandStyle } from "@/lib/branding";
 import { getBootstrap } from "@/lib/server-api";
@@ -44,10 +43,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={data.tenant.locale ?? "en"} style={brandStyle(data.branding)}>
       <body className="min-h-screen antialiased">
         <Providers>
-          <StoreProvider value={data}>
-            <SiteHeader />
-            <main className="mx-auto w-full max-w-6xl px-4 py-8">{children}</main>
-          </StoreProvider>
+          <StoreProvider value={data}>{children}</StoreProvider>
         </Providers>
       </body>
     </html>

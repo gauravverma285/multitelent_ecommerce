@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@platform/ui/styles.css";
+@import "@platform/sections/sections.css";
 
 /* Scan the shared UI package for class names. */
 @source "../../../../packages/ui/src";

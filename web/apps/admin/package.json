@@ -12,8 +12,12 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@dnd-kit/utilities": "3.2.2",
     "@hookform/resolvers": "7.0.9",
     "@platform/api-client": "workspace:*",
+    "@platform/sections": "workspace:*",
     "@platform/ui": "workspace:*",
     "@tanstack/react-query": "5.108.4",
     "next": "16.4.6",

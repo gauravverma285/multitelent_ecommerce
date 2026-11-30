@@ -24,13 +24,17 @@ const config: NextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL("../../", import.meta.url)),
   poweredByHeader: false,
   reactStrictMode: true,
-  transpilePackages: ["@platform/ui", "@platform/api-client"],
+  transpilePackages: ["@platform/ui", "@platform/api-client", "@platform/sections"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   async rewrites() {
     if (!devApiOrigin) return [];
-    return [{ source: "/api/:path*", destination: `${devApiOrigin}/api/:path*` }];
+    return [
+      { source: "/api/:path*", destination: `${devApiOrigin}/api/:path*` },
+      // Local media (page-builder images) is served by Django in development only.
+      { source: "/media/:path*", destination: `${devApiOrigin}/media/:path*` },
+    ];
   },
 };
 

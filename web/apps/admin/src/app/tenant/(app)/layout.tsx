@@ -6,6 +6,7 @@ import { AnnouncementsBanner } from "@/features/store/plan-and-modules";
 
 const NAV: NavItem[] = [
   { href: "/", label: "Dashboard" },
+  { href: "/builder", label: "Online store", permission: "builder.page.view" },
   { href: "/plan", label: "Plan & usage", permission: "tenant.subscription.view" },
   { href: "/modules", label: "Modules", permission: "tenant.module.view" },
   { href: "/support", label: "Support", permission: "support.ticket.view" },

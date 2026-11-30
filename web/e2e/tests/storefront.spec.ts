@@ -3,10 +3,13 @@ import { expect, test } from "@playwright/test";
 import { PASSWORD, latestLinkFor, storeUrl, uniqueEmail } from "./env";
 
 test("each host renders its own store", async ({ page }) => {
-  await page.goto(storeUrl("demo"));
-  await expect(page.getByRole("heading", { name: "Demo Store" })).toBeVisible();
-  await page.goto(storeUrl("other"));
-  await expect(page.getByRole("heading", { name: "Other Store" })).toBeVisible();
+  // The home page may be a published builder page (Phase 4), so check the store
+  // identity on a page whose title always carries the store name.
+  await page.goto(storeUrl("demo", "/login"));
+  await expect(page).toHaveTitle(/Demo Store/);
+  await page.goto(storeUrl("other", "/login"));
+  await expect(page).toHaveTitle(/Other Store/);
+  await expect(page).not.toHaveTitle(/Demo Store/);
 });
 
 test("unknown hosts are not served", async ({ page }) => {

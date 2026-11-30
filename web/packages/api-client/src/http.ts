@@ -54,7 +54,10 @@ function withDefaults(init: RequestInit = {}): RequestInit {
   const headers = new Headers(init.headers);
   const method = (init.method ?? "GET").toUpperCase();
   if (!headers.has("Accept")) headers.set("Accept", "application/json");
-  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  // Multipart uploads: the browser must set the boundary itself.
+  const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
+  if (isForm) headers.delete("Content-Type");
+  else if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (UNSAFE.has(method)) {
     const csrf = readCookie("csrf_token");
     if (csrf) headers.set("X-CSRF-Token", csrf);
