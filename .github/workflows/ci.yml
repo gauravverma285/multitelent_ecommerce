@@ -122,6 +122,10 @@ jobs:
       EMAIL_URL: filemail://
       EMAIL_FILE_PATH: /tmp/mail
       SEED_PASSWORD: Dev-Pass-2026!
+      # The suite signs in far more often than a person; production keeps 20/min.
+      THROTTLE_AUTH_LOGIN: 1000/min
+      THROTTLE_AUTH_PASSWORD: 1000/hour
+      THROTTLE_AUTH_REGISTER: 1000/hour
       E2E_PASSWORD: Dev-Pass-2026!
       E2E_MAIL_DIR: /tmp/mail
       DEV_API_ORIGIN: http://127.0.0.1:8000

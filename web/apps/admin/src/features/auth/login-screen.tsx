@@ -105,11 +105,9 @@ export function LoginScreen({ surface }: { surface: Surface }) {
             <Button type="submit" disabled={login.isPending}>
               {login.isPending ? "Signing in…" : "Sign in"}
             </Button>
-            {surface === "tenant" ? (
-              <Link href="/forgot-password" className="text-center text-sm underline">
-                Forgot password?
-              </Link>
-            ) : null}
+            <Link href="/forgot-password" className="text-center text-sm underline">
+              Forgot password?
+            </Link>
           </form>
         </CardContent>
       </Card>

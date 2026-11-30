@@ -18,6 +18,10 @@ These tests drive real browsers against a **running** stack; they do not start s
    uv run python manage.py runserver 127.0.0.1:8000 --noreload
    ```
 
+   Also set `THROTTLE_AUTH_LOGIN=1000/min`, `THROTTLE_AUTH_PASSWORD=1000/hour` and
+   `THROTTLE_AUTH_REGISTER=1000/hour`: the suite signs in, registers and resets passwords far more
+   often than the production limits (20/min, 10/hour per IP) allow.
+
    `--noreload` matters when `USE_LOCMEM_CACHE=true`: the reloader would run a second process
    with its own cache.
 
@@ -56,6 +60,7 @@ backend directory (`E2E_MAIL_DIR`).
 | --- | --- |
 | `admin.spec.ts` | Console sign-in/out with platform-only permissions; store credentials rejected on the console; store owner sign-in, reload persistence, account page, sign-out; generic wrong-password error; owner of one store rejected by another; a session on one store is not valid on another; protected-page redirect; internal route groups return 404 |
 | `console.spec.ts` | Phase 2 console: overview; create plan with a module; create store → owner invitation email → set password → owner signs in → plan visible → module enabled; custom domain DNS record + failed verification; support ticket with internal note (hidden from the store); published announcement shown in store admin; suspension takes the store offline and is audited; MFA enrol → sign in with code → turn off |
+| `access.spec.ts` | Phase 3: owner creates a role and invites staff → invitation accepted → only granted sections visible and API refuses the rest; deny exception removes access immediately; owner cannot change own access; disabling signs the person out; console invites platform staff with a limited platform role |
 | `storefront.spec.ts` | Each host renders its own store; unknown host refused; customer register → email verification link → verified → sign out → sign in; a customer of one store does not exist in another; weak password field error |
 
 Tests create unique emails, so they can be re-run against the same database.

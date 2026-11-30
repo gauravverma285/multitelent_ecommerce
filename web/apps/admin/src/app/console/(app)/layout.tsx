@@ -11,6 +11,8 @@ const NAV: NavItem[] = [
   { href: "/support", label: "Support", permission: "platform.support.view" },
   { href: "/audit", label: "Audit log", permission: "platform.audit.view" },
   { href: "/settings", label: "Settings", permission: "platform.setting.manage_settings" },
+  { href: "/staff", label: "Platform staff", permission: "platform.staff.view" },
+  { href: "/roles", label: "Roles", permission: "platform.role.view" },
   { href: "/account", label: "Account" },
 ];
 

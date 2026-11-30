@@ -2,10 +2,8 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ApiError } from "@platform/api-client/http";
-import {
-  useAuthPasswordForgotCreate,
-  useAuthPasswordResetCreate,
-} from "@platform/api-client/admin";
+import * as adminApi from "@platform/api-client/admin";
+import * as platformApi from "@platform/api-client/platform";
 import {
   Alert,
   Button,
@@ -21,7 +19,16 @@ import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import type { Surface } from "@/lib/host";
+
 import { newPasswordSchema } from "./schemas";
+
+/** Console (platform staff) and store admin share these screens; only the API namespace differs. */
+function hooks(surface: Surface) {
+  return surface === "console"
+    ? { forgot: platformApi.useAuthPasswordForgotCreate, reset: platformApi.useAuthPasswordResetCreate }
+    : { forgot: adminApi.useAuthPasswordForgotCreate, reset: adminApi.useAuthPasswordResetCreate };
+}
 
 function Shell({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
@@ -39,8 +46,8 @@ function Shell({ title, description, children }: { title: string; description?: 
 
 const forgotSchema = z.object({ email: z.email("Enter a valid email address.") });
 
-export function StaffForgotPassword() {
-  const forgot = useAuthPasswordForgotCreate();
+export function StaffForgotPassword({ surface = "tenant" }: { surface?: Surface }) {
+  const forgot = hooks(surface).forgot();
   const form = useForm<z.infer<typeof forgotSchema>>({ resolver: zodResolver(forgotSchema) });
   return (
     <Shell title="Reset your password" description="We'll email you a link to choose a new one.">
@@ -76,9 +83,9 @@ const resetSchema = z
   .object({ new_password: newPasswordSchema, confirm: z.string() })
   .refine((v) => v.new_password === v.confirm, { path: ["confirm"], message: "Passwords do not match." });
 
-export function StaffResetPassword() {
+export function StaffResetPassword({ surface = "tenant" }: { surface?: Surface }) {
   const token = useSearchParams().get("token") ?? "";
-  const reset = useAuthPasswordResetCreate();
+  const reset = hooks(surface).reset();
   const form = useForm<z.infer<typeof resetSchema>>({ resolver: zodResolver(resetSchema) });
 
   if (!token) {

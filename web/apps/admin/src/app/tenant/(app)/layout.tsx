@@ -10,6 +10,9 @@ const NAV: NavItem[] = [
   { href: "/modules", label: "Modules", permission: "tenant.module.view" },
   { href: "/support", label: "Support", permission: "support.ticket.view" },
   { href: "/audit", label: "Audit log", permission: "audit.log.view" },
+  { href: "/staff", label: "Staff", permission: "staff.user.view" },
+  { href: "/roles", label: "Roles", permission: "rbac.role.view" },
+  { href: "/teams", label: "Teams", permission: "staff.team.view" },
   { href: "/account", label: "Account" },
 ];
 
