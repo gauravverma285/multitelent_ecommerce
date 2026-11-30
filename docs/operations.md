@@ -29,7 +29,8 @@ without `DJANGO_SECRET_KEY`, `MFA_ENCRYPTION_KEY` and `PAYMENT_ENCRYPTION_KEY`, 
 - `ANTHROPIC_API_KEY`: turns the AI assistant on for stores whose plan includes it and that
   enabled the module. `AI_DAILY_LIMIT` caps requests per store per day (default 100).
 - `SENTRY_DSN`: error reporting (no personal data is sent).
-- `DB_CONN_MAX_AGE` (default 60 s): persistent database connections per worker.
+- `DB_CONN_MAX_AGE` (default 0): keep it at 0. Persistent connections leak under ASGI workers
+  (one per thread) and exhausted PostgreSQL during testing. Use PgBouncer for pooling.
 
 Before each release: `python manage.py check --deploy` must report no issues (deliberate
 exceptions are documented in `config/settings/prod.py`).
@@ -87,9 +88,10 @@ instead, because reversing can drop data.
 
   Re-measure on staging with the production images (gunicorn + uvicorn workers, DEBUG off,
   Redis) before setting service-level objectives.
-- **Connections:** each API worker holds up to one PostgreSQL connection. Containers x workers
-  must stay under the database's connection limit, or put PgBouncer (transaction pooling) in
-  front. The RLS tenant setting is transaction-local, so it is safe with transaction pooling.
+- **Connections:** connections are opened per request and closed afterwards
+  (`DB_CONN_MAX_AGE=0`), so concurrent requests, not workers, set the connection count. Put
+  PgBouncer in transaction-pooling mode in front of PostgreSQL in production. The RLS tenant
+  setting is transaction-local, so it is safe with transaction pooling.
 
 ## Incidents
 

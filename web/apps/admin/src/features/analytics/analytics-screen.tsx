@@ -12,8 +12,12 @@ const money = (v: string | number | null | undefined) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(v ?? 0));
 const money2 = (v: string | number | null | undefined) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(Number(v ?? 0));
-/** Local calendar date (toISOString would give the UTC date: yesterday in India before 05:30). */
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** Shift a YYYY-MM-DD date by whole days (calendar arithmetic, no timezone involved). */
+const shiftDate = (ymd: string, days: number) => {
+  const t = new Date(`${ymd}T00:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + days);
+  return t.toISOString().slice(0, 10);
+};
 const LABEL: Record<string, string> = { online: "Online store", pos: "Point of sale", razorpay: "Online (Razorpay)", cod: "Cash on delivery", cash: "Cash (in store)", upi: "UPI (in store)", card: "Card (in store)" };
 
 /* Reference palette (dataviz skill): categorical slot 1, recessive grid / baseline, text inks. */
@@ -89,16 +93,17 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
 
 export function AnalyticsScreen() {
   const { me } = useSession();
-  const today = new Date();
-  const [from, setFrom] = useState(iso(new Date(today.getTime() - 29 * 86400000)));
-  const [to, setTo] = useState(iso(today));
+  // Empty = let the server pick the last 30 days in the STORE's timezone (the browser's date
+  // can be a day off, e.g. a UTC machine viewing an Indian store after 18:30 UTC).
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [interval, setInterval] = useState<"day" | "week" | "month">("day");
-  const params = { from, to, interval };
+  const params = { ...(from ? { from } : {}), ...(to ? { to } : {}), interval };
   const report = useQuery({ queryKey: ["/api/v1/admin/analytics/sales", params], queryFn: async ({ signal }) => (await adminApi.analyticsSalesRetrieve(params, { signal })).data, placeholderData: (p) => p });
   const d = report.data;
   const [showTable, setShowTable] = useState(false);
   const canExport = me.permissions.includes("analytics.report.export");
-  const exportHref = (r: string) => `/api/v1/admin/analytics/export?report=${r}&from=${from}&to=${to}&interval=${interval}`;
+  const exportHref = (r: string) => `/api/v1/admin/analytics/export?report=${r}&from=${from || (d?.from ?? "")}&to=${to || (d?.to ?? "")}&interval=${interval}`;
   const err = report.error instanceof ApiError ? Object.values(report.error.fields)[0]?.join(" ") ?? report.error.message : null;
   const presets = useMemo(() => [["Last 7 days", 6], ["Last 30 days", 29], ["Last 90 days", 89]] as const, []);
   const s = d?.summary;
@@ -107,10 +112,10 @@ export function AnalyticsScreen() {
       <PageHeader title="Analytics" description={`Sales in your store's timezone${d ? ` (${d.timezone})` : ""}. Online orders count once confirmed; point-of-sale sales immediately. Cancelled orders are excluded.`} />
       <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Date range">
         {presets.map(([label, days]) => (
-          <Button key={label} size="sm" variant="outline" onClick={() => { setFrom(iso(new Date(today.getTime() - days * 86400000))); setTo(iso(today)); }}>{label}</Button>
+          <Button key={label} size="sm" variant="outline" disabled={!d} onClick={() => { const end = to || d!.to; setTo(end); setFrom(shiftDate(end, -days)); }}>{label}</Button>
         ))}
-        <FormField label="From" name="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <FormField label="To" name="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <FormField label="From" name="from" type="date" value={from || (d?.from ?? "")} onChange={(e) => setFrom(e.target.value)} />
+        <FormField label="To" name="to" type="date" value={to || (d?.to ?? "")} onChange={(e) => setTo(e.target.value)} />
         <label className="grid gap-1 text-sm">
           <span>Group by</span>
           <Select aria-label="Group by" value={interval} onChange={(e) => setInterval(e.target.value as typeof interval)}>

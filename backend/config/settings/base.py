@@ -115,7 +115,11 @@ TEMPLATES = [
 # Row Level Security is FORCEd on tenant tables, so even the table owner is
 # subject to the tenant policies. See docs/adr/0003-row-level-security.md.
 DATABASES = {"default": env.db("DATABASE_URL")}
-DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
+# 0 = close each connection at the end of its request. Persistent connections leak under ASGI
+# (requests run on varying threads, each keeping its own connection) and under the threaded dev
+# server, until PostgreSQL runs out of slots. Pool outside Django instead (PgBouncer, transaction
+# mode; the RLS tenant setting is transaction-local, so pooling is safe).
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=0)
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

@@ -8,7 +8,7 @@ Status date: 2026-12-01. Scope as planned in [phase-10-plan.md](phase-10-plan.md
 | --- | --- |
 | Backend | **339 tests pass** on PostgreSQL 17 under RLS (24 new for Phase 10), coverage 93%; ruff clean; no missing migrations; strict OpenAPI export and generated client in sync; `check --deploy` clean with production settings (deliberate exceptions documented in `config/settings/prod.py`) |
 | Web | Typecheck, ESLint, unit tests (44) and production builds of admin and storefront |
-| End-to-end | **67/67 Playwright tests pass, twice in a row** (61 earlier + 6 new in `growth.spec.ts`). The first full runs failed in two older specs because the Modules page gained two modules and its "Turn on" buttons became ambiguous; fixed in the UI (below) and both runs then passed. |
+| End-to-end | **67/67 Playwright tests pass, twice in a row**, locally after the CI fixes below (61 earlier + 6 new in `growth.spec.ts`) |
 | Mobile | `dart format` (CI width) and `flutter analyze` clean; 34 unit and widget tests, including 4 new ones for the cart's discount code field |
 | Performance | Query budgets on hot endpoints (no N+1; one found and fixed in the cart); a repeatable load-test script with a recorded local baseline (`docs/operations.md`) |
 
@@ -141,6 +141,13 @@ Status date: 2026-12-01. Scope as planned in [phase-10-plan.md](phase-10-plan.md
 - **Analytics date range.** The default end date used the UTC date, which in India before
   05:30 is yesterday, so today's sales were missing. It now uses the local date.
 - **Cart N+1** (above).
+- **Database connections ran out under load (latent since Phase 1).** `CONN_MAX_AGE=60` kept one
+  connection per thread. Under the threaded dev server and ASGI workers that leaked until
+  PostgreSQL refused new connections: CI showed pages without the store name and failed
+  sign-ins. Connections now close per request (pool with PgBouncer in production).
+- **Two test races** exposed by the slower, safer connection handling: a support-reply test typed
+  before the form had cleared, and the two-factor test could hit its time limit before its
+  cleanup, leaving two-factor on the shared admin and failing later suites. Both fixed.
 - **Module switches had identical names.** With three optional modules, every button read "Turn on".
   Each switch now names its module ("Turn on Point of sale"), which also helps screen-reader users.
 - **A Phase 9 test checked the wrong store host.** It tested "another store" against a host

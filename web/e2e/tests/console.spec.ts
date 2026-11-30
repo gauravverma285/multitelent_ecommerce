@@ -34,7 +34,7 @@ test("create a plan with the marketplace module", async ({ page }) => {
   await page.getByRole("link", { name: "Plans" }).click();
   await page.getByRole("button", { name: "New plan" }).click();
   await page.getByLabel("Name").fill(`E2E Plan ${run}`);
-  await page.getByLabel("Code").fill(planCode);
+  await page.getByLabel("Code", { exact: true }).fill(planCode);
   await page.getByLabel("Price").fill("499");
   await page.getByLabel("Trial days").fill("14");
   await page.getByLabel(/Multi-vendor marketplace/).check();
@@ -119,6 +119,8 @@ test("support ticket round trip with an internal note", async ({ page, browser }
   await page.getByLabel(/Internal note/).check();
   await page.getByRole("button", { name: "Add note" }).click();
   await expect(page.getByText("internal note")).toBeVisible();
+  // The form clears itself after saving: wait for that before typing the public reply.
+  await expect(page.getByLabel("Reply")).toHaveValue("");
   await page.getByLabel("Reply").fill("We are looking into it.");
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(page.getByText("We are looking into it.")).toBeVisible();
@@ -173,6 +175,9 @@ test("suspending a store takes it offline", async ({ page }) => {
 });
 
 test("two-step sign-in: enrol, sign in with a code, turn off", async ({ page }) => {
+  // Two waits for a fresh 30-second code (up to 62 s) plus the flow: the default limit could kill
+  // the test before its cleanup, leaving MFA on the shared admin and failing every later suite.
+  test.setTimeout(180_000);
   await consoleSignIn(page);
   await page.getByRole("link", { name: "Account" }).click();
   await page.getByRole("button", { name: "Turn on" }).click();
