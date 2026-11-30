@@ -32,7 +32,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.0
         with: { python-version: "3.12" }
       - name: Create non-superuser test role
         run: |
@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.0
         with: { python-version: "3.12" }
       - run: uv sync --frozen
         working-directory: backend
@@ -132,7 +132,7 @@ jobs:
       INTERNAL_API_URL: http://127.0.0.1:8000
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.0
         # The dev server started with `uv run` still holds the cache at job end; pruning then fails.
         with: { python-version: "3.12", prune-cache: false }
       - uses: actions/setup-node@v7
