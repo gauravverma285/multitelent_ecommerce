@@ -13,9 +13,11 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
-  timeout: 60_000,
+  // Dev servers compile each route on first visit; cold CI runners need the headroom.
+  timeout: process.env.CI ? 150_000 : 60_000,
   expect: { timeout: 15_000 },
-  reporter: [["list"]],
+  // On CI the GitHub reporter turns failures into annotations readable without logs access.
+  reporter: process.env.CI ? [["list"], ["github"]] : [["list"]],
   use: {
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

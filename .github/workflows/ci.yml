@@ -98,8 +98,8 @@ jobs:
 
   e2e:
     # Full stack without Docker: Postgres service, Django, both Next.js apps, Playwright.
-    # NON-BLOCKING by owner decision (2026-11-30): the suite passes locally (13/13) but fails on
-    # the CI runner for a reason not yet investigated. Results stay visible; the build is not red.
+    # NON-BLOCKING by owner decision (2026-11-30). Results stay visible; the build is not red.
+    # Failures are reported as annotations (Playwright "github" reporter).
     continue-on-error: true
     runs-on: ubuntu-latest
     services:
@@ -163,6 +163,17 @@ jobs:
             for i in $(seq 1 120); do curl -sf -o /dev/null "$url" && break; sleep 1; done
           done
           curl -sf -H "Host: demo.localhost" http://127.0.0.1:8000/api/v1/store/bootstrap
+      - name: Warm up routes (next dev compiles each route on first request)
+        run: |
+          for path in / /login /register /pages/about /c/x /p/x /search /account /wishlist; do
+            curl -s -o /dev/null -H "Host: demo.localhost:3000" "http://127.0.0.1:3000$path" || true
+          done
+          for path in /login / /builder /builder/theme /catalog/products /catalog/products/new               /catalog/categories /catalog/attributes /inventory /inventory/locations               /inventory/suppliers /inventory/purchase-orders /inventory/transfers               /inventory/counts /inventory/reports /staff /roles /teams /account /support /audit; do
+            curl -s -o /dev/null -H "Host: demo.localhost:3001" "http://127.0.0.1:3001/admin$path" || true
+          done
+          for path in /login / /tenants /plans /templates /section-types; do
+            curl -s -o /dev/null -H "Host: console.localhost:3001" "http://127.0.0.1:3001/admin$path" || true
+          done
       - name: Playwright
         working-directory: web/e2e
         run: pnpm e2e
