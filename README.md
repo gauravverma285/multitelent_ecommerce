@@ -3,12 +3,12 @@
 Django REST API · Next.js admin + storefront · Flutter customer + seller apps · PostgreSQL (RLS) ·
 Redis · Celery.
 
-**Current status: Phase 9 complete (seller marketplace and logistics).** Reports:
+**Current status: all ten roadmap phases complete (Phase 10: marketing, analytics, POS, AI and production optimisation).** Known gaps are listed at the end of each report. Reports:
 [Phase 1](docs/phase-1-report.md) · [Phase 2](docs/phase-2-report.md) ·
 [Phase 3](docs/phase-3-report.md) · [Phase 4](docs/phase-4-report.md) ·
 [Phase 5](docs/phase-5-report.md) · [Phase 6](docs/phase-6-report.md) ·
 [Phase 7](docs/phase-7-report.md) · [Phase 8](docs/phase-8-report.md) ·
-[Phase 9](docs/phase-9-report.md).
+[Phase 9](docs/phase-9-report.md) · [Phase 10](docs/phase-10-report.md). Operations runbook: [docs/operations.md](docs/operations.md).
 
 ## Repository layout
 
@@ -107,6 +107,12 @@ IPv6 (`::1`), which can use a different `pg_hba.conf` rule.
    enables the module (Admin → Modules) **and** switches the marketplace on (Admin → Marketplace).
    Sellers apply at `/sell` on the storefront; once approved they get an email to set a password
    and sign in with the seller app (`mobile/apps/seller_app`, same `tenants/*.json` files).
+
+6. **Point of sale and AI assistant (optional modules, off by default)**
+
+   Enable `pos` or `ai` under Admin → Modules (the plan must include them). The AI assistant also
+   needs `ANTHROPIC_API_KEY` in `backend/.env`; without it the product editor says it is not set
+   up and no calls are made.
 
 ## Docker (servers and CI only)
 

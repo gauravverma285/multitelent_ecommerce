@@ -81,6 +81,10 @@ INSTALLED_APPS = [
     "apps.payments",
     "apps.orders",
     "apps.marketplace",
+    "apps.promotions",
+    "apps.pos",
+    "apps.analytics",
+    "apps.ai",
 ]
 
 MIDDLEWARE = [
@@ -181,6 +185,11 @@ PAYMENT_ENCRYPTION_KEY = env("PAYMENT_ENCRYPTION_KEY", default="")
 # Development / CI payment simulator (drives the real signature checks without Razorpay keys).
 # Production refuses to start with it enabled.
 PAYMENTS_SIMULATOR = env.bool("PAYMENTS_SIMULATOR", default=False)
+# AI assistant (Phase 10, module "ai"): Anthropic API. Server-side only; never sent to browsers.
+# Unset key = the assistant reports "not configured" (no calls are made).
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
+AI_MODEL = env("AI_MODEL", default="claude-opus-5-5")
+AI_DAILY_LIMIT = env.int("AI_DAILY_LIMIT", default=100)  # requests per store per day
 LOGIN_LOCKOUT_WINDOW = timedelta(minutes=env.int("LOGIN_LOCKOUT_MINUTES", default=15))
 
 # ---------------------------------------------------------------------------
@@ -231,6 +240,8 @@ SPECTACULAR_SETTINGS = {
         "CustomizationKindEnum": "apps.catalog.models.CustomizationField.Kind",
         "OrderStatusEnum": "apps.orders.models.Order.Status",
         "ReviewStatusEnum": "apps.orders.models.Review.Status",
+        "CouponKindEnum": "apps.promotions.models.Coupon.Kind",
+        "CouponAppliesToEnum": "apps.promotions.models.Coupon.AppliesTo",
         "ShipmentUpdateStatusEnum": [
             ("out_for_delivery", "Out for delivery"),
             ("delivered", "Delivered"),
@@ -261,6 +272,10 @@ CELERY_BEAT_SCHEDULE = {
     "cancel-unpaid-orders": {
         "task": "apps.orders.tasks.cancel_unpaid_orders",
         "schedule": 60.0,
+    },
+    "abandoned-cart-reminders": {
+        "task": "apps.promotions.tasks.send_cart_reminders",
+        "schedule": 15 * 60.0,
     },
     "low-stock-digest": {
         "task": "apps.inventory.tasks.send_low_stock_digests",

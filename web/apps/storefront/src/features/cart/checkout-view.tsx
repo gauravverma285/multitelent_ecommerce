@@ -11,6 +11,7 @@ import { useCustomer } from "@/features/auth/hooks";
 import { useStore } from "@/features/store/store-context";
 
 import { CART_KEY, ORDERS_KEY, apiErrorText, formatMoney, useCart, useCheckoutOptions } from "./hooks";
+import { DiscountLines } from "./cart-view";
 import { paySimulated, payWithRazorpay } from "./payment";
 
 const EMPTY = { full_name: "", phone: "", line1: "", line2: "", city: "", state: "", postal_code: "", country: "IN" };
@@ -157,7 +158,9 @@ export function CheckoutView() {
         {c.lines.map((ln) => (
           <div key={ln.id} className="flex justify-between gap-3"><span>{ln.quantity} × {ln.product_name}</span><span>{formatMoney(ln.line_total, currency)}</span></div>
         ))}
-        <div className="flex justify-between border-t border-border pt-3"><span>Shipping</span><span>{Number(c.shipping_total) ? formatMoney(c.shipping_total, currency) : "Free"}</span></div>
+        <div className="border-t border-border pt-3" />
+        <DiscountLines cart={c} currency={currency} />
+        <div className="flex justify-between"><span>Shipping</span><span>{Number(c.shipping_total) ? formatMoney(c.shipping_total, currency) : "Free"}</span></div>
         <div className="flex justify-between text-base font-semibold"><span>Total</span><span>{formatMoney(c.total, currency)}</span></div>
         {place.error && !Object.keys(fieldErrors).length ? <p role="alert" className="text-red-700">{apiErrorText(place.error)}</p> : null}
         {place.error && Object.keys(fieldErrors).length ? <p role="alert" className="text-red-700">Please check the highlighted fields.</p> : null}

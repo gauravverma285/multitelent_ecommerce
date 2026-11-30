@@ -61,11 +61,21 @@ class CartScreen extends ConsumerWidget {
               ),
             const Divider(),
             _row('Subtotal', _money(ref, cart.subtotal)),
+            if ((double.tryParse(cart.discount) ?? 0) > 0)
+              _row(
+                cart.couponCode.isNotEmpty ? 'Discount (${cart.couponCode})' : cart.couponName,
+                '−${_money(ref, cart.discount)}',
+                key: const Key('cart-discount'),
+              ),
+            if ((double.tryParse(cart.shippingDiscount) ?? 0) > 0)
+              _row('Free shipping', '−${_money(ref, cart.shippingDiscount)}'),
             _row(
               'Shipping',
               double.tryParse(cart.shipping) == 0 ? 'Free' : _money(ref, cart.shipping),
             ),
             _row('Total', _money(ref, cart.total), bold: true),
+            const SizedBox(height: 12),
+            CouponField(cart: cart),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: cart.hasProblems ? null : () => context.push('/checkout'),
@@ -78,7 +88,8 @@ class CartScreen extends ConsumerWidget {
   }
 }
 
-Widget _row(String label, String value, {bool bold = false}) => Padding(
+Widget _row(String label, String value, {bool bold = false, Key? key}) => Padding(
+  key: key,
   padding: const EdgeInsets.symmetric(vertical: 4),
   child: Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -256,6 +267,99 @@ class OrderScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Discount code entry. The discount itself always comes from the server's cart.
+class CouponField extends ConsumerStatefulWidget {
+  const CouponField({super.key, required this.cart});
+
+  final Cart cart;
+
+  @override
+  ConsumerState<CouponField> createState() => _CouponFieldState();
+}
+
+class _CouponFieldState extends ConsumerState<CouponField> {
+  final _code = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<Cart> Function(OrderRepository repo) call) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await call(ref.read(orderRepositoryProvider));
+      _code.clear();
+      ref.invalidate(cartProvider);
+    } on ApiException catch (e) {
+      setState(() => _error = e.fields['code']?.join(' ') ?? e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cart = widget.cart;
+    if (cart.couponCode.isNotEmpty) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Code ${cart.couponCode} applied'
+              '${cart.couponProblem.isNotEmpty ? ': ${cart.couponProblem}' : ''}',
+            ),
+          ),
+          TextButton(
+            key: const Key('coupon-remove'),
+            onPressed: _busy ? null : () => _run((r) => r.removeCoupon()),
+            child: const Text('Remove'),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (cart.couponAutomatic)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text('Offer applied: ${cart.couponName}'),
+          ),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const Key('coupon-code'),
+                controller: _code,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(labelText: 'Discount code', errorText: _error),
+              ),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              key: const Key('coupon-apply'),
+              onPressed: _busy
+                  ? null
+                  : () {
+                      final code = _code.text.trim();
+                      if (code.isNotEmpty) _run((r) => r.applyCoupon(code));
+                    },
+              child: const Text('Apply'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

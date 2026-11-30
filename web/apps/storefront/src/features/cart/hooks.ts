@@ -35,6 +35,14 @@ export function useCartMutations() {
       mutationFn: async (id: string) => (await store.cartLinesDestroy(id)).data,
       onSuccess: set,
     }),
+    applyCoupon: useMutation({
+      mutationFn: async (code: string) => (await store.cartCouponCreate({ code })).data,
+      onSuccess: set,
+    }),
+    removeCoupon: useMutation({
+      mutationFn: async () => (await store.cartCouponDestroy()).data,
+      onSuccess: set,
+    }),
   };
 }
 

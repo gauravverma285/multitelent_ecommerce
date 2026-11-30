@@ -77,6 +77,12 @@ export function ProductView({ product, currency }: { product: PublicProduct; cur
             </p>
           ) : null}
         </div>
+        {product.promotion ? (
+          <p className="w-fit rounded-md bg-red-50 px-3 py-1 text-sm font-medium text-red-800" data-testid="promotion">
+            Sale: {product.promotion.label}, applied in your cart
+            {product.promotion.ends_at ? ` · ends ${new Date(product.promotion.ends_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : ""}
+          </p>
+        ) : null}
         <p className="flex items-baseline gap-3 text-2xl">
           <span data-testid="price">{formatPrice(variant?.price ?? product.price_min, currency)}</span>
           {variant?.compare_at_price ? (

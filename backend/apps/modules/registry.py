@@ -58,4 +58,16 @@ MODULES: tuple[ModuleDef, ...] = (
         "Seller onboarding, commissions and payouts. Functionality ships in Phase 9; "
         "never enabled automatically.",
     ),
+    ModuleDef(
+        "pos",
+        "Point of sale",
+        "Sell in your shop from the admin: barcode / SKU lookup, cash, UPI or card, receipts. "
+        "Stock is taken from the shop location.",
+    ),
+    ModuleDef(
+        "ai",
+        "AI assistant",
+        "Draft product descriptions and SEO text from your product details. Staff review every "
+        "suggestion; nothing is published automatically.",
+    ),
 )

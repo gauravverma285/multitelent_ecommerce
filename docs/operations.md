@@ -1,0 +1,101 @@
+# Operations runbook
+
+For whoever runs the platform in production. Nothing here has been deployed yet: production
+deployment needs the owner's approval. Commands assume the Docker images in `infra/docker`.
+
+## Services
+
+| Service | Image / command | Scale | Notes |
+| --- | --- | --- | --- |
+| API | `backend` image, `gunicorn -c gunicorn.conf.py` | 2+ containers | Stateless. `WEB_CONCURRENCY` workers each (default 2 x CPU + 1, max 8). |
+| Celery worker | `celery -A config worker` | 1+ | Emails, PDFs, reminders. Idempotent tasks. |
+| Celery beat | `celery -A config beat` | **exactly 1** | Scheduled jobs (below). Two beats would double-send reminders. |
+| Admin / storefront | `web` image (Next.js standalone) | 2+ each | Stateless. |
+| Nginx | `infra/nginx/prod.conf` (template) | 2+ | TLS, gzip, rate limits on sign-in, immutable asset caching. |
+| PostgreSQL 17 | managed service recommended | primary + replica | Row-level security is FORCEd. The app connects as a non-owner role. |
+| Redis | managed service | 1 (+ replica) | Cache, sessions revocation, Celery broker. |
+| Object storage | S3-compatible | n/a | Product media, page-builder images, downloadable files. |
+
+Scheduled jobs (Celery beat): publish scheduled pages (1 min), release expired stock holds
+(1 min), cancel unpaid online orders (1 min), abandoned-cart reminders (15 min, only for stores
+that enabled them), low-stock digest (06:00 UTC).
+
+## Configuration
+
+All secrets come from the environment (see `backend/.env.example`). Production refuses to start
+without `DJANGO_SECRET_KEY`, `MFA_ENCRYPTION_KEY` and `PAYMENT_ENCRYPTION_KEY`, and refuses
+`PAYMENTS_SIMULATOR=true` or `TRUST_X_FORWARDED_HOST=true`. Optional:
+
+- `ANTHROPIC_API_KEY`: turns the AI assistant on for stores whose plan includes it and that
+  enabled the module. `AI_DAILY_LIMIT` caps requests per store per day (default 100).
+- `SENTRY_DSN`: error reporting (no personal data is sent).
+- `DB_CONN_MAX_AGE` (default 60 s): persistent database connections per worker.
+
+Before each release: `python manage.py check --deploy` must report no issues (deliberate
+exceptions are documented in `config/settings/prod.py`).
+
+## Releases and migrations
+
+1. Build images in CI (all six jobs green).
+2. Run migrations **once**, before switching traffic, with the migrator role:
+   `DATABASE_URL=<migrator url> python manage.py migrate`. Migrations only add columns or tables
+   with defaults, so the running version keeps working during the rollout.
+3. Roll the API, workers, beat and web containers. `/healthz` (process up) and `/readyz`
+   (database and cache reachable) gate the load balancer.
+4. Smoke test: storefront home, a product page, admin sign-in, `GET /api/v1/store/bootstrap`.
+
+Rollback: redeploy the previous images. Do not reverse migrations in production. Fix forward
+instead, because reversing can drop data.
+
+## Backups and restore
+
+- **PostgreSQL:** point-in-time recovery on the managed service (keep at least 14 days), plus a
+  nightly logical dump (`pg_dump -Fc`) to separate storage and account, kept 30 days.
+- **Test the restore monthly:** restore the latest dump into a scratch database, run
+  `python manage.py migrate --check` against it, and confirm RLS survived the restore. This
+  query must return no rows:
+  `SELECT relname FROM pg_class WHERE relname LIKE ANY (ARRAY['orders_%','catalog_%','promotions_%']) AND relkind = 'r' AND NOT (relrowsecurity AND relforcerowsecurity);`
+- **Object storage:** enable versioning and replicate to a second region.
+- **Redis** holds no data that cannot be rebuilt (cache, revocation lists with short TTLs). Losing
+  it signs nobody out wrongly, but session revocations younger than the access-token lifetime
+  (10 min) may be forgotten.
+
+## Keys
+
+| Key | Rotation |
+| --- | --- |
+| JWT signing key | Supported. Generate a new key (`manage.py generate_jwt_keys`) with a new `JWT_SIGNING_KEY_ID`. Keep the old public key in `JWT_VERIFICATION_KEYS` for at least the access-token lifetime, then remove it. |
+| `DJANGO_SECRET_KEY` | Rotating it invalidates signed links (unsubscribe links, pending one-time tokens). Plan for it. |
+| `PAYMENT_ENCRYPTION_KEY`, `MFA_ENCRYPTION_KEY` | **Not rotatable yet.** These single Fernet keys encrypt stored Razorpay secrets, seller bank account numbers and MFA secrets. Rotation needs a re-encryption command (`MultiFernet`) that has not been built. Losing either key makes that data unreadable, so back them up in the secret manager. |
+| `ANTHROPIC_API_KEY` | Replace it in the environment and restart the API. Nothing is stored. |
+
+## Capacity and performance
+
+- **Query budgets:** `tests/test_phase10_query_budgets.py` pins the SQL count of the hottest
+  endpoints and fails on N+1 regressions. Current counts: catalog list 17, product page 19,
+  cart 23, order lists 13.
+- **Load test:** `python scripts/loadtest.py --base https://<host> --host <store host>
+  --concurrency 16 --seconds 60` (read-only). Run it against staging, never against a store you
+  do not operate.
+- **Local baseline** (Windows laptop, `manage.py runserver`, DEBUG on, single process; *not*
+  representative of production):
+
+  | Run | Throughput | Bootstrap p50 | Catalog list p50 | Product page p50 |
+  | --- | --- | --- | --- | --- |
+  | 1 worker | 5.3 req/s | 88 ms | 241 ms | 251 ms |
+  | 8 workers | 18.4 req/s, 0 errors | 253 ms | 584 ms | 560 ms |
+
+  Re-measure on staging with the production images (gunicorn + uvicorn workers, DEBUG off,
+  Redis) before setting service-level objectives.
+- **Connections:** each API worker holds up to one PostgreSQL connection. Containers x workers
+  must stay under the database's connection limit, or put PgBouncer (transaction pooling) in
+  front. The RLS tenant setting is transaction-local, so it is safe with transaction pooling.
+
+## Incidents
+
+- **A store reports someone else's data:** treat it as a security incident. Suspend the affected
+  store (console), export the audit log, and check `tests/test_isolation_*` against production
+  settings. RLS is the last line of defence, so verify the request's Host resolution first.
+- **Payment webhook failures:** webhooks are idempotent per event id. Re-deliver them from the
+  Razorpay dashboard after fixing the cause.
+- **Reminder emails sent twice:** check that only one Celery beat is running.

@@ -44,6 +44,7 @@ export function ProductCard({ product, ctx }: { product: ProductCardData; ctx: R
           </div>
         )}
         {out ? <span className="cp-badge">Out of stock</span> : null}
+        {product.promotion && !out ? <span className="cp-badge cp-badge-sale">{product.promotion.label}</span> : null}
       </div>
       <p className="cp-product-name">{product.name}</p>
       <p className="cp-price">

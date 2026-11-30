@@ -96,6 +96,14 @@ export interface ApplicationResult {
   message: string;
 }
 
+export interface AppliedCoupon {
+  /** Empty for an automatic promotion. */
+  code: string;
+  name: string;
+  description: string;
+  automatic: boolean;
+}
+
 /**
  * * `in_stock` - in_stock
  * * `low_stock` - low_stock
@@ -153,6 +161,8 @@ export interface CartLine {
   quantity: number;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   line_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount: string;
   status: StatusEnum;
   customization: CartCustomization[];
   /** @nullable */
@@ -169,7 +179,19 @@ export interface Cart {
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   subtotal: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  shipping_discount: string;
+  /**
+     * After any free-shipping offer.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
   shipping_total: string;
+  coupon: AppliedCoupon | null;
+  /** The code the shopper entered, if any. */
+  coupon_code: string;
+  /** Why the entered code does not apply. */
+  coupon_problem: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   total: string;
   problems: CartProblem[];
@@ -212,6 +234,9 @@ export interface CheckoutOptions {
 /**
  * * `razorpay` - Online (Razorpay)
  * * `cod` - Cash on delivery
+ * * `cash` - Cash (in store)
+ * * `upi` - UPI (in store)
+ * * `card` - Card (in store)
  */
 export type PaymentMethodEnum = typeof PaymentMethodEnum[keyof typeof PaymentMethodEnum];
 
@@ -219,6 +244,9 @@ export type PaymentMethodEnum = typeof PaymentMethodEnum[keyof typeof PaymentMet
 export const PaymentMethodEnum = {
   razorpay: 'razorpay',
   cod: 'cod',
+  cash: 'cash',
+  upi: 'upi',
+  card: 'card',
 } as const;
 
 export interface CheckoutRequest {
@@ -241,6 +269,8 @@ export interface OrderLine {
   quantity: number;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   line_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount_amount: string;
   shipped_quantity: number;
   returned_quantity: number;
   customization: CartCustomization[];
@@ -319,6 +349,7 @@ export type OrderDetailBillingAddress = {[key: string]: unknown};
 export interface OrderDetail {
   id: string;
   number: string;
+  channel: string;
   status: string;
   status_label: string;
   payment_method: string;
@@ -333,6 +364,11 @@ export interface OrderDetail {
   payment_status_label: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   subtotal: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  shipping_discount: string;
+  coupon_code: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   shipping_total: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
@@ -371,6 +407,14 @@ export interface PaymentParams {
 export interface CheckoutResult {
   order: OrderDetail;
   payment: PaymentParams | null;
+}
+
+export interface CouponCodeRequest {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  code: string;
 }
 
 export interface Crumb {
@@ -507,6 +551,7 @@ export interface NewsletterRequest {
 export interface OrderSummary {
   id: string;
   number: string;
+  channel: string;
   status: string;
   status_label: string;
   payment_method: string;
@@ -572,6 +617,12 @@ export interface PatchedAddressWriteRequest {
 
 export interface PatchedQuantityRequest {
   quantity?: number;
+}
+
+export interface PromotionBadge {
+  label: string;
+  /** @nullable */
+  ends_at: string | null;
 }
 
 export interface PublicBundleItem {
@@ -645,6 +696,7 @@ export interface PublicProductCard {
   /** @nullable */
   readonly image_url: string | null;
   readonly availability: string;
+  readonly promotion: PromotionBadge | null;
 }
 
 export interface Spec {
@@ -720,6 +772,7 @@ export interface PublicProductDetail {
   /** @nullable */
   available_quantity: number | null;
   sold_by: SoldBy | null;
+  promotion: PromotionBadge | null;
 }
 
 export interface PublicProductPage {
@@ -888,6 +941,14 @@ export interface TokenResponse {
   access_token?: string;
   refresh_token?: string;
   user: User;
+}
+
+export interface UnsubscribeRequest {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  token: string;
 }
 
 export interface VerifyPaymentRequest {
@@ -3626,6 +3687,174 @@ export function useCartRetrieve<TData = Awaited<ReturnType<typeof cartRetrieve>>
 
 
 
+export type cartCouponCreateResponse200 = {
+  data: Cart
+  status: 200
+}
+
+export type cartCouponCreateResponseSuccess = (cartCouponCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type cartCouponCreateResponse = (cartCouponCreateResponseSuccess)
+
+export const getCartCouponCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/cart/coupon`
+}
+
+/**
+ * Apply or remove a coupon code. The discount itself is always computed by the server.
+ */
+export const cartCouponCreate = async (couponCodeRequest: CouponCodeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<cartCouponCreateResponse> => {
+
+  return apiFetch<cartCouponCreateResponse>(getCartCouponCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(couponCodeRequest)
+  }
+);}
+
+
+
+
+
+export const getCartCouponCreateMutationKey = () => ['cartCouponCreate'] as const;
+
+export const getCartCouponCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartCouponCreate>>, TError,CartCouponCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cartCouponCreate>>, TError,CartCouponCreateMutationVariables, TContext> => {
+
+const mutationKey = getCartCouponCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cartCouponCreate>>, CartCouponCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  cartCouponCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CartCouponCreateMutationResult = NonNullable<Awaited<ReturnType<typeof cartCouponCreate>>>
+    export type CartCouponCreateMutationBody = CouponCodeRequest
+    export type CartCouponCreateMutationError = ErrorType<unknown>
+    export type CartCouponCreateMutationVariables = {data: CouponCodeRequest}
+
+    /** Apply or remove a coupon code. The discount itself is always computed by the server. */
+export const useCartCouponCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartCouponCreate>>, TError,CartCouponCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cartCouponCreate>>,
+        TError,
+        CartCouponCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCartCouponCreateMutationOptions(options), queryClient);
+    }
+
+export type cartCouponDestroyResponse200 = {
+  data: Cart
+  status: 200
+}
+
+export type cartCouponDestroyResponseSuccess = (cartCouponDestroyResponse200) & {
+  headers: Headers;
+};
+;
+
+export type cartCouponDestroyResponse = (cartCouponDestroyResponseSuccess)
+
+export const getCartCouponDestroyUrl = () => {
+
+
+
+
+  return `/api/v1/store/cart/coupon`
+}
+
+/**
+ * Apply or remove a coupon code. The discount itself is always computed by the server.
+ */
+export const cartCouponDestroy = async ( options?: Parameters<typeof apiFetch>[1]): Promise<cartCouponDestroyResponse> => {
+
+  return apiFetch<cartCouponDestroyResponse>(getCartCouponDestroyUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCartCouponDestroyMutationKey = () => ['cartCouponDestroy'] as const;
+
+export const getCartCouponDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartCouponDestroy>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cartCouponDestroy>>, TError,void, TContext> => {
+
+const mutationKey = getCartCouponDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cartCouponDestroy>>, void> = () => {
+
+
+          return  cartCouponDestroy(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CartCouponDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof cartCouponDestroy>>>
+
+    export type CartCouponDestroyMutationError = ErrorType<unknown>
+
+
+    /** Apply or remove a coupon code. The discount itself is always computed by the server. */
+export const useCartCouponDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartCouponDestroy>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cartCouponDestroy>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCartCouponDestroyMutationOptions(options), queryClient);
+    }
+
 export type cartLinesCreateResponse201 = {
   data: Cart
   status: 201
@@ -4817,6 +5046,94 @@ export function useGeoIndianStatesRetrieve<TData = Awaited<ReturnType<typeof geo
 
 
 
+
+export type marketingUnsubscribeCreateResponse204 = {
+  data: void
+  status: 204
+}
+
+export type marketingUnsubscribeCreateResponseSuccess = (marketingUnsubscribeCreateResponse204) & {
+  headers: Headers;
+};
+;
+
+export type marketingUnsubscribeCreateResponse = (marketingUnsubscribeCreateResponseSuccess)
+
+export const getMarketingUnsubscribeCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/marketing/unsubscribe`
+}
+
+/**
+ * Opt out of cart reminders from the emailed link (POST from the storefront page, so mail
+ * scanners that prefetch links cannot unsubscribe people).
+ */
+export const marketingUnsubscribeCreate = async (unsubscribeRequest: UnsubscribeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<marketingUnsubscribeCreateResponse> => {
+
+  return apiFetch<marketingUnsubscribeCreateResponse>(getMarketingUnsubscribeCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(unsubscribeRequest)
+  }
+);}
+
+
+
+
+
+export const getMarketingUnsubscribeCreateMutationKey = () => ['marketingUnsubscribeCreate'] as const;
+
+export const getMarketingUnsubscribeCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingUnsubscribeCreate>>, TError,MarketingUnsubscribeCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketingUnsubscribeCreate>>, TError,MarketingUnsubscribeCreateMutationVariables, TContext> => {
+
+const mutationKey = getMarketingUnsubscribeCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketingUnsubscribeCreate>>, MarketingUnsubscribeCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  marketingUnsubscribeCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketingUnsubscribeCreateMutationResult = NonNullable<Awaited<ReturnType<typeof marketingUnsubscribeCreate>>>
+    export type MarketingUnsubscribeCreateMutationBody = UnsubscribeRequest
+    export type MarketingUnsubscribeCreateMutationError = ErrorType<unknown>
+    export type MarketingUnsubscribeCreateMutationVariables = {data: UnsubscribeRequest}
+
+    /**
+ * Opt out of cart reminders from the emailed link (POST from the storefront page, so mail
+ * scanners that prefetch links cannot unsubscribe people).
+ */
+export const useMarketingUnsubscribeCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingUnsubscribeCreate>>, TError,MarketingUnsubscribeCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketingUnsubscribeCreate>>,
+        TError,
+        MarketingUnsubscribeCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketingUnsubscribeCreateMutationOptions(options), queryClient);
+    }
 
 export type marketplaceRetrieveResponse200 = {
   data: MarketplaceInfo

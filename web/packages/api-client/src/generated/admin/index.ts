@@ -75,6 +75,8 @@ export interface OrderLine {
   quantity: number;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   line_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount_amount: string;
   shipped_quantity: number;
   returned_quantity: number;
   customization: CartCustomization[];
@@ -159,6 +161,7 @@ export interface PaymentRecord {
 export interface AdminOrderDetail {
   id: string;
   number: string;
+  channel: string;
   status: string;
   status_label: string;
   payment_method: string;
@@ -173,6 +176,11 @@ export interface AdminOrderDetail {
   payment_status_label: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   subtotal: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  shipping_discount: string;
+  coupon_code: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   shipping_total: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
@@ -207,6 +215,13 @@ export interface AdminReview {
   created_at: string;
   status: string;
   product_name: string;
+}
+
+export interface AiStatus {
+  enabled: boolean;
+  configured: boolean;
+  daily_limit: number;
+  used_today: number;
 }
 
 export interface ApplyTemplateRequest {
@@ -511,6 +526,13 @@ export interface CategoryWriteRequest {
   is_active?: boolean;
 }
 
+export interface Channel {
+  channel: string;
+  orders: number;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  net: string;
+}
+
 export interface CheckoutSettings {
   /** @pattern ^-?\d{0,8}(?:\.\d{0,2})?$ */
   shipping_fee: string;
@@ -618,6 +640,159 @@ export interface CountWriteRequest {
   location: string;
   note?: string;
   lines: CountLineWriteRequest[];
+}
+
+/**
+ * * `percentage` - Percentage off
+ * * `fixed` - Fixed amount off
+ * * `free_shipping` - Free shipping
+ * * `buy_x_get_y` - Buy X get Y
+ */
+export type CouponKindEnum = typeof CouponKindEnum[keyof typeof CouponKindEnum];
+
+
+export const CouponKindEnum = {
+  percentage: 'percentage',
+  fixed: 'fixed',
+  free_shipping: 'free_shipping',
+  buy_x_get_y: 'buy_x_get_y',
+} as const;
+
+/**
+ * * `all` - Whole cart
+ * * `categories` - Categories
+ * * `products` - Products
+ * * `sellers` - Sellers
+ */
+export type CouponAppliesToEnum = typeof CouponAppliesToEnum[keyof typeof CouponAppliesToEnum];
+
+
+export const CouponAppliesToEnum = {
+  all: 'all',
+  categories: 'categories',
+  products: 'products',
+  sellers: 'sellers',
+} as const;
+
+export interface Coupon {
+  readonly id: string;
+  /** @maxLength 40 */
+  code?: string;
+  /** @maxLength 120 */
+  name: string;
+  /** @maxLength 300 */
+  description?: string;
+  kind: CouponKindEnum;
+  /** @pattern ^-?\d{0,8}(?:\.\d{0,2})?$ */
+  value?: string;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     * @nullable
+     */
+  buy_quantity?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     * @nullable
+     */
+  get_quantity?: number | null;
+  applies_to?: CouponAppliesToEnum;
+  category_ids?: string[];
+  product_ids?: string[];
+  seller_ids?: string[];
+  customer_ids?: string[];
+  readonly customer_emails: readonly string[];
+  first_order_only?: boolean;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  min_subtotal?: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  max_discount?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  usage_limit?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     * @nullable
+     */
+  per_customer_limit?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  times_used?: number;
+  /** @nullable */
+  starts_at?: string | null;
+  /** @nullable */
+  ends_at?: string | null;
+  auto_apply?: boolean;
+  show_badge?: boolean;
+  is_active?: boolean;
+  readonly status: string;
+  readonly discount_given: string;
+  readonly created_at: string;
+}
+
+export interface CouponPerformance {
+  name: string;
+  orders: number;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  discount: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  sales: string;
+}
+
+/**
+ * Documentation of the write body; validation happens in ``services.save_coupon``.
+ */
+export interface CouponWriteRequest {
+  code?: string;
+  /** @minLength 1 */
+  name: string;
+  description?: string;
+  kind: CouponKindEnum;
+  /** @minLength 1 */
+  value?: string;
+  /** @nullable */
+  buy_quantity?: number | null;
+  /** @nullable */
+  get_quantity?: number | null;
+  applies_to?: CouponAppliesToEnum;
+  category_ids?: string[];
+  product_ids?: string[];
+  seller_ids?: string[];
+  customer_ids?: string[];
+  /**
+     * Instead of customer_ids.
+     * @items.minLength 1
+     */
+  customer_emails?: string[];
+  first_order_only?: boolean;
+  /** @nullable */
+  min_subtotal?: string | null;
+  /** @nullable */
+  max_discount?: string | null;
+  /** @nullable */
+  usage_limit?: number | null;
+  /** @nullable */
+  per_customer_limit?: number | null;
+  /** @nullable */
+  starts_at?: string | null;
+  /** @nullable */
+  ends_at?: string | null;
+  auto_apply?: boolean;
+  show_badge?: boolean;
+  is_active?: boolean;
 }
 
 /**
@@ -878,6 +1053,15 @@ export interface LowStockRow {
   suggested_quantity: number;
 }
 
+export interface MarketingSettings {
+  abandoned_cart_enabled: boolean;
+  /**
+     * @minimum 1
+     * @maximum 72
+     */
+  abandoned_cart_hours: number;
+}
+
 export type MatrixRequestOptions = {[key: string]: string[]};
 
 export interface MatrixRequest {
@@ -1077,6 +1261,7 @@ export interface NoteWriteRequest {
 export interface OrderSummary {
   id: string;
   number: string;
+  channel: string;
   status: string;
   status_label: string;
   payment_method: string;
@@ -1201,6 +1386,15 @@ export interface PaginatedCountList {
   /** @nullable */
   previous?: string | null;
   results: Count[];
+}
+
+export interface PaginatedCouponList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: Coupon[];
 }
 
 export interface PaginatedDocumentList {
@@ -1831,6 +2025,49 @@ export interface PatchedCheckoutSettingsWriteRequest {
   return_window_days?: number;
 }
 
+/**
+ * Documentation of the write body; validation happens in ``services.save_coupon``.
+ */
+export interface PatchedCouponWriteRequest {
+  code?: string;
+  /** @minLength 1 */
+  name?: string;
+  description?: string;
+  kind?: CouponKindEnum;
+  /** @minLength 1 */
+  value?: string;
+  /** @nullable */
+  buy_quantity?: number | null;
+  /** @nullable */
+  get_quantity?: number | null;
+  applies_to?: CouponAppliesToEnum;
+  category_ids?: string[];
+  product_ids?: string[];
+  seller_ids?: string[];
+  customer_ids?: string[];
+  /**
+     * Instead of customer_ids.
+     * @items.minLength 1
+     */
+  customer_emails?: string[];
+  first_order_only?: boolean;
+  /** @nullable */
+  min_subtotal?: string | null;
+  /** @nullable */
+  max_discount?: string | null;
+  /** @nullable */
+  usage_limit?: number | null;
+  /** @nullable */
+  per_customer_limit?: number | null;
+  /** @nullable */
+  starts_at?: string | null;
+  /** @nullable */
+  ends_at?: string | null;
+  auto_apply?: boolean;
+  show_badge?: boolean;
+  is_active?: boolean;
+}
+
 export interface PatchedLocationWriteRequest {
   code?: string;
   name?: string;
@@ -1845,6 +2082,15 @@ export interface PatchedLocationWriteRequest {
   is_active?: boolean;
   is_default?: boolean;
   fulfils_online?: boolean;
+}
+
+export interface PatchedMarketingSettingsRequest {
+  abandoned_cart_enabled?: boolean;
+  /**
+     * @minimum 1
+     * @maximum 72
+     */
+  abandoned_cart_hours?: number;
 }
 
 export interface PatchedModuleToggleRequest {
@@ -2006,6 +2252,27 @@ export interface PatchedZoneWriteRequest {
   free_above?: string | null;
 }
 
+export interface PaymentMethod {
+  payment_method: string;
+  orders: number;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  net: string;
+}
+
+/**
+ * * `cash` - cash
+ * * `upi` - upi
+ * * `card` - card
+ */
+export type PaymentMethodEnum = typeof PaymentMethodEnum[keyof typeof PaymentMethodEnum];
+
+
+export const PaymentMethodEnum = {
+  cash: 'cash',
+  upi: 'upi',
+  card: 'card',
+} as const;
+
 export interface PaymentSettings {
   razorpay_enabled: boolean;
   razorpay_key_id: string;
@@ -2034,6 +2301,112 @@ export interface Permission {
   readonly resource: string;
   readonly action: string;
   readonly description: string;
+}
+
+export interface PosLocation {
+  id: string;
+  name: string;
+  type: string;
+}
+
+export interface PosContext {
+  locations: PosLocation[];
+  payment_methods: string[];
+}
+
+export interface PosItem {
+  variant: string;
+  product: string;
+  label: string;
+  sku: string;
+  barcode: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  price: string;
+  track_inventory: boolean;
+  /** @nullable */
+  available: number | null;
+  exact: boolean;
+}
+
+export interface PosLineInRequest {
+  variant: string;
+  /**
+     * @minimum 1
+     * @maximum 999
+     */
+  quantity: number;
+}
+
+export interface PosQuoteLine {
+  variant: string;
+  product: string;
+  label: string;
+  sku: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  unit_price: string;
+  quantity: number;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  line_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount: string;
+  /** @nullable */
+  available: number | null;
+}
+
+export interface PosQuote {
+  lines: PosQuoteLine[];
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  subtotal: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  total: string;
+  coupon: string;
+  customer_email: string;
+}
+
+export interface PosQuoteInRequest {
+  location: string;
+  lines: PosLineInRequest[];
+  customer_email?: string;
+  coupon_code?: string;
+}
+
+export interface PosSale {
+  id: string;
+  number: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  total: string;
+  payment_method: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  change_due: string | null;
+  location: string;
+  created_at: string;
+}
+
+export interface PosSaleInRequest {
+  location: string;
+  lines: PosLineInRequest[];
+  customer_email?: string;
+  coupon_code?: string;
+  payment_method: PaymentMethodEnum;
+  /** @nullable */
+  cash_tendered?: string | null;
+  /** UPI / terminal reference (no card data). */
+  payment_reference?: string;
+}
+
+export interface ProductCopy {
+  description: string;
+  seo_title: string;
+  seo_description: string;
+}
+
+export interface ProductCopyRequestRequest {
+  product: string;
 }
 
 /**
@@ -2292,6 +2665,18 @@ export interface ReceiveTransferRequest {
   quantities?: ReceiveTransferRequestQuantities;
 }
 
+export interface Redemption {
+  readonly id: string;
+  order_id: string;
+  order_number: string;
+  customer_email: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  shipping_discount?: string;
+  readonly created_at: string;
+}
+
 export interface RefreshRequest {
   /**
      * Mobile clients send the refresh token here; browsers rely on the cookie.
@@ -2352,6 +2737,65 @@ export interface RoleWriteRequest {
   /** @maxLength 255 */
   description?: string;
   grants?: GrantRequest[];
+}
+
+export interface Summary {
+  orders: number;
+  units: number;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  gross: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  discounts: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  shipping: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  net: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  refunds: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  average_order_value: string;
+  customers_new: number;
+  customers_returning: number;
+  guest_or_walk_in_orders: number;
+}
+
+export interface SeriesPoint {
+  period: string;
+  orders: number;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  net: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  discounts: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  refunds: string;
+}
+
+export interface TopProduct {
+  product_name: string;
+  units: number;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  sales: string;
+}
+
+export interface TopCategory {
+  category: string;
+  units: number;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  sales: string;
+}
+
+export interface SalesReport {
+  to: string;
+  timezone: string;
+  interval: string;
+  summary: Summary;
+  series: SeriesPoint[];
+  top_products: TopProduct[];
+  top_categories: TopCategory[];
+  channels: Channel[];
+  payment_methods: PaymentMethod[];
+  coupons: CouponPerformance[];
+  from: string;
 }
 
 export interface ScheduleRequest {
@@ -2732,6 +3176,52 @@ export interface ZoneWriteRequest {
   free_above?: string | null;
 }
 
+export type AnalyticsExportRetrieveParams = {
+  /** Start date (store timezone) */
+  from?: string;
+  interval?: AnalyticsExportRetrieveInterval;
+  report?: AnalyticsExportRetrieveReport;
+  /** End date, inclusive */
+  to?: string;
+};
+
+export type AnalyticsExportRetrieveInterval = typeof AnalyticsExportRetrieveInterval[keyof typeof AnalyticsExportRetrieveInterval];
+
+
+export const AnalyticsExportRetrieveInterval = {
+  day: 'day',
+  month: 'month',
+  week: 'week',
+} as const;
+
+export type AnalyticsExportRetrieveReport = typeof AnalyticsExportRetrieveReport[keyof typeof AnalyticsExportRetrieveReport];
+
+
+export const AnalyticsExportRetrieveReport = {
+  categories: 'categories',
+  coupons: 'coupons',
+  orders: 'orders',
+  products: 'products',
+  series: 'series',
+} as const;
+
+export type AnalyticsSalesRetrieveParams = {
+  /** Start date (store timezone) */
+  from?: string;
+  interval?: AnalyticsSalesRetrieveInterval;
+  /** End date, inclusive */
+  to?: string;
+};
+
+export type AnalyticsSalesRetrieveInterval = typeof AnalyticsSalesRetrieveInterval[keyof typeof AnalyticsSalesRetrieveInterval];
+
+
+export const AnalyticsSalesRetrieveInterval = {
+  day: 'day',
+  month: 'month',
+  week: 'week',
+} as const;
+
 export type AuditLogsListParams = {
   /** Exact action or prefix ending in '*' */
   action?: string;
@@ -2837,6 +3327,13 @@ export type InventoryTransfersListParams = {
   page_size?: number;
 };
 
+export type MarketingCouponsListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+};
+
 export type MarketplacePayoutsListParams = {
   /** A page number within the paginated result set. */
   page?: number;
@@ -2868,12 +3365,24 @@ export type MarketplaceSellersListParams = {
 };
 
 export type OrdersListParams = {
+  /** online or pos */
+  channel?: string;
   page?: number;
   /** Number of results to return per page. */
   page_size?: number;
   payment_status?: string;
   q?: string;
   status?: string;
+};
+
+export type PosLookupListParams = {
+  location?: string;
+  /** Barcode, SKU or name */
+  q?: string;
+};
+
+export type PosSalesReceiptRetrieveParams = {
+  change?: string;
 };
 
 export type ReturnsListParams = {
@@ -2953,6 +3462,418 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export type aiProductCopyCreateResponse200 = {
+  data: ProductCopy
+  status: 200
+}
+
+export type aiProductCopyCreateResponseSuccess = (aiProductCopyCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type aiProductCopyCreateResponse = (aiProductCopyCreateResponseSuccess)
+
+export const getAiProductCopyCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/ai/product-copy`
+}
+
+export const aiProductCopyCreate = async (productCopyRequestRequest: ProductCopyRequestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<aiProductCopyCreateResponse> => {
+
+  return apiFetch<aiProductCopyCreateResponse>(getAiProductCopyCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(productCopyRequestRequest)
+  }
+);}
+
+
+
+
+
+export const getAiProductCopyCreateMutationKey = () => ['aiProductCopyCreate'] as const;
+
+export const getAiProductCopyCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiProductCopyCreate>>, TError,AiProductCopyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof aiProductCopyCreate>>, TError,AiProductCopyCreateMutationVariables, TContext> => {
+
+const mutationKey = getAiProductCopyCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof aiProductCopyCreate>>, AiProductCopyCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  aiProductCopyCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AiProductCopyCreateMutationResult = NonNullable<Awaited<ReturnType<typeof aiProductCopyCreate>>>
+    export type AiProductCopyCreateMutationBody = ProductCopyRequestRequest
+    export type AiProductCopyCreateMutationError = ErrorType<unknown>
+    export type AiProductCopyCreateMutationVariables = {data: ProductCopyRequestRequest}
+
+    export const useAiProductCopyCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiProductCopyCreate>>, TError,AiProductCopyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof aiProductCopyCreate>>,
+        TError,
+        AiProductCopyCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAiProductCopyCreateMutationOptions(options), queryClient);
+    }
+
+export type aiStatusRetrieveResponse200 = {
+  data: AiStatus
+  status: 200
+}
+
+export type aiStatusRetrieveResponseSuccess = (aiStatusRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type aiStatusRetrieveResponse = (aiStatusRetrieveResponseSuccess)
+
+export const getAiStatusRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/ai/status`
+}
+
+export const aiStatusRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<aiStatusRetrieveResponse> => {
+
+  return apiFetch<aiStatusRetrieveResponse>(getAiStatusRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAiStatusRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/ai/status`
+    ] as const;
+    }
+
+
+export const getAiStatusRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof aiStatusRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiStatusRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAiStatusRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof aiStatusRetrieve>>> = ({ signal }) => aiStatusRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof aiStatusRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AiStatusRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof aiStatusRetrieve>>>
+export type AiStatusRetrieveQueryError = ErrorType<unknown>
+
+
+export function useAiStatusRetrieve<TData = Awaited<ReturnType<typeof aiStatusRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiStatusRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof aiStatusRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof aiStatusRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAiStatusRetrieve<TData = Awaited<ReturnType<typeof aiStatusRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiStatusRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof aiStatusRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof aiStatusRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAiStatusRetrieve<TData = Awaited<ReturnType<typeof aiStatusRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiStatusRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAiStatusRetrieve<TData = Awaited<ReturnType<typeof aiStatusRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiStatusRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAiStatusRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type analyticsExportRetrieveResponse200 = {
+  data: string
+  status: 200
+}
+
+export type analyticsExportRetrieveResponseSuccess = (analyticsExportRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type analyticsExportRetrieveResponse = (analyticsExportRetrieveResponseSuccess)
+
+export const getAnalyticsExportRetrieveUrl = (params?: AnalyticsExportRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/analytics/export?${stringifiedParams}` : `/api/v1/admin/analytics/export`
+}
+
+export const analyticsExportRetrieve = async (params?: AnalyticsExportRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<analyticsExportRetrieveResponse> => {
+
+  return apiFetch<analyticsExportRetrieveResponse>(getAnalyticsExportRetrieveUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAnalyticsExportRetrieveQueryKey = (params?: AnalyticsExportRetrieveParams,) => {
+    return [
+    `/api/v1/admin/analytics/export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAnalyticsExportRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof analyticsExportRetrieve>>, TError = ErrorType<unknown>>(params?: AnalyticsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAnalyticsExportRetrieveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof analyticsExportRetrieve>>> = ({ signal }) => analyticsExportRetrieve(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof analyticsExportRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AnalyticsExportRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof analyticsExportRetrieve>>>
+export type AnalyticsExportRetrieveQueryError = ErrorType<unknown>
+
+
+export function useAnalyticsExportRetrieve<TData = Awaited<ReturnType<typeof analyticsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params: undefined |  AnalyticsExportRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsExportRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof analyticsExportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof analyticsExportRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnalyticsExportRetrieve<TData = Awaited<ReturnType<typeof analyticsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params?: AnalyticsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsExportRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof analyticsExportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof analyticsExportRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnalyticsExportRetrieve<TData = Awaited<ReturnType<typeof analyticsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params?: AnalyticsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnalyticsExportRetrieve<TData = Awaited<ReturnType<typeof analyticsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params?: AnalyticsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAnalyticsExportRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type analyticsSalesRetrieveResponse200 = {
+  data: SalesReport
+  status: 200
+}
+
+export type analyticsSalesRetrieveResponseSuccess = (analyticsSalesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type analyticsSalesRetrieveResponse = (analyticsSalesRetrieveResponseSuccess)
+
+export const getAnalyticsSalesRetrieveUrl = (params?: AnalyticsSalesRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/analytics/sales?${stringifiedParams}` : `/api/v1/admin/analytics/sales`
+}
+
+export const analyticsSalesRetrieve = async (params?: AnalyticsSalesRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<analyticsSalesRetrieveResponse> => {
+
+  return apiFetch<analyticsSalesRetrieveResponse>(getAnalyticsSalesRetrieveUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAnalyticsSalesRetrieveQueryKey = (params?: AnalyticsSalesRetrieveParams,) => {
+    return [
+    `/api/v1/admin/analytics/sales`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAnalyticsSalesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof analyticsSalesRetrieve>>, TError = ErrorType<unknown>>(params?: AnalyticsSalesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsSalesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAnalyticsSalesRetrieveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof analyticsSalesRetrieve>>> = ({ signal }) => analyticsSalesRetrieve(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof analyticsSalesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AnalyticsSalesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof analyticsSalesRetrieve>>>
+export type AnalyticsSalesRetrieveQueryError = ErrorType<unknown>
+
+
+export function useAnalyticsSalesRetrieve<TData = Awaited<ReturnType<typeof analyticsSalesRetrieve>>, TError = ErrorType<unknown>>(
+ params: undefined |  AnalyticsSalesRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsSalesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof analyticsSalesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof analyticsSalesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnalyticsSalesRetrieve<TData = Awaited<ReturnType<typeof analyticsSalesRetrieve>>, TError = ErrorType<unknown>>(
+ params?: AnalyticsSalesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsSalesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof analyticsSalesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof analyticsSalesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnalyticsSalesRetrieve<TData = Awaited<ReturnType<typeof analyticsSalesRetrieve>>, TError = ErrorType<unknown>>(
+ params?: AnalyticsSalesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsSalesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAnalyticsSalesRetrieve<TData = Awaited<ReturnType<typeof analyticsSalesRetrieve>>, TError = ErrorType<unknown>>(
+ params?: AnalyticsSalesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof analyticsSalesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAnalyticsSalesRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type announcementsListResponse200 = {
   data: TenantAnnouncement[]
@@ -12191,6 +13112,758 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getInventoryTransfersReceiveCreateMutationOptions(options), queryClient);
     }
 
+export type marketingCouponsListResponse200 = {
+  data: PaginatedCouponList
+  status: 200
+}
+
+export type marketingCouponsListResponseSuccess = (marketingCouponsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketingCouponsListResponse = (marketingCouponsListResponseSuccess)
+
+export const getMarketingCouponsListUrl = (params?: MarketingCouponsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/marketing/coupons?${stringifiedParams}` : `/api/v1/admin/marketing/coupons`
+}
+
+export const marketingCouponsList = async (params?: MarketingCouponsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<marketingCouponsListResponse> => {
+
+  return apiFetch<marketingCouponsListResponse>(getMarketingCouponsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarketingCouponsListQueryKey = (params?: MarketingCouponsListParams,) => {
+    return [
+    `/api/v1/admin/marketing/coupons`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getMarketingCouponsListQueryOptions = <TData = Awaited<ReturnType<typeof marketingCouponsList>>, TError = ErrorType<unknown>>(params?: MarketingCouponsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMarketingCouponsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof marketingCouponsList>>> = ({ signal }) => marketingCouponsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MarketingCouponsListQueryResult = NonNullable<Awaited<ReturnType<typeof marketingCouponsList>>>
+export type MarketingCouponsListQueryError = ErrorType<unknown>
+
+
+export function useMarketingCouponsList<TData = Awaited<ReturnType<typeof marketingCouponsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  MarketingCouponsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof marketingCouponsList>>,
+          TError,
+          Awaited<ReturnType<typeof marketingCouponsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingCouponsList<TData = Awaited<ReturnType<typeof marketingCouponsList>>, TError = ErrorType<unknown>>(
+ params?: MarketingCouponsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof marketingCouponsList>>,
+          TError,
+          Awaited<ReturnType<typeof marketingCouponsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingCouponsList<TData = Awaited<ReturnType<typeof marketingCouponsList>>, TError = ErrorType<unknown>>(
+ params?: MarketingCouponsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingCouponsList<TData = Awaited<ReturnType<typeof marketingCouponsList>>, TError = ErrorType<unknown>>(
+ params?: MarketingCouponsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMarketingCouponsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type marketingCouponsCreateResponse201 = {
+  data: Coupon
+  status: 201
+}
+
+export type marketingCouponsCreateResponseSuccess = (marketingCouponsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type marketingCouponsCreateResponse = (marketingCouponsCreateResponseSuccess)
+
+export const getMarketingCouponsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/marketing/coupons`
+}
+
+export const marketingCouponsCreate = async (couponWriteRequest: CouponWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<marketingCouponsCreateResponse> => {
+
+  return apiFetch<marketingCouponsCreateResponse>(getMarketingCouponsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(couponWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getMarketingCouponsCreateMutationKey = () => ['marketingCouponsCreate'] as const;
+
+export const getMarketingCouponsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingCouponsCreate>>, TError,MarketingCouponsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketingCouponsCreate>>, TError,MarketingCouponsCreateMutationVariables, TContext> => {
+
+const mutationKey = getMarketingCouponsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketingCouponsCreate>>, MarketingCouponsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  marketingCouponsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketingCouponsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof marketingCouponsCreate>>>
+    export type MarketingCouponsCreateMutationBody = CouponWriteRequest
+    export type MarketingCouponsCreateMutationError = ErrorType<unknown>
+    export type MarketingCouponsCreateMutationVariables = {data: CouponWriteRequest}
+
+    export const useMarketingCouponsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingCouponsCreate>>, TError,MarketingCouponsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketingCouponsCreate>>,
+        TError,
+        MarketingCouponsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketingCouponsCreateMutationOptions(options), queryClient);
+    }
+
+export type marketingCouponsRetrieveResponse200 = {
+  data: Coupon
+  status: 200
+}
+
+export type marketingCouponsRetrieveResponseSuccess = (marketingCouponsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketingCouponsRetrieveResponse = (marketingCouponsRetrieveResponseSuccess)
+
+export const getMarketingCouponsRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/marketing/coupons/${id}`
+}
+
+export const marketingCouponsRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<marketingCouponsRetrieveResponse> => {
+
+  return apiFetch<marketingCouponsRetrieveResponse>(getMarketingCouponsRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarketingCouponsRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/marketing/coupons/${id}`
+    ] as const;
+    }
+
+
+export const getMarketingCouponsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof marketingCouponsRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMarketingCouponsRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof marketingCouponsRetrieve>>> = ({ signal }) => marketingCouponsRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MarketingCouponsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof marketingCouponsRetrieve>>>
+export type MarketingCouponsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useMarketingCouponsRetrieve<TData = Awaited<ReturnType<typeof marketingCouponsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof marketingCouponsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof marketingCouponsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingCouponsRetrieve<TData = Awaited<ReturnType<typeof marketingCouponsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof marketingCouponsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof marketingCouponsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingCouponsRetrieve<TData = Awaited<ReturnType<typeof marketingCouponsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingCouponsRetrieve<TData = Awaited<ReturnType<typeof marketingCouponsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMarketingCouponsRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type marketingCouponsPartialUpdateResponse200 = {
+  data: Coupon
+  status: 200
+}
+
+export type marketingCouponsPartialUpdateResponseSuccess = (marketingCouponsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketingCouponsPartialUpdateResponse = (marketingCouponsPartialUpdateResponseSuccess)
+
+export const getMarketingCouponsPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/marketing/coupons/${id}`
+}
+
+export const marketingCouponsPartialUpdate = async (id: string,
+    patchedCouponWriteRequest?: PatchedCouponWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<marketingCouponsPartialUpdateResponse> => {
+
+  return apiFetch<marketingCouponsPartialUpdateResponse>(getMarketingCouponsPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedCouponWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getMarketingCouponsPartialUpdateMutationKey = () => ['marketingCouponsPartialUpdate'] as const;
+
+export const getMarketingCouponsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingCouponsPartialUpdate>>, TError,MarketingCouponsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketingCouponsPartialUpdate>>, TError,MarketingCouponsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getMarketingCouponsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketingCouponsPartialUpdate>>, MarketingCouponsPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  marketingCouponsPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketingCouponsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof marketingCouponsPartialUpdate>>>
+    export type MarketingCouponsPartialUpdateMutationBody = PatchedCouponWriteRequest | undefined
+    export type MarketingCouponsPartialUpdateMutationError = ErrorType<unknown>
+    export type MarketingCouponsPartialUpdateMutationVariables = {id: string;data?: PatchedCouponWriteRequest}
+
+    export const useMarketingCouponsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingCouponsPartialUpdate>>, TError,MarketingCouponsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketingCouponsPartialUpdate>>,
+        TError,
+        MarketingCouponsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketingCouponsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type marketingCouponsDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type marketingCouponsDestroyResponseSuccess = (marketingCouponsDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type marketingCouponsDestroyResponse = (marketingCouponsDestroyResponseSuccess)
+
+export const getMarketingCouponsDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/marketing/coupons/${id}`
+}
+
+export const marketingCouponsDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<marketingCouponsDestroyResponse> => {
+
+  return apiFetch<marketingCouponsDestroyResponse>(getMarketingCouponsDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarketingCouponsDestroyMutationKey = () => ['marketingCouponsDestroy'] as const;
+
+export const getMarketingCouponsDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingCouponsDestroy>>, TError,MarketingCouponsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketingCouponsDestroy>>, TError,MarketingCouponsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getMarketingCouponsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketingCouponsDestroy>>, MarketingCouponsDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  marketingCouponsDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketingCouponsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof marketingCouponsDestroy>>>
+
+    export type MarketingCouponsDestroyMutationError = ErrorType<unknown>
+    export type MarketingCouponsDestroyMutationVariables = {id: string}
+
+    export const useMarketingCouponsDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingCouponsDestroy>>, TError,MarketingCouponsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketingCouponsDestroy>>,
+        TError,
+        MarketingCouponsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketingCouponsDestroyMutationOptions(options), queryClient);
+    }
+
+export type marketingCouponsRedemptionsListResponse200 = {
+  data: Redemption[]
+  status: 200
+}
+
+export type marketingCouponsRedemptionsListResponseSuccess = (marketingCouponsRedemptionsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketingCouponsRedemptionsListResponse = (marketingCouponsRedemptionsListResponseSuccess)
+
+export const getMarketingCouponsRedemptionsListUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/marketing/coupons/${id}/redemptions`
+}
+
+export const marketingCouponsRedemptionsList = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<marketingCouponsRedemptionsListResponse> => {
+
+  return apiFetch<marketingCouponsRedemptionsListResponse>(getMarketingCouponsRedemptionsListUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarketingCouponsRedemptionsListQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/marketing/coupons/${id}/redemptions`
+    ] as const;
+    }
+
+
+export const getMarketingCouponsRedemptionsListQueryOptions = <TData = Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMarketingCouponsRedemptionsListQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>> = ({ signal }) => marketingCouponsRedemptionsList(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MarketingCouponsRedemptionsListQueryResult = NonNullable<Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>>
+export type MarketingCouponsRedemptionsListQueryError = ErrorType<unknown>
+
+
+export function useMarketingCouponsRedemptionsList<TData = Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>,
+          TError,
+          Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingCouponsRedemptionsList<TData = Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>,
+          TError,
+          Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingCouponsRedemptionsList<TData = Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingCouponsRedemptionsList<TData = Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingCouponsRedemptionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMarketingCouponsRedemptionsListQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type marketingSettingsRetrieveResponse200 = {
+  data: MarketingSettings
+  status: 200
+}
+
+export type marketingSettingsRetrieveResponseSuccess = (marketingSettingsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketingSettingsRetrieveResponse = (marketingSettingsRetrieveResponseSuccess)
+
+export const getMarketingSettingsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/marketing/settings`
+}
+
+export const marketingSettingsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<marketingSettingsRetrieveResponse> => {
+
+  return apiFetch<marketingSettingsRetrieveResponse>(getMarketingSettingsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarketingSettingsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/marketing/settings`
+    ] as const;
+    }
+
+
+export const getMarketingSettingsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof marketingSettingsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMarketingSettingsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof marketingSettingsRetrieve>>> = ({ signal }) => marketingSettingsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof marketingSettingsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MarketingSettingsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof marketingSettingsRetrieve>>>
+export type MarketingSettingsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useMarketingSettingsRetrieve<TData = Awaited<ReturnType<typeof marketingSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingSettingsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof marketingSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof marketingSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingSettingsRetrieve<TData = Awaited<ReturnType<typeof marketingSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingSettingsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof marketingSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof marketingSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingSettingsRetrieve<TData = Awaited<ReturnType<typeof marketingSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useMarketingSettingsRetrieve<TData = Awaited<ReturnType<typeof marketingSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketingSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMarketingSettingsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type marketingSettingsPartialUpdateResponse200 = {
+  data: MarketingSettings
+  status: 200
+}
+
+export type marketingSettingsPartialUpdateResponseSuccess = (marketingSettingsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketingSettingsPartialUpdateResponse = (marketingSettingsPartialUpdateResponseSuccess)
+
+export const getMarketingSettingsPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/marketing/settings`
+}
+
+export const marketingSettingsPartialUpdate = async (patchedMarketingSettingsRequest?: PatchedMarketingSettingsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<marketingSettingsPartialUpdateResponse> => {
+
+  return apiFetch<marketingSettingsPartialUpdateResponse>(getMarketingSettingsPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedMarketingSettingsRequest)
+  }
+);}
+
+
+
+
+
+export const getMarketingSettingsPartialUpdateMutationKey = () => ['marketingSettingsPartialUpdate'] as const;
+
+export const getMarketingSettingsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingSettingsPartialUpdate>>, TError,MarketingSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketingSettingsPartialUpdate>>, TError,MarketingSettingsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getMarketingSettingsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketingSettingsPartialUpdate>>, MarketingSettingsPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  marketingSettingsPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketingSettingsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof marketingSettingsPartialUpdate>>>
+    export type MarketingSettingsPartialUpdateMutationBody = PatchedMarketingSettingsRequest | undefined
+    export type MarketingSettingsPartialUpdateMutationError = ErrorType<unknown>
+    export type MarketingSettingsPartialUpdateMutationVariables = {data?: PatchedMarketingSettingsRequest}
+
+    export const useMarketingSettingsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingSettingsPartialUpdate>>, TError,MarketingSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketingSettingsPartialUpdate>>,
+        TError,
+        MarketingSettingsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketingSettingsPartialUpdateMutationOptions(options), queryClient);
+    }
+
 export type marketplaceCommissionRulesListResponse200 = {
   data: CommissionRule[]
   status: 200
@@ -15158,6 +16831,612 @@ export function usePermissionsList<TData = Awaited<ReturnType<typeof permissions
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPermissionsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type posContextRetrieveResponse200 = {
+  data: PosContext
+  status: 200
+}
+
+export type posContextRetrieveResponseSuccess = (posContextRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posContextRetrieveResponse = (posContextRetrieveResponseSuccess)
+
+export const getPosContextRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/pos/context`
+}
+
+export const posContextRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<posContextRetrieveResponse> => {
+
+  return apiFetch<posContextRetrieveResponse>(getPosContextRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPosContextRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/pos/context`
+    ] as const;
+    }
+
+
+export const getPosContextRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof posContextRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posContextRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPosContextRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof posContextRetrieve>>> = ({ signal }) => posContextRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof posContextRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PosContextRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof posContextRetrieve>>>
+export type PosContextRetrieveQueryError = ErrorType<unknown>
+
+
+export function usePosContextRetrieve<TData = Awaited<ReturnType<typeof posContextRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof posContextRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posContextRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posContextRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosContextRetrieve<TData = Awaited<ReturnType<typeof posContextRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posContextRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posContextRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posContextRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosContextRetrieve<TData = Awaited<ReturnType<typeof posContextRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posContextRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosContextRetrieve<TData = Awaited<ReturnType<typeof posContextRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posContextRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPosContextRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type posLookupListResponse200 = {
+  data: PosItem[]
+  status: 200
+}
+
+export type posLookupListResponseSuccess = (posLookupListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posLookupListResponse = (posLookupListResponseSuccess)
+
+export const getPosLookupListUrl = (params?: PosLookupListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/pos/lookup?${stringifiedParams}` : `/api/v1/admin/pos/lookup`
+}
+
+export const posLookupList = async (params?: PosLookupListParams, options?: Parameters<typeof apiFetch>[1]): Promise<posLookupListResponse> => {
+
+  return apiFetch<posLookupListResponse>(getPosLookupListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPosLookupListQueryKey = (params?: PosLookupListParams,) => {
+    return [
+    `/api/v1/admin/pos/lookup`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPosLookupListQueryOptions = <TData = Awaited<ReturnType<typeof posLookupList>>, TError = ErrorType<unknown>>(params?: PosLookupListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posLookupList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPosLookupListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof posLookupList>>> = ({ signal }) => posLookupList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof posLookupList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PosLookupListQueryResult = NonNullable<Awaited<ReturnType<typeof posLookupList>>>
+export type PosLookupListQueryError = ErrorType<unknown>
+
+
+export function usePosLookupList<TData = Awaited<ReturnType<typeof posLookupList>>, TError = ErrorType<unknown>>(
+ params: undefined |  PosLookupListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof posLookupList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posLookupList>>,
+          TError,
+          Awaited<ReturnType<typeof posLookupList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosLookupList<TData = Awaited<ReturnType<typeof posLookupList>>, TError = ErrorType<unknown>>(
+ params?: PosLookupListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posLookupList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posLookupList>>,
+          TError,
+          Awaited<ReturnType<typeof posLookupList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosLookupList<TData = Awaited<ReturnType<typeof posLookupList>>, TError = ErrorType<unknown>>(
+ params?: PosLookupListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posLookupList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosLookupList<TData = Awaited<ReturnType<typeof posLookupList>>, TError = ErrorType<unknown>>(
+ params?: PosLookupListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posLookupList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPosLookupListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type posQuoteCreateResponse200 = {
+  data: PosQuote
+  status: 200
+}
+
+export type posQuoteCreateResponseSuccess = (posQuoteCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posQuoteCreateResponse = (posQuoteCreateResponseSuccess)
+
+export const getPosQuoteCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/pos/quote`
+}
+
+export const posQuoteCreate = async (posQuoteInRequest: PosQuoteInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<posQuoteCreateResponse> => {
+
+  return apiFetch<posQuoteCreateResponse>(getPosQuoteCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(posQuoteInRequest)
+  }
+);}
+
+
+
+
+
+export const getPosQuoteCreateMutationKey = () => ['posQuoteCreate'] as const;
+
+export const getPosQuoteCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posQuoteCreate>>, TError,PosQuoteCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof posQuoteCreate>>, TError,PosQuoteCreateMutationVariables, TContext> => {
+
+const mutationKey = getPosQuoteCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof posQuoteCreate>>, PosQuoteCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  posQuoteCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PosQuoteCreateMutationResult = NonNullable<Awaited<ReturnType<typeof posQuoteCreate>>>
+    export type PosQuoteCreateMutationBody = PosQuoteInRequest
+    export type PosQuoteCreateMutationError = ErrorType<unknown>
+    export type PosQuoteCreateMutationVariables = {data: PosQuoteInRequest}
+
+    export const usePosQuoteCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posQuoteCreate>>, TError,PosQuoteCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof posQuoteCreate>>,
+        TError,
+        PosQuoteCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPosQuoteCreateMutationOptions(options), queryClient);
+    }
+
+export type posRecentListResponse200 = {
+  data: PosSale[]
+  status: 200
+}
+
+export type posRecentListResponseSuccess = (posRecentListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posRecentListResponse = (posRecentListResponseSuccess)
+
+export const getPosRecentListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/pos/recent`
+}
+
+export const posRecentList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<posRecentListResponse> => {
+
+  return apiFetch<posRecentListResponse>(getPosRecentListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPosRecentListQueryKey = () => {
+    return [
+    `/api/v1/admin/pos/recent`
+    ] as const;
+    }
+
+
+export const getPosRecentListQueryOptions = <TData = Awaited<ReturnType<typeof posRecentList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posRecentList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPosRecentListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof posRecentList>>> = ({ signal }) => posRecentList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof posRecentList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PosRecentListQueryResult = NonNullable<Awaited<ReturnType<typeof posRecentList>>>
+export type PosRecentListQueryError = ErrorType<unknown>
+
+
+export function usePosRecentList<TData = Awaited<ReturnType<typeof posRecentList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof posRecentList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posRecentList>>,
+          TError,
+          Awaited<ReturnType<typeof posRecentList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosRecentList<TData = Awaited<ReturnType<typeof posRecentList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posRecentList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posRecentList>>,
+          TError,
+          Awaited<ReturnType<typeof posRecentList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosRecentList<TData = Awaited<ReturnType<typeof posRecentList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posRecentList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosRecentList<TData = Awaited<ReturnType<typeof posRecentList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posRecentList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPosRecentListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type posSalesCreateResponse201 = {
+  data: PosSale
+  status: 201
+}
+
+export type posSalesCreateResponseSuccess = (posSalesCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type posSalesCreateResponse = (posSalesCreateResponseSuccess)
+
+export const getPosSalesCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/pos/sales`
+}
+
+export const posSalesCreate = async (posSaleInRequest: PosSaleInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<posSalesCreateResponse> => {
+
+  return apiFetch<posSalesCreateResponse>(getPosSalesCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(posSaleInRequest)
+  }
+);}
+
+
+
+
+
+export const getPosSalesCreateMutationKey = () => ['posSalesCreate'] as const;
+
+export const getPosSalesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posSalesCreate>>, TError,PosSalesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof posSalesCreate>>, TError,PosSalesCreateMutationVariables, TContext> => {
+
+const mutationKey = getPosSalesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof posSalesCreate>>, PosSalesCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  posSalesCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PosSalesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof posSalesCreate>>>
+    export type PosSalesCreateMutationBody = PosSaleInRequest
+    export type PosSalesCreateMutationError = ErrorType<unknown>
+    export type PosSalesCreateMutationVariables = {data: PosSaleInRequest}
+
+    export const usePosSalesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posSalesCreate>>, TError,PosSalesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof posSalesCreate>>,
+        TError,
+        PosSalesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPosSalesCreateMutationOptions(options), queryClient);
+    }
+
+export type posSalesReceiptRetrieveResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type posSalesReceiptRetrieveResponseSuccess = (posSalesReceiptRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posSalesReceiptRetrieveResponse = (posSalesReceiptRetrieveResponseSuccess)
+
+export const getPosSalesReceiptRetrieveUrl = (orderId: string,
+    params?: PosSalesReceiptRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/pos/sales/${orderId}/receipt?${stringifiedParams}` : `/api/v1/admin/pos/sales/${orderId}/receipt`
+}
+
+export const posSalesReceiptRetrieve = async (orderId: string,
+    params?: PosSalesReceiptRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<posSalesReceiptRetrieveResponse> => {
+
+  return apiFetch<posSalesReceiptRetrieveResponse>(getPosSalesReceiptRetrieveUrl(orderId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPosSalesReceiptRetrieveQueryKey = (orderId: string,
+    params?: PosSalesReceiptRetrieveParams,) => {
+    return [
+    `/api/v1/admin/pos/sales/${orderId}/receipt`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPosSalesReceiptRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof posSalesReceiptRetrieve>>, TError = ErrorType<unknown>>(orderId: string,
+    params?: PosSalesReceiptRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPosSalesReceiptRetrieveQueryKey(orderId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof posSalesReceiptRetrieve>>> = ({ signal }) => posSalesReceiptRetrieve(orderId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PosSalesReceiptRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof posSalesReceiptRetrieve>>>
+export type PosSalesReceiptRetrieveQueryError = ErrorType<unknown>
+
+
+export function usePosSalesReceiptRetrieve<TData = Awaited<ReturnType<typeof posSalesReceiptRetrieve>>, TError = ErrorType<unknown>>(
+ orderId: string,
+    params: undefined |  PosSalesReceiptRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posSalesReceiptRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posSalesReceiptRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosSalesReceiptRetrieve<TData = Awaited<ReturnType<typeof posSalesReceiptRetrieve>>, TError = ErrorType<unknown>>(
+ orderId: string,
+    params?: PosSalesReceiptRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posSalesReceiptRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posSalesReceiptRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosSalesReceiptRetrieve<TData = Awaited<ReturnType<typeof posSalesReceiptRetrieve>>, TError = ErrorType<unknown>>(
+ orderId: string,
+    params?: PosSalesReceiptRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosSalesReceiptRetrieve<TData = Awaited<ReturnType<typeof posSalesReceiptRetrieve>>, TError = ErrorType<unknown>>(
+ orderId: string,
+    params?: PosSalesReceiptRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPosSalesReceiptRetrieveQueryOptions(orderId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

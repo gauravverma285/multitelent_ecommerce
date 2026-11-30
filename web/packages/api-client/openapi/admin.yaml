@@ -3,6 +3,120 @@ info:
   title: Commerce Platform API
   version: 1.0.0
 paths:
+  /api/v1/admin/ai/product-copy:
+    post:
+      operationId: ai_product_copy_create
+      tags:
+      - ai
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCopyRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCopy'
+          description: ''
+  /api/v1/admin/ai/status:
+    get:
+      operationId: ai_status_retrieve
+      tags:
+      - ai
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiStatus'
+          description: ''
+  /api/v1/admin/analytics/export:
+    get:
+      operationId: analytics_export_retrieve
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        description: Start date (store timezone)
+      - in: query
+        name: interval
+        schema:
+          type: string
+          enum:
+          - day
+          - month
+          - week
+      - in: query
+        name: report
+        schema:
+          type: string
+          enum:
+          - categories
+          - coupons
+          - orders
+          - products
+          - series
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+        description: End date, inclusive
+      tags:
+      - analytics
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/v1/admin/analytics/sales:
+    get:
+      operationId: analytics_sales_retrieve
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        description: Start date (store timezone)
+      - in: query
+        name: interval
+        schema:
+          type: string
+          enum:
+          - day
+          - month
+          - week
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+        description: End date, inclusive
+      tags:
+      - analytics
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesReport'
+          description: ''
   /api/v1/admin/announcements:
     get:
       operationId: announcements_list
@@ -2247,6 +2361,173 @@ paths:
               schema:
                 $ref: '#/components/schemas/Transfer'
           description: ''
+  /api/v1/admin/marketing/coupons:
+    get:
+      operationId: marketing_coupons_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - marketing
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCouponList'
+          description: ''
+    post:
+      operationId: marketing_coupons_create
+      tags:
+      - marketing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coupon'
+          description: ''
+  /api/v1/admin/marketing/coupons/{id}:
+    get:
+      operationId: marketing_coupons_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this coupon.
+        required: true
+      tags:
+      - marketing
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coupon'
+          description: ''
+    patch:
+      operationId: marketing_coupons_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this coupon.
+        required: true
+      tags:
+      - marketing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCouponWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coupon'
+          description: ''
+    delete:
+      operationId: marketing_coupons_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this coupon.
+        required: true
+      tags:
+      - marketing
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/marketing/coupons/{id}/redemptions:
+    get:
+      operationId: marketing_coupons_redemptions_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this coupon.
+        required: true
+      tags:
+      - marketing
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Redemption'
+          description: ''
+  /api/v1/admin/marketing/settings:
+    get:
+      operationId: marketing_settings_retrieve
+      tags:
+      - marketing
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingSettings'
+          description: ''
+    patch:
+      operationId: marketing_settings_partial_update
+      tags:
+      - marketing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMarketingSettingsRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingSettings'
+          description: ''
   /api/v1/admin/marketplace/commission-rules:
     get:
       operationId: marketplace_commission_rules_list
@@ -2684,6 +2965,11 @@ paths:
       operationId: orders_list
       parameters:
       - in: query
+        name: channel
+        schema:
+          type: string
+        description: online or pos
+      - in: query
         name: page
         schema:
           type: integer
@@ -3018,6 +3304,129 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Permission'
+          description: ''
+  /api/v1/admin/pos/context:
+    get:
+      operationId: pos_context_retrieve
+      tags:
+      - pos
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosContext'
+          description: ''
+  /api/v1/admin/pos/lookup:
+    get:
+      operationId: pos_lookup_list
+      parameters:
+      - in: query
+        name: location
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Barcode, SKU or name
+      tags:
+      - pos
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PosItem'
+          description: ''
+  /api/v1/admin/pos/quote:
+    post:
+      operationId: pos_quote_create
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PosQuoteInRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosQuote'
+          description: ''
+  /api/v1/admin/pos/recent:
+    get:
+      operationId: pos_recent_list
+      tags:
+      - pos
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PosSale'
+          description: ''
+  /api/v1/admin/pos/sales:
+    post:
+      operationId: pos_sales_create
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PosSaleInRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosSale'
+          description: ''
+  /api/v1/admin/pos/sales/{order_id}/receipt:
+    get:
+      operationId: pos_sales_receipt_retrieve
+      parameters:
+      - in: query
+        name: change
+        schema:
+          type: string
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - pos
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
           description: ''
   /api/v1/admin/returns:
     get:
@@ -3900,6 +4309,8 @@ components:
           format: uuid
         number:
           type: string
+        channel:
+          type: string
         status:
           type: string
         status_label:
@@ -3931,6 +4342,16 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        coupon_code:
+          type: string
         shipping_total:
           type: string
           format: decimal
@@ -4003,11 +4424,14 @@ components:
       - billing_address
       - can_cancel
       - can_return
+      - channel
+      - coupon_code
       - created_at
       - currency
       - customer_name
       - customer_note
       - delivered_at
+      - discount_total
       - downloads
       - email
       - events
@@ -4027,6 +4451,7 @@ components:
       - seller_orders
       - shipments
       - shipping_address
+      - shipping_discount
       - shipping_total
       - status
       - status_label
@@ -4062,6 +4487,22 @@ components:
       - rating
       - status
       - title
+    AiStatus:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        configured:
+          type: boolean
+        daily_limit:
+          type: integer
+        used_today:
+          type: integer
+      required:
+      - configured
+      - daily_limit
+      - enabled
+      - used_today
     ApplyTemplateRequest:
       type: object
       properties:
@@ -4493,6 +4934,21 @@ components:
           type: string
         is_active:
           type: boolean
+    Channel:
+      type: object
+      properties:
+        channel:
+          type: string
+        orders:
+          type: integer
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - channel
+      - net
+      - orders
     CheckoutSettings:
       type: object
       properties:
@@ -4667,6 +5123,248 @@ components:
       required:
       - lines
       - location
+    Coupon:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        kind:
+          $ref: '#/components/schemas/CouponKindEnum'
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        buy_quantity:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        get_quantity:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        applies_to:
+          $ref: '#/components/schemas/CouponAppliesToEnum'
+        category_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        product_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        seller_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        customer_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        customer_emails:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        first_order_only:
+          type: boolean
+        min_subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        max_discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        usage_limit:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        per_customer_limit:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        times_used:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        auto_apply:
+          type: boolean
+        show_badge:
+          type: boolean
+        is_active:
+          type: boolean
+        status:
+          type: string
+          readOnly: true
+        discount_given:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - customer_emails
+      - discount_given
+      - id
+      - kind
+      - name
+      - status
+    CouponAppliesToEnum:
+      enum:
+      - all
+      - categories
+      - products
+      - sellers
+      type: string
+      description: |-
+        * `all` - Whole cart
+        * `categories` - Categories
+        * `products` - Products
+        * `sellers` - Sellers
+    CouponKindEnum:
+      enum:
+      - percentage
+      - fixed
+      - free_shipping
+      - buy_x_get_y
+      type: string
+      description: |-
+        * `percentage` - Percentage off
+        * `fixed` - Fixed amount off
+        * `free_shipping` - Free shipping
+        * `buy_x_get_y` - Buy X get Y
+    CouponPerformance:
+      type: object
+      properties:
+        name:
+          type: string
+        orders:
+          type: integer
+        discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        sales:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - discount
+      - name
+      - orders
+      - sales
+    CouponWriteRequest:
+      type: object
+      description: Documentation of the write body; validation happens in ``services.save_coupon``.
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        kind:
+          $ref: '#/components/schemas/CouponKindEnum'
+        value:
+          type: string
+          minLength: 1
+        buy_quantity:
+          type: integer
+          nullable: true
+        get_quantity:
+          type: integer
+          nullable: true
+        applies_to:
+          $ref: '#/components/schemas/CouponAppliesToEnum'
+        category_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        product_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        seller_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        customer_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        customer_emails:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Instead of customer_ids.
+        first_order_only:
+          type: boolean
+        min_subtotal:
+          type: string
+          nullable: true
+        max_discount:
+          type: string
+          nullable: true
+        usage_limit:
+          type: integer
+          nullable: true
+        per_customer_limit:
+          type: integer
+          nullable: true
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        auto_apply:
+          type: boolean
+        show_badge:
+          type: boolean
+        is_active:
+          type: boolean
+      required:
+      - kind
+      - name
     CustomerSellerOrder:
       type: object
       properties:
@@ -5046,6 +5744,18 @@ components:
       - reorder_point
       - suggested_quantity
       - variant
+    MarketingSettings:
+      type: object
+      properties:
+        abandoned_cart_enabled:
+          type: boolean
+        abandoned_cart_hours:
+          type: integer
+          maximum: 72
+          minimum: 1
+      required:
+      - abandoned_cart_enabled
+      - abandoned_cart_hours
     MatrixRequest:
       type: object
       properties:
@@ -5387,6 +6097,10 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
         shipped_quantity:
           type: integer
         returned_quantity:
@@ -5401,6 +6115,7 @@ components:
           type: boolean
       required:
       - customization
+      - discount_amount
       - id
       - is_downloadable
       - line_total
@@ -5446,6 +6161,8 @@ components:
           format: uuid
         number:
           type: string
+        channel:
+          type: string
         status:
           type: string
         status_label:
@@ -5472,6 +6189,7 @@ components:
           type: string
           readOnly: true
       required:
+      - channel
       - created_at
       - currency
       - customer_name
@@ -5770,6 +6488,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Count'
+    PaginatedCouponList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Coupon'
     PaginatedDocumentList:
       type: object
       required:
@@ -6236,6 +6977,84 @@ components:
           nullable: true
         return_window_days:
           type: integer
+    PatchedCouponWriteRequest:
+      type: object
+      description: Documentation of the write body; validation happens in ``services.save_coupon``.
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        kind:
+          $ref: '#/components/schemas/CouponKindEnum'
+        value:
+          type: string
+          minLength: 1
+        buy_quantity:
+          type: integer
+          nullable: true
+        get_quantity:
+          type: integer
+          nullable: true
+        applies_to:
+          $ref: '#/components/schemas/CouponAppliesToEnum'
+        category_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        product_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        seller_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        customer_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        customer_emails:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          description: Instead of customer_ids.
+        first_order_only:
+          type: boolean
+        min_subtotal:
+          type: string
+          nullable: true
+        max_discount:
+          type: string
+          nullable: true
+        usage_limit:
+          type: integer
+          nullable: true
+        per_customer_limit:
+          type: integer
+          nullable: true
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        auto_apply:
+          type: boolean
+        show_badge:
+          type: boolean
+        is_active:
+          type: boolean
     PatchedLocationWriteRequest:
       type: object
       properties:
@@ -6265,6 +7084,15 @@ components:
           type: boolean
         fulfils_online:
           type: boolean
+    PatchedMarketingSettingsRequest:
+      type: object
+      properties:
+        abandoned_cart_enabled:
+          type: boolean
+        abandoned_cart_hours:
+          type: integer
+          maximum: 72
+          minimum: 1
     PatchedModuleToggleRequest:
       type: object
       properties:
@@ -6440,6 +7268,31 @@ components:
         free_above:
           type: string
           nullable: true
+    PaymentMethod:
+      type: object
+      properties:
+        payment_method:
+          type: string
+        orders:
+          type: integer
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - net
+      - orders
+      - payment_method
+    PaymentMethodEnum:
+      enum:
+      - cash
+      - upi
+      - card
+      type: string
+      description: |-
+        * `cash` - cash
+        * `upi` - upi
+        * `card` - card
     PaymentRecord:
       type: object
       properties:
@@ -6623,6 +7476,226 @@ components:
       - limit
       - resource
       - used
+    PosContext:
+      type: object
+      properties:
+        locations:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosLocation'
+        payment_methods:
+          type: array
+          items:
+            type: string
+      required:
+      - locations
+      - payment_methods
+    PosItem:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        product:
+          type: string
+        label:
+          type: string
+        sku:
+          type: string
+        barcode:
+          type: string
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        track_inventory:
+          type: boolean
+        available:
+          type: integer
+          nullable: true
+        exact:
+          type: boolean
+      required:
+      - available
+      - barcode
+      - exact
+      - label
+      - price
+      - product
+      - sku
+      - track_inventory
+      - variant
+    PosLineInRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          maximum: 999
+          minimum: 1
+      required:
+      - quantity
+      - variant
+    PosLocation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+      required:
+      - id
+      - name
+      - type
+    PosQuote:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosQuoteLine'
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        coupon:
+          type: string
+        customer_email:
+          type: string
+      required:
+      - coupon
+      - customer_email
+      - discount_total
+      - lines
+      - subtotal
+      - total
+    PosQuoteInRequest:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosLineInRequest'
+        customer_email:
+          type: string
+        coupon_code:
+          type: string
+      required:
+      - lines
+      - location
+    PosQuoteLine:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        product:
+          type: string
+        label:
+          type: string
+        sku:
+          type: string
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        quantity:
+          type: integer
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        available:
+          type: integer
+          nullable: true
+      required:
+      - available
+      - discount
+      - label
+      - line_total
+      - product
+      - quantity
+      - sku
+      - unit_price
+      - variant
+    PosSale:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        payment_method:
+          type: string
+        change_due:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        location:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - change_due
+      - created_at
+      - id
+      - location
+      - number
+      - payment_method
+      - total
+    PosSaleInRequest:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosLineInRequest'
+        customer_email:
+          type: string
+        coupon_code:
+          type: string
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        cash_tendered:
+          type: string
+          nullable: true
+        payment_reference:
+          type: string
+          description: UPI / terminal reference (no card data).
+      required:
+      - lines
+      - location
+      - payment_method
     PrincipalTypeEnum:
       enum:
       - platform_staff
@@ -6647,6 +7720,27 @@ components:
         * `normal` - Normal
         * `high` - High
         * `urgent` - Urgent
+    ProductCopy:
+      type: object
+      properties:
+        description:
+          type: string
+        seo_title:
+          type: string
+        seo_description:
+          type: string
+      required:
+      - description
+      - seo_description
+      - seo_title
+    ProductCopyRequestRequest:
+      type: object
+      properties:
+        product:
+          type: string
+          format: uuid
+      required:
+      - product
     ProductDetail:
       type: object
       properties:
@@ -7191,6 +8285,39 @@ components:
             type: integer
           nullable: true
           description: '{line id: quantity}; omit to receive everything'
+    Redemption:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        order_id:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        customer_email:
+          type: string
+        discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - customer_email
+      - discount
+      - id
+      - order_id
+      - order_number
     RefreshRequest:
       type: object
       properties:
@@ -7400,6 +8527,57 @@ components:
             $ref: '#/components/schemas/GrantRequest'
       required:
       - name
+    SalesReport:
+      type: object
+      properties:
+        to:
+          type: string
+          format: date
+        timezone:
+          type: string
+        interval:
+          type: string
+        summary:
+          $ref: '#/components/schemas/Summary'
+        series:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeriesPoint'
+        top_products:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopProduct'
+        top_categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopCategory'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Channel'
+        payment_methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethod'
+        coupons:
+          type: array
+          items:
+            $ref: '#/components/schemas/CouponPerformance'
+        from:
+          type: string
+          format: date
+      required:
+      - channels
+      - coupons
+      - from
+      - interval
+      - payment_methods
+      - series
+      - summary
+      - timezone
+      - to
+      - top_categories
+      - top_products
     ScheduleRequest:
       type: object
       properties:
@@ -7643,6 +8821,32 @@ components:
         * `dispatched` - Dispatched
         * `delivered` - Delivered
         * `cancelled` - Cancelled
+    SeriesPoint:
+      type: object
+      properties:
+        period:
+          type: string
+          format: date
+        orders:
+          type: integer
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        discounts:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        refunds:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - discounts
+      - net
+      - orders
+      - period
+      - refunds
     Settings:
       type: object
       properties:
@@ -7998,6 +9202,55 @@ components:
         * `week` - Week
         * `month` - Month
         * `year` - Year
+    Summary:
+      type: object
+      properties:
+        orders:
+          type: integer
+        units:
+          type: integer
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        discounts:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        shipping:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        refunds:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        average_order_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        customers_new:
+          type: integer
+        customers_returning:
+          type: integer
+        guest_or_walk_in_orders:
+          type: integer
+      required:
+      - average_order_value
+      - customers_new
+      - customers_returning
+      - discounts
+      - gross
+      - guest_or_walk_in_orders
+      - net
+      - orders
+      - refunds
+      - shipping
+      - units
     Supplier:
       type: object
       properties:
@@ -8433,6 +9686,36 @@ components:
       description: |-
         * `cookie` - cookie
         * `body` - body
+    TopCategory:
+      type: object
+      properties:
+        category:
+          type: string
+        units:
+          type: integer
+        sales:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - category
+      - sales
+      - units
+    TopProduct:
+      type: object
+      properties:
+        product_name:
+          type: string
+        units:
+          type: integer
+        sales:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - product_name
+      - sales
+      - units
     Transfer:
       type: object
       properties:

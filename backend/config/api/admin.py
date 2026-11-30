@@ -4,12 +4,16 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from apps.accounts.api import views as auth
+from apps.ai import api as ai
+from apps.analytics import api as analytics
 from apps.audit.api import TenantAuditLogViewSet
 from apps.builder import api as builder
 from apps.catalog import api as catalog
 from apps.inventory import api as inventory
 from apps.marketplace import api as marketplace
 from apps.orders import api as orders
+from apps.pos import api as pos
+from apps.promotions import api as promotions
 from apps.rbac.api import (
     TenantPermissionCatalogViewSet,
     TenantRoleViewSet,
@@ -58,6 +62,7 @@ router.register(
     "marketplace/seller-orders", marketplace.AdminSellerOrderViewSet, basename="mp-order"
 )
 router.register("settings/shipping-zones", marketplace.ShippingZoneViewSet, basename="zone")
+router.register("marketing/coupons", promotions.CouponViewSet, basename="coupon")
 
 app_name = "admin"
 
@@ -127,6 +132,31 @@ urlpatterns = [
         "api/v1/admin/settings/checkout",
         orders.CheckoutSettingsView.as_view(),
         name="checkout-settings",
+    ),
+    path("api/v1/admin/ai/status", ai.AiStatusView.as_view(), name="ai-status"),
+    path("api/v1/admin/ai/product-copy", ai.ProductCopyView.as_view(), name="ai-product-copy"),
+    path(
+        "api/v1/admin/analytics/sales", analytics.SalesReportView.as_view(), name="analytics-sales"
+    ),
+    path(
+        "api/v1/admin/analytics/export",
+        analytics.ReportExportView.as_view(),
+        name="analytics-export",
+    ),
+    path("api/v1/admin/pos/context", pos.PosContextView.as_view(), name="pos-context"),
+    path("api/v1/admin/pos/lookup", pos.PosLookupView.as_view(), name="pos-lookup"),
+    path("api/v1/admin/pos/quote", pos.PosQuoteView.as_view(), name="pos-quote"),
+    path("api/v1/admin/pos/sales", pos.PosSaleView.as_view(), name="pos-sales"),
+    path("api/v1/admin/pos/recent", pos.PosRecentView.as_view(), name="pos-recent"),
+    path(
+        "api/v1/admin/pos/sales/<uuid:order_id>/receipt",
+        pos.PosReceiptView.as_view(),
+        name="pos-receipt",
+    ),
+    path(
+        "api/v1/admin/marketing/settings",
+        promotions.MarketingSettingsView.as_view(),
+        name="marketing-settings",
     ),
     path(
         "api/v1/admin/marketplace/settings",

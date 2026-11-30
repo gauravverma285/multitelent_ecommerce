@@ -119,13 +119,16 @@ def invoice_pdf(order: Order, store_name: str) -> bytes:
             d.text(f"{c.get('label', '')}: {c.get('value', '')}"[:90], size=7.5)
     d.newline(3)
     d.c.line(RIGHT - 80 * mm, d.y, RIGHT, d.y)
+    offer = f" ({order.coupon_code})" if order.coupon_code else ""
     for label, value, bold in (
         ("Subtotal", order.subtotal, False),
-        ("Shipping", order.shipping_total, False),
+        (f"Discount{offer}", -order.discount_total, False),
+        ("Shipping", order.shipping_total + order.shipping_discount, False),
+        (f"Shipping discount{offer}", -order.shipping_discount, False),
         ("Total", order.total, True),
         ("Refunded", order.refunded_total, False),
     ):
-        if label == "Refunded" and not value:
+        if label.startswith(("Refunded", "Discount", "Shipping discount")) and not value:
             continue
         d.newline(5)
         d.text(label, x=RIGHT - 80 * mm, bold=bold)
@@ -214,5 +217,58 @@ def shipping_label_pdf(shipment, store_name: str, sender: dict | None = None) ->
     barcode.drawOn(c, (w - barcode.width) / 2, 30)
     c.setFont("Helvetica", 8)
     c.drawCentredString(w / 2, 18, shipment.number)
+    c.save()
+    return buf.getvalue()
+
+
+def receipt_pdf(order: Order, store_name: str, change_due: Decimal | None = None) -> bytes:
+    """80 mm point-of-sale receipt; the page height grows with the number of lines."""
+    lines = list(order.lines.all())
+    width = 80 * mm
+    height = (95 + 9 * len(lines) + (10 if order.discount_total else 0)) * mm
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=(width, height))
+    c.setTitle(f"Receipt {order.number}")
+    left, right = 4 * mm, width - 4 * mm
+    y = height - 8 * mm
+
+    def row(text: str, value: str = "", *, bold: bool = False, size: float = 8) -> None:
+        nonlocal y
+        c.setFont("Helvetica-Bold" if bold else "Helvetica", size)
+        c.drawString(left, y, text[:42])
+        if value:
+            c.drawRightString(right, y, value)
+        y -= size * 0.5 * mm + 2.2 * mm
+
+    c.setFont("Helvetica-Bold", 11)
+    c.drawCentredString(width / 2, y, store_name[:32])
+    y -= 6 * mm
+    loc = order.shipping_address or {}
+    for text in _address({k: loc.get(k, "") for k in ("line1", "city", "state", "postal_code")}):
+        c.setFont("Helvetica", 7.5)
+        c.drawCentredString(width / 2, y, text[:48])
+        y -= 3.6 * mm
+    y -= 2 * mm
+    row(f"Receipt {order.number}")
+    row(order.created_at.strftime("%d %b %Y %H:%M"))
+    c.line(left, y + 1.5 * mm, right, y + 1.5 * mm)
+    y -= 1 * mm
+    for ln in lines:
+        row(f"{ln.quantity} x {ln.product_name}"[:40], _money(order, ln.line_total))
+        if ln.variant_label:
+            row(f"   {ln.variant_label}"[:40], size=7)
+    c.line(left, y + 1.5 * mm, right, y + 1.5 * mm)
+    y -= 1 * mm
+    row("Subtotal", _money(order, order.subtotal))
+    if order.discount_total:
+        code = f" ({order.coupon_code})" if order.coupon_code else ""
+        row(f"Discount{code}", "-" + _money(order, order.discount_total))
+    row("Total", _money(order, order.total), bold=True, size=10)
+    row(f"Paid: {order.get_payment_method_display()}")
+    if change_due:
+        row("Change", _money(order, change_due))
+    y -= 2 * mm
+    c.setFont("Helvetica", 7.5)
+    c.drawCentredString(width / 2, y, "Prices include taxes. Thank you!")
     c.save()
     return buf.getvalue()

@@ -81,8 +81,8 @@ test("owner turns the marketplace on (never automatic)", async ({ page }) => {
   await expect(page.getByText("This store is not accepting sellers right now.")).toBeVisible();
 
   await page.goto(adminUrl(slug, "/modules"));
-  await page.getByRole("button", { name: "Turn on" }).click();
-  await expect(page.getByRole("button", { name: "Turn off" })).toBeVisible();
+  await page.getByRole("button", { name: "Turn on Multi-vendor marketplace" }).click();
+  await expect(page.getByRole("button", { name: "Turn off Multi-vendor marketplace" })).toBeVisible();
   await page.goto(adminUrl(slug, "/marketplace"));
   await page.getByRole("button", { name: "Turn marketplace on" }).click();
   await expect(page.getByText("On", { exact: true })).toBeVisible();

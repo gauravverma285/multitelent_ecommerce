@@ -32,3 +32,29 @@ if PAYMENTS_SIMULATOR:  # noqa: F405
     from django.core.exceptions import ImproperlyConfigured
 
     raise ImproperlyConfigured("PAYMENTS_SIMULATOR must never be enabled in production.")
+
+# `check --deploy` items that are deliberate:
+# - security.W003: Django's CSRF middleware is not used; cookie-authenticated API calls are
+#   protected by the double-submit X-CSRF-Token check in the auth layer (see ADR 0002).
+# - security.W021: HSTS preload is opt-in (SECURE_HSTS_PRELOAD=true) once the domain owner has
+#   confirmed every subdomain serves HTTPS; preloading is hard to undo.
+# - drf_spectacular.W001: operationId clashes only exist in the combined schema; the published
+#   per-namespace schemas (scripts/export_openapi.sh) are generated strictly in CI.
+SILENCED_SYSTEM_CHECKS = [
+    *SILENCED_SYSTEM_CHECKS,  # noqa: F405
+    "security.W003",
+    "drf_spectacular.W001",
+    *([] if SECURE_HSTS_PRELOAD else ["security.W021"]),
+]
+
+# Optional error reporting: set SENTRY_DSN to enable. No personal data is sent.
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment=env("SENTRY_ENVIRONMENT", default="production"),
+        traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
+        send_default_pii=False,
+    )

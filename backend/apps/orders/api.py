@@ -66,6 +66,7 @@ class CartLineSerializer(serializers.Serializer):
     unit_price = serializers.DecimalField(max_digits=12, decimal_places=2)
     quantity = serializers.IntegerField()
     line_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    discount = serializers.DecimalField(max_digits=12, decimal_places=2)
     status = serializers.ChoiceField(choices=["ok", "unavailable", "out_of_stock"])
     customization = CartCustomizationSerializer(many=True)
     image_url = serializers.CharField(allow_null=True)
@@ -76,16 +77,34 @@ class CartProblemSerializer(serializers.Serializer):
     problem = serializers.CharField()
 
 
+class AppliedCouponSerializer(serializers.Serializer):
+    code = serializers.CharField(help_text="Empty for an automatic promotion.")
+    name = serializers.CharField()
+    description = serializers.CharField()
+    automatic = serializers.BooleanField()
+
+
 class CartSerializer(serializers.Serializer):
     lines = CartLineSerializer(many=True)
     subtotal = serializers.DecimalField(max_digits=12, decimal_places=2)
-    shipping_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    discount_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    shipping_discount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    shipping_total = serializers.DecimalField(
+        max_digits=12, decimal_places=2, help_text="After any free-shipping offer."
+    )
+    coupon = AppliedCouponSerializer(allow_null=True)
+    coupon_code = serializers.CharField(help_text="The code the shopper entered, if any.")
+    coupon_problem = serializers.CharField(help_text="Why the entered code does not apply.")
     total = serializers.DecimalField(max_digits=12, decimal_places=2)
     problems = CartProblemSerializer(many=True)
     item_count = serializers.IntegerField()
     cart_token = serializers.CharField(
         required=False, help_text="Mobile clients only (X-Cart-Client: mobile)."
     )
+
+
+class CouponCodeSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=60)
 
 
 class AddToCartSerializer(serializers.Serializer):
@@ -150,6 +169,7 @@ class OrderLineSerializer(serializers.Serializer):
     unit_price = serializers.DecimalField(max_digits=12, decimal_places=2)
     quantity = serializers.IntegerField()
     line_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    discount_amount = serializers.DecimalField(max_digits=12, decimal_places=2)
     shipped_quantity = serializers.IntegerField()
     returned_quantity = serializers.IntegerField()
     customization = CartCustomizationSerializer(many=True)
@@ -219,6 +239,7 @@ class CustomerSellerOrderSerializer(serializers.Serializer):
 class OrderSummarySerializer(serializers.Serializer):
     id = serializers.UUIDField()
     number = serializers.CharField()
+    channel = serializers.CharField()
     status = serializers.CharField()
     status_label = serializers.CharField(source="get_status_display")
     payment_method = serializers.CharField()
@@ -240,6 +261,9 @@ class OrderSummarySerializer(serializers.Serializer):
 class OrderDetailSerializer(OrderSummarySerializer):
     payment_status_label = serializers.CharField(source="get_payment_status_display")
     subtotal = serializers.DecimalField(max_digits=12, decimal_places=2)
+    discount_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    shipping_discount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    coupon_code = serializers.CharField()
     shipping_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     refunded_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     phone = serializers.CharField()
@@ -426,7 +450,12 @@ class CartView(_PublicOrCustomer):
                     {
                         "lines": [],
                         "subtotal": 0,
+                        "discount_total": 0,
+                        "shipping_discount": 0,
                         "shipping_total": 0,
+                        "coupon": None,
+                        "coupon_code": "",
+                        "coupon_problem": "",
                         "total": 0,
                         "problems": [],
                         "item_count": 0,
@@ -482,6 +511,29 @@ class CartLineView(_PublicOrCustomer):
             services.set_quantity(cart, line_id, 0)
         except services.OrderError as exc:
             _raise(exc)
+        return _cart_response(request, cart, None)
+
+
+class CartCouponView(_PublicOrCustomer):
+    """Apply or remove a coupon code. The discount itself is always computed by the server."""
+
+    @extend_schema(request=CouponCodeSerializer, responses={200: CartSerializer})
+    def post(self, request: Request) -> Response:
+        data = CouponCodeSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        cart, token = services.get_or_create_cart(_customer(request), _token(request))
+        try:
+            services.set_coupon(cart, data.validated_data["code"])
+        except services.OrderError as exc:
+            _raise(exc)
+        return _cart_response(request, cart, token)
+
+    @extend_schema(responses={200: CartSerializer})
+    def delete(self, request: Request) -> Response:
+        cart = services.find_cart(_customer(request), _token(request))
+        if cart is None:
+            raise ApiError("Your cart is empty.", "not_found", 404)
+        services.set_coupon(cart, "")
         return _cart_response(request, cart, None)
 
 
@@ -810,6 +862,8 @@ class AdminOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Tenant
             qs = qs.filter(status=p["status"])
         if p.get("payment_status") in Order.PaymentStatus.values:
             qs = qs.filter(payment_status=p["payment_status"])
+        if p.get("channel") in Order.Channel.values:
+            qs = qs.filter(channel=p["channel"])
         q = (p.get("q") or "").strip()[:100]
         if q:
             qs = qs.filter(
@@ -835,6 +889,7 @@ class AdminOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Tenant
         parameters=[
             OpenApiParameter("status", OpenApiTypes.STR),
             OpenApiParameter("payment_status", OpenApiTypes.STR),
+            OpenApiParameter("channel", OpenApiTypes.STR, description="online or pos"),
             OpenApiParameter("q", OpenApiTypes.STR),
             OpenApiParameter("page", OpenApiTypes.INT),
         ],

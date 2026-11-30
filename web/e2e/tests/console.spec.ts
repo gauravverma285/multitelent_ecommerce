@@ -79,8 +79,8 @@ test("create a store, owner accepts the invitation and signs in", async ({ page 
   await page.getByRole("link", { name: "Modules" }).click();
   const mv = page.locator("div").filter({ hasText: /^Multi-vendor marketplace/ }).first();
   await expect(mv).toBeVisible();
-  await page.getByRole("button", { name: "Turn on" }).click();
-  await expect(page.getByRole("button", { name: "Turn off" })).toBeVisible();
+  await page.getByRole("button", { name: "Turn on Multi-vendor marketplace" }).click();
+  await expect(page.getByRole("button", { name: "Turn off Multi-vendor marketplace" })).toBeVisible();
 });
 
 test("custom domain shows the DNS record to publish", async ({ page }) => {

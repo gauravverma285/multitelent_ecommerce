@@ -27,6 +27,9 @@ class Payment(TenantOwnedModel):
     class Method(models.TextChoices):
         RAZORPAY = "razorpay", "Online (Razorpay)"
         COD = "cod", "Cash on delivery"
+        CASH = "cash", "Cash (in store)"
+        UPI = "upi", "UPI (in store)"
+        CARD = "card", "Card (in store)"
 
     class Status(models.TextChoices):
         CREATED = "created", "Awaiting payment"

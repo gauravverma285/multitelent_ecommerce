@@ -11,6 +11,7 @@ import { useSession } from "@/features/auth/require-session";
 import { MediaLibrary } from "@/features/builder/media-picker";
 
 import { type Attribute, errorText, useApplicableAttributes, useCatalogMutations, useCategories, useProduct, useProducts } from "./api";
+import { AiAssist } from "./ai-assist";
 import { AttributeInput } from "./attribute-input";
 import { categoryLabel } from "./categories-screen";
 import { CatalogNav } from "./catalog-nav";
@@ -123,6 +124,7 @@ function ProductEditor({ detail }: { detail: adminApi.ProductDetail | null }) {
               <Field label="Description" htmlFor="p-description" error={err("description")}>
                 <Textarea id="p-description" className="min-h-32" value={form.description} onChange={(e) => set("description", e.target.value)} />
               </Field>
+              {editable ? <AiAssist productId={detail?.id ?? null} dirty={Boolean(detail) && !saved && JSON.stringify(form) !== JSON.stringify(fromDetail(detail!))} onUse={(k, v) => set(k, v)} /> : null}
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Product type" htmlFor="p-type" error={err("type")}>
                   <Select id="p-type" value={form.type} onChange={(e) => {

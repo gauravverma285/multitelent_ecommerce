@@ -291,10 +291,11 @@ def test_seller_realm_isolation_and_suspension(client, market, tenant_a, make_cu
 def test_other_tenant_cannot_reach_sellers(client, market, tenant_a, tenant_b) -> None:
     a = onboard(client, market["staff"], tenant_a)
     # The seller account exists only in tenant A.
-    assert login(
-        client, prefix=SP, host_name=host("beta"), email="craft@example.com"
-    ).status_code in (401, 404)
-    assert seller_call(client, "get", "/profile", a["token"], slug="beta").status_code in (401, 404)
+    assert (
+        login(client, prefix=SP, host_name=host("bravo"), email="craft@example.com").status_code
+        == 401
+    )  # no such seller account in the other store
+    assert seller_call(client, "get", "/profile", a["token"], slug="bravo").status_code == 401
     with tenant_context(tenant_b.tenant):
         assert Seller.objects.count() == 0
 

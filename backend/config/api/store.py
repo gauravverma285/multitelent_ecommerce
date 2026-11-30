@@ -9,6 +9,7 @@ from apps.catalog import api as catalog
 from apps.customers import api as customers
 from apps.marketplace import api as marketplace
 from apps.orders import api as orders
+from apps.promotions import api as promotions
 from apps.tenancy.api.views import StoreBootstrapView
 
 router = SimpleRouter(trailing_slash=False)
@@ -83,6 +84,12 @@ urlpatterns = [
         name="seller-review",
     ),
     path("api/v1/store/cart/lines", orders.CartLinesView.as_view(), name="cart-lines"),
+    path("api/v1/store/cart/coupon", orders.CartCouponView.as_view(), name="cart-coupon"),
+    path(
+        "api/v1/store/marketing/unsubscribe",
+        promotions.UnsubscribeView.as_view(),
+        name="marketing-unsubscribe",
+    ),
     path("api/v1/store/cart/lines/<uuid:line_id>", orders.CartLineView.as_view(), name="cart-line"),
     path("api/v1/store/checkout", orders.CheckoutView.as_view(), name="checkout"),
     path(

@@ -31,6 +31,7 @@ class Cart(TenantOwnedModel):
     # SHA-256 of the guest cart token (the token itself lives only in the shopper's cookie).
     # NULL for customer carts (NULLs never collide in the unique constraint below).
     token_hash = models.CharField(max_length=64, null=True, blank=True)  # noqa: DJ001
+    coupon_code = models.CharField(max_length=40, blank=True)  # entered by the shopper (Phase 10)
 
     class Meta:
         db_table = "orders_cart"
@@ -78,6 +79,14 @@ class Order(TenantOwnedModel):
     class PaymentMethod(models.TextChoices):
         RAZORPAY = "razorpay", "Online (Razorpay)"
         COD = "cod", "Cash on delivery"
+        # Point of sale (Phase 10): recorded tender; the card terminal is outside the system.
+        CASH = "cash", "Cash (in store)"
+        UPI = "upi", "UPI (in store)"
+        CARD = "card", "Card (in store)"
+
+    class Channel(models.TextChoices):
+        ONLINE = "online", "Online store"
+        POS = "pos", "Point of sale"
 
     class PaymentStatus(models.TextChoices):
         UNPAID = "unpaid", "Unpaid"
@@ -88,6 +97,12 @@ class Order(TenantOwnedModel):
         VOID = "void", "Not charged"
 
     number = models.CharField(max_length=20)
+    channel = models.CharField(max_length=10, choices=Channel.choices, default=Channel.ONLINE)
+    # POS: the shop location the sale was rung up at, and by whom.
+    location = models.ForeignKey(
+        "inventory.Location", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    created_by_id = models.UUIDField(null=True, blank=True)
     customer = models.ForeignKey(
         "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="orders"
     )
@@ -99,6 +114,10 @@ class Order(TenantOwnedModel):
     currency = models.CharField(max_length=3, default="INR")
     subtotal = models.DecimalField(max_digits=12, decimal_places=2)
     shipping_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    # Phase 10 promotions: discount on items (allocated to lines) and on shipping, and the offer.
+    discount_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    shipping_discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    coupon_code = models.CharField(max_length=40, blank=True)
     total = models.DecimalField(max_digits=12, decimal_places=2)
     refunded_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     shipping_address = models.JSONField()
@@ -115,7 +134,12 @@ class Order(TenantOwnedModel):
         constraints = [
             models.UniqueConstraint(fields=["tenant", "number"], name="uniq_order_number"),
             models.CheckConstraint(
-                condition=Q(total=F("subtotal") + F("shipping_total")), name="order_total_adds_up"
+                condition=Q(total=F("subtotal") - F("discount_total") + F("shipping_total")),
+                name="order_total_adds_up",
+            ),
+            models.CheckConstraint(
+                condition=Q(discount_total__gte=0) & Q(discount_total__lte=F("subtotal")),
+                name="order_discount_within_subtotal",
             ),
             models.CheckConstraint(
                 condition=Q(refunded_total__gte=0) & Q(refunded_total__lte=F("total")),
@@ -125,6 +149,7 @@ class Order(TenantOwnedModel):
         indexes = [
             models.Index(fields=["tenant", "status", "-created_at"]),
             models.Index(fields=["tenant", "customer"]),
+            models.Index(fields=["tenant", "-created_at"]),  # analytics date ranges
         ]
 
     def __str__(self) -> str:
@@ -145,6 +170,7 @@ class OrderLine(TenantOwnedModel):
     unit_price = models.DecimalField(max_digits=12, decimal_places=2)
     quantity = models.PositiveSmallIntegerField()
     line_total = models.DecimalField(max_digits=12, decimal_places=2)
+    discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # Phase 10
     shipped_quantity = models.PositiveSmallIntegerField(default=0)
     returned_quantity = models.PositiveSmallIntegerField(default=0)
     customization = models.JSONField(default=list, blank=True)  # [{"label":..., "value":...}]
@@ -157,6 +183,11 @@ class OrderLine(TenantOwnedModel):
     commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     commission_rule = models.CharField(max_length=60, blank=True)
     position = models.PositiveSmallIntegerField(default=0)
+
+    @property
+    def net_total(self):  # type: ignore[no-untyped-def]
+        """What the customer paid for this line (after its share of the discount)."""
+        return self.line_total - self.discount_amount
 
     class Meta:
         db_table = "orders_order_line"
@@ -174,6 +205,10 @@ class OrderLine(TenantOwnedModel):
             ),
             models.CheckConstraint(
                 condition=Q(line_total=F("unit_price") * F("quantity")), name="order_line_total"
+            ),
+            models.CheckConstraint(
+                condition=Q(discount_amount__gte=0) & Q(discount_amount__lte=F("line_total")),
+                name="order_line_discount_within_total",
             ),
         ]
 

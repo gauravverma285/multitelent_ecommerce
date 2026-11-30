@@ -52,6 +52,12 @@ class Cart {
     required this.total,
     required this.itemCount,
     required this.hasProblems,
+    this.discount = '0.00',
+    this.shippingDiscount = '0.00',
+    this.couponCode = '',
+    this.couponName = '',
+    this.couponAutomatic = false,
+    this.couponProblem = '',
   });
 
   factory Cart.fromJson(Map<String, dynamic> j) => Cart(
@@ -61,6 +67,12 @@ class Cart {
     total: _s(j['total']),
     itemCount: j['item_count'] as int? ?? 0,
     hasProblems: (j['problems'] as List? ?? []).isNotEmpty,
+    discount: _s(j['discount_total'] ?? '0.00'),
+    shippingDiscount: _s(j['shipping_discount'] ?? '0.00'),
+    couponCode: j['coupon_code'] as String? ?? '',
+    couponName: (j['coupon'] as Map?)?['name'] as String? ?? '',
+    couponAutomatic: (j['coupon'] as Map?)?['automatic'] == true,
+    couponProblem: j['coupon_problem'] as String? ?? '',
   );
 
   final List<CartLine> lines;
@@ -69,6 +81,14 @@ class Cart {
   final String total;
   final int itemCount;
   final bool hasProblems;
+
+  /// Phase 10 promotions: amounts computed by the server.
+  final String discount;
+  final String shippingDiscount;
+  final String couponCode; // the code the shopper entered ('' if none)
+  final String couponName; // the applied offer (code or automatic promotion)
+  final bool couponAutomatic;
+  final String couponProblem;
 }
 
 class OrderSummary {
@@ -160,6 +180,17 @@ class OrderRepository {
       '$_p/cart/lines/$lineId',
       data: {'quantity': quantity},
     );
+    return Cart.fromJson(res.data!);
+  });
+
+  /// Apply a discount code (throws [ApiException] with a `code` field error when it does not apply).
+  Future<Cart> applyCoupon(String code) => _guard(() async {
+    final res = await _dio.post<Map<String, dynamic>>('$_p/cart/coupon', data: {'code': code});
+    return Cart.fromJson(res.data!);
+  });
+
+  Future<Cart> removeCoupon() => _guard(() async {
+    final res = await _dio.delete<Map<String, dynamic>>('$_p/cart/coupon');
     return Cart.fromJson(res.data!);
   });
 

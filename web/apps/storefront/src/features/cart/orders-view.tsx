@@ -113,7 +113,8 @@ export function OrderView({ number }: { number: string }) {
         </ul>
         <div className="ml-auto grid w-64 gap-1 text-sm">
           <div className="flex justify-between"><span>Subtotal</span><span>{formatMoney(o.subtotal, currency)}</span></div>
-          <div className="flex justify-between"><span>Shipping</span><span>{formatMoney(o.shipping_total, currency)}</span></div>
+          {Number(o.discount_total) ? <div className="flex justify-between text-green-700"><span>Discount{o.coupon_code ? ` (${o.coupon_code})` : ""}</span><span>−{formatMoney(o.discount_total, currency)}</span></div> : null}
+          <div className="flex justify-between"><span>Shipping</span><span>{Number(o.shipping_total) ? formatMoney(o.shipping_total, currency) : "Free"}</span></div>
           <div className="flex justify-between font-semibold"><span>Total</span><span>{formatMoney(o.total, currency)}</span></div>
           {Number(o.refunded_total) ? <div className="flex justify-between text-green-700"><span>Refunded</span><span>{formatMoney(o.refunded_total, currency)}</span></div> : null}
         </div>

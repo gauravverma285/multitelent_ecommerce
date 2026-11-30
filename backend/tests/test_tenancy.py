@@ -121,6 +121,8 @@ def test_create_tenant_bootstraps_everything(tenant_a) -> None:
             ("inventory", True),
             ("orders", True),
             ("multivendor", False),
+            ("pos", False),
+            ("ai", False),
         }
 
 

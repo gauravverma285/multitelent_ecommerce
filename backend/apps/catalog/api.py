@@ -946,6 +946,11 @@ def _raw_available(variant: ProductVariant) -> int:
     return max(0, (agg["o"] or 0) - (agg["r"] or 0))
 
 
+class PromotionBadgeSerializer(serializers.Serializer):
+    label = serializers.CharField()
+    ends_at = serializers.DateTimeField(allow_null=True)
+
+
 class PublicProductCardSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     name = serializers.CharField()
@@ -957,9 +962,15 @@ class PublicProductCardSerializer(serializers.Serializer):
     compare_at_price = serializers.SerializerMethodField()
     image_url = serializers.SerializerMethodField()
     availability = serializers.SerializerMethodField()
+    promotion = serializers.SerializerMethodField()
 
     def get_availability(self, obj: Product) -> str:
         return self.context["availability"][obj.pk]["status"]
+
+    @extend_schema_field(PromotionBadgeSerializer(allow_null=True))
+    def get_promotion(self, obj: Product) -> dict[str, Any] | None:
+        """Live automatic promotion shown as a sale badge (Phase 10 flash sales)."""
+        return self.context.get("badges", {}).get(obj.pk)
 
     def get_compare_at_price(self, obj: Product) -> str | None:
         active = [v for v in obj.variants.all() if v.is_active]
@@ -1043,6 +1054,7 @@ class PublicProductDetailSerializer(serializers.Serializer):
     availability = serializers.ChoiceField(choices=["in_stock", "low_stock", "out_of_stock"])
     available_quantity = serializers.IntegerField(allow_null=True)
     sold_by = SoldBySerializer(allow_null=True)
+    promotion = PromotionBadgeSerializer(allow_null=True)
 
 
 class _Public(StoreAPIView):
@@ -1242,10 +1254,14 @@ class PublicProductsView(_Public):
             Prefetch("media", queryset=ProductMedia.objects.select_related("asset")),
             "variants",
             "bundle_items__variant",
+            "category_links",
         )
         paginator = SmallPagePagination()
         page = paginator.paginate_queryset(qs, request, view=self)
-        context = {"availability": product_availability(list(page or []))}
+        from apps.promotions.services import badges_for
+
+        items = list(page or [])
+        context = {"availability": product_availability(items), "badges": badges_for(items)}
         return paginator.get_paginated_response(
             PublicProductCardSerializer(page, many=True, context=context).data
         )
@@ -1254,6 +1270,8 @@ class PublicProductsView(_Public):
 class PublicProductView(_Public):
     @extend_schema(responses={200: PublicProductDetailSerializer})
     def get(self, request: Request, slug: str) -> Response:
+        from apps.promotions.services import badges_for
+
         cats = visible_categories()
         media = Prefetch("media", queryset=ProductMedia.objects.select_related("asset"))
         product = (
@@ -1357,5 +1375,6 @@ class PublicProductView(_Public):
             "sold_by": {"name": product.seller.display_name, "slug": product.seller.slug}
             if product.seller_id
             else None,
+            "promotion": badges_for([product]).get(product.pk),
         }
         return Response(PublicProductDetailSerializer(body).data)

@@ -95,6 +95,7 @@ export function StoreModules() {
             {canManage && !m.is_core ? (
               <Button
                 variant={m.enabled ? "outline" : "default"}
+                aria-label={`${m.enabled ? "Turn off" : "Turn on"} ${m.name}`}
                 disabled={toggle.isPending || (!m.entitled && !m.enabled)}
                 onClick={() =>
                   toggle

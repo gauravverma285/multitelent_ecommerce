@@ -20,13 +20,13 @@ from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F, Q, Sum
+from django.db.models import F, Prefetch, Q, Sum
 from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.audit import services as audit
 from apps.catalog.attributes import AttributeValueError, clean_text
-from apps.catalog.models import Product, ProductFile, ProductVariant
+from apps.catalog.models import Product, ProductFile, ProductMedia, ProductVariant
 from apps.customers.models import Address
 from apps.customers.services import CustomerDataError, clean_address
 from apps.inventory import services as inventory
@@ -181,8 +181,32 @@ def merge_guest_cart(customer: User, token: str | None) -> Cart | None:
     cart, _ = get_or_create_cart(customer, None)
     for line in guest.lines.all():
         _merge_line(cart, line.variant_id, line.quantity, line.customization)
+    if guest.coupon_code and not cart.coupon_code:  # the code entered as a guest carries over
+        cart.coupon_code = guest.coupon_code
+        cart.save(update_fields=["coupon_code", "updated_at"])
     guest.delete()
     return cart
+
+
+def set_coupon(cart: Cart, code: str) -> dict[str, Any]:
+    """Apply (or with an empty code, remove) a coupon code. Refused when it does not apply."""
+    from apps.promotions.services import normalise_code
+
+    code = normalise_code(code)
+    previous = cart.coupon_code
+    cart.coupon_code = code
+    if code:
+        priced = price_cart(cart)
+        if priced["coupon_problem"] or priced["coupon"] is None:
+            cart.coupon_code = previous
+            raise OrderError(
+                "coupon_invalid",
+                priced["coupon_problem"] or "This code does not apply.",
+                400,
+                {"code": priced["coupon_problem"] or "This code does not apply."},
+            )
+    cart.save(update_fields=["coupon_code", "updated_at"])
+    return {"code": code}
 
 
 def _visible_variant(variant_id: Any) -> ProductVariant | None:
@@ -303,13 +327,23 @@ def price_cart(cart: Cart, address: dict[str, Any] | None = None) -> dict[str, A
     """Live prices and availability. ``problems`` lists lines that cannot be bought now."""
     from apps.catalog.api import product_availability, visible_categories, visible_products
 
-    lines = list(cart.lines.select_related("variant__product").order_by("created_at"))
+    media = ProductMedia.objects.select_related("asset")
+    lines = list(
+        cart.lines.select_related("variant__product")
+        .prefetch_related(
+            Prefetch("variant__media", queryset=media),
+            Prefetch("variant__product__media", queryset=media),
+        )
+        .order_by("created_at")
+    )
     products = {ln.variant.product_id for ln in lines}
     visible = {
         p.pk: p
         for p in visible_products(visible_categories())
         .filter(pk__in=products)
-        .prefetch_related("variants", "bundle_items__variant", "customization_fields")
+        .prefetch_related(
+            "variants", "bundle_items__variant", "customization_fields", "category_links"
+        )
     }
     stock = product_availability(list(visible.values()))
     s = checkout_settings()
@@ -371,20 +405,66 @@ def price_cart(cart: Cart, address: dict[str, Any] | None = None) -> dict[str, A
             fee, threshold = zone.rate, zone.free_above
         free = threshold is not None and subtotal >= threshold
         shipping = Decimal("0.00") if (free or not needs_shipping) else fee
+    offer = _offer_for(cart, lines, visible, out_lines, subtotal, shipping)
+    discounts = offer.line_discounts
+    for ln in out_lines:
+        ln["discount"] = discounts.get(ln["id"], Decimal("0.00"))
+    c = offer.coupon
     return {
         "lines": out_lines,
         "subtotal": subtotal,
-        "shipping_total": shipping,
-        "total": subtotal + shipping,
+        "discount_total": offer.discount,
+        "shipping_discount": offer.shipping_discount,
+        "shipping_total": shipping - offer.shipping_discount,
+        "total": subtotal - offer.discount + shipping - offer.shipping_discount,
         "problems": problems,
         "item_count": sum(ln.quantity for ln in lines),
+        "coupon_code": cart.coupon_code,
+        "coupon": {
+            "code": c.code,
+            "name": c.name,
+            "description": c.description,
+            "automatic": not cart.coupon_code,
+        }
+        if c is not None and offer.benefit > 0
+        else None,
+        "coupon_problem": offer.problem,
+        "_offer": offer,  # for checkout; never serialised
     }
 
 
+def _offer_for(
+    cart: Cart,
+    lines: list[CartLine],
+    visible: dict[Any, Product],
+    out_lines: list[dict[str, Any]],
+    subtotal: Decimal,
+    shipping: Decimal,
+) -> Any:
+    """Phase 10: the coupon / automatic promotion for this cart (server-side only)."""
+    from apps.promotions import services as promotions
+
+    if subtotal <= 0:
+        return promotions.Offer(problem="Add items to use a code." if cart.coupon_code else "")
+    items = []
+    keys = promotions.category_keys(list(visible.values()))
+    for ln, out in zip(lines, out_lines, strict=True):
+        p = visible.get(ln.variant.product_id)
+        if out["status"] != "ok" or p is None:
+            continue
+        items.append(
+            promotions.CartItem(
+                ln.pk, p.pk, keys.get(p.pk, set()), p.seller_id, ln.variant.price, ln.quantity
+            )
+        )
+    return promotions.evaluate(items, subtotal, shipping, cart.customer, cart.coupon_code)
+
+
 def _first_image(v: ProductVariant) -> str | None:
+    # Uses prefetched rows (see ``price_cart``): no per-line queries.
+    own = list(v.media.all())
     media = (
-        v.media.select_related("asset").first()
-        or v.product.media.filter(variant__isnull=True).select_related("asset").first()
+        own[0] if own else next((m for m in v.product.media.all() if m.variant_id is None), None)
     )
     try:
         return media.asset.file.url if media else None
@@ -470,6 +550,14 @@ def checkout(
             raise OrderError(
                 "cart_changed", "Some items are no longer available. Review your cart.", 409
             )
+        if priced["coupon_code"] and priced["coupon_problem"]:
+            # The entered code stopped applying (expired, used up...): never drop it silently.
+            raise OrderError(
+                "coupon_unavailable",
+                f"Your code {priced['coupon_code']} no longer applies: {priced['coupon_problem']} "
+                "Remove it to continue.",
+                409,
+            )
         total: Decimal = priced["total"]
         if method == Order.PaymentMethod.COD:
             if not pay.cod_enabled:
@@ -491,6 +579,9 @@ def checkout(
             payment_status=Order.PaymentStatus.UNPAID,
             currency=store.default_currency,
             subtotal=priced["subtotal"],
+            discount_total=priced["discount_total"],
+            shipping_discount=priced["shipping_discount"],
+            coupon_code=priced["coupon"]["code"] if priced["coupon"] else "",
             shipping_total=priced["shipping_total"],
             total=total,
             shipping_address=address,
@@ -511,11 +602,20 @@ def checkout(
                 unit_price=v.price,
                 quantity=ln.quantity,
                 line_total=v.price * ln.quantity,
+                discount_amount=priced_line["discount"],
                 customization=priced_line["customization"],
                 is_downloadable=p.is_downloadable,
                 requires_shipping=p.fulfilment == Product.Fulfilment.PHYSICAL,
                 position=i,
             )
+        offer = priced["_offer"]
+        if offer.coupon is not None and offer.benefit > 0:
+            from apps.promotions.services import PromotionError, redeem
+
+            try:
+                redeem(order, offer, customer)
+            except PromotionError as exc:
+                raise OrderError(exc.code, exc.detail, exc.status) from exc
         from apps.marketplace.services import split_order
 
         split_order(order)  # marketplace: seller sub-orders + commission (no-op when off)
@@ -541,6 +641,9 @@ def checkout(
             order.payment_status = Order.PaymentStatus.COD_PENDING
             _confirm(order, "Order confirmed (cash on delivery).")
             cart.lines.all().delete()
+            if cart.coupon_code:
+                cart.coupon_code = ""
+                cart.save(update_fields=["coupon_code", "updated_at"])
             audit.record(
                 "orders.order_placed",
                 actor=customer,
@@ -885,6 +988,9 @@ def cancel_order(
     previous = order.status
     inventory.release_reservation(order.number)  # unpaid holds
     from apps.marketplace.services import on_order_cancelled
+    from apps.promotions.services import release
+
+    release(order)  # the coupon use goes back to the customer
 
     on_order_cancelled(order)
     if not release_only:
@@ -1067,7 +1173,9 @@ def _refund(
     amount = min(amount, payment.amount - payment.refunded_amount)
     if amount <= 0:
         raise OrderError("nothing_to_refund", "Nothing left to refund.", 409)
-    manual = payment.method == Payment.Method.COD
+    manual = (
+        payment.method != Payment.Method.RAZORPAY
+    )  # COD and in-store tenders: paid back by hand
     provider_id = ""
     if not manual:
         try:
@@ -1277,8 +1385,14 @@ def refund_return(actor: User, rr: ReturnRequest, amount: Any = None) -> ReturnR
     if rr.status != ReturnRequest.Status.RECEIVED:
         raise OrderError("bad_status", "Receive the returned items before refunding.", 409)
     order = Order.objects.select_for_update().get(pk=rr.order_id)
+    # What the customer actually paid for the returned units (after their share of any discount).
     default = sum(
-        (rl.order_line.unit_price * rl.quantity for rl in rr.lines.select_related("order_line")),
+        (
+            (rl.order_line.net_total * rl.quantity / rl.order_line.quantity).quantize(
+                Decimal("0.01")
+            )
+            for rl in rr.lines.select_related("order_line")
+        ),
         Decimal("0.00"),
     )
     try:

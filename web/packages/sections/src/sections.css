@@ -110,5 +110,6 @@
 .cp-product-name { font-weight: 500; line-height: 1.3; }
 .cp-price { display: flex; gap: 0.5rem; align-items: baseline; }
 .cp-badge { position: absolute; left: 0.5rem; top: 0.5rem; background: rgba(17, 24, 39, 0.85); color: #fff; font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 999px; }
+.cp-badge-sale { left: auto; right: 0.5rem; background: #b91c1c; }
 a.cp-product:hover .cp-product-name { text-decoration: underline; }
 .cp-placeholder { display: grid; place-items: center; color: #71717a; font-size: 0.85rem; }

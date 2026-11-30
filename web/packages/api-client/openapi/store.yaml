@@ -582,6 +582,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/Cart'
           description: ''
+  /api/v1/store/cart/coupon:
+    post:
+      operationId: cart_coupon_create
+      description: Apply or remove a coupon code. The discount itself is always computed
+        by the server.
+      tags:
+      - cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponCodeRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+    delete:
+      operationId: cart_coupon_destroy
+      description: Apply or remove a coupon code. The discount itself is always computed
+        by the server.
+      tags:
+      - cart
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
   /api/v1/store/cart/lines:
     post:
       operationId: cart_lines_create
@@ -887,6 +926,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/States'
           description: ''
+  /api/v1/store/marketing/unsubscribe:
+    post:
+      operationId: marketing_unsubscribe_create
+      description: |-
+        Opt out of cart reminders from the emailed link (POST from the storefront page, so mail
+        scanners that prefetch links cannot unsubscribe people).
+      tags:
+      - marketing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnsubscribeRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/v1/store/marketplace:
     get:
       operationId: marketplace_retrieve
@@ -1149,6 +1207,23 @@ components:
       required:
       - message
       - status
+    AppliedCoupon:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Empty for an automatic promotion.
+        name:
+          type: string
+        description:
+          type: string
+        automatic:
+          type: boolean
+      required:
+      - automatic
+      - code
+      - description
+      - name
     AvailabilityEnum:
       enum:
       - in_stock
@@ -1192,10 +1267,29 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
         shipping_total:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: After any free-shipping offer.
+        coupon:
+          allOf:
+          - $ref: '#/components/schemas/AppliedCoupon'
+          nullable: true
+        coupon_code:
+          type: string
+          description: The code the shopper entered, if any.
+        coupon_problem:
+          type: string
+          description: Why the entered code does not apply.
         total:
           type: string
           format: decimal
@@ -1210,9 +1304,14 @@ components:
           type: string
           description: 'Mobile clients only (X-Cart-Client: mobile).'
       required:
+      - coupon
+      - coupon_code
+      - coupon_problem
+      - discount_total
       - item_count
       - lines
       - problems
+      - shipping_discount
       - shipping_total
       - subtotal
       - total
@@ -1253,6 +1352,10 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
         status:
           $ref: '#/components/schemas/StatusEnum'
         customization:
@@ -1264,6 +1367,7 @@ components:
           nullable: true
       required:
       - customization
+      - discount
       - id
       - image_url
       - line_total
@@ -1368,6 +1472,15 @@ components:
       required:
       - order
       - payment
+    CouponCodeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 60
+      required:
+      - code
     Crumb:
       type: object
       properties:
@@ -1556,6 +1669,8 @@ components:
           format: uuid
         number:
           type: string
+        channel:
+          type: string
         status:
           type: string
         status_label:
@@ -1587,6 +1702,16 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        coupon_code:
+          type: string
         shipping_total:
           type: string
           format: decimal
@@ -1654,11 +1779,14 @@ components:
       - billing_address
       - can_cancel
       - can_return
+      - channel
+      - coupon_code
       - created_at
       - currency
       - customer_name
       - customer_note
       - delivered_at
+      - discount_total
       - downloads
       - email
       - events
@@ -1677,6 +1805,7 @@ components:
       - seller_orders
       - shipments
       - shipping_address
+      - shipping_discount
       - shipping_total
       - status
       - status_label
@@ -1726,6 +1855,10 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
         shipped_quantity:
           type: integer
         returned_quantity:
@@ -1740,6 +1873,7 @@ components:
           type: boolean
       required:
       - customization
+      - discount_amount
       - id
       - is_downloadable
       - line_total
@@ -1758,6 +1892,8 @@ components:
           type: string
           format: uuid
         number:
+          type: string
+        channel:
           type: string
         status:
           type: string
@@ -1785,6 +1921,7 @@ components:
           type: string
           readOnly: true
       required:
+      - channel
       - created_at
       - currency
       - customer_name
@@ -1884,10 +2021,16 @@ components:
       enum:
       - razorpay
       - cod
+      - cash
+      - upi
+      - card
       type: string
       description: |-
         * `razorpay` - Online (Razorpay)
         * `cod` - Cash on delivery
+        * `cash` - Cash (in store)
+        * `upi` - UPI (in store)
+        * `card` - Card (in store)
     PaymentParams:
       type: object
       properties:
@@ -1925,6 +2068,18 @@ components:
         * `tenant_staff` - Tenant staff
         * `customer` - Customer
         * `seller` - Seller
+    PromotionBadge:
+      type: object
+      properties:
+        label:
+          type: string
+        ends_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - ends_at
+      - label
     PublicBundleItem:
       type: object
       properties:
@@ -2085,6 +2240,11 @@ components:
         availability:
           type: string
           readOnly: true
+        promotion:
+          allOf:
+          - $ref: '#/components/schemas/PromotionBadge'
+          nullable: true
+          readOnly: true
       required:
       - availability
       - brand
@@ -2094,6 +2254,7 @@ components:
       - name
       - price_max
       - price_min
+      - promotion
       - slug
       - type
     PublicProductDetail:
@@ -2184,6 +2345,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/SoldBy'
           nullable: true
+        promotion:
+          allOf:
+          - $ref: '#/components/schemas/PromotionBadge'
+          nullable: true
       required:
       - availability
       - available_quantity
@@ -2203,6 +2368,7 @@ components:
       - name
       - price_max
       - price_min
+      - promotion
       - seo_description
       - seo_title
       - slug
@@ -2719,6 +2885,15 @@ components:
       description: |-
         * `cookie` - cookie
         * `body` - body
+    UnsubscribeRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - token
     User:
       type: object
       properties:

@@ -433,7 +433,8 @@ def split_order(order: Any) -> list[SellerOrder]:
     groups: dict[Any, list[Any]] = defaultdict(list)
     for ln in order.lines.select_related("product"):
         if ln.product is not None and ln.product.seller_id:
-            amount, label = commission_for(ln.product, ln.line_total, ln.quantity)
+            # Commission on what the customer paid (discounts are shared with the seller).
+            amount, label = commission_for(ln.product, ln.net_total, ln.quantity)
             ln.seller_id, ln.commission_amount, ln.commission_rule = (
                 ln.product.seller_id,
                 amount,
@@ -443,7 +444,7 @@ def split_order(order: Any) -> list[SellerOrder]:
             groups[ln.product.seller_id].append(ln)
     out = []
     for i, (seller_id, lines) in enumerate(groups.items(), start=1):
-        subtotal = sum((ln.line_total for ln in lines), Decimal("0"))
+        subtotal = sum((ln.net_total for ln in lines), Decimal("0"))
         commission = sum((ln.commission_amount for ln in lines), Decimal("0"))
         out.append(
             SellerOrder.objects.create(
@@ -499,7 +500,7 @@ def on_return_received(rr: Any) -> None:
     for rl in rr.lines.select_related("order_line"):
         ln = rl.order_line
         if ln.seller_id and ln.quantity:
-            per_unit = (ln.line_total - ln.commission_amount) / ln.quantity
+            per_unit = (ln.net_total - ln.commission_amount) / ln.quantity
             by_seller[ln.seller_id] += (per_unit * rl.quantity).quantize(
                 CENT, rounding=ROUND_HALF_UP
             )

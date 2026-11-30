@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import { useCustomer } from "@/features/auth/hooks";
 import { useStore } from "@/features/store/store-context";
@@ -15,6 +16,7 @@ export function CartView() {
   const { customer } = useCustomer();
   const cart = useCart();
   const { setQuantity, remove } = useCartMutations();
+  const [code, setCode] = useState("");
   if (cart.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
   const c = cart.data;
   if (!c || c.lines.length === 0) {
@@ -63,8 +65,10 @@ export function CartView() {
       <aside className="grid content-start gap-3 rounded-lg border border-border p-5 text-sm" aria-label="Order summary">
         <h2 className="text-lg font-semibold">Summary</h2>
         <div className="flex justify-between"><span>Subtotal</span><span>{formatMoney(c.subtotal, currency)}</span></div>
+        <DiscountLines cart={c} currency={currency} />
         <div className="flex justify-between"><span>Shipping</span><span>{Number(c.shipping_total) ? formatMoney(c.shipping_total, currency) : "Free"}</span></div>
         <div className="flex justify-between border-t border-border pt-3 text-base font-semibold"><span>Total</span><span data-testid="cart-total">{formatMoney(c.total, currency)}</span></div>
+        <CouponForm code={code} setCode={setCode} cart={c} />
         <p className="text-xs text-muted-foreground">Prices include taxes.</p>
         {blocked ? <p className="text-red-700">Remove unavailable items to continue.</p> : null}
         {blocked ? (
@@ -76,5 +80,49 @@ export function CartView() {
         )}
       </aside>
     </div>
+  );
+}
+
+type CartData = NonNullable<ReturnType<typeof useCart>["data"]>;
+
+/** Discount rows shared by the cart and checkout summaries (amounts always come from the server). */
+export function DiscountLines({ cart, currency }: { cart: CartData; currency: string }) {
+  const label = cart.coupon ? (cart.coupon.code ? `Discount (${cart.coupon.code})` : cart.coupon.name) : "Discount";
+  return (
+    <>
+      {Number(cart.discount_total) ? (
+        <div className="flex justify-between text-green-700"><span>{label}</span><span data-testid="cart-discount">−{formatMoney(cart.discount_total, currency)}</span></div>
+      ) : null}
+      {Number(cart.shipping_discount) ? (
+        <div className="flex justify-between text-green-700"><span>{cart.coupon?.code ? `Free shipping (${cart.coupon.code})` : "Free shipping"}</span><span>−{formatMoney(cart.shipping_discount, currency)}</span></div>
+      ) : null}
+    </>
+  );
+}
+
+function CouponForm({ code, setCode, cart }: { code: string; setCode: (v: string) => void; cart: CartData }) {
+  const { applyCoupon, removeCoupon } = useCartMutations();
+  if (cart.coupon_code) {
+    return (
+      <div className="grid gap-1 rounded-md bg-muted/50 p-3">
+        <p>Code <strong>{cart.coupon_code}</strong> applied{cart.coupon?.description ? `: ${cart.coupon.description}` : "."}</p>
+        {cart.coupon_problem ? <p role="alert" className="text-red-700">{cart.coupon_problem}</p> : null}
+        <button type="button" className="justify-self-start underline" disabled={removeCoupon.isPending} onClick={() => removeCoupon.mutate()}>Remove code</button>
+      </div>
+    );
+  }
+  return (
+    <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim()) applyCoupon.mutate(code.trim(), { onSuccess: () => setCode("") }); }}>
+      <label className="grid gap-1">
+        <span>Discount code</span>
+        <span className="flex gap-2">
+          <input className="min-w-0 flex-1 rounded-md border border-border px-3 py-2 uppercase" value={code} autoComplete="off"
+            onChange={(e) => setCode(e.target.value)} aria-invalid={applyCoupon.isError || undefined} />
+          <button type="submit" className="rounded-md border border-border px-3" disabled={applyCoupon.isPending}>Apply</button>
+        </span>
+      </label>
+      {applyCoupon.error ? <p role="alert" className="text-red-700">{apiErrorText(applyCoupon.error)}</p> : null}
+      {cart.coupon?.automatic ? <p className="text-green-700">Offer applied automatically: {cart.coupon.name}</p> : null}
+    </form>
   );
 }

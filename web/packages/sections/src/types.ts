@@ -72,6 +72,8 @@ export interface ProductCardData {
   compare_at_price: string | null;
   image_url: string | null;
   availability: Availability;
+  /** Live automatic promotion (Phase 10 flash sale): discount applied in the cart. */
+  promotion?: { label: string; ends_at: string | null } | null;
 }
 
 export interface CategoryCardData {

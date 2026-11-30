@@ -1,0 +1,15 @@
+{% autoescape off %}Hello{% if customer.first_name %} {{ customer.first_name }}{% endif %},
+
+You left {{ count }} item{{ count|pluralize }} in your cart at {{ store }}:
+{% for name in names %}
+- {{ name }}{% endfor %}
+
+Pick up where you left off:
+{{ cart_link }}
+
+Prices and availability are checked again when you check out.
+
+Don't want these reminders? Unsubscribe here:
+{{ unsubscribe_link }}
+
+{{ store }}{% endautoescape %}

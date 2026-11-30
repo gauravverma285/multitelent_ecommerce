@@ -124,7 +124,7 @@ export function OrdersScreen() {
                 <TD className="whitespace-nowrap text-xs">{formatDateTime(o.created_at)}</TD>
                 <TD>{o.customer_name}<span className="block text-xs text-muted-foreground">{o.email}</span></TD>
                 <TD><Badge tone={STATUS[o.status]?.tone ?? "neutral"}>{STATUS[o.status]?.label ?? o.status}</Badge></TD>
-                <TD className="text-xs">{o.payment_method === "cod" ? "COD" : "Online"} · {o.payment_status.replace(/_/g, " ")}</TD>
+                <TD className="text-xs">{o.channel === "pos" ? `In store (${o.payment_method.toUpperCase()})` : o.payment_method === "cod" ? "COD" : "Online"} · {o.payment_status.replace(/_/g, " ")}</TD>
                 <TD className="text-right">{money(o.total, o.currency)}</TD>
               </tr>
             ))}
