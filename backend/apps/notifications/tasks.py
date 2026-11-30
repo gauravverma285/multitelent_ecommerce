@@ -76,3 +76,28 @@ def send_account_email(
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[user.email],
     )
+
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=30)
+def send_platform_account_email(self, *, user_id: str, purpose: str, variant: str = "") -> None:  # type: ignore[no-untyped-def]
+    """Invitation / password reset for platform staff; links point at the console host."""
+    from apps.platform_ops.services import get_setting
+    from core.tenant_context import platform_context
+
+    with platform_context():
+        user = User.objects.filter(pk=user_id, principal_type=PrincipalType.PLATFORM_STAFF).first()
+        if user is None or not user.is_active or purpose != OneTimeToken.Purpose.PASSWORD_RESET:
+            return
+        invite = variant == "invite"
+        raw = issue_one_time_token(user, purpose, ttl=timedelta(hours=72) if invite else None)
+        console = settings.PLATFORM_CONSOLE_HOSTS[0]
+        link = f"{settings.PUBLIC_URL_SCHEME}://{console}/admin/reset-password?token={raw}"
+        name = str(get_setting("platform.name"))
+        context = {"store": name, "user": user, "link": link, "purpose": purpose, "invite": invite}
+        subject = f"You're invited to {name}" if invite else f"Reset your {name} password"
+        send_mail(
+            subject=subject,
+            message=render_to_string("notifications/account_email.txt", context),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+        )

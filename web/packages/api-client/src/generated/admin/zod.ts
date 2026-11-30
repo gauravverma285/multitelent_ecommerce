@@ -235,6 +235,470 @@ export const ModulesPartialUpdateResponseItem = zod.object({
 export const ModulesPartialUpdateResponse = zod.array(ModulesPartialUpdateResponseItem)
 
 
+export const PermissionsListResponseItem = zod.object({
+  "code": zod.string(),
+  "module_code": zod.string(),
+  "resource": zod.string(),
+  "action": zod.string(),
+  "description": zod.string()
+})
+export const PermissionsListResponse = zod.array(PermissionsListResponseItem)
+
+
+export const rolesListResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const rolesListResponseGrantsItemCodeMax = 150;
+
+export const rolesListResponseGrantsItemDataScopeDefault = `all`;
+export const rolesListResponseHoldersDefault = 0;
+
+export const RolesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string().regex(rolesListResponseSlugRegExp),
+  "description": zod.string(),
+  "is_system": zod.boolean(),
+  "grants": zod.array(zod.object({
+  "code": zod.string().max(rolesListResponseGrantsItemCodeMax),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(rolesListResponseGrantsItemDataScopeDefault)
+})),
+  "holders": zod.int().default(rolesListResponseHoldersDefault)
+})
+export const RolesListResponse = zod.array(RolesListResponseItem)
+
+
+export const rolesCreateBodyNameMin = 1;
+export const rolesCreateBodyNameMax = 100;
+
+export const rolesCreateBodyDescriptionDefault = ``;
+export const rolesCreateBodyDescriptionMax = 255;
+
+export const rolesCreateBodyGrantsItemCodeMin = 1;
+export const rolesCreateBodyGrantsItemCodeMax = 150;
+
+export const rolesCreateBodyGrantsItemDataScopeDefault = `all`;
+
+export const RolesCreateBody = zod.object({
+  "name": zod.string().min(rolesCreateBodyNameMin).max(rolesCreateBodyNameMax),
+  "description": zod.string().max(rolesCreateBodyDescriptionMax).default(rolesCreateBodyDescriptionDefault),
+  "grants": zod.array(zod.object({
+  "code": zod.string().min(rolesCreateBodyGrantsItemCodeMin).max(rolesCreateBodyGrantsItemCodeMax),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(rolesCreateBodyGrantsItemDataScopeDefault)
+})).optional()
+})
+
+export const rolesCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const rolesCreateResponseGrantsItemCodeMax = 150;
+
+export const rolesCreateResponseGrantsItemDataScopeDefault = `all`;
+export const rolesCreateResponseHoldersDefault = 0;
+
+export const RolesCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string().regex(rolesCreateResponseSlugRegExp),
+  "description": zod.string(),
+  "is_system": zod.boolean(),
+  "grants": zod.array(zod.object({
+  "code": zod.string().max(rolesCreateResponseGrantsItemCodeMax),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(rolesCreateResponseGrantsItemDataScopeDefault)
+})),
+  "holders": zod.int().default(rolesCreateResponseHoldersDefault)
+})
+
+
+export const RolesRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this role.')
+})
+
+export const rolesRetrieveResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const rolesRetrieveResponseGrantsItemCodeMax = 150;
+
+export const rolesRetrieveResponseGrantsItemDataScopeDefault = `all`;
+export const rolesRetrieveResponseHoldersDefault = 0;
+
+export const RolesRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string().regex(rolesRetrieveResponseSlugRegExp),
+  "description": zod.string(),
+  "is_system": zod.boolean(),
+  "grants": zod.array(zod.object({
+  "code": zod.string().max(rolesRetrieveResponseGrantsItemCodeMax),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(rolesRetrieveResponseGrantsItemDataScopeDefault)
+})),
+  "holders": zod.int().default(rolesRetrieveResponseHoldersDefault)
+})
+
+
+export const RolesPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this role.')
+})
+
+export const rolesPartialUpdateBodyNameMin = 1;
+export const rolesPartialUpdateBodyNameMax = 100;
+
+export const rolesPartialUpdateBodyDescriptionDefault = ``;
+export const rolesPartialUpdateBodyDescriptionMax = 255;
+
+export const rolesPartialUpdateBodyGrantsItemCodeMin = 1;
+export const rolesPartialUpdateBodyGrantsItemCodeMax = 150;
+
+export const rolesPartialUpdateBodyGrantsItemDataScopeDefault = `all`;
+
+export const RolesPartialUpdateBody = zod.object({
+  "name": zod.string().min(rolesPartialUpdateBodyNameMin).max(rolesPartialUpdateBodyNameMax).optional(),
+  "description": zod.string().max(rolesPartialUpdateBodyDescriptionMax).default(rolesPartialUpdateBodyDescriptionDefault),
+  "grants": zod.array(zod.object({
+  "code": zod.string().min(rolesPartialUpdateBodyGrantsItemCodeMin).max(rolesPartialUpdateBodyGrantsItemCodeMax),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(rolesPartialUpdateBodyGrantsItemDataScopeDefault)
+})).optional()
+})
+
+export const rolesPartialUpdateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+export const rolesPartialUpdateResponseGrantsItemCodeMax = 150;
+
+export const rolesPartialUpdateResponseGrantsItemDataScopeDefault = `all`;
+export const rolesPartialUpdateResponseHoldersDefault = 0;
+
+export const RolesPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string().regex(rolesPartialUpdateResponseSlugRegExp),
+  "description": zod.string(),
+  "is_system": zod.boolean(),
+  "grants": zod.array(zod.object({
+  "code": zod.string().max(rolesPartialUpdateResponseGrantsItemCodeMax),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(rolesPartialUpdateResponseGrantsItemDataScopeDefault)
+})),
+  "holders": zod.int().default(rolesPartialUpdateResponseHoldersDefault)
+})
+
+
+export const RolesDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this role.')
+})
+
+export const RolesDestroyResponse = zod.void()
+
+
+export const StaffListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const staffListResponseResultsItemOverridesItemCodeMax = 150;
+
+export const staffListResponseResultsItemOverridesItemDataScopeDefault = `all`;
+
+export const StaffListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "first_name": zod.string(),
+  "last_name": zod.string(),
+  "status": zod.enum(['active', 'disabled']).describe('* `active` - Active\n* `disabled` - Disabled'),
+  "last_login": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "mfa_enabled": zod.boolean(),
+  "invitation_pending": zod.boolean(),
+  "roles": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "is_system": zod.boolean()
+})),
+  "overrides": zod.array(zod.object({
+  "code": zod.string().max(staffListResponseResultsItemOverridesItemCodeMax),
+  "effect": zod.enum(['grant', 'deny']).describe('* `grant` - Grant\n* `deny` - Deny'),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(staffListResponseResultsItemOverridesItemDataScopeDefault)
+})),
+  "teams": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+}))
+}))
+})
+
+
+export const staffCreateBodyEmailMin = 1;
+export const staffCreateBodyEmailMax = 254;
+
+export const staffCreateBodyFirstNameDefault = ``;
+export const staffCreateBodyFirstNameMax = 100;
+
+export const staffCreateBodyLastNameDefault = ``;
+export const staffCreateBodyLastNameMax = 100;
+
+
+
+export const StaffCreateBody = zod.object({
+  "email": zod.email().min(staffCreateBodyEmailMin).max(staffCreateBodyEmailMax),
+  "first_name": zod.string().max(staffCreateBodyFirstNameMax).default(staffCreateBodyFirstNameDefault),
+  "last_name": zod.string().max(staffCreateBodyLastNameMax).default(staffCreateBodyLastNameDefault),
+  "role_ids": zod.array(zod.uuid()).optional()
+})
+
+export const staffCreateResponseOverridesItemCodeMax = 150;
+
+export const staffCreateResponseOverridesItemDataScopeDefault = `all`;
+
+export const StaffCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "first_name": zod.string(),
+  "last_name": zod.string(),
+  "status": zod.enum(['active', 'disabled']).describe('* `active` - Active\n* `disabled` - Disabled'),
+  "last_login": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "mfa_enabled": zod.boolean(),
+  "invitation_pending": zod.boolean(),
+  "roles": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "is_system": zod.boolean()
+})),
+  "overrides": zod.array(zod.object({
+  "code": zod.string().max(staffCreateResponseOverridesItemCodeMax),
+  "effect": zod.enum(['grant', 'deny']).describe('* `grant` - Grant\n* `deny` - Deny'),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(staffCreateResponseOverridesItemDataScopeDefault)
+})),
+  "teams": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+}))
+})
+
+
+export const StaffRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this user.')
+})
+
+export const staffRetrieveResponseOverridesItemCodeMax = 150;
+
+export const staffRetrieveResponseOverridesItemDataScopeDefault = `all`;
+
+export const StaffRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "first_name": zod.string(),
+  "last_name": zod.string(),
+  "status": zod.enum(['active', 'disabled']).describe('* `active` - Active\n* `disabled` - Disabled'),
+  "last_login": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "mfa_enabled": zod.boolean(),
+  "invitation_pending": zod.boolean(),
+  "roles": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "is_system": zod.boolean()
+})),
+  "overrides": zod.array(zod.object({
+  "code": zod.string().max(staffRetrieveResponseOverridesItemCodeMax),
+  "effect": zod.enum(['grant', 'deny']).describe('* `grant` - Grant\n* `deny` - Deny'),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(staffRetrieveResponseOverridesItemDataScopeDefault)
+})),
+  "teams": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+}))
+})
+
+
+export const StaffPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this user.')
+})
+
+export const staffPartialUpdateBodyFirstNameMax = 100;
+
+export const staffPartialUpdateBodyLastNameMax = 100;
+
+
+
+export const StaffPartialUpdateBody = zod.object({
+  "first_name": zod.string().max(staffPartialUpdateBodyFirstNameMax).optional(),
+  "last_name": zod.string().max(staffPartialUpdateBodyLastNameMax).optional()
+})
+
+export const staffPartialUpdateResponseOverridesItemCodeMax = 150;
+
+export const staffPartialUpdateResponseOverridesItemDataScopeDefault = `all`;
+
+export const StaffPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "first_name": zod.string(),
+  "last_name": zod.string(),
+  "status": zod.enum(['active', 'disabled']).describe('* `active` - Active\n* `disabled` - Disabled'),
+  "last_login": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "mfa_enabled": zod.boolean(),
+  "invitation_pending": zod.boolean(),
+  "roles": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "is_system": zod.boolean()
+})),
+  "overrides": zod.array(zod.object({
+  "code": zod.string().max(staffPartialUpdateResponseOverridesItemCodeMax),
+  "effect": zod.enum(['grant', 'deny']).describe('* `grant` - Grant\n* `deny` - Deny'),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(staffPartialUpdateResponseOverridesItemDataScopeDefault)
+})),
+  "teams": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+}))
+})
+
+
+export const StaffDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this user.')
+})
+
+export const StaffDestroyResponse = zod.void()
+
+
+export const StaffOverridesUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this user.')
+})
+
+export const staffOverridesUpdateBodyOverridesItemCodeMin = 1;
+export const staffOverridesUpdateBodyOverridesItemCodeMax = 150;
+
+export const staffOverridesUpdateBodyOverridesItemDataScopeDefault = `all`;
+
+export const StaffOverridesUpdateBody = zod.object({
+  "overrides": zod.array(zod.object({
+  "code": zod.string().min(staffOverridesUpdateBodyOverridesItemCodeMin).max(staffOverridesUpdateBodyOverridesItemCodeMax),
+  "effect": zod.enum(['grant', 'deny']).describe('* `grant` - Grant\n* `deny` - Deny'),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(staffOverridesUpdateBodyOverridesItemDataScopeDefault)
+}))
+})
+
+export const staffOverridesUpdateResponseOverridesItemCodeMax = 150;
+
+export const staffOverridesUpdateResponseOverridesItemDataScopeDefault = `all`;
+
+export const StaffOverridesUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "first_name": zod.string(),
+  "last_name": zod.string(),
+  "status": zod.enum(['active', 'disabled']).describe('* `active` - Active\n* `disabled` - Disabled'),
+  "last_login": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "mfa_enabled": zod.boolean(),
+  "invitation_pending": zod.boolean(),
+  "roles": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "is_system": zod.boolean()
+})),
+  "overrides": zod.array(zod.object({
+  "code": zod.string().max(staffOverridesUpdateResponseOverridesItemCodeMax),
+  "effect": zod.enum(['grant', 'deny']).describe('* `grant` - Grant\n* `deny` - Deny'),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(staffOverridesUpdateResponseOverridesItemDataScopeDefault)
+})),
+  "teams": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+}))
+})
+
+
+export const StaffResendInvitationCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this user.')
+})
+
+export const StaffResendInvitationCreateResponse = zod.void()
+
+
+export const StaffRolesUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this user.')
+})
+
+export const StaffRolesUpdateBody = zod.object({
+  "role_ids": zod.array(zod.uuid())
+})
+
+export const staffRolesUpdateResponseOverridesItemCodeMax = 150;
+
+export const staffRolesUpdateResponseOverridesItemDataScopeDefault = `all`;
+
+export const StaffRolesUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "first_name": zod.string(),
+  "last_name": zod.string(),
+  "status": zod.enum(['active', 'disabled']).describe('* `active` - Active\n* `disabled` - Disabled'),
+  "last_login": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "mfa_enabled": zod.boolean(),
+  "invitation_pending": zod.boolean(),
+  "roles": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "is_system": zod.boolean()
+})),
+  "overrides": zod.array(zod.object({
+  "code": zod.string().max(staffRolesUpdateResponseOverridesItemCodeMax),
+  "effect": zod.enum(['grant', 'deny']).describe('* `grant` - Grant\n* `deny` - Deny'),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(staffRolesUpdateResponseOverridesItemDataScopeDefault)
+})),
+  "teams": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+}))
+})
+
+
+export const StaffStatusCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this user.')
+})
+
+export const StaffStatusCreateBody = zod.object({
+  "status": zod.enum(['active', 'disabled']).describe('* `active` - Active\n* `disabled` - Disabled')
+})
+
+export const staffStatusCreateResponseOverridesItemCodeMax = 150;
+
+export const staffStatusCreateResponseOverridesItemDataScopeDefault = `all`;
+
+export const StaffStatusCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "first_name": zod.string(),
+  "last_name": zod.string(),
+  "status": zod.enum(['active', 'disabled']).describe('* `active` - Active\n* `disabled` - Disabled'),
+  "last_login": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "mfa_enabled": zod.boolean(),
+  "invitation_pending": zod.boolean(),
+  "roles": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "is_system": zod.boolean()
+})),
+  "overrides": zod.array(zod.object({
+  "code": zod.string().max(staffStatusCreateResponseOverridesItemCodeMax),
+  "effect": zod.enum(['grant', 'deny']).describe('* `grant` - Grant\n* `deny` - Deny'),
+  "data_scope": zod.enum(['own', 'assigned', 'team', 'all']).describe('* `own` - Own records\n* `assigned` - Assigned records\n* `team` - Team records\n* `all` - All records').default(staffStatusCreateResponseOverridesItemDataScopeDefault)
+})),
+  "teams": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+}))
+})
+
+
 export const SubscriptionRetrieveResponse = zod.object({
   "plan_code": zod.string().nullable(),
   "plan_name": zod.string().nullable(),
@@ -355,3 +819,79 @@ export const SupportTicketsMessagesCreateResponse = zod.object({
   "is_internal": zod.boolean(),
   "created_at": zod.iso.datetime({"offset":true})
 })
+
+
+export const teamsListResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const TeamsListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string().regex(teamsListResponseSlugRegExp),
+  "description": zod.string(),
+  "member_ids": zod.array(zod.uuid())
+})
+export const TeamsListResponse = zod.array(TeamsListResponseItem)
+
+
+export const teamsCreateBodyNameMin = 1;
+export const teamsCreateBodyNameMax = 100;
+
+export const teamsCreateBodyDescriptionDefault = ``;
+export const teamsCreateBodyDescriptionMax = 255;
+
+
+
+export const TeamsCreateBody = zod.object({
+  "name": zod.string().min(teamsCreateBodyNameMin).max(teamsCreateBodyNameMax),
+  "description": zod.string().max(teamsCreateBodyDescriptionMax).default(teamsCreateBodyDescriptionDefault),
+  "member_ids": zod.array(zod.uuid()).optional()
+})
+
+export const teamsCreateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const TeamsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string().regex(teamsCreateResponseSlugRegExp),
+  "description": zod.string(),
+  "member_ids": zod.array(zod.uuid())
+})
+
+
+export const TeamsPartialUpdateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this team.')
+})
+
+export const teamsPartialUpdateBodyNameMin = 1;
+export const teamsPartialUpdateBodyNameMax = 100;
+
+export const teamsPartialUpdateBodyDescriptionDefault = ``;
+export const teamsPartialUpdateBodyDescriptionMax = 255;
+
+
+
+export const TeamsPartialUpdateBody = zod.object({
+  "name": zod.string().min(teamsPartialUpdateBodyNameMin).max(teamsPartialUpdateBodyNameMax).optional(),
+  "description": zod.string().max(teamsPartialUpdateBodyDescriptionMax).default(teamsPartialUpdateBodyDescriptionDefault),
+  "member_ids": zod.array(zod.uuid()).optional()
+})
+
+export const teamsPartialUpdateResponseSlugRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const TeamsPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string().regex(teamsPartialUpdateResponseSlugRegExp),
+  "description": zod.string(),
+  "member_ids": zod.array(zod.uuid())
+})
+
+
+export const TeamsDestroyParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this team.')
+})
+
+export const TeamsDestroyResponse = zod.void()

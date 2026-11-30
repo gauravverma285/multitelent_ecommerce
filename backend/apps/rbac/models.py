@@ -88,3 +88,60 @@ class UserRole(TenantOptionalModel):
         db_table = "rbac_user_role"
         constraints = [models.UniqueConstraint(fields=["user", "role"], name="uniq_user_role")]
         indexes = [models.Index(fields=["tenant", "user"])]
+
+
+class UserPermissionOverride(TenantOptionalModel):
+    """Per-user exception to role grants. DENY always wins over any role grant."""
+
+    class Effect(models.TextChoices):
+        GRANT = "grant", "Grant"
+        DENY = "deny", "Deny"
+
+    user = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="permission_overrides"
+    )
+    permission = models.ForeignKey(Permission, on_delete=models.CASCADE, related_name="+")
+    effect = models.CharField(max_length=5, choices=Effect.choices)
+    # Scope of a GRANT; ignored for DENY.
+    data_scope = models.CharField(max_length=10, choices=DataScope.choices, default=DataScope.ALL)
+
+    class Meta:
+        db_table = "rbac_user_permission_override"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "permission"], name="uniq_user_permission_override"
+            )
+        ]
+
+
+class Team(TenantOptionalModel):
+    """Group of staff; basis of the ``team`` data scope."""
+
+    name = models.CharField(max_length=100)
+    slug = models.SlugField(max_length=100)
+    description = models.CharField(max_length=255, blank=True)
+    members = models.ManyToManyField(
+        "accounts.User", through="TeamMembership", related_name="teams"
+    )
+
+    class Meta:
+        db_table = "rbac_team"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "slug"], name="uniq_team_slug_per_tenant", nulls_distinct=False
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class TeamMembership(TenantOptionalModel):
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="memberships")
+    user = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="team_memberships"
+    )
+
+    class Meta:
+        db_table = "rbac_team_membership"
+        constraints = [models.UniqueConstraint(fields=["team", "user"], name="uniq_team_member")]

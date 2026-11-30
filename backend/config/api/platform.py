@@ -7,6 +7,11 @@ from apps.accounts.api import mfa_views
 from apps.accounts.api import views as auth
 from apps.audit.api import PlatformAuditLogViewSet
 from apps.platform_ops.api.platform import AnalyticsViewSet, AnnouncementViewSet, SettingsView
+from apps.rbac.api import (
+    PlatformPermissionCatalogViewSet,
+    PlatformRoleViewSet,
+    PlatformStaffViewSet,
+)
 from apps.subscriptions.api.platform import ModuleCatalogViewSet, PlanViewSet
 from apps.support.api.views import PlatformTicketViewSet
 from apps.tenancy.api.platform import TenantViewSet
@@ -19,6 +24,9 @@ router.register("announcements", AnnouncementViewSet, basename="announcement")
 router.register("support/tickets", PlatformTicketViewSet, basename="ticket")
 router.register("audit-logs", PlatformAuditLogViewSet, basename="audit-log")
 router.register("analytics", AnalyticsViewSet, basename="analytics")
+router.register("permissions", PlatformPermissionCatalogViewSet, basename="permission")
+router.register("roles", PlatformRoleViewSet, basename="role")
+router.register("staff", PlatformStaffViewSet, basename="staff")
 
 app_name = "platform"
 
@@ -37,6 +45,16 @@ urlpatterns = [
         name="auth-password-change",
     ),
     path("api/v1/platform/auth/me", auth.PlatformMeView.as_view(), name="auth-me"),
+    path(
+        "api/v1/platform/auth/password/forgot",
+        auth.PlatformForgotPasswordView.as_view(),
+        name="auth-password-forgot",
+    ),
+    path(
+        "api/v1/platform/auth/password/reset",
+        auth.PlatformResetPasswordView.as_view(),
+        name="auth-password-reset",
+    ),
     path("api/v1/platform/auth/mfa/verify", mfa_views.MfaVerifyView.as_view(), name="mfa-verify"),
     path(
         "api/v1/platform/auth/mfa/enroll/start",

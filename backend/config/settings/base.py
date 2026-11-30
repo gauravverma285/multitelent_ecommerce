@@ -210,6 +210,7 @@ SPECTACULAR_SETTINGS = {
         "TicketStatusEnum": "apps.support.models.Ticket.Status",
         "SubscriptionStatusEnum": "apps.subscriptions.models.Subscription.Status",
         "DomainVerificationStatusEnum": "apps.tenancy.models.TenantDomain.Verification",
+        "UserStatusEnum": "apps.accounts.models.User.Status",
     },
 }
 

@@ -5,12 +5,22 @@ from rest_framework.routers import SimpleRouter
 
 from apps.accounts.api import views as auth
 from apps.audit.api import TenantAuditLogViewSet
+from apps.rbac.api import (
+    TenantPermissionCatalogViewSet,
+    TenantRoleViewSet,
+    TenantStaffViewSet,
+    TenantTeamViewSet,
+)
 from apps.support.api.views import TenantTicketViewSet
 from apps.tenancy.api import admin as store_admin
 
 router = SimpleRouter(trailing_slash=False)
 router.register("support/tickets", TenantTicketViewSet, basename="ticket")
 router.register("audit-logs", TenantAuditLogViewSet, basename="audit-log")
+router.register("permissions", TenantPermissionCatalogViewSet, basename="permission")
+router.register("roles", TenantRoleViewSet, basename="role")
+router.register("staff", TenantStaffViewSet, basename="staff")
+router.register("teams", TenantTeamViewSet, basename="team")
 
 app_name = "admin"
 

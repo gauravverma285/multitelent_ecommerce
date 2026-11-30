@@ -70,12 +70,55 @@ export const CategoryEnum = {
   account: 'account',
 } as const;
 
+/**
+ * * `own` - Own records
+ * * `assigned` - Assigned records
+ * * `team` - Team records
+ * * `all` - All records
+ */
+export type DataScopeEnum = typeof DataScopeEnum[keyof typeof DataScopeEnum];
+
+
+export const DataScopeEnum = {
+  own: 'own',
+  assigned: 'assigned',
+  team: 'team',
+  all: 'all',
+} as const;
+
+/**
+ * * `grant` - Grant
+ * * `deny` - Deny
+ */
+export type EffectEnum = typeof EffectEnum[keyof typeof EffectEnum];
+
+
+export const EffectEnum = {
+  grant: 'grant',
+  deny: 'deny',
+} as const;
+
 export interface EmailRequest {
   /**
      * @minLength 1
      * @maxLength 254
      */
   email: string;
+}
+
+export interface Grant {
+  /** @maxLength 150 */
+  code: string;
+  data_scope?: DataScopeEnum;
+}
+
+export interface GrantRequest {
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  code: string;
+  data_scope?: DataScopeEnum;
 }
 
 /**
@@ -195,12 +238,82 @@ export interface MySubscription {
   usage: PlanLimit[];
 }
 
+export interface Override {
+  /** @maxLength 150 */
+  code: string;
+  effect: EffectEnum;
+  data_scope?: DataScopeEnum;
+}
+
+export interface OverrideRequest {
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  code: string;
+  effect: EffectEnum;
+  data_scope?: DataScopeEnum;
+}
+
+export interface OverridesWriteRequest {
+  overrides: OverrideRequest[];
+}
+
 export interface PaginatedAuditLogList {
   /** @nullable */
   next?: string | null;
   /** @nullable */
   previous?: string | null;
   results: AuditLog[];
+}
+
+/**
+ * * `active` - Active
+ * * `disabled` - Disabled
+ */
+export type UserStatusEnum = typeof UserStatusEnum[keyof typeof UserStatusEnum];
+
+
+export const UserStatusEnum = {
+  active: 'active',
+  disabled: 'disabled',
+} as const;
+
+export interface RoleRef {
+  id: string;
+  name: string;
+  slug: string;
+  is_system: boolean;
+}
+
+export interface TeamRef {
+  id: string;
+  name: string;
+}
+
+export interface Staff {
+  readonly id: string;
+  readonly email: string;
+  readonly first_name: string;
+  readonly last_name: string;
+  readonly status: UserStatusEnum;
+  /** @nullable */
+  readonly last_login: string | null;
+  readonly created_at: string;
+  readonly mfa_enabled: boolean;
+  readonly invitation_pending: boolean;
+  readonly roles: readonly RoleRef[];
+  readonly overrides: readonly Override[];
+  readonly teams: readonly TeamRef[];
+}
+
+export interface PaginatedStaffList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: Staff[];
 }
 
 /**
@@ -285,6 +398,43 @@ export interface PatchedModuleToggleRequest {
   enabled?: boolean;
 }
 
+export interface PatchedRoleWriteRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name?: string;
+  /** @maxLength 255 */
+  description?: string;
+  grants?: GrantRequest[];
+}
+
+export interface PatchedStaffUpdateRequest {
+  /** @maxLength 100 */
+  first_name?: string;
+  /** @maxLength 100 */
+  last_name?: string;
+}
+
+export interface PatchedTeamWriteRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name?: string;
+  /** @maxLength 255 */
+  description?: string;
+  member_ids?: string[];
+}
+
+export interface Permission {
+  readonly code: string;
+  readonly module_code: string;
+  readonly resource: string;
+  readonly action: string;
+  readonly description: string;
+}
+
 export interface RefreshRequest {
   /**
      * Mobile clients send the refresh token here; browsers rely on the cookie.
@@ -301,6 +451,32 @@ export interface ReplyRequest {
   body: string;
 }
 
+export interface Role {
+  readonly id: string;
+  readonly name: string;
+  /** @pattern ^[-a-zA-Z0-9_]+$ */
+  readonly slug: string;
+  readonly description: string;
+  readonly is_system: boolean;
+  readonly grants: readonly Grant[];
+  readonly holders: number;
+}
+
+export interface RoleIdsRequest {
+  role_ids: string[];
+}
+
+export interface RoleWriteRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /** @maxLength 255 */
+  description?: string;
+  grants?: GrantRequest[];
+}
+
 /**
  * * `info` - Information
  * * `warning` - Warning
@@ -314,6 +490,43 @@ export const SeverityEnum = {
   warning: 'warning',
   critical: 'critical',
 } as const;
+
+export interface StaffInviteRequest {
+  /**
+     * @minLength 1
+     * @maxLength 254
+     */
+  email: string;
+  /** @maxLength 100 */
+  first_name?: string;
+  /** @maxLength 100 */
+  last_name?: string;
+  role_ids?: string[];
+}
+
+export interface StaffStatusRequest {
+  status: UserStatusEnum;
+}
+
+export interface Team {
+  readonly id: string;
+  readonly name: string;
+  /** @pattern ^[-a-zA-Z0-9_]+$ */
+  readonly slug: string;
+  readonly description: string;
+  readonly member_ids: readonly string[];
+}
+
+export interface TeamWriteRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /** @maxLength 255 */
+  description?: string;
+  member_ids?: string[];
+}
 
 export interface TenantAnnouncement {
   readonly id: string;
@@ -382,6 +595,13 @@ export type AuditLogsListParams = {
   since?: string;
   /** ISO 8601 datetime */
   until?: string;
+};
+
+export type StaffListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
 };
 
 export type SupportTicketsListParams = {
@@ -1547,6 +1767,1348 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getModulesPartialUpdateMutationOptions(options), queryClient);
     }
 
+export type permissionsListResponse200 = {
+  data: Permission[]
+  status: 200
+}
+
+export type permissionsListResponseSuccess = (permissionsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type permissionsListResponse = (permissionsListResponseSuccess)
+
+export const getPermissionsListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/permissions`
+}
+
+export const permissionsList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<permissionsListResponse> => {
+
+  return apiFetch<permissionsListResponse>(getPermissionsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPermissionsListQueryKey = () => {
+    return [
+    `/api/v1/admin/permissions`
+    ] as const;
+    }
+
+
+export const getPermissionsListQueryOptions = <TData = Awaited<ReturnType<typeof permissionsList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPermissionsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof permissionsList>>> = ({ signal }) => permissionsList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PermissionsListQueryResult = NonNullable<Awaited<ReturnType<typeof permissionsList>>>
+export type PermissionsListQueryError = ErrorType<unknown>
+
+
+export function usePermissionsList<TData = Awaited<ReturnType<typeof permissionsList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof permissionsList>>,
+          TError,
+          Awaited<ReturnType<typeof permissionsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePermissionsList<TData = Awaited<ReturnType<typeof permissionsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof permissionsList>>,
+          TError,
+          Awaited<ReturnType<typeof permissionsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePermissionsList<TData = Awaited<ReturnType<typeof permissionsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePermissionsList<TData = Awaited<ReturnType<typeof permissionsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof permissionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPermissionsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type rolesListResponse200 = {
+  data: Role[]
+  status: 200
+}
+
+export type rolesListResponseSuccess = (rolesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type rolesListResponse = (rolesListResponseSuccess)
+
+export const getRolesListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/roles`
+}
+
+export const rolesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<rolesListResponse> => {
+
+  return apiFetch<rolesListResponse>(getRolesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getRolesListQueryKey = () => {
+    return [
+    `/api/v1/admin/roles`
+    ] as const;
+    }
+
+
+export const getRolesListQueryOptions = <TData = Awaited<ReturnType<typeof rolesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRolesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof rolesList>>> = ({ signal }) => rolesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof rolesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type RolesListQueryResult = NonNullable<Awaited<ReturnType<typeof rolesList>>>
+export type RolesListQueryError = ErrorType<unknown>
+
+
+export function useRolesList<TData = Awaited<ReturnType<typeof rolesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof rolesList>>,
+          TError,
+          Awaited<ReturnType<typeof rolesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRolesList<TData = Awaited<ReturnType<typeof rolesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof rolesList>>,
+          TError,
+          Awaited<ReturnType<typeof rolesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRolesList<TData = Awaited<ReturnType<typeof rolesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRolesList<TData = Awaited<ReturnType<typeof rolesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getRolesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type rolesCreateResponse201 = {
+  data: Role
+  status: 201
+}
+
+export type rolesCreateResponseSuccess = (rolesCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type rolesCreateResponse = (rolesCreateResponseSuccess)
+
+export const getRolesCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/roles`
+}
+
+export const rolesCreate = async (roleWriteRequest: RoleWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<rolesCreateResponse> => {
+
+  return apiFetch<rolesCreateResponse>(getRolesCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(roleWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getRolesCreateMutationKey = () => ['rolesCreate'] as const;
+
+export const getRolesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rolesCreate>>, TError,RolesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rolesCreate>>, TError,RolesCreateMutationVariables, TContext> => {
+
+const mutationKey = getRolesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rolesCreate>>, RolesCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  rolesCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RolesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof rolesCreate>>>
+    export type RolesCreateMutationBody = RoleWriteRequest
+    export type RolesCreateMutationError = ErrorType<unknown>
+    export type RolesCreateMutationVariables = {data: RoleWriteRequest}
+
+    export const useRolesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rolesCreate>>, TError,RolesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rolesCreate>>,
+        TError,
+        RolesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRolesCreateMutationOptions(options), queryClient);
+    }
+
+export type rolesRetrieveResponse200 = {
+  data: Role
+  status: 200
+}
+
+export type rolesRetrieveResponseSuccess = (rolesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type rolesRetrieveResponse = (rolesRetrieveResponseSuccess)
+
+export const getRolesRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/roles/${id}`
+}
+
+export const rolesRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<rolesRetrieveResponse> => {
+
+  return apiFetch<rolesRetrieveResponse>(getRolesRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getRolesRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/roles/${id}`
+    ] as const;
+    }
+
+
+export const getRolesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof rolesRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRolesRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof rolesRetrieve>>> = ({ signal }) => rolesRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof rolesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type RolesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof rolesRetrieve>>>
+export type RolesRetrieveQueryError = ErrorType<unknown>
+
+
+export function useRolesRetrieve<TData = Awaited<ReturnType<typeof rolesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof rolesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof rolesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRolesRetrieve<TData = Awaited<ReturnType<typeof rolesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof rolesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof rolesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRolesRetrieve<TData = Awaited<ReturnType<typeof rolesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useRolesRetrieve<TData = Awaited<ReturnType<typeof rolesRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof rolesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getRolesRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type rolesPartialUpdateResponse200 = {
+  data: Role
+  status: 200
+}
+
+export type rolesPartialUpdateResponseSuccess = (rolesPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type rolesPartialUpdateResponse = (rolesPartialUpdateResponseSuccess)
+
+export const getRolesPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/roles/${id}`
+}
+
+export const rolesPartialUpdate = async (id: string,
+    patchedRoleWriteRequest?: PatchedRoleWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<rolesPartialUpdateResponse> => {
+
+  return apiFetch<rolesPartialUpdateResponse>(getRolesPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedRoleWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getRolesPartialUpdateMutationKey = () => ['rolesPartialUpdate'] as const;
+
+export const getRolesPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rolesPartialUpdate>>, TError,RolesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rolesPartialUpdate>>, TError,RolesPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getRolesPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rolesPartialUpdate>>, RolesPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  rolesPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RolesPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof rolesPartialUpdate>>>
+    export type RolesPartialUpdateMutationBody = PatchedRoleWriteRequest | undefined
+    export type RolesPartialUpdateMutationError = ErrorType<unknown>
+    export type RolesPartialUpdateMutationVariables = {id: string;data?: PatchedRoleWriteRequest}
+
+    export const useRolesPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rolesPartialUpdate>>, TError,RolesPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rolesPartialUpdate>>,
+        TError,
+        RolesPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRolesPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type rolesDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type rolesDestroyResponseSuccess = (rolesDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type rolesDestroyResponse = (rolesDestroyResponseSuccess)
+
+export const getRolesDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/roles/${id}`
+}
+
+export const rolesDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<rolesDestroyResponse> => {
+
+  return apiFetch<rolesDestroyResponse>(getRolesDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRolesDestroyMutationKey = () => ['rolesDestroy'] as const;
+
+export const getRolesDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rolesDestroy>>, TError,RolesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rolesDestroy>>, TError,RolesDestroyMutationVariables, TContext> => {
+
+const mutationKey = getRolesDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rolesDestroy>>, RolesDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  rolesDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RolesDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof rolesDestroy>>>
+
+    export type RolesDestroyMutationError = ErrorType<unknown>
+    export type RolesDestroyMutationVariables = {id: string}
+
+    export const useRolesDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rolesDestroy>>, TError,RolesDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rolesDestroy>>,
+        TError,
+        RolesDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRolesDestroyMutationOptions(options), queryClient);
+    }
+
+export type staffListResponse200 = {
+  data: PaginatedStaffList
+  status: 200
+}
+
+export type staffListResponseSuccess = (staffListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type staffListResponse = (staffListResponseSuccess)
+
+export const getStaffListUrl = (params?: StaffListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/staff?${stringifiedParams}` : `/api/v1/admin/staff`
+}
+
+export const staffList = async (params?: StaffListParams, options?: Parameters<typeof apiFetch>[1]): Promise<staffListResponse> => {
+
+  return apiFetch<staffListResponse>(getStaffListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getStaffListQueryKey = (params?: StaffListParams,) => {
+    return [
+    `/api/v1/admin/staff`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getStaffListQueryOptions = <TData = Awaited<ReturnType<typeof staffList>>, TError = ErrorType<unknown>>(params?: StaffListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getStaffListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof staffList>>> = ({ signal }) => staffList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof staffList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type StaffListQueryResult = NonNullable<Awaited<ReturnType<typeof staffList>>>
+export type StaffListQueryError = ErrorType<unknown>
+
+
+export function useStaffList<TData = Awaited<ReturnType<typeof staffList>>, TError = ErrorType<unknown>>(
+ params: undefined |  StaffListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof staffList>>,
+          TError,
+          Awaited<ReturnType<typeof staffList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStaffList<TData = Awaited<ReturnType<typeof staffList>>, TError = ErrorType<unknown>>(
+ params?: StaffListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof staffList>>,
+          TError,
+          Awaited<ReturnType<typeof staffList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStaffList<TData = Awaited<ReturnType<typeof staffList>>, TError = ErrorType<unknown>>(
+ params?: StaffListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStaffList<TData = Awaited<ReturnType<typeof staffList>>, TError = ErrorType<unknown>>(
+ params?: StaffListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getStaffListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type staffCreateResponse201 = {
+  data: Staff
+  status: 201
+}
+
+export type staffCreateResponseSuccess = (staffCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type staffCreateResponse = (staffCreateResponseSuccess)
+
+export const getStaffCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/staff`
+}
+
+export const staffCreate = async (staffInviteRequest: StaffInviteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<staffCreateResponse> => {
+
+  return apiFetch<staffCreateResponse>(getStaffCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(staffInviteRequest)
+  }
+);}
+
+
+
+
+
+export const getStaffCreateMutationKey = () => ['staffCreate'] as const;
+
+export const getStaffCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffCreate>>, TError,StaffCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof staffCreate>>, TError,StaffCreateMutationVariables, TContext> => {
+
+const mutationKey = getStaffCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof staffCreate>>, StaffCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  staffCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StaffCreateMutationResult = NonNullable<Awaited<ReturnType<typeof staffCreate>>>
+    export type StaffCreateMutationBody = StaffInviteRequest
+    export type StaffCreateMutationError = ErrorType<unknown>
+    export type StaffCreateMutationVariables = {data: StaffInviteRequest}
+
+    export const useStaffCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffCreate>>, TError,StaffCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof staffCreate>>,
+        TError,
+        StaffCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStaffCreateMutationOptions(options), queryClient);
+    }
+
+export type staffRetrieveResponse200 = {
+  data: Staff
+  status: 200
+}
+
+export type staffRetrieveResponseSuccess = (staffRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type staffRetrieveResponse = (staffRetrieveResponseSuccess)
+
+export const getStaffRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/staff/${id}`
+}
+
+export const staffRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<staffRetrieveResponse> => {
+
+  return apiFetch<staffRetrieveResponse>(getStaffRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getStaffRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/staff/${id}`
+    ] as const;
+    }
+
+
+export const getStaffRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof staffRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getStaffRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof staffRetrieve>>> = ({ signal }) => staffRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof staffRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type StaffRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof staffRetrieve>>>
+export type StaffRetrieveQueryError = ErrorType<unknown>
+
+
+export function useStaffRetrieve<TData = Awaited<ReturnType<typeof staffRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof staffRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof staffRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStaffRetrieve<TData = Awaited<ReturnType<typeof staffRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof staffRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof staffRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStaffRetrieve<TData = Awaited<ReturnType<typeof staffRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStaffRetrieve<TData = Awaited<ReturnType<typeof staffRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof staffRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getStaffRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type staffPartialUpdateResponse200 = {
+  data: Staff
+  status: 200
+}
+
+export type staffPartialUpdateResponseSuccess = (staffPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type staffPartialUpdateResponse = (staffPartialUpdateResponseSuccess)
+
+export const getStaffPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/staff/${id}`
+}
+
+export const staffPartialUpdate = async (id: string,
+    patchedStaffUpdateRequest?: PatchedStaffUpdateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<staffPartialUpdateResponse> => {
+
+  return apiFetch<staffPartialUpdateResponse>(getStaffPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedStaffUpdateRequest)
+  }
+);}
+
+
+
+
+
+export const getStaffPartialUpdateMutationKey = () => ['staffPartialUpdate'] as const;
+
+export const getStaffPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffPartialUpdate>>, TError,StaffPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof staffPartialUpdate>>, TError,StaffPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getStaffPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof staffPartialUpdate>>, StaffPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  staffPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StaffPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof staffPartialUpdate>>>
+    export type StaffPartialUpdateMutationBody = PatchedStaffUpdateRequest | undefined
+    export type StaffPartialUpdateMutationError = ErrorType<unknown>
+    export type StaffPartialUpdateMutationVariables = {id: string;data?: PatchedStaffUpdateRequest}
+
+    export const useStaffPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffPartialUpdate>>, TError,StaffPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof staffPartialUpdate>>,
+        TError,
+        StaffPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStaffPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type staffDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type staffDestroyResponseSuccess = (staffDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type staffDestroyResponse = (staffDestroyResponseSuccess)
+
+export const getStaffDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/staff/${id}`
+}
+
+export const staffDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<staffDestroyResponse> => {
+
+  return apiFetch<staffDestroyResponse>(getStaffDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getStaffDestroyMutationKey = () => ['staffDestroy'] as const;
+
+export const getStaffDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffDestroy>>, TError,StaffDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof staffDestroy>>, TError,StaffDestroyMutationVariables, TContext> => {
+
+const mutationKey = getStaffDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof staffDestroy>>, StaffDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  staffDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StaffDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof staffDestroy>>>
+
+    export type StaffDestroyMutationError = ErrorType<unknown>
+    export type StaffDestroyMutationVariables = {id: string}
+
+    export const useStaffDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffDestroy>>, TError,StaffDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof staffDestroy>>,
+        TError,
+        StaffDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStaffDestroyMutationOptions(options), queryClient);
+    }
+
+export type staffOverridesUpdateResponse200 = {
+  data: Staff
+  status: 200
+}
+
+export type staffOverridesUpdateResponseSuccess = (staffOverridesUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type staffOverridesUpdateResponse = (staffOverridesUpdateResponseSuccess)
+
+export const getStaffOverridesUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/staff/${id}/overrides`
+}
+
+export const staffOverridesUpdate = async (id: string,
+    overridesWriteRequest: OverridesWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<staffOverridesUpdateResponse> => {
+
+  return apiFetch<staffOverridesUpdateResponse>(getStaffOverridesUpdateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(overridesWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getStaffOverridesUpdateMutationKey = () => ['staffOverridesUpdate'] as const;
+
+export const getStaffOverridesUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffOverridesUpdate>>, TError,StaffOverridesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof staffOverridesUpdate>>, TError,StaffOverridesUpdateMutationVariables, TContext> => {
+
+const mutationKey = getStaffOverridesUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof staffOverridesUpdate>>, StaffOverridesUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  staffOverridesUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StaffOverridesUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof staffOverridesUpdate>>>
+    export type StaffOverridesUpdateMutationBody = OverridesWriteRequest
+    export type StaffOverridesUpdateMutationError = ErrorType<unknown>
+    export type StaffOverridesUpdateMutationVariables = {id: string;data: OverridesWriteRequest}
+
+    export const useStaffOverridesUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffOverridesUpdate>>, TError,StaffOverridesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof staffOverridesUpdate>>,
+        TError,
+        StaffOverridesUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStaffOverridesUpdateMutationOptions(options), queryClient);
+    }
+
+export type staffResendInvitationCreateResponse202 = {
+  data: void
+  status: 202
+}
+
+export type staffResendInvitationCreateResponseSuccess = (staffResendInvitationCreateResponse202) & {
+  headers: Headers;
+};
+;
+
+export type staffResendInvitationCreateResponse = (staffResendInvitationCreateResponseSuccess)
+
+export const getStaffResendInvitationCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/staff/${id}/resend-invitation`
+}
+
+export const staffResendInvitationCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<staffResendInvitationCreateResponse> => {
+
+  return apiFetch<staffResendInvitationCreateResponse>(getStaffResendInvitationCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStaffResendInvitationCreateMutationKey = () => ['staffResendInvitationCreate'] as const;
+
+export const getStaffResendInvitationCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffResendInvitationCreate>>, TError,StaffResendInvitationCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof staffResendInvitationCreate>>, TError,StaffResendInvitationCreateMutationVariables, TContext> => {
+
+const mutationKey = getStaffResendInvitationCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof staffResendInvitationCreate>>, StaffResendInvitationCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  staffResendInvitationCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StaffResendInvitationCreateMutationResult = NonNullable<Awaited<ReturnType<typeof staffResendInvitationCreate>>>
+
+    export type StaffResendInvitationCreateMutationError = ErrorType<unknown>
+    export type StaffResendInvitationCreateMutationVariables = {id: string}
+
+    export const useStaffResendInvitationCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffResendInvitationCreate>>, TError,StaffResendInvitationCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof staffResendInvitationCreate>>,
+        TError,
+        StaffResendInvitationCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStaffResendInvitationCreateMutationOptions(options), queryClient);
+    }
+
+export type staffRolesUpdateResponse200 = {
+  data: Staff
+  status: 200
+}
+
+export type staffRolesUpdateResponseSuccess = (staffRolesUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type staffRolesUpdateResponse = (staffRolesUpdateResponseSuccess)
+
+export const getStaffRolesUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/staff/${id}/roles`
+}
+
+export const staffRolesUpdate = async (id: string,
+    roleIdsRequest: RoleIdsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<staffRolesUpdateResponse> => {
+
+  return apiFetch<staffRolesUpdateResponse>(getStaffRolesUpdateUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(roleIdsRequest)
+  }
+);}
+
+
+
+
+
+export const getStaffRolesUpdateMutationKey = () => ['staffRolesUpdate'] as const;
+
+export const getStaffRolesUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffRolesUpdate>>, TError,StaffRolesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof staffRolesUpdate>>, TError,StaffRolesUpdateMutationVariables, TContext> => {
+
+const mutationKey = getStaffRolesUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof staffRolesUpdate>>, StaffRolesUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  staffRolesUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StaffRolesUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof staffRolesUpdate>>>
+    export type StaffRolesUpdateMutationBody = RoleIdsRequest
+    export type StaffRolesUpdateMutationError = ErrorType<unknown>
+    export type StaffRolesUpdateMutationVariables = {id: string;data: RoleIdsRequest}
+
+    export const useStaffRolesUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffRolesUpdate>>, TError,StaffRolesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof staffRolesUpdate>>,
+        TError,
+        StaffRolesUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStaffRolesUpdateMutationOptions(options), queryClient);
+    }
+
+export type staffStatusCreateResponse200 = {
+  data: Staff
+  status: 200
+}
+
+export type staffStatusCreateResponseSuccess = (staffStatusCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type staffStatusCreateResponse = (staffStatusCreateResponseSuccess)
+
+export const getStaffStatusCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/staff/${id}/status`
+}
+
+export const staffStatusCreate = async (id: string,
+    staffStatusRequest: StaffStatusRequest, options?: Parameters<typeof apiFetch>[1]): Promise<staffStatusCreateResponse> => {
+
+  return apiFetch<staffStatusCreateResponse>(getStaffStatusCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(staffStatusRequest)
+  }
+);}
+
+
+
+
+
+export const getStaffStatusCreateMutationKey = () => ['staffStatusCreate'] as const;
+
+export const getStaffStatusCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffStatusCreate>>, TError,StaffStatusCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof staffStatusCreate>>, TError,StaffStatusCreateMutationVariables, TContext> => {
+
+const mutationKey = getStaffStatusCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof staffStatusCreate>>, StaffStatusCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  staffStatusCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StaffStatusCreateMutationResult = NonNullable<Awaited<ReturnType<typeof staffStatusCreate>>>
+    export type StaffStatusCreateMutationBody = StaffStatusRequest
+    export type StaffStatusCreateMutationError = ErrorType<unknown>
+    export type StaffStatusCreateMutationVariables = {id: string;data: StaffStatusRequest}
+
+    export const useStaffStatusCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof staffStatusCreate>>, TError,StaffStatusCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof staffStatusCreate>>,
+        TError,
+        StaffStatusCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStaffStatusCreateMutationOptions(options), queryClient);
+    }
+
 export type subscriptionRetrieveResponse200 = {
   data: MySubscription
   status: 200
@@ -2031,4 +3593,351 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSupportTicketsMessagesCreateMutationOptions(options), queryClient);
+    }
+
+export type teamsListResponse200 = {
+  data: Team[]
+  status: 200
+}
+
+export type teamsListResponseSuccess = (teamsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type teamsListResponse = (teamsListResponseSuccess)
+
+export const getTeamsListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/teams`
+}
+
+export const teamsList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<teamsListResponse> => {
+
+  return apiFetch<teamsListResponse>(getTeamsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTeamsListQueryKey = () => {
+    return [
+    `/api/v1/admin/teams`
+    ] as const;
+    }
+
+
+export const getTeamsListQueryOptions = <TData = Awaited<ReturnType<typeof teamsList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof teamsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTeamsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof teamsList>>> = ({ signal }) => teamsList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof teamsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TeamsListQueryResult = NonNullable<Awaited<ReturnType<typeof teamsList>>>
+export type TeamsListQueryError = ErrorType<unknown>
+
+
+export function useTeamsList<TData = Awaited<ReturnType<typeof teamsList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof teamsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof teamsList>>,
+          TError,
+          Awaited<ReturnType<typeof teamsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTeamsList<TData = Awaited<ReturnType<typeof teamsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof teamsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof teamsList>>,
+          TError,
+          Awaited<ReturnType<typeof teamsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTeamsList<TData = Awaited<ReturnType<typeof teamsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof teamsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTeamsList<TData = Awaited<ReturnType<typeof teamsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof teamsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTeamsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type teamsCreateResponse201 = {
+  data: Team
+  status: 201
+}
+
+export type teamsCreateResponseSuccess = (teamsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type teamsCreateResponse = (teamsCreateResponseSuccess)
+
+export const getTeamsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/teams`
+}
+
+export const teamsCreate = async (teamWriteRequest: TeamWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<teamsCreateResponse> => {
+
+  return apiFetch<teamsCreateResponse>(getTeamsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(teamWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getTeamsCreateMutationKey = () => ['teamsCreate'] as const;
+
+export const getTeamsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof teamsCreate>>, TError,TeamsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof teamsCreate>>, TError,TeamsCreateMutationVariables, TContext> => {
+
+const mutationKey = getTeamsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof teamsCreate>>, TeamsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  teamsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TeamsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof teamsCreate>>>
+    export type TeamsCreateMutationBody = TeamWriteRequest
+    export type TeamsCreateMutationError = ErrorType<unknown>
+    export type TeamsCreateMutationVariables = {data: TeamWriteRequest}
+
+    export const useTeamsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof teamsCreate>>, TError,TeamsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof teamsCreate>>,
+        TError,
+        TeamsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTeamsCreateMutationOptions(options), queryClient);
+    }
+
+export type teamsPartialUpdateResponse200 = {
+  data: Team
+  status: 200
+}
+
+export type teamsPartialUpdateResponseSuccess = (teamsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type teamsPartialUpdateResponse = (teamsPartialUpdateResponseSuccess)
+
+export const getTeamsPartialUpdateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/teams/${id}`
+}
+
+export const teamsPartialUpdate = async (id: string,
+    patchedTeamWriteRequest?: PatchedTeamWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<teamsPartialUpdateResponse> => {
+
+  return apiFetch<teamsPartialUpdateResponse>(getTeamsPartialUpdateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedTeamWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getTeamsPartialUpdateMutationKey = () => ['teamsPartialUpdate'] as const;
+
+export const getTeamsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof teamsPartialUpdate>>, TError,TeamsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof teamsPartialUpdate>>, TError,TeamsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getTeamsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof teamsPartialUpdate>>, TeamsPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  teamsPartialUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TeamsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof teamsPartialUpdate>>>
+    export type TeamsPartialUpdateMutationBody = PatchedTeamWriteRequest | undefined
+    export type TeamsPartialUpdateMutationError = ErrorType<unknown>
+    export type TeamsPartialUpdateMutationVariables = {id: string;data?: PatchedTeamWriteRequest}
+
+    export const useTeamsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof teamsPartialUpdate>>, TError,TeamsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof teamsPartialUpdate>>,
+        TError,
+        TeamsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTeamsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type teamsDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type teamsDestroyResponseSuccess = (teamsDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type teamsDestroyResponse = (teamsDestroyResponseSuccess)
+
+export const getTeamsDestroyUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/teams/${id}`
+}
+
+export const teamsDestroy = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<teamsDestroyResponse> => {
+
+  return apiFetch<teamsDestroyResponse>(getTeamsDestroyUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getTeamsDestroyMutationKey = () => ['teamsDestroy'] as const;
+
+export const getTeamsDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof teamsDestroy>>, TError,TeamsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof teamsDestroy>>, TError,TeamsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getTeamsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof teamsDestroy>>, TeamsDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  teamsDestroy(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TeamsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof teamsDestroy>>>
+
+    export type TeamsDestroyMutationError = ErrorType<unknown>
+    export type TeamsDestroyMutationVariables = {id: string}
+
+    export const useTeamsDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof teamsDestroy>>, TError,TeamsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof teamsDestroy>>,
+        TError,
+        TeamsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTeamsDestroyMutationOptions(options), queryClient);
     }

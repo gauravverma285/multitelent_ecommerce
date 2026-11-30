@@ -190,9 +190,19 @@ def request_password_reset(spec: RealmSpec, email: str, request: HttpRequest) ->
 
     email = UserManager.normalize_email(email)
     user = User.objects.filter(email=email, principal_type=spec.principal_type).first()
-    if user is None or not user.is_active or user.tenant_id is None:
+    if user is None or not user.is_active:
         return
     audit.record("auth.password_reset_requested", target=user, request=request)
+    if user.tenant_id is None:
+        from apps.notifications.tasks import send_platform_account_email
+
+        platform_user_id = str(user.pk)
+        transaction.on_commit(
+            lambda: send_platform_account_email.delay(
+                user_id=platform_user_id, purpose=OneTimeToken.Purpose.PASSWORD_RESET
+            )
+        )
+        return
     tenant_id, user_id = str(user.tenant_id), str(user.pk)
     transaction.on_commit(
         lambda: send_account_email.delay(
