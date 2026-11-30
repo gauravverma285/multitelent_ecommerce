@@ -30,7 +30,10 @@ CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 FROM deps AS prod
 COPY backend/ ./
 ENV DJANGO_SETTINGS_MODULE=config.settings.prod
-RUN DJANGO_SECRET_KEY=build-only DATABASE_URL=postgres://u:p@localhost/db \
+# Placeholders exist only for this build step (not baked into the image); the real
+# secrets are required at runtime and the prod settings refuse to start without them.
+RUN DJANGO_SKIP_DOTENV=1 DJANGO_SECRET_KEY=build-only DATABASE_URL=postgres://u:p@localhost/db \
+    MFA_ENCRYPTION_KEY=build-only-placeholder \
     python manage.py collectstatic --noinput >/dev/null \
  && chown -R app:app /app
 USER app

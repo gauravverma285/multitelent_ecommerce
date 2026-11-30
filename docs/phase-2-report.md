@@ -50,6 +50,9 @@ Status date: 2026-11-30. Scope as planned in [phase-2-plan.md](phase-2-plan.md).
   swapped the panel). Codes now stay on screen until the user confirms they saved them.
 - Support reply box could wipe text typed right after sending (cleared only after the thread
   reloaded). It now clears as soon as the message is sent.
+- Docker backend image stopped building: production settings now require `MFA_ENCRYPTION_KEY`,
+  and the image build runs `collectstatic` with production settings. The build step now passes
+  placeholders (not baked into the image). Found by the CI `docker` job.
 - OpenAPI: list-returning detail actions were documented as paginated; ticket messages were
   untyped; enum name collision. Fixed so generated clients match the API.
 
