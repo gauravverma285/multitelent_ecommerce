@@ -82,11 +82,14 @@ services:
       REDIS_URL: redis://redis:6379/0
       JWT_SIGNING_KEY_PATH: /keys/jwt.pem
     user: root
-    command: >
-      sh -c "(test -f /keys/jwt.pem || python manage.py generate_jwt_keys --path /keys/jwt.pem)
-             && chown app:app /keys/jwt.pem /keys/jwt.pub.pem && chmod 600 /keys/jwt.pem
-             && mkdir -p /data/media /data/private && chown -R app:app /data/media /data/private
-             && python manage.py migrate --noinput"
+    command:
+      - sh
+      - -c
+      - >-
+        (test -f /keys/jwt.pem || python manage.py generate_jwt_keys --path /keys/jwt.pem)
+        && chown app:app /keys/jwt.pem /keys/jwt.pub.pem && chmod 600 /keys/jwt.pem
+        && mkdir -p /data/media /data/private && chown -R app:app /data/media /data/private
+        && python manage.py migrate --noinput
     volumes:
       - jwtkeys:/keys
       - media:/data/media
