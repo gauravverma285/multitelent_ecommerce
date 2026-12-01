@@ -2,7 +2,8 @@
     <!-- Release builds talk to the store API over HTTPS. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="customer_app"
+        android:label="${appLabel}"
+        android:usesCleartextTraffic="${usesCleartextTraffic}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

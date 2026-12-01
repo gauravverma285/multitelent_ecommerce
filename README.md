@@ -101,6 +101,17 @@ IPv6 (`::1`), which can use a different `pg_hba.conf` rule.
 
    Debug builds allow plain HTTP to the local backend; release builds are HTTPS-only.
 
+   **Release APKs.** Signing uses `android/key.properties` in each app (git-ignored; it points at a
+   keystore kept outside the repo). Without it, release builds fall back to the debug key. Back up
+   the keystore and its passwords: the Play Store only accepts updates signed with the same key.
+
+   ```sh
+   # Production (HTTPS only), e.g. for https://demo.example.com:
+   flutter build apk --release --dart-define=TENANT_HOST=demo.example.com
+   # Local test APK: plain HTTP to a dev backend, separate app id (".local"), "(local)" label:
+   flutter build apk --release --dart-define-from-file=tenants/device.json -PlocalCleartext=true
+   ```
+
 5. **Marketplace (optional, off by default)**
 
    A store runs a marketplace only when its plan includes the `multivendor` module, the owner
