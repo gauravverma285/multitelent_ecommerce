@@ -128,12 +128,14 @@ services:
     <<: *backend
     container_name: eco-worker
     command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "1"]
+    healthcheck: { disable: true }   # the image's check probes the web port
     mem_limit: 384m
 
   beat:
     <<: *backend
     container_name: eco-beat
     command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule"]
+    healthcheck: { disable: true }   # the image's check probes the web port
     mem_limit: 192m
 
   admin:
