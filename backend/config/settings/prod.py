@@ -1,5 +1,5 @@
 from .base import *  # noqa: F403
-from .base import env
+from .base import MEDIA_URL, STORAGES, env
 
 DEBUG = False
 AUTH_COOKIE_SECURE = True
@@ -58,3 +58,21 @@ if SENTRY_DSN:
         traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
         send_default_pii=False,
     )
+
+
+# Single-server deployments without S3 (USE_LOCAL_MEDIA=true): public media (page-builder and
+# product images) on a volume that the deployment's proxy serves read-only at /media/; private
+# files (downloadable products) in a separate directory that is never served (Django streams them
+# to entitled customers only). Default stays S3.
+if env.bool("USE_LOCAL_MEDIA", default=False):
+    STORAGES = {
+        **STORAGES,
+        "media": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {"location": env("LOCAL_MEDIA_ROOT"), "base_url": MEDIA_URL},
+        },
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {"location": env("LOCAL_PRIVATE_ROOT")},
+        },
+    }

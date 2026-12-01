@@ -1,0 +1,175 @@
+# Production stack for eco.atro.in on the shared server (see deploy/eco/README.md).
+#
+# Isolation from the other projects on the host:
+# - its own compose project ("eco-commerce"), networks, volumes and container names;
+# - NO host ports: only `eco-proxy` joins the `eco_edge` network, which the shared Caddy
+#   (myecatalogs-caddy-1) is attached to; Caddy terminates HTTPS;
+# - every container has a memory limit, so this stack cannot starve its neighbours.
+#
+#   cd /opt/eco-commerce/deploy/eco && docker compose up -d
+name: eco-commerce
+
+x-backend: &backend
+  image: eco-commerce-backend:latest
+  env_file: [.env]
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    DJANGO_SKIP_DOTENV: "1"
+    DATABASE_URL: postgres://commerce_app:${COMMERCE_APP_PASSWORD}@postgres:5432/commerce
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/1
+    JWT_SIGNING_KEY_PATH: /keys/jwt.pem
+    USE_LOCAL_MEDIA: "true"
+    LOCAL_MEDIA_ROOT: /data/media
+    LOCAL_PRIVATE_ROOT: /data/private
+    # Caddy (client IP in X-Forwarded-For) -> eco-proxy (appends Caddy's IP) -> Django.
+    TRUSTED_PROXY_COUNT: "2"
+    SECURE_SSL_REDIRECT: "false"   # Caddy already redirects to HTTPS; internal hops are HTTP.
+  volumes:
+    - jwtkeys:/keys:ro
+    - media:/data/media
+    - private:/data/private
+  networks: [internal]
+  restart: unless-stopped
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: eco-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set in .env}
+      POSTGRES_DB: postgres
+      COMMERCE_MIGRATOR_PASSWORD: ${COMMERCE_MIGRATOR_PASSWORD:?set in .env}
+      COMMERCE_APP_PASSWORD: ${COMMERCE_APP_PASSWORD:?set in .env}
+    command: ["postgres", "-c", "max_connections=60", "-c", "shared_buffers=96MB"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../../infra/postgres/init/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+      - ../../infra/postgres/roles.sql:/docker-entrypoint-initdb.d/roles.sql.inc:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d commerce"]
+      interval: 5s
+      retries: 20
+    networks: [internal]
+    restart: unless-stopped
+    mem_limit: 384m
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: eco-redis
+    command: ["redis-server", "--maxmemory", "48mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+    networks: [internal]
+    restart: unless-stopped
+    mem_limit: 64m
+
+  # One-shot: JWT keys (first run only), then migrations as the schema owner (never the app role).
+  migrate:
+    image: eco-commerce-backend:latest
+    container_name: eco-migrate
+    env_file: [.env]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DJANGO_SKIP_DOTENV: "1"
+      DATABASE_URL: postgres://commerce_migrator:${COMMERCE_MIGRATOR_PASSWORD}@postgres:5432/commerce
+      REDIS_URL: redis://redis:6379/0
+      JWT_SIGNING_KEY_PATH: /keys/jwt.pem
+    user: root
+    command: >
+      sh -c "(test -f /keys/jwt.pem || python manage.py generate_jwt_keys --path /keys/jwt.pem)
+             && chown app:app /keys/jwt.pem /keys/jwt.pub.pem && chmod 600 /keys/jwt.pem
+             && mkdir -p /data/media /data/private && chown -R app:app /data/media /data/private
+             && python manage.py migrate --noinput"
+    volumes:
+      - jwtkeys:/keys
+      - media:/data/media
+      - private:/data/private
+    networks: [internal]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+    mem_limit: 384m
+
+  backend:
+    <<: *backend
+    container_name: eco-backend
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DJANGO_SKIP_DOTENV: "1"
+      DATABASE_URL: postgres://commerce_app:${COMMERCE_APP_PASSWORD}@postgres:5432/commerce
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      JWT_SIGNING_KEY_PATH: /keys/jwt.pem
+      USE_LOCAL_MEDIA: "true"
+      LOCAL_MEDIA_ROOT: /data/media
+      LOCAL_PRIVATE_ROOT: /data/private
+      TRUSTED_PROXY_COUNT: "2"
+      SECURE_SSL_REDIRECT: "false"
+      WEB_CONCURRENCY: "2"
+      GUNICORN_MAX_REQUESTS: "1000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz').status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 640m
+
+  worker:
+    <<: *backend
+    container_name: eco-worker
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "1"]
+    mem_limit: 384m
+
+  beat:
+    <<: *backend
+    container_name: eco-beat
+    command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule"]
+    mem_limit: 192m
+
+  admin:
+    image: eco-commerce-admin:latest
+    container_name: eco-admin
+    environment:
+      PLATFORM_CONSOLE_HOSTS: ${PLATFORM_CONSOLE_HOSTS:-console.eco.atro.in}
+      PORT: "3000"
+    networks: [internal]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  storefront:
+    image: eco-commerce-storefront:latest
+    container_name: eco-storefront
+    environment:
+      INTERNAL_API_URL: http://backend:8000
+      PORT: "3000"
+    networks: [internal]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: eco-proxy
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - media:/srv/media:ro
+    networks: [internal, edge]
+    restart: unless-stopped
+    mem_limit: 64m
+    depends_on: [backend, admin, storefront]
+
+networks:
+  internal: { name: eco_internal }
+  edge: { name: eco_edge }
+
+volumes:
+  pgdata: { name: eco_pgdata }
+  jwtkeys: { name: eco_jwtkeys }
+  media: { name: eco_media }
+  private: { name: eco_private }
