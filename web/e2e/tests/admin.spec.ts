@@ -40,6 +40,7 @@ test.describe("Tenant admin", () => {
     await signIn(page, "owner@demo.test");
 
     await expect(page.getByRole("heading", { name: "Welcome to Demo Store" })).toBeVisible();
+    await page.getByText("Show all").click(); // permissions list is collapsed on the dashboard
     await expect(page.getByText("staff.user.view")).toBeVisible();
     await expect(page.getByText("platform.role.view")).toHaveCount(0);
     await expect(page.getByRole("listitem").filter({ hasText: /^multivendor$/ })).toHaveCount(0);

@@ -201,6 +201,16 @@ class TemplateSummarySerializer(serializers.ModelSerializer):
         return len(obj.content.get("pages", []))
 
 
+class TemplateDetailSerializer(TemplateSummarySerializer):
+    """Full template (theme + pages) for the live preview before applying."""
+
+    content = serializers.JSONField()
+
+    class Meta(TemplateSummarySerializer.Meta):
+        fields = [*TemplateSummarySerializer.Meta.fields, "content"]
+        read_only_fields = fields
+
+
 class ApplyTemplateSerializer(serializers.Serializer):
     code = serializers.SlugField(max_length=60)
 
@@ -476,16 +486,34 @@ class MediaViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, TenantAdminM
         instance.file.delete(save=False)
 
 
-class StoreTemplateViewSet(mixins.ListModelMixin, TenantAdminModelViewSet):
+class StoreTemplateViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, TenantAdminModelViewSet
+):
     serializer_class = TemplateSummarySerializer
     pagination_class = None
+    lookup_field = "code"
+    lookup_value_regex = "[-a-zA-Z0-9_]+"
     action_permissions: ClassVar[dict[str, str]] = {
         "list": "builder.page.view",
+        "retrieve": "builder.page.view",
         "apply": "builder.page.edit",
     }
 
+    def get_serializer_class(self):  # type: ignore[no-untyped-def]
+        return TemplateDetailSerializer if self.action == "retrieve" else TemplateSummarySerializer
+
     def get_queryset(self):  # type: ignore[no-untyped-def]
-        return Template.objects.filter(is_published=True)
+        """Published templates; the built-in library first (in its order), then the rest by name."""
+        from django.db.models import Case, IntegerField, Value, When
+
+        from apps.builder.library import SPECS
+
+        order = Case(
+            *[When(code=spec["code"], then=Value(i)) for i, spec in enumerate(SPECS)],
+            default=Value(len(SPECS)),
+            output_field=IntegerField(),
+        )
+        return Template.objects.filter(is_published=True).order_by(order, "name")
 
     @extend_schema(request=ApplyTemplateSerializer, responses={200: PageListSerializer(many=True)})
     @action(detail=False, methods=["post"])
@@ -614,6 +642,17 @@ class TemplateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 [f"{k}: {v}" for k, v in exc.fields.items()] or [exc.detail]
             ) from exc
+
+    def validate_preview_image(self, value: str) -> str:
+        from apps.builder.schema import FieldError, clean_url
+
+        try:
+            url = clean_url(value, "preview_image")
+        except FieldError as exc:
+            raise serializers.ValidationError(exc.message) from exc
+        if url.startswith("http://"):
+            raise serializers.ValidationError("Use https or a path starting with /.")
+        return url
 
 
 class PlatformTemplateViewSet(

@@ -37,6 +37,12 @@ const config: NextConfig = {
       { source: "/api/:path*", destination: `${devApiOrigin}/api/:path*`, basePath: false },
       // Local media (page-builder images) is served by Django in development only.
       { source: "/media/:path*", destination: `${devApiOrigin}/media/:path*`, basePath: false },
+      // Built-in template artwork lives in the storefront's public folder (production: same host).
+      {
+        source: "/templates/:path*",
+        destination: `${process.env.DEV_STOREFRONT_ORIGIN ?? "http://127.0.0.1:3000"}/templates/:path*`,
+        basePath: false,
+      },
     ];
   },
 };

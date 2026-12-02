@@ -142,3 +142,27 @@ describe("sections renderer", () => {
     expect(html).toContain('href="/"');
   });
 });
+
+describe("hero banner text style", () => {
+  const hero = (text_style?: string) =>
+    render([
+      section("hero_banner", {
+        heading: "Hello",
+        image: "/templates/bakery/hero.jpg",
+        overlay: 25,
+        ...(text_style ? { text_style } : {}),
+      }),
+    ]);
+
+  it("defaults to light text over a darkened image (existing pages unchanged)", () => {
+    const html = hero();
+    expect(html).toContain("cp-on-image");
+    expect(html).not.toContain("cp-overlay-light");
+  });
+
+  it("uses dark text over a lightened image when chosen", () => {
+    const html = hero("dark");
+    expect(html).toContain("cp-on-light-image");
+    expect(html).toContain("cp-overlay-light");
+  });
+});

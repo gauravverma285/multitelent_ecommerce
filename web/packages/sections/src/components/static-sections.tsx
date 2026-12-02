@@ -90,15 +90,17 @@ const HERO_HEIGHT = { sm: "280px", md: "420px", lg: "600px" } as const;
 export function HeroBanner({ settings: s, ctx }: SectionProps) {
   const image = str(s.image);
   const height = HERO_HEIGHT[(str(s.height) as keyof typeof HERO_HEIGHT) || "md"] ?? HERO_HEIGHT.md;
+  // "dark": dark text over a white veil (light artwork); default "light": white text, dark veil.
+  const dark = str(s.text_style) === "dark";
   return (
     <div className="cp-hero" style={{ "--hero-h": height } as CSSProperties}>
       {image ? (
         <>
           <Img src={image} alt="" className="" ctx={ctx} />
-          <div className="cp-hero-overlay" style={{ opacity: num(s.overlay, 30) / 100 }} />
+          <div className={`cp-hero-overlay ${dark ? "cp-overlay-light" : ""}`} style={{ opacity: num(s.overlay, 30) / 100 }} />
         </>
       ) : null}
-      <div className={`cp-hero-body ${image ? "cp-on-image" : ""}`}>
+      <div className={`cp-hero-body ${image ? (dark ? "cp-on-light-image" : "cp-on-image") : ""}`}>
         <Heading text={s.heading} as="h1" />
         <Paragraphs text={s.subheading} className="cp-muted" />
         <div className="cp-row">

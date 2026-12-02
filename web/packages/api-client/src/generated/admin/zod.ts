@@ -712,11 +712,32 @@ export const BuilderTemplatesListResponseItem = zod.object({
   "code": zod.string().regex(builderTemplatesListResponseCodeRegExp),
   "name": zod.string(),
   "description": zod.string(),
-  "preview_image": zod.url(),
+  "preview_image": zod.string(),
   "version": zod.int(),
   "page_count": zod.int()
 })
 export const BuilderTemplatesListResponse = zod.array(BuilderTemplatesListResponseItem)
+
+
+export const builderTemplatesRetrievePathCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderTemplatesRetrieveParams = zod.object({
+  "code": zod.string().regex(builderTemplatesRetrievePathCodeRegExp)
+})
+
+export const builderTemplatesRetrieveResponseCodeRegExp = new RegExp('^[-a-zA-Z0-9_]+$');
+
+
+export const BuilderTemplatesRetrieveResponse = zod.object({
+  "code": zod.string().regex(builderTemplatesRetrieveResponseCodeRegExp),
+  "name": zod.string(),
+  "description": zod.string(),
+  "preview_image": zod.string(),
+  "version": zod.int(),
+  "page_count": zod.int(),
+  "content": zod.unknown()
+}).describe('Full template (theme + pages) for the live preview before applying.')
 
 
 export const builderTemplatesApplyCreateBodyCodeMin = 1;

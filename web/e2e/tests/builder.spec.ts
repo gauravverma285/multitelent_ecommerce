@@ -72,9 +72,11 @@ test("console publishes a template from the starter content", async ({ page }) =
 test("store applies the template, edits, reorders and publishes the home page", async ({ page }) => {
   await signIn(page, adminUrl("demo", "/login"), "owner@demo.test");
   await page.getByRole("link", { name: "Online store" }).click();
-  const tpl = page.locator("div").filter({ hasText: `Classic ${run}` }).filter({ has: page.getByRole("button", { name: "Use this template" }) }).last();
+  await page.getByRole("link", { name: "Browse templates" }).click();
+  const tpl = page.locator("div").filter({ has: page.getByRole("heading", { name: `Classic ${run}`, exact: true }) }).filter({ has: page.getByRole("button", { name: "Use this template" }) }).last();
+  page.once("dialog", (d) => void d.accept());
   await tpl.getByRole("button", { name: "Use this template" }).click();
-  await expect(page.getByText("Template applied to your drafts.")).toBeVisible();
+  await expect(page.getByText(`The Classic ${run} template is in your drafts.`)).toBeVisible();
 
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page.getByRole("list", { name: "Page sections" }).getByRole("listitem")).toHaveCount(11);

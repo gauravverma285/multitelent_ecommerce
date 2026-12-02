@@ -233,6 +233,15 @@ _TYPES: tuple[SectionType, ...] = (
             ),
             Image("image", "Image"),
             Number("overlay", "Image darkening (%)", default=30, minimum=0, maximum=80),
+            Select(
+                "text_style",
+                "Text on image",
+                default="light",
+                options=(
+                    ("light", "Light text, darkened image"),
+                    ("dark", "Dark text, lightened image"),
+                ),
+            ),
             *BUTTON,
             Select(
                 "height",

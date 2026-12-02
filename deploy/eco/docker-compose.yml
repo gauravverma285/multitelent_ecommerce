@@ -90,6 +90,7 @@ services:
         && chown app:app /keys/jwt.pem /keys/jwt.pub.pem && chmod 600 /keys/jwt.pem
         && mkdir -p /data/media /data/private && chown -R app:app /data/media /data/private
         && python manage.py migrate --noinput
+        && python manage.py sync_store_templates
     volumes:
       - jwtkeys:/keys
       - media:/data/media

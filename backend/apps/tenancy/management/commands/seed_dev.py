@@ -33,6 +33,7 @@ class Command(BaseCommand):
             create_tenant(
                 slug=slug, name=name, owner_email=f"owner@{slug}.test", owner_password=password
             )
+        call_command("sync_store_templates")  # built-in store templates (adds missing ones only)
         self.stdout.write(self.style.SUCCESS("Seeded. Dev password: " + password))
         self.stdout.write(f"  console:   http://console.{root}  ({admin_email})")
         for slug, _ in DEV_TENANTS:

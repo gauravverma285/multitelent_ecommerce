@@ -2644,12 +2644,8 @@ components:
           type: string
           maxLength: 500
         preview_image:
-          oneOf:
-          - type: string
-            format: uri
-            maxLength: 500
-          - type: string
-            maxLength: 0
+          type: string
+          maxLength: 500
         content: {}
     PatchedTenantUpdateRequest:
       type: object
@@ -3341,12 +3337,8 @@ components:
           type: string
           maxLength: 500
         preview_image:
-          oneOf:
-          - type: string
-            format: uri
-            maxLength: 500
-          - type: string
-            maxLength: 0
+          type: string
+          maxLength: 500
         version:
           type: integer
           readOnly: true
@@ -3393,12 +3385,8 @@ components:
           type: string
           maxLength: 500
         preview_image:
-          oneOf:
-          - type: string
-            format: uri
-            maxLength: 500
-          - type: string
-            maxLength: 0
+          type: string
+          maxLength: 500
         content: {}
       required:
       - code

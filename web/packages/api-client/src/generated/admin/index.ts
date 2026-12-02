@@ -2992,6 +2992,20 @@ export interface TeamWriteRequest {
   member_ids?: string[];
 }
 
+/**
+ * Full template (theme + pages) for the live preview before applying.
+ */
+export interface TemplateDetail {
+  /** @pattern ^[-a-zA-Z0-9_]+$ */
+  readonly code: string;
+  readonly name: string;
+  readonly description: string;
+  readonly preview_image: string;
+  readonly version: number;
+  readonly page_count: number;
+  content: unknown;
+}
+
 export interface TemplateSummary {
   /** @pattern ^[-a-zA-Z0-9_]+$ */
   readonly code: string;
@@ -6508,6 +6522,112 @@ export function useBuilderTemplatesList<TData = Awaited<ReturnType<typeof builde
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getBuilderTemplatesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type builderTemplatesRetrieveResponse200 = {
+  data: TemplateDetail
+  status: 200
+}
+
+export type builderTemplatesRetrieveResponseSuccess = (builderTemplatesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type builderTemplatesRetrieveResponse = (builderTemplatesRetrieveResponseSuccess)
+
+export const getBuilderTemplatesRetrieveUrl = (code: string,) => {
+
+
+
+
+  return `/api/v1/admin/builder/templates/${code}`
+}
+
+export const builderTemplatesRetrieve = async (code: string, options?: Parameters<typeof apiFetch>[1]): Promise<builderTemplatesRetrieveResponse> => {
+
+  return apiFetch<builderTemplatesRetrieveResponse>(getBuilderTemplatesRetrieveUrl(code),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBuilderTemplatesRetrieveQueryKey = (code: string,) => {
+    return [
+    `/api/v1/admin/builder/templates/${code}`
+    ] as const;
+    }
+
+
+export const getBuilderTemplatesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof builderTemplatesRetrieve>>, TError = ErrorType<unknown>>(code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBuilderTemplatesRetrieveQueryKey(code);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof builderTemplatesRetrieve>>> = ({ signal }) => builderTemplatesRetrieve(code, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BuilderTemplatesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof builderTemplatesRetrieve>>>
+export type BuilderTemplatesRetrieveQueryError = ErrorType<unknown>
+
+
+export function useBuilderTemplatesRetrieve<TData = Awaited<ReturnType<typeof builderTemplatesRetrieve>>, TError = ErrorType<unknown>>(
+ code: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderTemplatesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof builderTemplatesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderTemplatesRetrieve<TData = Awaited<ReturnType<typeof builderTemplatesRetrieve>>, TError = ErrorType<unknown>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof builderTemplatesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof builderTemplatesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderTemplatesRetrieve<TData = Awaited<ReturnType<typeof builderTemplatesRetrieve>>, TError = ErrorType<unknown>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBuilderTemplatesRetrieve<TData = Awaited<ReturnType<typeof builderTemplatesRetrieve>>, TError = ErrorType<unknown>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof builderTemplatesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBuilderTemplatesRetrieveQueryOptions(code,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

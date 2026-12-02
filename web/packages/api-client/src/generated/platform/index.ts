@@ -790,6 +790,7 @@ export interface PatchedTemplateRequest {
   name?: string;
   /** @maxLength 500 */
   description?: string;
+  /** @maxLength 500 */
   preview_image?: string;
   content?: unknown;
 }
@@ -1047,6 +1048,7 @@ export interface Template {
   name: string;
   /** @maxLength 500 */
   description?: string;
+  /** @maxLength 500 */
   preview_image?: string;
   readonly version: number;
   readonly is_published: boolean;
@@ -1071,6 +1073,7 @@ export interface TemplateRequest {
   name: string;
   /** @maxLength 500 */
   description?: string;
+  /** @maxLength 500 */
   preview_image?: string;
   content: unknown;
 }

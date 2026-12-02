@@ -40,6 +40,8 @@
 .cp-hero-overlay { position: absolute; inset: 0; background: #000; }
 .cp-hero-body { position: relative; padding: 2rem 1.25rem; max-width: 1200px; margin: 0 auto; width: 100%; display: grid; gap: 1rem; }
 .cp-hero-body.cp-on-image { color: #fff; }
+.cp-hero-overlay.cp-overlay-light { background: #fff; }
+.cp-hero-body.cp-on-light-image { color: var(--cp-fg, #111); }
 
 .cp-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .cp-header nav, .cp-nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }

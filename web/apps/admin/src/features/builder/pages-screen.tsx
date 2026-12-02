@@ -7,15 +7,12 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   EmptyState,
   FormField,
   PageHeader,
 } from "@platform/ui";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { useSession } from "@/features/auth/require-session";
@@ -35,6 +32,7 @@ export function PagesScreen() {
   const can = (p: string) => me.permissions.includes(p);
   const hasHome = (pages.data ?? []).some((p) => p.is_home);
   const err = mut.createPage.error ?? mut.applyTemplate.error ?? mut.duplicate.error ?? mut.remove.error;
+  const applied = useSearchParams().get("applied");
 
   return (
     <div className="grid gap-6">
@@ -50,6 +48,11 @@ export function PagesScreen() {
           </>
         }
       />
+      {applied ? (
+        <Alert variant="success">
+          The {applied} template is in your drafts. Open each page to make it yours, then publish it to go live.
+        </Alert>
+      ) : null}
       {err ? <Alert variant="destructive">{err instanceof ApiError ? (Object.values(err.fields)[0]?.join(" ") ?? err.message) : "Something went wrong."}</Alert> : null}
 
       {!hasHome && can("builder.page.create") && pages.data ? (
@@ -112,31 +115,23 @@ export function PagesScreen() {
         {pages.data && pages.data.length === 0 ? <EmptyState>No pages yet.</EmptyState> : null}
       </div>
 
-      <div>
-        <h2 className="mb-3 text-lg font-semibold">Templates</h2>
-        <p className="mb-3 text-sm text-muted-foreground">
-          Applying a template replaces your page drafts and theme draft (your current drafts are kept in each page&apos;s version history). Nothing goes live until you publish.
-        </p>
-        {templates.data && templates.data.length === 0 ? <EmptyState>No templates available yet.</EmptyState> : null}
-        <div className="grid gap-4 md:grid-cols-3">
-          {(templates.data ?? []).map((t) => (
-            <Card key={t.code}>
-              <CardHeader>
-                <CardTitle className="text-base">{t.name}</CardTitle>
-                <CardDescription>{t.description || `${t.page_count} pages`}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {can("builder.page.edit") && can("builder.theme.edit") ? (
-                  <Button size="sm" variant="outline" disabled={mut.applyTemplate.isPending} onClick={() => mut.applyTemplate.mutate(t.code)}>
-                    Use this template
-                  </Button>
-                ) : null}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-        {mut.applyTemplate.isSuccess ? <Alert variant="success" className="mt-3">Template applied to your drafts. Review and publish each page.</Alert> : null}
-      </div>
+      <Card className="overflow-hidden">
+        <CardContent className="flex flex-wrap items-center gap-4 pt-6">
+          <div className="flex -space-x-6" aria-hidden>
+            {(templates.data ?? []).slice(0, 4).map((t) => (
+              // eslint-disable-next-line @next/next/no-img-element -- platform template artwork
+              <img key={t.code} src={`/templates/${t.code}/hero.jpg`} alt="" className="h-16 w-24 rounded-md border-2 border-background object-cover shadow" />
+            ))}
+          </div>
+          <div className="min-w-60 flex-1">
+            <h2 className="text-lg font-semibold">Start from a template</h2>
+            <p className="text-sm text-muted-foreground">
+              {templates.data?.length ? `${templates.data.length} ready-made designs` : "Ready-made designs"} for fashion, electronics, grocery, home, beauty, jewellery, bakery and more. Preview first; nothing goes live until you publish.
+            </p>
+          </div>
+          <Button asChild><Link href="/builder/templates">Browse templates</Link></Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

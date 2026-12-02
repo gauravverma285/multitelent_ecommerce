@@ -129,7 +129,8 @@ class Template(UUIDModel, TimeStampedModel):
     code = models.SlugField(max_length=60, unique=True)
     name = models.CharField(max_length=100)
     description = models.CharField(max_length=500, blank=True)
-    preview_image = models.URLField(max_length=500, blank=True)
+    # Same-origin path (built-in templates: "/templates/<code>/preview.jpg") or https URL.
+    preview_image = models.CharField(max_length=500, blank=True)
     version = models.PositiveIntegerField(default=1)
     is_published = models.BooleanField(default=False)
     published_at = models.DateTimeField(null=True, blank=True)

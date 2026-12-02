@@ -741,6 +741,27 @@ paths:
                 items:
                   $ref: '#/components/schemas/TemplateSummary'
           description: ''
+  /api/v1/admin/builder/templates/{code}:
+    get:
+      operationId: builder_templates_retrieve
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+          pattern: ^[-a-zA-Z0-9_]+$
+        required: true
+      tags:
+      - builder
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateDetail'
+          description: ''
   /api/v1/admin/builder/templates/apply:
     post:
       operationId: builder_templates_apply_create
@@ -9423,6 +9444,38 @@ components:
             format: uuid
       required:
       - name
+    TemplateDetail:
+      type: object
+      description: Full template (theme + pages) for the live preview before applying.
+      properties:
+        code:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        preview_image:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        page_count:
+          type: integer
+          readOnly: true
+        content: {}
+      required:
+      - code
+      - content
+      - description
+      - name
+      - page_count
+      - preview_image
+      - version
     TemplateSummary:
       type: object
       properties:
@@ -9438,7 +9491,6 @@ components:
           readOnly: true
         preview_image:
           type: string
-          format: uri
           readOnly: true
         version:
           type: integer
