@@ -30,7 +30,7 @@ CMD ["sh", "-c", "pnpm --filter @platform/${APP} dev --hostname 0.0.0.0"]
 FROM deps AS build
 ARG APP
 COPY web/ ./
-RUN pnpm --filter "@platform/${APP}" build
+RUN pnpm --filter "@platform/${APP}" build && mkdir -p apps/${APP}/public
 
 FROM node:${NODE_VERSION}-alpine AS prod
 ARG APP
@@ -39,6 +39,7 @@ WORKDIR /app
 RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /repo/web/apps/${APP}/.next/standalone ./
 COPY --from=build --chown=app:app /repo/web/apps/${APP}/.next/static ./apps/${APP}/.next/static
+COPY --from=build --chown=app:app /repo/web/apps/${APP}/public ./apps/${APP}/public
 USER app
 ENV APP_DIR=apps/${APP}
 CMD ["sh", "-c", "node ${APP_DIR}/server.js"]
