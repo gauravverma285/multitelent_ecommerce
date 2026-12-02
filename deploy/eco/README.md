@@ -48,6 +48,9 @@ cd deploy/eco && ./build.sh backend && ./build.sh admin && ./build.sh storefront
 docker compose up -d          # the migrate job runs first, then the services restart
 ```
 
+If `nginx.conf` changed, also run `docker compose up -d --force-recreate --no-deps proxy`: it is
+mounted as a single file, and `git pull` replaces the file rather than editing it in place.
+
 Rollback: `git checkout <previous commit>`, rebuild, then `docker compose up -d`. Do not reverse
 migrations.
 
