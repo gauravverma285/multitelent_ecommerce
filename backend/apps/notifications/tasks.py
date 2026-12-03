@@ -10,11 +10,11 @@ from datetime import timedelta
 
 from celery import shared_task
 from django.conf import settings
-from django.core.mail import send_mail
 from django.template.loader import render_to_string
 
 from apps.accounts.models import OneTimeToken, PrincipalType, User
 from apps.accounts.services import issue_one_time_token
+from apps.notifications.mail import send_platform_mail, send_store_mail
 from apps.tenancy.models import TenantDomain
 from core.tasks import TenantTask
 from core.tenant_context import current_tenant
@@ -74,11 +74,8 @@ def send_account_email(
         else "You're invited to manage {store}"
     )
     subject = (invite_subject if invite else _SUBJECTS[purpose]).format(store=tenant.name)
-    send_mail(
-        subject=subject,
-        message=render_to_string("notifications/account_email.txt", context),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[user.email],
+    send_store_mail(
+        subject, render_to_string("notifications/account_email.txt", context), [user.email]
     )
 
 
@@ -99,9 +96,6 @@ def send_platform_account_email(self, *, user_id: str, purpose: str, variant: st
         name = str(get_setting("platform.name"))
         context = {"store": name, "user": user, "link": link, "purpose": purpose, "invite": invite}
         subject = f"You're invited to {name}" if invite else f"Reset your {name} password"
-        send_mail(
-            subject=subject,
-            message=render_to_string("notifications/account_email.txt", context),
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[user.email],
+        send_platform_mail(
+            subject, render_to_string("notifications/account_email.txt", context), [user.email]
         )

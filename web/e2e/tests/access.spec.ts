@@ -38,6 +38,9 @@ test("owner creates a role and invites a staff member who gets only that access"
   await page.getByLabel("First name").fill(agentName);
   await page.getByLabel(roleName).check();
   await page.getByRole("button", { name: "Send invitation" }).click();
+  // Search, so the new member is found even when the list has more than one page.
+  await page.getByLabel("Search staff").fill(agentEmail);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByRole("link", { name: agentName })).toBeVisible();
   await expect(page.getByText("invited").first()).toBeVisible();
 

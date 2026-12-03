@@ -64,11 +64,11 @@ the Caddyfile, then validate and reload as above. With wildcard DNS no DNS chang
 | Name | Value |
 | --- | --- |
 | `DJANGO_SECRET_KEY` | random, 50+ characters |
-| `MFA_ENCRYPTION_KEY`, `PAYMENT_ENCRYPTION_KEY` | Fernet keys. **Back them up**: losing them makes stored MFA and payment secrets unreadable. |
+| `MFA_ENCRYPTION_KEY`, `PAYMENT_ENCRYPTION_KEY`, `EMAIL_ENCRYPTION_KEY` | Fernet keys. **Back them up**: losing them makes stored MFA, payment and store SMTP secrets unreadable. |
 | `POSTGRES_SUPERUSER_PASSWORD`, `COMMERCE_MIGRATOR_PASSWORD`, `COMMERCE_APP_PASSWORD` | random |
 | `PLATFORM_ROOT_DOMAIN` | `eco.atro.in` |
 | `PLATFORM_CONSOLE_HOSTS` | `console.eco.atro.in` |
-| `EMAIL_URL`, `DEFAULT_FROM_EMAIL` | SMTP for invitations and order emails. Until set, emails are only logged (`consolemail://`). |
+| `EMAIL_URL`, `DEFAULT_FROM_EMAIL` | The platform sender: console emails, and store emails for stores without their own SMTP (Admin → Email settings). Until set, emails are only logged (`consolemail://`). Gmail: `smtp+tls://<user>%40gmail.com:<app password without spaces>@smtp.gmail.com:587`. |
 | `ANTHROPIC_API_KEY` | optional, AI assistant |
 
 ## Backups

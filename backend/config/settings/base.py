@@ -297,6 +297,11 @@ vars().update(EMAIL_CONFIG)
 if env("EMAIL_FILE_PATH", default=None):
     EMAIL_FILE_PATH = env("EMAIL_FILE_PATH")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@platform.local")
+# Fernet key for stores' own SMTP passwords at rest (apps.notifications.mail).
+# If unset, a key is derived from SECRET_KEY (development only; prod requires it).
+EMAIL_ENCRYPTION_KEY = env("EMAIL_ENCRYPTION_KEY", default="")
+# Stores may only use public mail servers. Development can allow e.g. a local Mailpit.
+STORE_SMTP_ALLOW_PRIVATE_HOSTS = env.bool("STORE_SMTP_ALLOW_PRIVATE_HOSTS", default=False)
 
 # ---------------------------------------------------------------------------
 # Object storage (S3 compatible). Tenant files are prefixed tenants/{tenant_id}/

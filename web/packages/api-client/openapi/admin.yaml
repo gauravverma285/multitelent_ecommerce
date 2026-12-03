@@ -3772,6 +3772,52 @@ paths:
               schema:
                 $ref: '#/components/schemas/CheckoutSettings'
           description: ''
+  /api/v1/admin/settings/email:
+    get:
+      operationId: settings_email_retrieve
+      tags:
+      - settings
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailSettings'
+          description: ''
+    patch:
+      operationId: settings_email_partial_update
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEmailSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailSettings'
+          description: ''
+  /api/v1/admin/settings/email/test:
+    post:
+      operationId: settings_email_test_create
+      tags:
+      - settings
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailSettings'
+          description: ''
   /api/v1/admin/settings/payments:
     get:
       operationId: settings_payments_retrieve
@@ -5551,6 +5597,57 @@ components:
           maxLength: 254
       required:
       - email
+    EmailSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        host:
+          type: string
+        port:
+          type: integer
+        security:
+          $ref: '#/components/schemas/SecurityEnum'
+        username:
+          type: string
+        password_set:
+          type: boolean
+        from_email:
+          type: string
+        from_name:
+          type: string
+        reply_to:
+          type: string
+        last_tested_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_test_ok:
+          type: boolean
+          nullable: true
+        last_error:
+          type: string
+        last_error_at:
+          type: string
+          format: date-time
+          nullable: true
+        platform_sender:
+          type: string
+      required:
+      - enabled
+      - from_email
+      - from_name
+      - host
+      - last_error
+      - last_error_at
+      - last_test_ok
+      - last_tested_at
+      - password_set
+      - platform_sender
+      - port
+      - reply_to
+      - security
+      - username
     FileUploadRequest:
       type: object
       properties:
@@ -7076,6 +7173,34 @@ components:
           type: boolean
         is_active:
           type: boolean
+    PatchedEmailSettingsWriteRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        host:
+          type: string
+          maxLength: 253
+        port:
+          type: integer
+        security:
+          $ref: '#/components/schemas/SecurityEnum'
+        username:
+          type: string
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 256
+        from_email:
+          type: string
+          maxLength: 254
+        from_name:
+          type: string
+          maxLength: 100
+        reply_to:
+          type: string
+          maxLength: 254
     PatchedLocationWriteRequest:
       type: object
       properties:
@@ -8649,6 +8774,14 @@ components:
       - style_fields
       - theme_fields
       - types
+    SecurityEnum:
+      enum:
+      - starttls
+      - ssl
+      type: string
+      description: |-
+        * `starttls` - STARTTLS (usually port 587)
+        * `ssl` - SSL/TLS (usually port 465)
     SellerAdmin:
       type: object
       properties:

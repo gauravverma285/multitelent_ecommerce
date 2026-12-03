@@ -24,6 +24,14 @@ if not MFA_ENCRYPTION_KEY:  # noqa: F405
 
     raise ImproperlyConfigured("MFA_ENCRYPTION_KEY is required in production.")
 
+if not EMAIL_ENCRYPTION_KEY:  # noqa: F405
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("EMAIL_ENCRYPTION_KEY is required in production.")
+if STORE_SMTP_ALLOW_PRIVATE_HOSTS:  # noqa: F405
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("STORE_SMTP_ALLOW_PRIVATE_HOSTS must be off in production.")
 if not PAYMENT_ENCRYPTION_KEY:  # noqa: F405
     from django.core.exceptions import ImproperlyConfigured
 

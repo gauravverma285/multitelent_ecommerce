@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from django.conf import settings
-from django.core.mail import send_mail
-
 from apps.accounts.models import PrincipalType, User
 from apps.inventory.services import low_stock
+from apps.notifications.mail import send_store_mail
 from apps.rbac.selectors import has_permission
 from apps.tenancy.models import Tenant
 from core.tenant_context import rls_bypass, tenant_context
@@ -33,11 +31,10 @@ def send_for_current_tenant(tenant: Tenant) -> bool:
         for r in rows[:100]
     ]
     more = f"\n…and {len(rows) - 100} more." if len(rows) > 100 else ""
-    send_mail(
-        subject=f"{tenant.name}: {len(rows)} item(s) low on stock",
-        message="These items are at or below their reorder point:\n\n" + "\n".join(lines) + more,
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[u.email for u in staff],
+    send_store_mail(
+        f"{tenant.name}: {len(rows)} item(s) low on stock",
+        "These items are at or below their reorder point:\n\n" + "\n".join(lines) + more,
+        [u.email for u in staff],
     )
     return True
 

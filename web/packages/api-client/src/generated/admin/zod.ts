@@ -6700,6 +6700,86 @@ export const SettingsCheckoutPartialUpdateResponse = zod.object({
 })
 
 
+export const SettingsEmailRetrieveResponse = zod.object({
+  "enabled": zod.boolean(),
+  "host": zod.string(),
+  "port": zod.int(),
+  "security": zod.enum(['starttls', 'ssl']).describe('* `starttls` - STARTTLS (usually port 587)\n* `ssl` - SSL/TLS (usually port 465)'),
+  "username": zod.string(),
+  "password_set": zod.boolean(),
+  "from_email": zod.string(),
+  "from_name": zod.string(),
+  "reply_to": zod.string(),
+  "last_tested_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_test_ok": zod.boolean().nullable(),
+  "last_error": zod.string(),
+  "last_error_at": zod.iso.datetime({"offset":true}).nullable(),
+  "platform_sender": zod.string()
+})
+
+
+export const settingsEmailPartialUpdateBodyHostMax = 253;
+
+export const settingsEmailPartialUpdateBodyUsernameMax = 254;
+
+export const settingsEmailPartialUpdateBodyPasswordMax = 256;
+
+export const settingsEmailPartialUpdateBodyFromEmailMax = 254;
+
+export const settingsEmailPartialUpdateBodyFromNameMax = 100;
+
+export const settingsEmailPartialUpdateBodyReplyToMax = 254;
+
+
+
+export const SettingsEmailPartialUpdateBody = zod.object({
+  "enabled": zod.boolean().optional(),
+  "host": zod.string().max(settingsEmailPartialUpdateBodyHostMax).optional(),
+  "port": zod.int().optional(),
+  "security": zod.enum(['starttls', 'ssl']).optional().describe('* `starttls` - STARTTLS (usually port 587)\n* `ssl` - SSL/TLS (usually port 465)'),
+  "username": zod.string().max(settingsEmailPartialUpdateBodyUsernameMax).optional(),
+  "password": zod.string().max(settingsEmailPartialUpdateBodyPasswordMax).optional(),
+  "from_email": zod.string().max(settingsEmailPartialUpdateBodyFromEmailMax).optional(),
+  "from_name": zod.string().max(settingsEmailPartialUpdateBodyFromNameMax).optional(),
+  "reply_to": zod.string().max(settingsEmailPartialUpdateBodyReplyToMax).optional()
+})
+
+export const SettingsEmailPartialUpdateResponse = zod.object({
+  "enabled": zod.boolean(),
+  "host": zod.string(),
+  "port": zod.int(),
+  "security": zod.enum(['starttls', 'ssl']).describe('* `starttls` - STARTTLS (usually port 587)\n* `ssl` - SSL/TLS (usually port 465)'),
+  "username": zod.string(),
+  "password_set": zod.boolean(),
+  "from_email": zod.string(),
+  "from_name": zod.string(),
+  "reply_to": zod.string(),
+  "last_tested_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_test_ok": zod.boolean().nullable(),
+  "last_error": zod.string(),
+  "last_error_at": zod.iso.datetime({"offset":true}).nullable(),
+  "platform_sender": zod.string()
+})
+
+
+export const SettingsEmailTestCreateResponse = zod.object({
+  "enabled": zod.boolean(),
+  "host": zod.string(),
+  "port": zod.int(),
+  "security": zod.enum(['starttls', 'ssl']).describe('* `starttls` - STARTTLS (usually port 587)\n* `ssl` - SSL/TLS (usually port 465)'),
+  "username": zod.string(),
+  "password_set": zod.boolean(),
+  "from_email": zod.string(),
+  "from_name": zod.string(),
+  "reply_to": zod.string(),
+  "last_tested_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_test_ok": zod.boolean().nullable(),
+  "last_error": zod.string(),
+  "last_error_at": zod.iso.datetime({"offset":true}).nullable(),
+  "platform_sender": zod.string()
+})
+
+
 export const settingsPaymentsRetrieveResponseCodMaxAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 

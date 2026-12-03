@@ -896,6 +896,38 @@ export interface EmailRequest {
   email: string;
 }
 
+/**
+ * * `starttls` - STARTTLS (usually port 587)
+ * * `ssl` - SSL/TLS (usually port 465)
+ */
+export type SecurityEnum = typeof SecurityEnum[keyof typeof SecurityEnum];
+
+
+export const SecurityEnum = {
+  starttls: 'starttls',
+  ssl: 'ssl',
+} as const;
+
+export interface EmailSettings {
+  enabled: boolean;
+  host: string;
+  port: number;
+  security: SecurityEnum;
+  username: string;
+  password_set: boolean;
+  from_email: string;
+  from_name: string;
+  reply_to: string;
+  /** @nullable */
+  last_tested_at: string | null;
+  /** @nullable */
+  last_test_ok: boolean | null;
+  last_error: string;
+  /** @nullable */
+  last_error_at: string | null;
+  platform_sender: string;
+}
+
 export interface FileUploadRequest {
   file: Blob | File;
 }
@@ -2066,6 +2098,24 @@ export interface PatchedCouponWriteRequest {
   auto_apply?: boolean;
   show_badge?: boolean;
   is_active?: boolean;
+}
+
+export interface PatchedEmailSettingsWriteRequest {
+  enabled?: boolean;
+  /** @maxLength 253 */
+  host?: string;
+  port?: number;
+  security?: SecurityEnum;
+  /** @maxLength 254 */
+  username?: string;
+  /** @maxLength 256 */
+  password?: string;
+  /** @maxLength 254 */
+  from_email?: string;
+  /** @maxLength 100 */
+  from_name?: string;
+  /** @maxLength 254 */
+  reply_to?: string;
 }
 
 export interface PatchedLocationWriteRequest {
@@ -18837,6 +18887,272 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSettingsCheckoutPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type settingsEmailRetrieveResponse200 = {
+  data: EmailSettings
+  status: 200
+}
+
+export type settingsEmailRetrieveResponseSuccess = (settingsEmailRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type settingsEmailRetrieveResponse = (settingsEmailRetrieveResponseSuccess)
+
+export const getSettingsEmailRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/settings/email`
+}
+
+export const settingsEmailRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<settingsEmailRetrieveResponse> => {
+
+  return apiFetch<settingsEmailRetrieveResponse>(getSettingsEmailRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSettingsEmailRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/settings/email`
+    ] as const;
+    }
+
+
+export const getSettingsEmailRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof settingsEmailRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsEmailRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSettingsEmailRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof settingsEmailRetrieve>>> = ({ signal }) => settingsEmailRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof settingsEmailRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SettingsEmailRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof settingsEmailRetrieve>>>
+export type SettingsEmailRetrieveQueryError = ErrorType<unknown>
+
+
+export function useSettingsEmailRetrieve<TData = Awaited<ReturnType<typeof settingsEmailRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsEmailRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof settingsEmailRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof settingsEmailRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSettingsEmailRetrieve<TData = Awaited<ReturnType<typeof settingsEmailRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsEmailRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof settingsEmailRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof settingsEmailRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSettingsEmailRetrieve<TData = Awaited<ReturnType<typeof settingsEmailRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsEmailRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSettingsEmailRetrieve<TData = Awaited<ReturnType<typeof settingsEmailRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsEmailRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSettingsEmailRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type settingsEmailPartialUpdateResponse200 = {
+  data: EmailSettings
+  status: 200
+}
+
+export type settingsEmailPartialUpdateResponseSuccess = (settingsEmailPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type settingsEmailPartialUpdateResponse = (settingsEmailPartialUpdateResponseSuccess)
+
+export const getSettingsEmailPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/settings/email`
+}
+
+export const settingsEmailPartialUpdate = async (patchedEmailSettingsWriteRequest?: PatchedEmailSettingsWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<settingsEmailPartialUpdateResponse> => {
+
+  return apiFetch<settingsEmailPartialUpdateResponse>(getSettingsEmailPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedEmailSettingsWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getSettingsEmailPartialUpdateMutationKey = () => ['settingsEmailPartialUpdate'] as const;
+
+export const getSettingsEmailPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settingsEmailPartialUpdate>>, TError,SettingsEmailPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof settingsEmailPartialUpdate>>, TError,SettingsEmailPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSettingsEmailPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof settingsEmailPartialUpdate>>, SettingsEmailPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  settingsEmailPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SettingsEmailPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof settingsEmailPartialUpdate>>>
+    export type SettingsEmailPartialUpdateMutationBody = PatchedEmailSettingsWriteRequest | undefined
+    export type SettingsEmailPartialUpdateMutationError = ErrorType<unknown>
+    export type SettingsEmailPartialUpdateMutationVariables = {data?: PatchedEmailSettingsWriteRequest}
+
+    export const useSettingsEmailPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settingsEmailPartialUpdate>>, TError,SettingsEmailPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof settingsEmailPartialUpdate>>,
+        TError,
+        SettingsEmailPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSettingsEmailPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type settingsEmailTestCreateResponse200 = {
+  data: EmailSettings
+  status: 200
+}
+
+export type settingsEmailTestCreateResponseSuccess = (settingsEmailTestCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type settingsEmailTestCreateResponse = (settingsEmailTestCreateResponseSuccess)
+
+export const getSettingsEmailTestCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/settings/email/test`
+}
+
+export const settingsEmailTestCreate = async ( options?: Parameters<typeof apiFetch>[1]): Promise<settingsEmailTestCreateResponse> => {
+
+  return apiFetch<settingsEmailTestCreateResponse>(getSettingsEmailTestCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSettingsEmailTestCreateMutationKey = () => ['settingsEmailTestCreate'] as const;
+
+export const getSettingsEmailTestCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settingsEmailTestCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof settingsEmailTestCreate>>, TError,void, TContext> => {
+
+const mutationKey = getSettingsEmailTestCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof settingsEmailTestCreate>>, void> = () => {
+
+
+          return  settingsEmailTestCreate(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SettingsEmailTestCreateMutationResult = NonNullable<Awaited<ReturnType<typeof settingsEmailTestCreate>>>
+
+    export type SettingsEmailTestCreateMutationError = ErrorType<unknown>
+
+
+    export const useSettingsEmailTestCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settingsEmailTestCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof settingsEmailTestCreate>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSettingsEmailTestCreateMutationOptions(options), queryClient);
     }
 
 export type settingsPaymentsRetrieveResponse200 = {

@@ -534,10 +534,10 @@ def send_cart_reminders(now: Any = None) -> int:
     from datetime import timedelta
 
     from django.conf import settings
-    from django.core.mail import send_mail
     from django.db.models import Max
     from django.template.loader import render_to_string
 
+    from apps.notifications.mail import send_store_mail
     from apps.orders.models import Cart
     from apps.promotions.models import CartReminder, MarketingOptOut
     from apps.tenancy.models import Tenant, TenantDomain
@@ -598,11 +598,10 @@ def send_cart_reminders(now: Any = None) -> int:
                     "unsubscribe_link": f"{base}/unsubscribe?token="
                     + unsubscribe_token(cart.customer),
                 }
-                send_mail(
-                    subject=f"You left something in your cart at {tenant.name}",
-                    message=render_to_string("promotions/cart_reminder.txt", context),
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[cart.customer.email],
+                send_store_mail(
+                    f"You left something in your cart at {tenant.name}",
+                    render_to_string("promotions/cart_reminder.txt", context),
+                    [cart.customer.email],
                 )
                 CartReminder.objects.update_or_create(
                     cart=cart, defaults={"cart_updated_at": cart.last, "sent_at": now}

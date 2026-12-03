@@ -11,6 +11,7 @@ from apps.builder import api as builder
 from apps.catalog import api as catalog
 from apps.inventory import api as inventory
 from apps.marketplace import api as marketplace
+from apps.notifications.api import views as notifications
 from apps.orders import api as orders
 from apps.pos import api as pos
 from apps.promotions import api as promotions
@@ -127,6 +128,16 @@ urlpatterns = [
         "api/v1/admin/settings/payments",
         orders.PaymentSettingsView.as_view(),
         name="payment-settings",
+    ),
+    path(
+        "api/v1/admin/settings/email",
+        notifications.EmailSettingsView.as_view(),
+        name="email-settings",
+    ),
+    path(
+        "api/v1/admin/settings/email/test",
+        notifications.EmailSettingsTestView.as_view(),
+        name="email-settings-test",
     ),
     path(
         "api/v1/admin/settings/checkout",
