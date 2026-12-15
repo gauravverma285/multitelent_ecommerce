@@ -82,6 +82,17 @@ instead, because reversing can drop data.
    values, a key that encrypted them is missing from `_OLD_KEYS`; nothing was overwritten.
 4. Remove the old key from `<NAME>_ENCRYPTION_OLD_KEYS` and restart.
 
+## Images
+
+Uploaded images get smaller WebP copies (320, 640 and 1280 px wide, never upscaled), made by the
+Celery worker after the upload. Storefront and apps pick a size with `srcset`. Images uploaded
+before Phase 16 need a one-time backfill (safe to repeat; existing copies are skipped):
+
+```sh
+python manage.py build_image_variants            # every store
+python manage.py build_image_variants --store shop
+```
+
 ## Capacity and performance
 
 - **Query budgets:** `tests/test_phase10_query_budgets.py` pins the SQL count of the hottest

@@ -2672,8 +2672,11 @@ components:
           type: string
         alt:
           type: string
+        srcset:
+          type: string
       required:
       - alt
+      - srcset
       - url
     PublicPage:
       type: object
@@ -2747,6 +2750,9 @@ components:
           type: string
           nullable: true
           readOnly: true
+        image_srcset:
+          type: string
+          readOnly: true
         availability:
           type: string
           readOnly: true
@@ -2760,6 +2766,7 @@ components:
       - brand
       - compare_at_price
       - id
+      - image_srcset
       - image_url
       - name
       - price_max

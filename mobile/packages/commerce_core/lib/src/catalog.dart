@@ -71,6 +71,7 @@ class ProductCard {
     required this.availability,
     this.compareAtPrice,
     this.imageUrl,
+    this.imageSrcset = '',
   });
 
   factory ProductCard.fromJson(Map<String, dynamic> j) => ProductCard(
@@ -81,6 +82,7 @@ class ProductCard {
     priceMax: j['price_max'] as String?,
     compareAtPrice: j['compare_at_price'] as String?,
     imageUrl: j['image_url'] as String?,
+    imageSrcset: j['image_srcset'] as String? ?? '',
     availability: Availability.parse(j['availability']),
   );
 
@@ -91,7 +93,32 @@ class ProductCard {
   final String? priceMax;
   final String? compareAtPrice;
   final String? imageUrl;
+
+  /// Smaller copies (`url 320w, url 640w, …`); empty until the server has built them.
+  final String imageSrcset;
   final Availability availability;
+
+  /// The smallest image at least [pixels] wide (or the original).
+  String? imageFor(int pixels) =>
+      imageUrl == null ? null : pickFromSrcset(imageSrcset, imageUrl!, pixels);
+}
+
+/// From a `srcset` (`url 320w, url 640w, …`), the smallest candidate at least [pixels] wide, else
+/// the widest one; [fallback] when the set is empty or malformed.
+String pickFromSrcset(String srcset, String fallback, int pixels) {
+  final candidates = <(int, String)>[];
+  for (final part in srcset.split(',')) {
+    final bits = part.trim().split(RegExp(r'\s+'));
+    if (bits.length != 2 || !bits[1].endsWith('w')) continue;
+    final w = int.tryParse(bits[1].substring(0, bits[1].length - 1));
+    if (w != null && bits[0].isNotEmpty) candidates.add((w, bits[0]));
+  }
+  if (candidates.isEmpty) return fallback;
+  candidates.sort((a, b) => a.$1.compareTo(b.$1));
+  for (final c in candidates) {
+    if (c.$1 >= pixels) return c.$2;
+  }
+  return candidates.last.$2;
 }
 
 class VariantOption {
@@ -212,7 +239,11 @@ class ProductDetail {
     slug: j['slug'] as String,
     brand: _s(j['brand']),
     description: _s(j['description']),
-    media: [for (final m in j['media'] as List? ?? []) (m as Map)['url'] as String],
+    // A copy about as wide as a phone screen, when the server has made smaller copies.
+    media: [
+      for (final m in j['media'] as List? ?? [])
+        pickFromSrcset((m as Map)['srcset'] as String? ?? '', m['url'] as String, 1280),
+    ],
     variantAttributes: [
       for (final a in j['variant_attributes'] as List? ?? [])
         VariantAttribute.fromJson(a as Map<String, dynamic>),

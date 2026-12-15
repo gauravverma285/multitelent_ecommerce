@@ -17,6 +17,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.accounts.api.base import StoreAPIView, TenantAdminModelViewSet
+from apps.builder import images
 from apps.catalog import csv_io, imports, services
 from apps.catalog.attributes import display_value
 from apps.catalog.models import (
@@ -974,6 +975,8 @@ class PublicProductCardSerializer(serializers.Serializer):
     price_max = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
     compare_at_price = serializers.SerializerMethodField()
     image_url = serializers.SerializerMethodField()
+    # Smaller WebP copies for <img srcset> (empty until they are built).
+    image_srcset = serializers.SerializerMethodField()
     availability = serializers.SerializerMethodField()
     promotion = serializers.SerializerMethodField()
 
@@ -994,6 +997,10 @@ class PublicProductCardSerializer(serializers.Serializer):
         first = next((m for m in obj.media.all() if m.variant_id is None), None)
         return _url(first.asset.file) if first else None
 
+    def get_image_srcset(self, obj: Product) -> str:
+        first = next((m for m in obj.media.all() if m.variant_id is None), None)
+        return images.srcset(first.asset) if first else ""
+
 
 class PublicProductPageSerializer(serializers.Serializer):
     count = serializers.IntegerField()
@@ -1005,6 +1012,7 @@ class PublicProductPageSerializer(serializers.Serializer):
 class PublicMediaSerializer(serializers.Serializer):
     url = serializers.CharField()
     alt = serializers.CharField()
+    srcset = serializers.CharField()
 
 
 class SpecSerializer(serializers.Serializer):
@@ -1343,7 +1351,11 @@ class PublicProductView(_Public):
             "seo_description": product.seo_description,
             "breadcrumb": _breadcrumb(product.primary_category, by_hex),
             "media": [
-                {"url": _url(m.asset.file), "alt": m.alt or product.name}
+                {
+                    "url": _url(m.asset.file),
+                    "alt": m.alt or product.name,
+                    "srcset": images.srcset(m.asset),
+                }
                 for m in product.media.all()
                 if m.variant_id is None
             ],

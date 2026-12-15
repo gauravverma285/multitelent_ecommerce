@@ -24,6 +24,7 @@ from apps.accounts.api.base import (
 from apps.audit import services as audit
 from apps.builder import services
 from apps.builder.content import THEME_FIELDS
+from apps.builder.images import delete_variants
 from apps.builder.models import (
     MediaAsset,
     NewsletterSubscription,
@@ -483,6 +484,7 @@ class MediaViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, TenantAdminM
                 "Products use this image. Remove it from them first.", "in_use", 409
             ) from exc
         audit.record("builder.media_deleted", actor=self.request.user, target=instance)
+        delete_variants(instance)
         instance.file.delete(save=False)
 
 

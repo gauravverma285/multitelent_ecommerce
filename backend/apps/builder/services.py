@@ -311,6 +311,13 @@ _FORMATS = {
 MAX_DIMENSION = 6000
 
 
+def _queue_variants(asset: MediaAsset) -> None:
+    from apps.builder.tasks import build_image_variants
+
+    payload = {"tenant_id": str(asset.tenant_id), "asset_id": str(asset.pk)}
+    transaction.on_commit(lambda: build_image_variants.delay(**payload))
+
+
 def upload_image(actor: User, upload: Any) -> MediaAsset:
     """Validate and re-encode an uploaded image (drops metadata and any trailing payload)."""
     if upload.size > settings.MEDIA_MAX_BYTES:
@@ -356,6 +363,7 @@ def upload_image(actor: User, upload: Any) -> MediaAsset:
     )
     asset.file.save(name, ContentFile(out.getvalue()), save=False)
     asset.save()
+    _queue_variants(asset)
     audit.record(
         "builder.media_uploaded", actor=actor, target=asset, changes={"name": asset.original_name}
     )

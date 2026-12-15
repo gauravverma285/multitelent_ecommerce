@@ -934,6 +934,7 @@ export const AccountWishlistListResponseItem = zod.object({
   "price_max": zod.stringFormat('decimal', accountWishlistListResponseProductPriceMaxRegExp).nullable(),
   "compare_at_price": zod.string().nullable(),
   "image_url": zod.string().nullable(),
+  "image_srcset": zod.string(),
   "availability": zod.string(),
   "promotion": zod.union([zod.object({
   "label": zod.string(),
@@ -971,6 +972,7 @@ export const AccountWishlistCreateResponseItem = zod.object({
   "price_max": zod.stringFormat('decimal', accountWishlistCreateResponseProductPriceMaxRegExp).nullable(),
   "compare_at_price": zod.string().nullable(),
   "image_url": zod.string().nullable(),
+  "image_srcset": zod.string(),
   "availability": zod.string(),
   "promotion": zod.union([zod.object({
   "label": zod.string(),
@@ -1671,6 +1673,7 @@ export const CatalogProductsListResponse = zod.object({
   "price_max": zod.stringFormat('decimal', catalogProductsListResponseResultsItemPriceMaxRegExp).nullable(),
   "compare_at_price": zod.string().nullable(),
   "image_url": zod.string().nullable(),
+  "image_srcset": zod.string(),
   "availability": zod.string(),
   "promotion": zod.union([zod.object({
   "label": zod.string(),
@@ -1716,7 +1719,8 @@ export const CatalogProductsRetrieveResponse = zod.object({
 })),
   "media": zod.array(zod.object({
   "url": zod.string(),
-  "alt": zod.string()
+  "alt": zod.string(),
+  "srcset": zod.string()
 })),
   "specifications": zod.array(zod.object({
   "code": zod.string(),

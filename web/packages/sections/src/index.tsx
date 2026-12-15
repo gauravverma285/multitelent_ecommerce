@@ -22,7 +22,7 @@ import type { PageContent, RenderContext, Section, Theme } from "./types";
 
 export * from "./types";
 export { DEFAULT_THEME, FONTS, contrastText, fontStylesheetUrl, safeColor, themeVars } from "./theme";
-export { safeHref, safeImage, sectionStyle } from "./style";
+export { safeHref, safeImage, safeSrcset, sectionStyle } from "./style";
 export { ProductCard, formatPrice, priceLabel } from "./components/catalog";
 export { catalogQueries, pickedSlugs, type CatalogQuery } from "./catalog-queries";
 export { PolicyInline, PolicyText, parsePolicyText, type PolicyBlock } from "./policy-text";

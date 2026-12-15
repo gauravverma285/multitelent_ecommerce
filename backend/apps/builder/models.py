@@ -107,6 +107,9 @@ class MediaAsset(TenantOwnedModel):
     width = models.PositiveIntegerField()
     height = models.PositiveIntegerField()
     created_by_id = models.UUIDField(null=True, blank=True)
+    # Widths of the WebP copies made after upload (apps.builder.images). None = not built yet;
+    # [] = built, none needed (the image is narrower than the smallest copy, or animated).
+    variant_widths = models.JSONField(null=True, blank=True, default=None)
 
     class Meta:
         db_table = "builder_media_asset"

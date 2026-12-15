@@ -33,7 +33,16 @@ class ProductTile extends ConsumerWidget {
                           child: Center(child: Text(p.name.isEmpty ? '' : p.name[0])),
                         )
                       : Image.network(
-                          _absolute(ref, p.imageUrl!),
+                          // Grid cards are about half the screen wide.
+                          _absolute(
+                            ref,
+                            p.imageFor(
+                              (MediaQuery.sizeOf(context).width /
+                                      2 *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
+                            )!,
+                          ),
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => ColoredBox(color: Colors.grey.shade200),
                         ),

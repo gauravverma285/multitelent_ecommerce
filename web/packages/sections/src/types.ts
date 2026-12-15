@@ -71,6 +71,8 @@ export interface ProductCardData {
   price_max: string | null;
   compare_at_price: string | null;
   image_url: string | null;
+  /** Smaller WebP copies for `srcset` (Phase 16); empty until built. */
+  image_srcset?: string;
   availability: Availability;
   /** Live automatic promotion (Phase 10 flash sale): discount applied in the cart. */
   promotion?: { label: string; ends_at: string | null } | null;

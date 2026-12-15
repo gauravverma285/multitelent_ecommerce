@@ -53,3 +53,15 @@ describe("policy text", () => {
     expect(out).toContain("Terms");
   });
 });
+
+describe("safeSrcset", () => {
+  it("keeps safe candidates with width descriptors only", async () => {
+    const { safeSrcset } = await import("./index");
+    expect(safeSrcset("/media/a_w320.webp 320w, /media/a.jpg 1000w")).toBe("/media/a_w320.webp 320w, /media/a.jpg 1000w");
+    expect(safeSrcset("https://cdn.example/a.webp 640w")).toBe("https://cdn.example/a.webp 640w");
+    expect(safeSrcset("javascript:alert(1) 320w")).toBeUndefined();
+    expect(safeSrcset("/a.webp 2x")).toBeUndefined();
+    expect(safeSrcset("//evil.example/a.webp 320w")).toBeUndefined();
+    expect(safeSrcset("")).toBeUndefined();
+  });
+});

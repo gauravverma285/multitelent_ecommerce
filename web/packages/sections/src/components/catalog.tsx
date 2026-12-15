@@ -4,7 +4,7 @@
  */
 import type { CSSProperties } from "react";
 
-import { safeImage } from "../style";
+import { safeImage, safeSrcset } from "../style";
 import type { CategoryCardData, ProductCardData, RenderContext } from "../types";
 import { type SectionProps, Heading, Inner, num, str } from "./util";
 
@@ -31,13 +31,21 @@ const categoryHref = (ctx: RenderContext, slug: string) => (ctx.categoryHref ? c
 /** Product card used by builder sections and the storefront's category / search grids. */
 export function ProductCard({ product, ctx }: { product: ProductCardData; ctx: RenderContext }) {
   const image = safeImage(product.image_url ?? "");
+  const srcSet = image ? safeSrcset(product.image_srcset) : undefined;
   const out = product.availability === "out_of_stock";
   const body = (
     <>
       <div className="cp-product-media">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element -- tenant media; next/image needs per-host config
-          <img src={image} alt={product.name} loading="lazy" className="cp-media" />
+          <img
+            src={image}
+            srcSet={srcSet}
+            sizes={srcSet ? "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" : undefined}
+            alt={product.name}
+            loading="lazy"
+            className="cp-media"
+          />
         ) : (
           <div className="cp-media cp-placeholder" aria-hidden>
             {product.name.slice(0, 1)}

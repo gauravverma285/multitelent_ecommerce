@@ -1,6 +1,6 @@
 "use client";
 
-import { formatPrice } from "@platform/sections";
+import { formatPrice, safeSrcset } from "@platform/sections";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -26,7 +26,7 @@ export function ProductView({ product, currency }: { product: PublicProduct; cur
   const [sel, setSel] = useState(() => initialSelection(variants, codes));
   const variant = matchVariant(variants, codes, sel) ?? variants[0];
   const images = useMemo(() => {
-    const own = (variant?.image_urls ?? []).map((url) => ({ url, alt: product.name }));
+    const own = (variant?.image_urls ?? []).map((url) => ({ url, alt: product.name, srcset: "" }));
     return [...own, ...product.media].filter((m, i, all) => all.findIndex((x) => x.url === m.url) === i);
   }, [variant, product]);
   const [active, setActive] = useState(0);
@@ -41,7 +41,13 @@ export function ProductView({ product, currency }: { product: PublicProduct; cur
         <div className="aspect-square overflow-hidden rounded-lg border border-border bg-muted">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- tenant media
-            <img src={image.url} alt={image.alt} className="h-full w-full object-cover" />
+            <img
+              src={image.url}
+              srcSet={safeSrcset(image.srcset)}
+              sizes="(min-width: 768px) 50vw, 100vw"
+              alt={image.alt}
+              className="h-full w-full object-cover"
+            />
           ) : (
             <div className="grid h-full place-items-center text-4xl text-muted-foreground" aria-hidden>
               {product.name.slice(0, 1)}
@@ -60,7 +66,7 @@ export function ProductView({ product, currency }: { product: PublicProduct; cur
                 className="h-16 w-16 shrink-0 overflow-hidden rounded border border-border aria-pressed:ring-2 aria-pressed:ring-primary"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- tenant media */}
-                <img src={m.url} alt="" className="h-full w-full object-cover" />
+                <img src={m.url} srcSet={safeSrcset(m.srcset)} sizes="64px" alt="" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>

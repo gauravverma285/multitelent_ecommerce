@@ -69,6 +69,14 @@ export function safeHref(value: unknown): string {
   return "#";
 }
 
+/** A `srcset` value whose every candidate is a safe image URL with a width descriptor. */
+export function safeSrcset(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const parts = value.split(",").map((p) => p.trim().split(/\s+/));
+  const ok = parts.every((p) => p.length === 2 && safeImage(p[0]) !== undefined && /^\d{1,5}w$/.test(p[1] ?? ""));
+  return ok ? parts.map((p) => p.join(" ")).join(", ") : undefined;
+}
+
 export function safeImage(value: unknown): string | undefined {
   if (typeof value !== "string" || !value) return undefined;
   if (value.startsWith("/") && !value.startsWith("//")) return value;

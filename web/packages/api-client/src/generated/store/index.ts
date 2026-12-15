@@ -771,6 +771,7 @@ export interface PublicCategoryDetail {
 export interface PublicMedia {
   url: string;
   alt: string;
+  srcset: string;
 }
 
 export interface PublicPage {
@@ -810,6 +811,7 @@ export interface PublicProductCard {
   readonly compare_at_price: string | null;
   /** @nullable */
   readonly image_url: string | null;
+  readonly image_srcset: string;
   readonly availability: string;
   readonly promotion: PromotionBadge | null;
 }
