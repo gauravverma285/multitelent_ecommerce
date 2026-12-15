@@ -1,7 +1,9 @@
 # Phase 11 report — Customer essentials
 
-Status date: 2026-12-15. Scope as planned in [phase-11-plan.md](phase-11-plan.md). Not deployed:
-the live site at eco.atro.in still runs the Phase 10 build until the owner approves an update.
+Status date: 2026-12-15. Scope as planned in [phase-11-plan.md](phase-11-plan.md). Deployed to
+eco.atro.in on 2026-12-15 with the owner's approval (commit cd572d1), with push notifications
+enabled: all nine Phase 11 migrations applied, the Celery worker obtains a Firebase access token,
+and the other sites on the shared server answered as before.
 
 ## Verification
 
