@@ -46,6 +46,7 @@ from apps.orders.models import (
 from apps.payments import services as payments
 from apps.payments.gateway import GatewayError, verify_checkout_signature, verify_webhook_signature
 from apps.payments.models import Payment, Refund, WebhookEvent
+from apps.tax import services as tax
 from core.tenant_context import require_tenant_id
 
 MAX_CART_LINES = 50
@@ -541,6 +542,10 @@ def checkout(
         )
     pay = payments.settings_for_tenant()
     note = _text(data.get("note"), "note", max_length=500, multiline=True)
+    try:
+        buyer_gstin = tax.clean_buyer_gstin(data.get("buyer_gstin"))
+    except tax.TaxError as exc:
+        raise OrderError(exc.code, exc.detail, exc.status, exc.fields) from exc
     with transaction.atomic():
         address = _address_snapshot(customer, data)
         priced = price_cart(cart, address)
@@ -559,6 +564,19 @@ def checkout(
                 409,
             )
         total: Decimal = priced["total"]
+        cart_products = list(
+            {
+                ln.variant.product_id: ln.variant.product
+                for ln in cart.lines.select_related("variant__product")
+            }.values()
+        )
+        if tax.missing_rates(cart_products):
+            # A store set-up problem (no GST rate): staff see it in the admin, not the shopper.
+            raise OrderError(
+                "tax_setup",
+                "Some items in your cart cannot be ordered right now. Please contact the store.",
+                409,
+            )
         if method == Order.PaymentMethod.COD:
             if not pay.cod_enabled:
                 raise OrderError("cod_unavailable", "Cash on delivery is not available.", 409)
@@ -608,6 +626,10 @@ def checkout(
                 requires_shipping=p.fulfilment == Product.Fulfilment.PHYSICAL,
                 position=i,
             )
+        try:
+            tax.apply_to_order(order, buyer_gstin)
+        except tax.TaxError as exc:
+            raise OrderError(exc.code, exc.detail, exc.status) from exc
         offer = priced["_offer"]
         if offer.coupon is not None and offer.benefit > 0:
             from apps.promotions.services import PromotionError, redeem
@@ -713,6 +735,7 @@ def _confirm(order: Order, message: str) -> None:
         order.status = Order.Status.DELIVERED
         order.delivered_at = timezone.now()
     order.save()
+    tax.assign_invoice_number(order)
     _event(order, OrderEvent.Kind.STATUS, message, from_status=previous, to_status=order.status)
     from apps.marketplace.services import on_order_confirmed
 

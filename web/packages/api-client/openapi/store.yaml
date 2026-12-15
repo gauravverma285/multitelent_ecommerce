@@ -1435,10 +1435,14 @@ components:
           nullable: true
         return_window_days:
           type: integer
+        gst_enabled:
+          type: boolean
+          description: Ask business buyers for their GSTIN.
       required:
       - cod_available
       - cod_max_amount
       - free_shipping_threshold
+      - gst_enabled
       - online_available
       - return_window_days
       - shipping_fee
@@ -1458,6 +1462,9 @@ components:
           type: boolean
         note:
           type: string
+        buyer_gstin:
+          type: string
+          maxLength: 20
       required:
       - payment_method
     CheckoutResult:
@@ -1742,6 +1749,31 @@ components:
           type: string
           format: date-time
           nullable: true
+        tax_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        shipping_tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        place_of_supply:
+          type: string
+        seller_gstin:
+          type: string
+        buyer_gstin:
+          type: string
+        invoice_number:
+          type: string
+        invoice_date:
+          type: string
+          format: date
+          nullable: true
         lines:
           type: array
           items:
@@ -1777,6 +1809,7 @@ components:
           readOnly: true
       required:
       - billing_address
+      - buyer_gstin
       - can_cancel
       - can_return
       - channel
@@ -1791,6 +1824,8 @@ components:
       - email
       - events
       - id
+      - invoice_date
+      - invoice_number
       - item_count
       - lines
       - number
@@ -1799,17 +1834,22 @@ components:
       - payment_status
       - payment_status_label
       - phone
+      - place_of_supply
       - refunded_total
       - reservation_expires_at
       - returns
+      - seller_gstin
       - seller_orders
       - shipments
       - shipping_address
       - shipping_discount
+      - shipping_gst_rate
+      - shipping_tax
       - shipping_total
       - status
       - status_label
       - subtotal
+      - tax_total
       - total
     OrderEvent:
       type: object
@@ -1871,18 +1911,47 @@ components:
           type: boolean
         requires_shipping:
           type: boolean
+        hsn_code:
+          type: string
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        taxable_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cgst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        sgst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        igst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
       required:
+      - cgst
       - customization
       - discount_amount
+      - gst_rate
+      - hsn_code
       - id
+      - igst
       - is_downloadable
       - line_total
       - product_name
       - quantity
       - requires_shipping
       - returned_quantity
+      - sgst
       - shipped_quantity
       - sku
+      - taxable_value
       - unit_price
       - variant_label
     OrderSummary:

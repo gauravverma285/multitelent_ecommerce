@@ -127,6 +127,17 @@ class Order(TenantOwnedModel):
     paid_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
+    # GST snapshot (Phase 11). Empty while the store has GST off. Prices are tax-inclusive, so
+    # these split what was charged; they never change ``total``.
+    tax_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    shipping_gst_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    shipping_taxable = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    shipping_tax = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    place_of_supply = models.CharField(max_length=2, blank=True)  # GST state code
+    seller_gstin = models.CharField(max_length=15, blank=True)
+    buyer_gstin = models.CharField(max_length=15, blank=True)
+    invoice_number = models.CharField(max_length=30, blank=True)
+    invoice_date = models.DateField(null=True, blank=True)
 
     class Meta:
         db_table = "orders_order"
@@ -183,6 +194,13 @@ class OrderLine(TenantOwnedModel):
     commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     commission_rule = models.CharField(max_length=60, blank=True)
     position = models.PositiveSmallIntegerField(default=0)
+    # GST snapshot (Phase 11): split of ``line_total - discount_amount``.
+    hsn_code = models.CharField(max_length=8, blank=True)
+    gst_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    taxable_value = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    cgst = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    sgst = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    igst = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     @property
     def net_total(self):  # type: ignore[no-untyped-def]

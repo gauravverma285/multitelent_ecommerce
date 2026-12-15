@@ -22,6 +22,7 @@ from apps.rbac.api import (
     TenantTeamViewSet,
 )
 from apps.support.api.views import TenantTicketViewSet
+from apps.tax import api as tax
 from apps.tenancy.api import admin as store_admin
 
 router = SimpleRouter(trailing_slash=False)
@@ -138,6 +139,12 @@ urlpatterns = [
         "api/v1/admin/settings/email/test",
         notifications.EmailSettingsTestView.as_view(),
         name="email-settings-test",
+    ),
+    path("api/v1/admin/settings/tax", tax.TaxSettingsView.as_view(), name="tax-settings"),
+    path(
+        "api/v1/admin/tax/missing-products",
+        tax.MissingTaxDataView.as_view(),
+        name="tax-missing-products",
     ),
     path(
         "api/v1/admin/settings/checkout",

@@ -205,8 +205,15 @@ export function OrderScreen({ id }: { id: string }) {
                 <div className="flex justify-between"><span>Subtotal</span><span>{money(o.subtotal, o.currency)}</span></div>
                 <div className="flex justify-between"><span>Shipping</span><span>{money(o.shipping_total, o.currency)}</span></div>
                 <div className="flex justify-between font-semibold"><span>Total</span><span>{money(o.total, o.currency)}</span></div>
+                {o.seller_gstin ? <div className="flex justify-between text-muted-foreground"><span>Includes GST</span><span>{money(o.tax_total, o.currency)}</span></div> : null}
                 {Number(o.refunded_total) ? <div className="flex justify-between"><span>Refunded</span><span>{money(o.refunded_total, o.currency)}</span></div> : null}
               </div>
+              {o.seller_gstin ? (
+                <p className="mt-2 text-right text-xs text-muted-foreground">
+                  {o.invoice_number ? `Tax invoice ${o.invoice_number}` : "Tax invoice number is given when the order is confirmed"}
+                  {` · place of supply ${o.place_of_supply}`}{o.buyer_gstin ? ` · buyer GSTIN ${o.buyer_gstin}` : ""}
+                </p>
+              ) : null}
             </CardContent>
           </Card>
           {edit && shippable.length && ["confirmed", "processing", "packed", "partially_fulfilled"].includes(o.status) ? <ShipForm order={o} onDone={set} /> : null}

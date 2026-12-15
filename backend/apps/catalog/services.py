@@ -168,6 +168,7 @@ def _category_fields(
             out[f] = _text(data[f], f, errors, max_length=n)
     if "is_active" in data:
         out["is_active"] = bool(data["is_active"])
+    _tax_fields(data, errors, out)
     if "image" in data:
         out["image"] = None
         if data["image"]:
@@ -175,6 +176,16 @@ def _category_fields(
             if out["image"] is None:
                 errors["image"] = "Choose an uploaded image."
     return out
+
+
+def _tax_fields(data: dict[str, Any], errors: dict[str, str], out: dict[str, Any]) -> None:
+    """GST data (Phase 11). Only fields present in ``data`` change."""
+    from apps.tax.services import clean_hsn, clean_rate
+
+    if "hsn_code" in data:
+        out["hsn_code"] = clean_hsn(data["hsn_code"], "hsn_code", errors)
+    if "gst_rate" in data:
+        out["gst_rate"] = clean_rate(data["gst_rate"], "gst_rate", errors)
 
 
 def _unique_category_slug(slug: str, exclude: Category | None = None) -> None:
@@ -794,6 +805,8 @@ def save_product(
     seo_title = _text(data.get("seo_title"), "seo_title", errors, max_length=70)
     seo_description = _text(data.get("seo_description"), "seo_description", errors, max_length=160)
     flags = _clean_flags(data, errors)
+    tax_fields: dict[str, Any] = {}  # kept as they are when a client does not send them
+    _tax_fields(data, errors, tax_fields)
 
     status = data.get("status", product.status if product else Product.Status.DRAFT)
     if status not in Product.Status.values:
@@ -958,6 +971,7 @@ def save_product(
         attributes=attributes,
         variant_attributes=list(variant_specs),
         **flags,
+        **tax_fields,
     )
     created = product is None
     if product is None:

@@ -133,6 +133,7 @@ export function AnalyticsScreen() {
             <Tile label="Customers" value={String(s.customers_new + s.customers_returning)} sub={`${s.customers_new} new · ${s.customers_returning} returning · ${s.guest_or_walk_in_orders} walk-in`} />
             <Tile label="Discounts" value={money(s.discounts)} />
             <Tile label="Refunded" value={money(s.refunds)} />
+            {Number(s.tax) ? <Tile label="GST collected" value={money(s.tax)} sub="Included in net sales" /> : null}
           </div>
           <Card>
             <CardHeader className="flex-row items-center justify-between">
@@ -157,6 +158,26 @@ export function AnalyticsScreen() {
             <Ranked title="Sales channels" rows={d.channels.map((c) => [LABEL[c.channel] ?? c.channel, `${c.orders} orders`, money2(c.net)])} />
             <Ranked title="Payment methods" rows={d.payment_methods.map((p) => [LABEL[p.payment_method] ?? p.payment_method, `${p.orders} orders`, money2(p.net)])} />
             <Ranked title="Coupons" csv={canExport ? exportHref("coupons") : null} rows={d.coupons.map((c) => [c.name, `${c.orders} orders`, `${money2(c.discount)} off`])} />
+            {d.gst.length ? (
+              <Card>
+                <CardHeader className="flex-row items-center justify-between">
+                  <CardTitle className="text-base">GST summary</CardTitle>
+                  {canExport ? <a className="text-sm underline" href={exportHref("gst")}>CSV</a> : null}
+                </CardHeader>
+                <CardContent>
+                  <Table aria-label="GST summary">
+                    <THead><tr><TH>Rate</TH><TH>Supply</TH><TH className="text-right">Taxable</TH><TH className="text-right">CGST</TH><TH className="text-right">SGST</TH><TH className="text-right">IGST</TH></tr></THead>
+                    <tbody>{d.gst.map((g) => (
+                      <tr key={`${g.rate}-${g.supply}`}>
+                        <TD>{Number(g.rate)}%</TD><TD>{g.supply === "intra" ? "Within state" : "Other states"}</TD>
+                        <TD className="text-right tabular-nums">{money2(g.taxable)}</TD><TD className="text-right tabular-nums">{money2(g.cgst)}</TD>
+                        <TD className="text-right tabular-nums">{money2(g.sgst)}</TD><TD className="text-right tabular-nums">{money2(g.igst)}</TD>
+                      </tr>
+                    ))}</tbody>
+                  </Table>
+                </CardContent>
+              </Card>
+            ) : null}
             {canExport ? (
               <Card><CardHeader><CardTitle className="text-base">Order export</CardTitle></CardHeader>
                 <CardContent className="text-sm">Every sale in the range with its totals. <a className="underline" href={exportHref("orders")}>Download CSV</a></CardContent></Card>

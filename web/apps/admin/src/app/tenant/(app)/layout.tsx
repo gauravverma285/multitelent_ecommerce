@@ -19,6 +19,7 @@ const NAV: NavItem[] = [
   { href: "/plan", label: "Plan & usage", permission: "tenant.subscription.view" },
   { href: "/modules", label: "Modules", permission: "tenant.module.view" },
   { href: "/settings/email", label: "Email settings", permission: "tenant.email.manage_settings" },
+  { href: "/settings/tax", label: "Tax (GST)", permission: "tax.settings.manage_settings" },
   { href: "/support", label: "Support", permission: "support.ticket.view" },
   { href: "/audit", label: "Audit log", permission: "audit.log.view" },
   { href: "/staff", label: "Staff", permission: "staff.user.view" },

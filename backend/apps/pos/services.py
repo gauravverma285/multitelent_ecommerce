@@ -23,6 +23,7 @@ from apps.inventory.models import Location, StockLevel
 from apps.orders.models import Order, OrderEvent, OrderLine
 from apps.orders.services import _event, _variant_label
 from apps.payments.models import Payment
+from apps.tax import services as tax
 
 CENT = Decimal("0.01")
 MAX_LINES = 100
@@ -249,6 +250,14 @@ def sell(actor: User, data: dict[str, Any]) -> tuple[Order, Decimal | None]:
             change = tendered - total
     location: Location = q["location"]
     customer: User | None = q["customer"]
+    missing = tax.missing_rates(list({v.product_id: v.product for v, _ in q["_variants"]}.values()))
+    if missing:
+        names = ", ".join(p.name for p in missing[:3])
+        raise PosError(
+            "tax_setup",
+            f"Set a GST rate on these products (or their category) first: {names}.",
+            409,
+        )
     now = timezone.now()
     address = {
         "full_name": location.name,
@@ -298,6 +307,11 @@ def sell(actor: User, data: dict[str, Any]) -> tuple[Order, Decimal | None]:
             is_downloadable=v.product.is_downloadable,
             position=i,
         )
+    try:
+        tax.apply_to_order(order)
+    except tax.TaxError as exc:
+        raise PosError(exc.code, exc.detail, exc.status) from exc
+    tax.assign_invoice_number(order)
     offer = q["_offer"]
     if offer.coupon is not None and offer.benefit > 0:
         try:

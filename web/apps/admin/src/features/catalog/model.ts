@@ -65,6 +65,9 @@ export interface ProductForm {
   lead_time_days: string;
   seo_title: string;
   seo_description: string;
+  /** GST (Phase 11): empty / null means "use the category's". */
+  hsn_code: string;
+  gst_rate: string | null;
   variants: VariantForm[];
   media: MediaForm[];
   bundle_items: BundleItemForm[];
@@ -116,6 +119,8 @@ export function emptyProduct(): ProductForm {
     lead_time_days: "",
     seo_title: "",
     seo_description: "",
+    hsn_code: "",
+    gst_rate: null,
     variants: [emptyVariant({ is_default: true })],
     media: [],
     bundle_items: [],
@@ -151,6 +156,8 @@ export function fromDetail(p: ProductDetail): ProductForm {
     lead_time_days: str(p.lead_time_days),
     seo_title: p.seo_title ?? "",
     seo_description: p.seo_description ?? "",
+    hsn_code: p.hsn_code ?? "",
+    gst_rate: p.gst_rate ?? null,
     variants: p.variants.map((v) =>
       emptyVariant({
         id: v.id,
@@ -206,6 +213,8 @@ export function toPayload(f: ProductForm): adminApi.ProductWriteRequest {
     lead_time_days: f.is_made_to_order ? intOrNull(f.lead_time_days) : null,
     seo_title: f.seo_title,
     seo_description: f.seo_description,
+    hsn_code: f.hsn_code,
+    gst_rate: f.gst_rate,
     variants: (f.type === "variable" ? f.variants : f.variants.slice(0, 1)).map((v, i, all) => ({
       ...(v.id ? { id: v.id } : {}),
       sku: v.sku.trim(),

@@ -51,6 +51,9 @@ class Category(TenantOwnedModel):
     seo_description = models.CharField(max_length=160, blank=True)
     is_active = models.BooleanField(default=True)
     position = models.PositiveIntegerField(default=0)
+    # GST (Phase 11): defaults for the products in this category and its children.
+    hsn_code = models.CharField(max_length=8, blank=True)
+    gst_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     # Materialised path of ancestor ids ("<root>/<child>/<self>/"): descendants are a prefix match.
     path = models.TextField(db_index=True)
     depth = models.PositiveSmallIntegerField(default=0)
@@ -225,6 +228,9 @@ class Product(TenantOwnedModel):
 
     seo_title = models.CharField(max_length=70, blank=True)
     seo_description = models.CharField(max_length=160, blank=True)
+    # GST (Phase 11): blank / null means "use the primary category's value".
+    hsn_code = models.CharField(max_length=8, blank=True)
+    gst_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     # Denormalised from active variants for listing, sorting and price filters.
     price_min = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     price_max = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)

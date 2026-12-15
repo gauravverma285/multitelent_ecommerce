@@ -39,6 +39,7 @@ export function CheckoutView() {
   const [save, setSave] = useState(true);
   const [method, setMethod] = useState<"cod" | "razorpay" | null>(null);
   const [note, setNote] = useState("");
+  const [gstin, setGstin] = useState("");
   const [payError, setPayError] = useState<string | null>(null);
 
   const saved = addresses.data ?? [];
@@ -52,6 +53,7 @@ export function CheckoutView() {
       const body: storeApi.CheckoutRequest = {
         payment_method: payMethod,
         note,
+        ...(gstin ? { buyer_gstin: gstin } : {}),
         ...(useNew ? { address, save_address: save } : { address_id: chosen! }),
       };
       return (await storeApi.checkoutCreate(body)).data;
@@ -148,6 +150,15 @@ export function CheckoutView() {
           ) : null}
           <p className="text-xs text-muted-foreground">Card and UPI details are entered on Razorpay&apos;s secure page; this store never sees them.</p>
         </fieldset>
+        {opts?.gst_enabled ? (
+          <label className="grid gap-1 text-sm">
+            <span>Business GSTIN (optional)</span>
+            <input name="buyer_gstin" maxLength={15} autoComplete="off" className="rounded-md border border-border px-3 py-2 uppercase"
+              value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/\s/g, ""))} aria-describedby="gstin-hint" />
+            <span id="gstin-hint" className="text-xs text-muted-foreground">Add it to claim input tax credit. It is printed on your tax invoice.</span>
+            {fieldErrors.buyer_gstin ? <span role="alert" className="text-xs text-red-700">{fieldErrors.buyer_gstin.join(" ")}</span> : null}
+          </label>
+        ) : null}
         <label className="grid gap-1 text-sm">
           <span>Note for the store (optional)</span>
           <textarea maxLength={500} className="rounded-md border border-border px-3 py-2" value={note} onChange={(e) => setNote(e.target.value)} />

@@ -25,6 +25,7 @@ from apps.payments import services as payments
 from apps.payments.gateway import signature, simulator_enabled
 from apps.payments.models import Payment
 from apps.rbac.permissions import HasPermission
+from apps.tax import services as tax
 from core.api.exceptions import ApiError
 from core.api.pagination import SmallPagePagination
 
@@ -129,6 +130,7 @@ class CheckoutOptionsSerializer(serializers.Serializer):
         max_digits=12, decimal_places=2, allow_null=True
     )
     return_window_days = serializers.IntegerField()
+    gst_enabled = serializers.BooleanField(help_text="Ask business buyers for their GSTIN.")
 
 
 class CheckoutAddressSerializer(serializers.Serializer):
@@ -149,6 +151,7 @@ class CheckoutSerializer(serializers.Serializer):
     address = CheckoutAddressSerializer(required=False)
     save_address = serializers.BooleanField(required=False)
     note = serializers.CharField(required=False, allow_blank=True)
+    buyer_gstin = serializers.CharField(required=False, allow_blank=True, max_length=20)
 
 
 class PaymentParamsSerializer(serializers.Serializer):
@@ -175,6 +178,12 @@ class OrderLineSerializer(serializers.Serializer):
     customization = CartCustomizationSerializer(many=True)
     is_downloadable = serializers.BooleanField()
     requires_shipping = serializers.BooleanField()
+    hsn_code = serializers.CharField()
+    gst_rate = serializers.DecimalField(max_digits=5, decimal_places=2, allow_null=True)
+    taxable_value = serializers.DecimalField(max_digits=12, decimal_places=2)
+    cgst = serializers.DecimalField(max_digits=12, decimal_places=2)
+    sgst = serializers.DecimalField(max_digits=12, decimal_places=2)
+    igst = serializers.DecimalField(max_digits=12, decimal_places=2)
 
 
 class OrderEventSerializer(serializers.Serializer):
@@ -273,6 +282,14 @@ class OrderDetailSerializer(OrderSummarySerializer):
     reservation_expires_at = serializers.DateTimeField(allow_null=True)
     paid_at = serializers.DateTimeField(allow_null=True)
     delivered_at = serializers.DateTimeField(allow_null=True)
+    tax_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    shipping_gst_rate = serializers.DecimalField(max_digits=5, decimal_places=2, allow_null=True)
+    shipping_tax = serializers.DecimalField(max_digits=12, decimal_places=2)
+    place_of_supply = serializers.CharField()
+    seller_gstin = serializers.CharField()
+    buyer_gstin = serializers.CharField()
+    invoice_number = serializers.CharField()
+    invoice_date = serializers.DateField(allow_null=True)
     lines = OrderLineSerializer(many=True)
     events = serializers.SerializerMethodField()
     shipments = ShipmentSerializer(many=True)
@@ -554,6 +571,7 @@ class CheckoutOptionsView(_PublicOrCustomer):
                     "shipping_fee": s.shipping_fee,
                     "free_shipping_threshold": s.free_shipping_threshold,
                     "return_window_days": s.return_window_days,
+                    "gst_enabled": tax.settings_for_tenant().gst_enabled,
                 }
             ).data
         )

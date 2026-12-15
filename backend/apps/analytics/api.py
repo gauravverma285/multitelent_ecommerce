@@ -32,6 +32,7 @@ class SummarySerializer(serializers.Serializer):
     shipping = serializers.DecimalField(**MONEY)
     net = serializers.DecimalField(**MONEY)
     refunds = serializers.DecimalField(**MONEY)
+    tax = serializers.DecimalField(**MONEY)
     average_order_value = serializers.DecimalField(**MONEY)
     customers_new = serializers.IntegerField()
     customers_returning = serializers.IntegerField()
@@ -77,6 +78,16 @@ class CouponPerformanceSerializer(serializers.Serializer):
     sales = serializers.DecimalField(**MONEY)
 
 
+class GstRowSerializer(serializers.Serializer):
+    rate = serializers.DecimalField(max_digits=5, decimal_places=2)
+    supply = serializers.ChoiceField(choices=["intra", "inter"])
+    taxable = serializers.DecimalField(**MONEY)
+    cgst = serializers.DecimalField(**MONEY)
+    sgst = serializers.DecimalField(**MONEY)
+    igst = serializers.DecimalField(**MONEY)
+    tax = serializers.DecimalField(**MONEY)
+
+
 class SalesReportSerializer(serializers.Serializer):
     # "from" is a keyword in Python: declared below.
     to = serializers.DateField()
@@ -89,6 +100,7 @@ class SalesReportSerializer(serializers.Serializer):
     channels = ChannelSerializer(many=True)
     payment_methods = PaymentMethodSerializer(many=True)
     coupons = CouponPerformanceSerializer(many=True)
+    gst = GstRowSerializer(many=True)
 
 
 SalesReportSerializer._declared_fields["from"] = serializers.DateField()

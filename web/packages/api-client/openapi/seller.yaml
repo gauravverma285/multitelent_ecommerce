@@ -1303,6 +1303,14 @@ components:
         seo_description:
           type: string
           maxLength: 160
+        hsn_code:
+          type: string
+          maxLength: 8
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
         price_min:
           type: string
           format: decimal

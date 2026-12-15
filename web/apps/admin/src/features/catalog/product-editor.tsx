@@ -15,6 +15,7 @@ import { AiAssist } from "./ai-assist";
 import { AttributeInput } from "./attribute-input";
 import { categoryLabel } from "./categories-screen";
 import { CatalogNav } from "./catalog-nav";
+import { GstFields } from "./gst-fields";
 import {
   type ProductForm,
   type VariantForm,
@@ -288,6 +289,22 @@ function ProductEditor({ detail }: { detail: adminApi.ProductDetail | null }) {
             <CardContent className="grid gap-4 md:grid-cols-2">
               <FormField label="SEO title" name="p-seo-title" maxLength={70} value={form.seo_title} error={err("seo_title")} onChange={(e) => set("seo_title", e.target.value)} />
               <FormField label="SEO description" name="p-seo-description" maxLength={160} value={form.seo_description} error={err("seo_description")} onChange={(e) => set("seo_description", e.target.value)} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="text-base">GST</CardTitle></CardHeader>
+            <CardContent className="grid gap-2">
+              <GstFields
+                idPrefix="p"
+                hsn={form.hsn_code}
+                rate={form.gst_rate}
+                onHsn={(v) => set("hsn_code", v)}
+                onRate={(v) => set("gst_rate", v)}
+                inheritLabel="Use the category's rate"
+                errors={{ hsn_code: err("hsn_code"), gst_rate: err("gst_rate") }}
+              />
+              <p className="text-xs text-muted-foreground">Only used when the store issues GST invoices (Settings, Tax).</p>
             </CardContent>
           </Card>
         </div>

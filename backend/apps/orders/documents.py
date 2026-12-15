@@ -95,7 +95,177 @@ def _addresses(d: _Doc) -> None:
     d.newline(9)
 
 
+def _num(value: Decimal) -> str:
+    return f"{value:,.2f}"
+
+
+def _rate(value: Decimal | None) -> str:
+    return "-" if value is None else f"{value.normalize():f}%"
+
+
+def tax_invoice_pdf(order: Order, store_name: str) -> bytes:
+    """GST tax invoice (Phase 11): only for orders that carry a GST snapshot."""
+    from apps.tax import gst
+    from apps.tax.services import settings_for_tenant
+
+    s = settings_for_tenant()
+    intra = order.place_of_supply == order.seller_gstin[:2]
+    d = _Doc("TAX INVOICE", order, store_name)
+    # Seller block (left) and invoice details (right).
+    top = d.y
+    d.text((s.legal_name or store_name)[:80], bold=True)
+    for line in [x for x in (s.address or "").split("\n") if x][:4]:
+        d.newline()
+        d.text(line[:80])
+    d.newline()
+    d.text(f"GSTIN: {order.seller_gstin}")
+    d.newline()
+    d.text(f"State: {gst.STATE_NAMES.get(order.seller_gstin[:2], '')} ({order.seller_gstin[:2]})")
+    bottom = d.y
+    d.y = top
+    pos_name = gst.STATE_NAMES.get(order.place_of_supply, "Outside India")
+    for label, value in (
+        ("Invoice no.", order.invoice_number or "(issued on confirmation)"),
+        ("Invoice date", f"{order.invoice_date:%d %b %Y}" if order.invoice_date else "-"),
+        ("Place of supply", f"{pos_name} ({order.place_of_supply})"),
+        ("Buyer GSTIN", order.buyer_gstin or "Unregistered"),
+    ):
+        d.text(label, x=W / 2)
+        d.text(str(value)[:40], x=W / 2 + 28 * mm, bold=True)
+        d.newline()
+    d.y = min(bottom, d.y)
+    d.newline(8)
+    _addresses(d)
+
+    # Line table. Columns are right-aligned at these x positions.
+    cols = {
+        "hsn": LEFT + 64 * mm,
+        "qty": LEFT + 76 * mm,
+        "taxable": LEFT + 98 * mm,
+        "rate": LEFT + 112 * mm,
+        "tax1": LEFT + 132 * mm,
+        "tax2": LEFT + 152 * mm,
+        "amount": RIGHT,
+    }
+    heads = {
+        "hsn": "HSN/SAC",
+        "qty": "Qty",
+        "taxable": "Taxable",
+        "rate": "Rate",
+        "tax1": "CGST" if intra else "",
+        "tax2": "SGST" if intra else "IGST",
+        "amount": "Amount",
+    }
+    d.text("Item", bold=True)
+    d.c.setFont("Helvetica-Bold", 8.5)
+    for k, x in cols.items():
+        d.c.drawRightString(x, d.y, heads[k])
+    d.newline(2)
+    d.c.line(LEFT, d.y, RIGHT, d.y)
+    by_rate: dict[Decimal, list[Decimal]] = {}
+    for ln in order.lines.all():
+        d.newline(5)
+        name = ln.product_name + (f" ({ln.variant_label})" if ln.variant_label else "")
+        d.text(name[:38], size=8.5)
+        values = {
+            "hsn": ln.hsn_code or "-",
+            "qty": str(ln.quantity),
+            "taxable": _num(ln.taxable_value),
+            "rate": _rate(ln.gst_rate),
+            "tax1": _num(ln.cgst) if intra else "",
+            "tax2": _num(ln.sgst if intra else ln.igst),
+            "amount": _num(ln.line_total - ln.discount_amount),
+        }
+        d.c.setFont("Helvetica", 8.5)
+        for k, x in cols.items():
+            d.c.drawRightString(x, d.y, values[k])
+        d.newline()
+        extra = f"SKU {ln.sku}"
+        if ln.discount_amount:
+            extra += f"  -  list {_num(ln.line_total)}, discount {_num(ln.discount_amount)}"
+        d.text(extra, size=7.5)
+        for c in ln.customization or []:
+            d.newline()
+            d.text(f"{c.get('label', '')}: {c.get('value', '')}"[:90], size=7.5)
+        if ln.gst_rate is not None:
+            row = by_rate.setdefault(ln.gst_rate, [Decimal("0")] * 4)
+            for i, v in enumerate((ln.taxable_value, ln.cgst, ln.sgst, ln.igst)):
+                row[i] += v
+    if order.shipping_total > 0:
+        d.newline(5)
+        d.text("Shipping", size=8.5)
+        rate = order.shipping_gst_rate
+        tax = order.shipping_tax
+        cgst = gst.money(tax / 2) if intra else Decimal("0")
+        values = {
+            "hsn": "996812",
+            "qty": "",
+            "taxable": _num(order.shipping_taxable),
+            "rate": _rate(rate),
+            "tax1": _num(cgst) if intra else "",
+            "tax2": _num(tax - cgst),
+            "amount": _num(order.shipping_total),
+        }
+        d.c.setFont("Helvetica", 8.5)
+        for k, x in cols.items():
+            d.c.drawRightString(x, d.y, values[k])
+        if rate is not None:
+            row = by_rate.setdefault(rate, [Decimal("0")] * 4)
+            parts = (order.shipping_taxable, cgst, tax - cgst if intra else 0, 0 if intra else tax)
+            for i, v in enumerate(parts):
+                row[i] += Decimal(v)
+    d.newline(3)
+    d.c.line(LEFT, d.y, RIGHT, d.y)
+
+    # Tax summary by rate.
+    d.newline(6)
+    d.text("Tax summary", bold=True)
+    d.c.setFont("Helvetica-Bold", 8.5)
+    for x, head in (
+        (cols["taxable"], "Taxable"),
+        (cols["rate"], "Rate"),
+        (cols["tax1"], "CGST" if intra else ""),
+        (cols["tax2"], "SGST" if intra else "IGST"),
+        (cols["amount"], "Total tax"),
+    ):
+        d.c.drawRightString(x, d.y, head)
+    for rate, (taxable, cgst, sgst, igst) in sorted(by_rate.items()):
+        d.newline()
+        d.c.setFont("Helvetica", 8.5)
+        d.c.drawRightString(cols["taxable"], d.y, _num(taxable))
+        d.c.drawRightString(cols["rate"], d.y, _rate(rate))
+        if intra:
+            d.c.drawRightString(cols["tax1"], d.y, _num(cgst))
+        d.c.drawRightString(cols["tax2"], d.y, _num(sgst if intra else igst))
+        d.c.drawRightString(cols["amount"], d.y, _num(cgst + sgst + igst))
+
+    d.newline(6)
+    d.c.line(RIGHT - 80 * mm, d.y, RIGHT, d.y)
+    taxable_total = sum((ln.taxable_value for ln in order.lines.all()), Decimal("0"))
+    for label, value, bold in (
+        ("Taxable value", taxable_total + order.shipping_taxable, False),
+        ("Total GST", order.tax_total, False),
+        ("Invoice total", order.total, True),
+        ("Refunded", order.refunded_total, False),
+    ):
+        if label == "Refunded" and not value:
+            continue
+        d.newline(5)
+        d.text(label, x=RIGHT - 80 * mm, bold=bold)
+        d.c.setFont("Helvetica-Bold" if bold else "Helvetica", 9)
+        d.c.drawRightString(RIGHT, d.y, _money(order, value))
+    d.newline(7)
+    d.text(gst.amount_in_words(order.total)[:110], size=8.5, bold=True)
+    d.newline(6)
+    d.text(f"Payment: {order.get_payment_method_display()} - {order.get_payment_status_display()}")
+    d.newline()
+    d.text("Prices are inclusive of GST. Tax is not payable on reverse charge.", size=8)
+    return d.finish()
+
+
 def invoice_pdf(order: Order, store_name: str) -> bytes:
+    if order.seller_gstin:
+        return tax_invoice_pdf(order, store_name)
     d = _Doc("INVOICE", order, store_name)
     _addresses(d)
     d.text("Item", bold=True)

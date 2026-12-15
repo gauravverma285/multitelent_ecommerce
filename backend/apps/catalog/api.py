@@ -137,6 +137,8 @@ class CategorySerializer(serializers.ModelSerializer):
             "depth",
             "attributes",
             "product_count",
+            "hsn_code",
+            "gst_rate",
         ]
 
     def get_image_url(self, obj: Category) -> str | None:
@@ -155,6 +157,10 @@ class CategoryWriteSerializer(serializers.Serializer):
     seo_title = serializers.CharField(required=False, allow_blank=True)
     seo_description = serializers.CharField(required=False, allow_blank=True)
     is_active = serializers.BooleanField(required=False)
+    hsn_code = serializers.CharField(required=False, allow_blank=True, max_length=20)
+    gst_rate = serializers.DecimalField(
+        max_digits=5, decimal_places=2, required=False, allow_null=True
+    )
 
 
 class MoveSerializer(serializers.Serializer):
@@ -305,6 +311,8 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             "lead_time_days",
             "seo_title",
             "seo_description",
+            "hsn_code",
+            "gst_rate",
             "price_min",
             "price_max",
             "published_at",
@@ -376,6 +384,10 @@ class ProductWriteSerializer(serializers.Serializer):
     lead_time_days = serializers.IntegerField(required=False, allow_null=True)
     seo_title = serializers.CharField(required=False, allow_blank=True)
     seo_description = serializers.CharField(required=False, allow_blank=True)
+    hsn_code = serializers.CharField(required=False, allow_blank=True, max_length=20)
+    gst_rate = serializers.DecimalField(
+        max_digits=5, decimal_places=2, required=False, allow_null=True
+    )
     variants = VariantWriteSerializer(many=True)
     media = MediaWriteSerializer(many=True, required=False)
     bundle_items = BundleItemWriteSerializer(many=True, required=False)

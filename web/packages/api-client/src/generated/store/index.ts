@@ -229,6 +229,8 @@ export interface CheckoutOptions {
      */
   free_shipping_threshold: string | null;
   return_window_days: number;
+  /** Ask business buyers for their GSTIN. */
+  gst_enabled: boolean;
 }
 
 /**
@@ -256,6 +258,8 @@ export interface CheckoutRequest {
   address?: CheckoutAddressRequest;
   save_address?: boolean;
   note?: string;
+  /** @maxLength 20 */
+  buyer_gstin?: string;
 }
 
 export interface OrderLine {
@@ -276,6 +280,20 @@ export interface OrderLine {
   customization: CartCustomization[];
   is_downloadable: boolean;
   requires_shipping: boolean;
+  hsn_code: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
+     */
+  gst_rate: string | null;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  taxable_value: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  cgst: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  sgst: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  igst: string;
 }
 
 export interface OrderEvent {
@@ -383,6 +401,21 @@ export interface OrderDetail {
   paid_at: string | null;
   /** @nullable */
   delivered_at: string | null;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  tax_total: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
+     */
+  shipping_gst_rate: string | null;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  shipping_tax: string;
+  place_of_supply: string;
+  seller_gstin: string;
+  buyer_gstin: string;
+  invoice_number: string;
+  /** @nullable */
+  invoice_date: string | null;
   lines: OrderLine[];
   readonly events: readonly OrderEvent[];
   shipments: Shipment[];

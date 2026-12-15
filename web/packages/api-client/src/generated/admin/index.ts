@@ -82,6 +82,20 @@ export interface OrderLine {
   customization: CartCustomization[];
   is_downloadable: boolean;
   requires_shipping: boolean;
+  hsn_code: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
+     */
+  gst_rate: string | null;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  taxable_value: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  cgst: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  sgst: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  igst: string;
 }
 
 export interface OrderEvent {
@@ -195,6 +209,21 @@ export interface AdminOrderDetail {
   paid_at: string | null;
   /** @nullable */
   delivered_at: string | null;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  tax_total: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
+     */
+  shipping_gst_rate: string | null;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  shipping_tax: string;
+  place_of_supply: string;
+  seller_gstin: string;
+  buyer_gstin: string;
+  invoice_number: string;
+  /** @nullable */
+  invoice_date: string | null;
   lines: OrderLine[];
   readonly events: readonly OrderEvent[];
   shipments: Shipment[];
@@ -489,6 +518,13 @@ export interface Category {
   depth?: number;
   readonly attributes: readonly string[];
   readonly product_count: number;
+  /** @maxLength 8 */
+  hsn_code?: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
+     */
+  gst_rate?: string | null;
 }
 
 export interface CategoryAttributesRequest {
@@ -524,6 +560,13 @@ export interface CategoryWriteRequest {
   seo_title?: string;
   seo_description?: string;
   is_active?: boolean;
+  /** @maxLength 20 */
+  hsn_code?: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
+     */
+  gst_rate?: string | null;
 }
 
 export interface Channel {
@@ -961,6 +1004,34 @@ export interface GrantRequest {
   data_scope?: DataScopeEnum;
 }
 
+/**
+ * * `intra` - intra
+ * * `inter` - inter
+ */
+export type SupplyEnum = typeof SupplyEnum[keyof typeof SupplyEnum];
+
+
+export const SupplyEnum = {
+  intra: 'intra',
+  inter: 'inter',
+} as const;
+
+export interface GstRow {
+  /** @pattern ^-?\d{0,3}(?:\.\d{0,2})?$ */
+  rate: string;
+  supply: SupplyEnum;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  taxable: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  cgst: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  sgst: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  igst: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  tax: string;
+}
+
 export interface Level {
   location: string;
   location_name: string;
@@ -1180,6 +1251,14 @@ export interface Message {
   readonly body: string;
   readonly is_internal: boolean;
   readonly created_at: string;
+}
+
+export interface MissingTaxProduct {
+  id: string;
+  name: string;
+  status: string;
+  /** @nullable */
+  primary_category_name: string | null;
 }
 
 export interface MoveRequest {
@@ -2047,6 +2126,13 @@ export interface PatchedCategoryWriteRequest {
   seo_title?: string;
   seo_description?: string;
   is_active?: boolean;
+  /** @maxLength 20 */
+  hsn_code?: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
+     */
+  gst_rate?: string | null;
 }
 
 export interface PatchedCheckoutSettingsWriteRequest {
@@ -2266,6 +2352,20 @@ export interface PatchedSupplierWriteRequest {
   notes?: string;
   is_active?: boolean;
   items?: SupplierItemRequest[];
+}
+
+export interface PatchedTaxSettingsWriteRequest {
+  gst_enabled?: boolean;
+  /** @maxLength 20 */
+  gstin?: string;
+  /** @maxLength 200 */
+  legal_name?: string;
+  /** @maxLength 500 */
+  address?: string;
+  /** @pattern ^-?\d{0,3}(?:\.\d{0,2})?$ */
+  shipping_gst_rate?: string;
+  /** @maxLength 10 */
+  invoice_prefix?: string;
 }
 
 export interface PatchedTeamWriteRequest {
@@ -2582,6 +2682,13 @@ export interface ProductDetail {
   seo_title?: string;
   /** @maxLength 160 */
   seo_description?: string;
+  /** @maxLength 8 */
+  hsn_code?: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
+     */
+  gst_rate?: string | null;
   /**
      * @nullable
      * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
@@ -2656,6 +2763,13 @@ export interface ProductWriteRequest {
   lead_time_days?: number | null;
   seo_title?: string;
   seo_description?: string;
+  /** @maxLength 20 */
+  hsn_code?: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
+     */
+  gst_rate?: string | null;
   variants: VariantWriteRequest[];
   media?: MediaWriteRequest[];
   bundle_items?: BundleItemWriteRequest[];
@@ -2803,6 +2917,8 @@ export interface Summary {
   /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
   refunds: string;
   /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  tax: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
   average_order_value: string;
   customers_new: number;
   customers_returning: number;
@@ -2845,6 +2961,7 @@ export interface SalesReport {
   channels: Channel[];
   payment_methods: PaymentMethod[];
   coupons: CouponPerformance[];
+  gst: GstRow[];
   from: string;
 }
 
@@ -3020,6 +3137,19 @@ export interface SupplierWriteRequest {
   notes?: string;
   is_active?: boolean;
   items?: SupplierItemRequest[];
+}
+
+export interface TaxSettings {
+  gst_enabled: boolean;
+  gstin: string;
+  legal_name: string;
+  address: string;
+  state_code: string;
+  state_name: string;
+  /** @pattern ^-?\d{0,3}(?:\.\d{0,2})?$ */
+  shipping_gst_rate: string;
+  invoice_prefix: string;
+  allowed_rates: string[];
 }
 
 export interface Team {
@@ -3264,6 +3394,7 @@ export type AnalyticsExportRetrieveReport = typeof AnalyticsExportRetrieveReport
 export const AnalyticsExportRetrieveReport = {
   categories: 'categories',
   coupons: 'coupons',
+  gst: 'gst',
   orders: 'orders',
   products: 'products',
   series: 'series',
@@ -19707,6 +19838,192 @@ export const useSettingsShippingZonesDestroy = <TError = ErrorType<unknown>,
       return useMutation(getSettingsShippingZonesDestroyMutationOptions(options), queryClient);
     }
 
+export type settingsTaxRetrieveResponse200 = {
+  data: TaxSettings
+  status: 200
+}
+
+export type settingsTaxRetrieveResponseSuccess = (settingsTaxRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type settingsTaxRetrieveResponse = (settingsTaxRetrieveResponseSuccess)
+
+export const getSettingsTaxRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/settings/tax`
+}
+
+export const settingsTaxRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<settingsTaxRetrieveResponse> => {
+
+  return apiFetch<settingsTaxRetrieveResponse>(getSettingsTaxRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSettingsTaxRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/settings/tax`
+    ] as const;
+    }
+
+
+export const getSettingsTaxRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof settingsTaxRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsTaxRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSettingsTaxRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof settingsTaxRetrieve>>> = ({ signal }) => settingsTaxRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof settingsTaxRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SettingsTaxRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof settingsTaxRetrieve>>>
+export type SettingsTaxRetrieveQueryError = ErrorType<unknown>
+
+
+export function useSettingsTaxRetrieve<TData = Awaited<ReturnType<typeof settingsTaxRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsTaxRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof settingsTaxRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof settingsTaxRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSettingsTaxRetrieve<TData = Awaited<ReturnType<typeof settingsTaxRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsTaxRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof settingsTaxRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof settingsTaxRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSettingsTaxRetrieve<TData = Awaited<ReturnType<typeof settingsTaxRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsTaxRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSettingsTaxRetrieve<TData = Awaited<ReturnType<typeof settingsTaxRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof settingsTaxRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSettingsTaxRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type settingsTaxPartialUpdateResponse200 = {
+  data: TaxSettings
+  status: 200
+}
+
+export type settingsTaxPartialUpdateResponseSuccess = (settingsTaxPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type settingsTaxPartialUpdateResponse = (settingsTaxPartialUpdateResponseSuccess)
+
+export const getSettingsTaxPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/settings/tax`
+}
+
+export const settingsTaxPartialUpdate = async (patchedTaxSettingsWriteRequest?: PatchedTaxSettingsWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<settingsTaxPartialUpdateResponse> => {
+
+  return apiFetch<settingsTaxPartialUpdateResponse>(getSettingsTaxPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedTaxSettingsWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getSettingsTaxPartialUpdateMutationKey = () => ['settingsTaxPartialUpdate'] as const;
+
+export const getSettingsTaxPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settingsTaxPartialUpdate>>, TError,SettingsTaxPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof settingsTaxPartialUpdate>>, TError,SettingsTaxPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSettingsTaxPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof settingsTaxPartialUpdate>>, SettingsTaxPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  settingsTaxPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SettingsTaxPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof settingsTaxPartialUpdate>>>
+    export type SettingsTaxPartialUpdateMutationBody = PatchedTaxSettingsWriteRequest | undefined
+    export type SettingsTaxPartialUpdateMutationError = ErrorType<unknown>
+    export type SettingsTaxPartialUpdateMutationVariables = {data?: PatchedTaxSettingsWriteRequest}
+
+    export const useSettingsTaxPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settingsTaxPartialUpdate>>, TError,SettingsTaxPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof settingsTaxPartialUpdate>>,
+        TError,
+        SettingsTaxPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSettingsTaxPartialUpdateMutationOptions(options), queryClient);
+    }
+
 export type staffListResponse200 = {
   data: PaginatedStaffList
   status: 200
@@ -20975,6 +21292,119 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getSupportTicketsMessagesCreateMutationOptions(options), queryClient);
     }
+
+export type taxMissingProductsListResponse200 = {
+  data: MissingTaxProduct[]
+  status: 200
+}
+
+export type taxMissingProductsListResponseSuccess = (taxMissingProductsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type taxMissingProductsListResponse = (taxMissingProductsListResponseSuccess)
+
+export const getTaxMissingProductsListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/tax/missing-products`
+}
+
+/**
+ * Active and draft products with no GST rate (their own or a category's). At most 200.
+ */
+export const taxMissingProductsList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<taxMissingProductsListResponse> => {
+
+  return apiFetch<taxMissingProductsListResponse>(getTaxMissingProductsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTaxMissingProductsListQueryKey = () => {
+    return [
+    `/api/v1/admin/tax/missing-products`
+    ] as const;
+    }
+
+
+export const getTaxMissingProductsListQueryOptions = <TData = Awaited<ReturnType<typeof taxMissingProductsList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof taxMissingProductsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTaxMissingProductsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof taxMissingProductsList>>> = ({ signal }) => taxMissingProductsList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof taxMissingProductsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TaxMissingProductsListQueryResult = NonNullable<Awaited<ReturnType<typeof taxMissingProductsList>>>
+export type TaxMissingProductsListQueryError = ErrorType<unknown>
+
+
+/** Active and draft products with no GST rate (their own or a category's). At most 200. */
+export function useTaxMissingProductsList<TData = Awaited<ReturnType<typeof taxMissingProductsList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof taxMissingProductsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof taxMissingProductsList>>,
+          TError,
+          Awaited<ReturnType<typeof taxMissingProductsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Active and draft products with no GST rate (their own or a category's). At most 200. */
+export function useTaxMissingProductsList<TData = Awaited<ReturnType<typeof taxMissingProductsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof taxMissingProductsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof taxMissingProductsList>>,
+          TError,
+          Awaited<ReturnType<typeof taxMissingProductsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Active and draft products with no GST rate (their own or a category's). At most 200. */
+export function useTaxMissingProductsList<TData = Awaited<ReturnType<typeof taxMissingProductsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof taxMissingProductsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Active and draft products with no GST rate (their own or a category's). At most 200. */
+export function useTaxMissingProductsList<TData = Awaited<ReturnType<typeof taxMissingProductsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof taxMissingProductsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTaxMissingProductsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type teamsListResponse200 = {
   data: Team[]

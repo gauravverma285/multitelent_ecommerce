@@ -86,6 +86,7 @@ def summary(r: Range) -> dict[str, Any]:
         shipping=Coalesce(Sum("shipping_total"), ZERO),
         net=Coalesce(Sum("total"), ZERO),
         refunds=Coalesce(Sum("refunded_total"), ZERO),
+        tax=Coalesce(Sum("tax_total"), ZERO),
     )
     units = OrderLine.objects.filter(order__in=qs).aggregate(u=Coalesce(Sum("quantity"), 0))["u"]
     customers = set(qs.exclude(customer__isnull=True).values_list("customer_id", flat=True))
@@ -206,6 +207,61 @@ def coupons(r: Range, limit: int = 20) -> list[dict[str, Any]]:
     )
 
 
+def gst_summary(r: Range) -> list[dict[str, Any]]:
+    """GST collected in the range, by rate and by intra-state / inter-state supply (Phase 11).
+
+    Only orders that carry a GST snapshot count. Shipping is included at its own rate. The
+    numbers come from the stored order values and are never recomputed.
+    """
+    from apps.tax.gst import money
+
+    sales = _sales(r).exclude(seller_gstin="")
+    rows: dict[tuple[Decimal, str], dict[str, Any]] = {}
+
+    def _row(rate: Decimal, supply: str) -> dict[str, Any]:
+        return rows.setdefault(
+            (rate, supply),
+            {
+                "rate": rate,
+                "supply": supply,
+                "taxable": ZERO,
+                "cgst": ZERO,
+                "sgst": ZERO,
+                "igst": ZERO,
+            },
+        )
+
+    lines = (
+        OrderLine.objects.filter(order__in=sales, gst_rate__isnull=False)
+        .annotate(o_pos=F("order__place_of_supply"), o_gstin=F("order__seller_gstin"))
+        .values_list("gst_rate", "o_pos", "o_gstin", "taxable_value", "cgst", "sgst", "igst")
+    )
+    for rate, pos, seller, taxable, cgst, sgst, igst in lines.iterator(chunk_size=2000):
+        row = _row(rate, "intra" if pos == seller[:2] else "inter")
+        row["taxable"] += taxable
+        row["cgst"] += cgst
+        row["sgst"] += sgst
+        row["igst"] += igst
+    shipping = sales.filter(shipping_gst_rate__isnull=False).values_list(
+        "shipping_gst_rate", "place_of_supply", "seller_gstin", "shipping_taxable", "shipping_tax"
+    )
+    for rate, pos, seller, taxable, tax in shipping.iterator(chunk_size=2000):
+        intra = pos == seller[:2]
+        row = _row(rate, "intra" if intra else "inter")
+        row["taxable"] += taxable
+        if intra:
+            half = money(tax / 2)  # same split as the invoice
+            row["cgst"] += half
+            row["sgst"] += tax - half
+        else:
+            row["igst"] += tax
+    out = []
+    for key in sorted(rows):
+        row = rows[key]
+        out.append({**row, "tax": row["cgst"] + row["sgst"] + row["igst"]})
+    return out
+
+
 def report(r: Range, interval: str) -> dict[str, Any]:
     return {
         "from": r.start,
@@ -219,6 +275,7 @@ def report(r: Range, interval: str) -> dict[str, Any]:
         "channels": by_channel(r),
         "payment_methods": by_payment_method(r),
         "coupons": coupons(r),
+        "gst": gst_summary(r),
     }
 
 
@@ -227,8 +284,10 @@ EXPORTS = {
     "products": ("product,units,sales", lambda r, i: top_products(r, 1000)),
     "categories": ("category,units,sales", lambda r, i: top_categories(r, 1000)),
     "coupons": ("coupon,orders,discount,sales", lambda r, i: coupons(r, 1000)),
+    "gst": ("rate,supply,taxable_value,cgst,sgst,igst,total_tax", lambda r, i: gst_summary(r)),
     "orders": (
-        "number,date,channel,status,payment_method,subtotal,discount,shipping,total,refunded",
+        "number,date,channel,status,payment_method,subtotal,discount,shipping,total,refunded,"
+        "invoice_number,place_of_supply,buyer_gstin,tax",
         None,
     ),
 }
@@ -250,6 +309,10 @@ def export_rows(kind: str, r: Range, interval: str) -> tuple[list[str], list[lis
                 o.shipping_total,
                 o.total,
                 o.refunded_total,
+                o.invoice_number,
+                o.place_of_supply,
+                o.buyer_gstin,
+                o.tax_total,
             ]
             for o in _sales(r).order_by("created_at").iterator(chunk_size=500)
         ]

@@ -8,6 +8,7 @@ import { MediaLibrary } from "@/features/builder/media-picker";
 
 import { type Category, errorText, useAttributes, useCatalogMutations, useCategories } from "./api";
 import { CatalogNav } from "./catalog-nav";
+import { GstFields } from "./gst-fields";
 
 /** Ids of a category and everything below it (a category cannot move into its own subtree). */
 export function subtreeIds(categories: Category[], id: string): Set<string> {
@@ -97,6 +98,8 @@ function CategoryForm({ category, categories, onDone }: { category: Category | n
   const [isActive, setIsActive] = useState(category?.is_active ?? true);
   const [seoTitle, setSeoTitle] = useState(category?.seo_title ?? "");
   const [seoDescription, setSeoDescription] = useState(category?.seo_description ?? "");
+  const [hsn, setHsn] = useState(category?.hsn_code ?? "");
+  const [gstRate, setGstRate] = useState<string | null>(category?.gst_rate ?? null);
   const [image, setImage] = useState<{ id: string; url: string } | null>(
     category?.image ? { id: category.image, url: category.image_url ?? "" } : null,
   );
@@ -110,6 +113,7 @@ function CategoryForm({ category, categories, onDone }: { category: Category | n
     const data = {
       name, slug, parent: parent || null, description, is_active: isActive,
       seo_title: seoTitle, seo_description: seoDescription, image: image?.id ?? null,
+      hsn_code: hsn, gst_rate: gstRate,
     };
     try {
       const saved = category
@@ -158,6 +162,11 @@ function CategoryForm({ category, categories, onDone }: { category: Category | n
             </span>
           </div>
           {picking ? <MediaLibrary onClose={() => setPicking(false)} onPick={(m) => { setImage({ id: m.id, url: m.url }); setPicking(false); }} /> : null}
+          <fieldset className="grid gap-2">
+            <legend className="mb-1 text-sm font-medium">GST</legend>
+            <p className="text-xs text-muted-foreground">Used by products in this category and its sub-categories that have no GST rate of their own.</p>
+            <GstFields idPrefix="cat" hsn={hsn} rate={gstRate} onHsn={setHsn} onRate={setGstRate} inheritLabel="Not set (use the parent category's)" />
+          </fieldset>
           <fieldset className="grid gap-2">
             <legend className="mb-1 text-sm font-medium">Attributes</legend>
             <p className="text-xs text-muted-foreground">Products in this category and its sub-categories get these attributes.</p>

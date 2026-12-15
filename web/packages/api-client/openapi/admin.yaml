@@ -62,6 +62,7 @@ paths:
           enum:
           - categories
           - coupons
+          - gst
           - orders
           - products
           - series
@@ -3933,6 +3934,38 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/admin/settings/tax:
+    get:
+      operationId: settings_tax_retrieve
+      tags:
+      - settings
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxSettings'
+          description: ''
+    patch:
+      operationId: settings_tax_partial_update
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTaxSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxSettings'
+          description: ''
   /api/v1/admin/staff:
     get:
       operationId: staff_list
@@ -4265,6 +4298,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/Message'
           description: ''
+  /api/v1/admin/tax/missing-products:
+    get:
+      operationId: tax_missing_products_list
+      description: Active and draft products with no GST rate (their own or a category's).
+        At most 200.
+      tags:
+      - tax
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MissingTaxProduct'
+          description: ''
   /api/v1/admin/teams:
     get:
       operationId: teams_list
@@ -4449,6 +4500,31 @@ components:
           type: string
           format: date-time
           nullable: true
+        tax_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        shipping_tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        place_of_supply:
+          type: string
+        seller_gstin:
+          type: string
+        buyer_gstin:
+          type: string
+        invoice_number:
+          type: string
+        invoice_date:
+          type: string
+          format: date
+          nullable: true
         lines:
           type: array
           items:
@@ -4489,6 +4565,7 @@ components:
           readOnly: true
       required:
       - billing_address
+      - buyer_gstin
       - can_cancel
       - can_return
       - channel
@@ -4503,6 +4580,8 @@ components:
       - email
       - events
       - id
+      - invoice_date
+      - invoice_number
       - item_count
       - lines
       - number
@@ -4512,17 +4591,22 @@ components:
       - payment_status_label
       - payments
       - phone
+      - place_of_supply
       - refunded_total
       - reservation_expires_at
       - returns
+      - seller_gstin
       - seller_orders
       - shipments
       - shipping_address
       - shipping_discount
+      - shipping_gst_rate
+      - shipping_tax
       - shipping_total
       - status
       - status_label
       - subtotal
+      - tax_total
       - total
     AdminReview:
       type: object
@@ -4947,6 +5031,14 @@ components:
           type: integer
           readOnly: true
           default: 0
+        hsn_code:
+          type: string
+          maxLength: 8
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
       required:
       - attributes
       - id
@@ -5001,6 +5093,14 @@ components:
           type: string
         is_active:
           type: boolean
+        hsn_code:
+          type: string
+          maxLength: 20
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
     Channel:
       type: object
       properties:
@@ -5691,6 +5791,43 @@ components:
           default: all
       required:
       - code
+    GstRow:
+      type: object
+      properties:
+        rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        supply:
+          $ref: '#/components/schemas/SupplyEnum'
+        taxable:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        cgst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        sgst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        igst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - cgst
+      - igst
+      - rate
+      - sgst
+      - supply
+      - tax
+      - taxable
     Level:
       type: object
       properties:
@@ -5998,6 +6135,24 @@ components:
       - id
       - is_internal
       - side
+    MissingTaxProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+        primary_category_name:
+          type: string
+          nullable: true
+      required:
+      - id
+      - name
+      - primary_category_name
+      - status
     MoveRequest:
       type: object
       properties:
@@ -6231,18 +6386,47 @@ components:
           type: boolean
         requires_shipping:
           type: boolean
+        hsn_code:
+          type: string
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        taxable_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cgst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        sgst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        igst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
       required:
+      - cgst
       - customization
       - discount_amount
+      - gst_rate
+      - hsn_code
       - id
+      - igst
       - is_downloadable
       - line_total
       - product_name
       - quantity
       - requires_shipping
       - returned_quantity
+      - sgst
       - shipped_quantity
       - sku
+      - taxable_value
       - unit_price
       - variant_label
     OrderStatusEnum:
@@ -7084,6 +7268,14 @@ components:
           type: string
         is_active:
           type: boolean
+        hsn_code:
+          type: string
+          maxLength: 20
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
     PatchedCheckoutSettingsWriteRequest:
       type: object
       properties:
@@ -7368,6 +7560,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SupplierItemRequest'
+    PatchedTaxSettingsWriteRequest:
+      type: object
+      properties:
+        gst_enabled:
+          type: boolean
+        gstin:
+          type: string
+          maxLength: 20
+        legal_name:
+          type: string
+          maxLength: 200
+        address:
+          type: string
+          maxLength: 500
+        shipping_gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        invoice_prefix:
+          type: string
+          maxLength: 10
     PatchedTeamWriteRequest:
       type: object
       properties:
@@ -7957,6 +8170,14 @@ components:
         seo_description:
           type: string
           maxLength: 160
+        hsn_code:
+          type: string
+          maxLength: 8
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
         price_min:
           type: string
           format: decimal
@@ -8201,6 +8422,14 @@ components:
           type: string
         seo_description:
           type: string
+        hsn_code:
+          type: string
+          maxLength: 20
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
         variants:
           type: array
           items:
@@ -8709,6 +8938,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CouponPerformance'
+        gst:
+          type: array
+          items:
+            $ref: '#/components/schemas/GstRow'
         from:
           type: string
           format: date
@@ -8716,6 +8949,7 @@ components:
       - channels
       - coupons
       - from
+      - gst
       - interval
       - payment_methods
       - series
@@ -9383,6 +9617,10 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
         average_order_value:
           type: string
           format: decimal
@@ -9404,6 +9642,7 @@ components:
       - orders
       - refunds
       - shipping
+      - tax
       - units
     Supplier:
       type: object
@@ -9519,6 +9758,49 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SupplierItemRequest'
+    SupplyEnum:
+      enum:
+      - intra
+      - inter
+      type: string
+      description: |-
+        * `intra` - intra
+        * `inter` - inter
+    TaxSettings:
+      type: object
+      properties:
+        gst_enabled:
+          type: boolean
+        gstin:
+          type: string
+        legal_name:
+          type: string
+        address:
+          type: string
+        state_code:
+          type: string
+        state_name:
+          type: string
+        shipping_gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        invoice_prefix:
+          type: string
+        allowed_rates:
+          type: array
+          items:
+            type: string
+      required:
+      - address
+      - allowed_rates
+      - gst_enabled
+      - gstin
+      - invoice_prefix
+      - legal_name
+      - shipping_gst_rate
+      - state_code
+      - state_name
     Team:
       type: object
       properties:
