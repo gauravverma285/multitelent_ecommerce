@@ -230,6 +230,53 @@ class ProductScreen extends ConsumerStatefulWidget {
 class _ProductScreenState extends ConsumerState<ProductScreen> {
   Map<String, String>? _selection;
   bool _busy = false;
+  final _custom = <String, TextEditingController>{};
+  Map<String, String> _customErrors = {};
+
+  @override
+  void dispose() {
+    for (final c in _custom.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  TextEditingController _field(String id) => _custom.putIfAbsent(id, TextEditingController.new);
+
+  /// Personalisation values to send, or null (with errors shown) when something is missing.
+  Map<String, String>? _customization(ProductDetail p) {
+    final errors = <String, String>{};
+    final values = <String, String>{};
+    for (final f in p.customizationFields) {
+      final value = _field(f.id).text.trim();
+      final problem = f.problem(value);
+      if (problem != null) errors[f.id] = problem;
+      if (value.isNotEmpty) values[f.id] = value;
+    }
+    setState(() => _customErrors = errors);
+    return errors.isEmpty ? values : null;
+  }
+
+  List<Widget> _customizationInputs(ProductDetail p) => [
+    const SizedBox(height: 16),
+    Text('Personalise', style: Theme.of(context).textTheme.titleSmall),
+    for (final f in p.customizationFields)
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: TextField(
+          key: Key('custom-${f.id}'),
+          controller: _field(f.id),
+          maxLength: f.maxLength,
+          minLines: f.multiline ? 2 : 1,
+          maxLines: f.multiline ? 4 : 1,
+          keyboardType: f.multiline ? TextInputType.multiline : TextInputType.text,
+          decoration: InputDecoration(
+            labelText: f.isRequired ? f.label : '${f.label} (optional)',
+            errorText: _customErrors[f.id],
+          ),
+        ),
+      ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +352,7 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                 ],
               ),
             ],
+            if (p.customizationFields.isNotEmpty) ..._customizationInputs(p),
             const SizedBox(height: 12),
             Text(
               availability.label,
@@ -326,9 +374,16 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                               context.push('/login?next=/p/${p.slug}');
                               return;
                             }
+                            final customization = _customization(p);
+                            if (customization == null) return;
                             setState(() => _busy = true);
                             try {
-                              await ref.read(orderRepositoryProvider).add(variant.id);
+                              await ref
+                                  .read(orderRepositoryProvider)
+                                  .add(variant.id, customization: customization);
+                              for (final c in _custom.values) {
+                                c.clear();
+                              }
                               ref.invalidate(cartProvider);
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -342,6 +397,14 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                                 );
                               }
                             } on ApiException catch (e) {
+                              const prefix = 'customization.';
+                              setState(
+                                () => _customErrors = {
+                                  for (final MapEntry(:key, :value) in e.fields.entries)
+                                    if (key.startsWith(prefix))
+                                      key.substring(prefix.length): value.join(' '),
+                                },
+                              );
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context)
                                     .showSnackBar(SnackBar(content: Text(e.message)));

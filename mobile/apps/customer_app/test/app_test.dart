@@ -363,6 +363,10 @@ void orderTests() {
             },
           ],
         ),
+        'GET /api/v1/store/checkout/options': (
+          200,
+          {'cod_available': true, 'online_available': false, 'simulator': false},
+        ),
         'POST /api/v1/store/checkout': (201, {'order': order, 'payment': null}),
         'GET /api/v1/store/account/orders/ORD-0001': (200, order),
         'GET /api/v1/store/account/orders': (

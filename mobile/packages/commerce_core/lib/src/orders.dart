@@ -1,4 +1,4 @@
-/// Cart, checkout (cash on delivery) and orders for signed-in customers (Phase 8).
+/// Cart, checkout and orders for signed-in customers (Phase 8; online payment Phase 11).
 library;
 
 import 'package:dio/dio.dart';
@@ -17,6 +17,10 @@ Future<T> _guard<T>(Future<T> Function() call) async {
 
 String _s(Object? v) => v is String ? v : (v?.toString() ?? '');
 
+List<(String, String)> _custom(Object? v) => [
+  for (final c in v as List? ?? []) ((c as Map)['label'] as String, _s(c['value'])),
+];
+
 class CartLine {
   const CartLine({
     required this.id,
@@ -25,6 +29,7 @@ class CartLine {
     required this.quantity,
     required this.lineTotal,
     required this.status,
+    this.customization = const [],
   });
 
   factory CartLine.fromJson(Map<String, dynamic> j) => CartLine(
@@ -34,8 +39,11 @@ class CartLine {
     quantity: j['quantity'] as int,
     lineTotal: _s(j['line_total']),
     status: _s(j['status']),
+    customization: _custom(j['customization']),
   );
 
+  /// Personalisation entered by the shopper: (label, value).
+  final List<(String, String)> customization;
   final String id;
   final String productName;
   final String variantLabel;
@@ -126,6 +134,9 @@ class OrderDetail extends OrderSummary {
     required this.lines,
     required this.events,
     required this.canCancel,
+    this.paymentMethod = '',
+    this.paymentStatus = '',
+    this.lineCustomization = const [],
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
@@ -146,13 +157,104 @@ class OrderDetail extends OrderSummary {
           (DateTime.parse((e as Map)['created_at'] as String), e['message'] as String),
       ],
       canCancel: j['can_cancel'] as bool? ?? false,
+      paymentMethod: _s(j['payment_method']),
+      paymentStatus: _s(j['payment_status']),
+      lineCustomization: [for (final l in j['lines'] as List) _custom((l as Map)['customization'])],
     );
   }
+
+  final String paymentMethod;
+  final String paymentStatus;
+
+  /// Personalisation per line, in the same order as [lines].
+  final List<List<(String, String)>> lineCustomization;
+
+  /// Online order still waiting for payment: the customer can pay (again).
+  bool get awaitingPayment => status == 'pending_payment' && paymentMethod == 'razorpay';
 
   final String paymentStatusLabel;
   final List<(String, String)> lines;
   final List<(DateTime, String)> events;
   final bool canCancel;
+}
+
+/// What the store accepts at checkout.
+class CheckoutOptions {
+  const CheckoutOptions({
+    required this.codAvailable,
+    required this.onlineAvailable,
+    required this.simulator,
+    this.codMaxAmount,
+  });
+
+  factory CheckoutOptions.fromJson(Map<String, dynamic> j) => CheckoutOptions(
+    codAvailable: j['cod_available'] as bool? ?? false,
+    onlineAvailable: j['online_available'] as bool? ?? false,
+    simulator: j['simulator'] as bool? ?? false,
+    codMaxAmount: j['cod_max_amount'] as String?,
+  );
+
+  final bool codAvailable;
+  final bool onlineAvailable;
+
+  /// Development only: payments go through the backend simulator, not Razorpay.
+  final bool simulator;
+  final String? codMaxAmount;
+}
+
+/// Parameters to open the Razorpay checkout for an order.
+class PaymentParams {
+  const PaymentParams({
+    required this.keyId,
+    required this.orderId,
+    required this.amount,
+    required this.currency,
+    required this.simulated,
+  });
+
+  factory PaymentParams.fromJson(Map<String, dynamic> j) => PaymentParams(
+    keyId: j['key_id'] as String,
+    orderId: j['order_id'] as String,
+    amount: j['amount'] as int,
+    currency: j['currency'] as String,
+    simulated: j['simulated'] as bool? ?? false,
+  );
+
+  final String keyId;
+  final String orderId;
+  final int amount; // minor units (paise)
+  final String currency;
+  final bool simulated;
+}
+
+/// The three values Razorpay returns on success; the server checks the signature.
+class PaymentProof {
+  const PaymentProof({required this.orderId, required this.paymentId, required this.signature});
+
+  factory PaymentProof.fromJson(Map<String, dynamic> j) => PaymentProof(
+    orderId: j['razorpay_order_id'] as String,
+    paymentId: j['razorpay_payment_id'] as String,
+    signature: j['razorpay_signature'] as String,
+  );
+
+  final String orderId;
+  final String paymentId;
+  final String signature;
+
+  Map<String, String> toJson() => {
+    'razorpay_order_id': orderId,
+    'razorpay_payment_id': paymentId,
+    'razorpay_signature': signature,
+  };
+}
+
+class CheckoutResult {
+  const CheckoutResult({required this.number, this.payment});
+
+  final String number;
+
+  /// Set for online payment: open the payment sheet with it.
+  final PaymentParams? payment;
 }
 
 class OrderRepository {
@@ -167,10 +269,18 @@ class OrderRepository {
     return Cart.fromJson(res.data!);
   });
 
-  Future<Cart> add(String variantId, {int quantity = 1}) => _guard(() async {
+  Future<Cart> add(
+    String variantId, {
+    int quantity = 1,
+    Map<String, String> customization = const {},
+  }) => _guard(() async {
     final res = await _dio.post<Map<String, dynamic>>(
       '$_p/cart/lines',
-      data: {'variant': variantId, 'quantity': quantity},
+      data: {
+        'variant': variantId,
+        'quantity': quantity,
+        if (customization.isNotEmpty) 'customization': customization,
+      },
     );
     return Cart.fromJson(res.data!);
   });
@@ -195,17 +305,57 @@ class OrderRepository {
   });
 
   /// Cash on delivery to a saved address (or a new one). Returns the order number.
-  Future<String> checkoutCod({String? addressId, Map<String, String>? address}) => _guard(() async {
+  Future<String> checkoutCod({String? addressId, Map<String, String>? address}) async =>
+      (await checkout(method: 'cod', addressId: addressId, address: address)).number;
+
+  /// Place the order. For `razorpay` the result carries the payment parameters.
+  Future<CheckoutResult> checkout({
+    required String method,
+    String? addressId,
+    Map<String, String>? address,
+  }) => _guard(() async {
     final res = await _dio.post<Map<String, dynamic>>(
       '$_p/checkout',
       data: {
-        'payment_method': 'cod',
+        'payment_method': method,
         'address_id': ?addressId,
         'address': ?address,
         if (address != null) 'save_address': true,
       },
     );
-    return (res.data!['order'] as Map)['number'] as String;
+    final payment = res.data!['payment'];
+    return CheckoutResult(
+      number: (res.data!['order'] as Map)['number'] as String,
+      payment: payment is Map<String, dynamic> ? PaymentParams.fromJson(payment) : null,
+    );
+  });
+
+  Future<CheckoutOptions> checkoutOptions() => _guard(() async {
+    final res = await _dio.get<Map<String, dynamic>>('$_p/checkout/options');
+    return CheckoutOptions.fromJson(res.data!);
+  });
+
+  /// Start (or restart) online payment for a pending order.
+  Future<PaymentParams> pay(String number) => _guard(() async {
+    final res = await _dio.post<Map<String, dynamic>>('$_p/account/orders/$number/pay');
+    return PaymentParams.fromJson(res.data!);
+  });
+
+  /// Send the payment result to the server, which checks the signature.
+  Future<OrderDetail> verifyPayment(String number, PaymentProof proof) => _guard(() async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '$_p/account/orders/$number/verify-payment',
+      data: proof.toJson(),
+    );
+    return OrderDetail.fromJson(res.data!);
+  });
+
+  /// Development only: a signed result from the backend's payment simulator.
+  Future<PaymentProof> simulatePayment(String number) => _guard(() async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '$_p/account/orders/$number/simulate-payment',
+    );
+    return PaymentProof.fromJson(res.data!);
   });
 
   Future<List<OrderSummary>> orders() => _guard(() async {
@@ -231,6 +381,9 @@ class OrderRepository {
 }
 
 final orderRepositoryProvider = Provider<OrderRepository>(OrderRepository.new);
+final checkoutOptionsProvider = FutureProvider<CheckoutOptions>(
+  (ref) => ref.watch(orderRepositoryProvider).checkoutOptions(),
+);
 final cartProvider = FutureProvider<Cart>((ref) => ref.watch(orderRepositoryProvider).cart());
 final ordersProvider = FutureProvider<List<OrderSummary>>(
   (ref) => ref.watch(orderRepositoryProvider).orders(),

@@ -157,8 +157,43 @@ class ProductVariant {
   final List<String> imageUrls;
 }
 
+/// A personalisation field the shopper fills in (engraving text, a name to print...).
+class CustomizationField {
+  const CustomizationField({
+    required this.id,
+    required this.label,
+    required this.multiline,
+    required this.isRequired,
+    required this.maxLength,
+  });
+
+  factory CustomizationField.fromJson(Map<String, dynamic> j) => CustomizationField(
+    id: j['id'] as String,
+    label: j['label'] as String,
+    multiline: j['kind'] == 'textarea',
+    isRequired: j['is_required'] as bool? ?? false,
+    maxLength: j['max_length'] as int? ?? 100,
+  );
+
+  final String id;
+  final String label;
+  final bool multiline;
+  final bool isRequired;
+  final int maxLength;
+
+  /// Client-side check before adding to the cart; the server checks again.
+  String? problem(String value) {
+    final v = value.trim();
+    if (isRequired && v.isEmpty) return '$label is required.';
+    if (v.length > maxLength) return 'At most $maxLength characters.';
+    if (!multiline && v.contains('\n')) return 'Use a single line.';
+    return null;
+  }
+}
+
 class ProductDetail {
   const ProductDetail({
+    this.customizationFields = const [],
     required this.id,
     required this.name,
     required this.slug,
@@ -191,8 +226,15 @@ class ProductDetail {
         ((s as Map)['name'] as String, s['value'] as String),
     ],
     availability: Availability.parse(j['availability']),
+    customizationFields: j['is_customizable'] == true
+        ? [
+            for (final c in j['customization_fields'] as List? ?? [])
+              CustomizationField.fromJson(c as Map<String, dynamic>),
+          ]
+        : const [],
   );
 
+  final List<CustomizationField> customizationFields;
   final String id;
   final String name;
   final String slug;
