@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_exception.dart';
 import '../models/models.dart';
 import '../providers.dart';
+import '../push.dart';
 
 /// Signed-in user (or null). Shared by both apps.
 class SessionController extends AsyncNotifier<AppUser?> {
@@ -39,6 +40,8 @@ class SessionController extends AsyncNotifier<AppUser?> {
   }
 
   Future<void> logout() async {
+    // Stop pushes to this phone first, while the session can still authenticate the call.
+    await ref.read(pushRegistrationProvider).unregister();
     await ref.read(authRepositoryProvider).logout();
     state = const AsyncData(null);
   }

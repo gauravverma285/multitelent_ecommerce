@@ -165,6 +165,57 @@ export const AccountAddressesDestroyParams = zod.object({
 export const AccountAddressesDestroyResponse = zod.void()
 
 
+/**
+ * Register (or refresh) this device's push token for the signed-in person.
+ */
+export const accountDevicesCreateBodyTokenMin = 1;
+export const accountDevicesCreateBodyTokenMax = 512;
+
+
+
+export const AccountDevicesCreateBody = zod.object({
+  "token": zod.string().min(accountDevicesCreateBodyTokenMin).max(accountDevicesCreateBodyTokenMax),
+  "platform": zod.enum(['android', 'ios']).describe('* `android` - Android\n* `ios` - iOS')
+})
+
+export const AccountDevicesCreateResponse = zod.void()
+
+
+/**
+ * Stop pushes to this device (call before signing out).
+ */
+export const accountDevicesUnregisterCreateBodyTokenMin = 1;
+export const accountDevicesUnregisterCreateBodyTokenMax = 512;
+
+
+
+export const AccountDevicesUnregisterCreateBody = zod.object({
+  "token": zod.string().min(accountDevicesUnregisterCreateBodyTokenMin).max(accountDevicesUnregisterCreateBodyTokenMax)
+})
+
+export const AccountDevicesUnregisterCreateResponse = zod.void()
+
+
+export const AccountNotificationsRetrieveResponse = zod.object({
+  "order_updates": zod.boolean().optional(),
+  "delivery": zod.boolean().optional(),
+  "returns": zod.boolean().optional()
+})
+
+
+export const AccountNotificationsPartialUpdateBody = zod.object({
+  "order_updates": zod.boolean().optional(),
+  "delivery": zod.boolean().optional(),
+  "returns": zod.boolean().optional()
+})
+
+export const AccountNotificationsPartialUpdateResponse = zod.object({
+  "order_updates": zod.boolean().optional(),
+  "delivery": zod.boolean().optional(),
+  "returns": zod.boolean().optional()
+})
+
+
 export const AccountOrdersListQueryParams = zod.object({
   "page": zod.int().optional().describe('A page number within the paginated result set.'),
   "page_size": zod.int().optional().describe('Number of results to return per page.')

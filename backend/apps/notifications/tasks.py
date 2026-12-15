@@ -99,3 +99,49 @@ def send_platform_account_email(self, *, user_id: str, purpose: str, variant: st
         send_platform_mail(
             subject, render_to_string("notifications/account_email.txt", context), [user.email]
         )
+
+
+@shared_task(base=TenantTask, bind=True, max_retries=3, default_retry_delay=60)
+def send_push(  # type: ignore[no-untyped-def]
+    self,
+    *,
+    tenant_id: str,
+    user_id: str,
+    app: str,
+    category: str,
+    key: str,
+    title: str,
+    body: str,
+    data: dict[str, str],
+) -> int:
+    """Send one push to every device of the person; returns how many devices got it."""
+    from django.db import IntegrityError, transaction
+
+    from apps.notifications import push
+    from apps.notifications.models import DeviceToken, PushLog
+
+    client = push.get_client()
+    if client is None or not push.wants(user_id, category):
+        return 0
+    devices = list(DeviceToken.objects.filter(user_id=user_id, app=app))
+    if not devices:
+        return 0
+    try:
+        with transaction.atomic():
+            entry = PushLog.objects.create(key=key, user_id_ref=user_id)
+    except IntegrityError:
+        return 0  # already sent
+    sent, retry = 0, False
+    for device in devices:
+        result = client.send(device.token, title, body, data)
+        if result.ok:
+            sent += 1
+        elif result.invalid_token:
+            device.delete()
+        elif result.retry:
+            retry = True
+    if retry and not sent:
+        entry.delete()  # nothing delivered yet: let the retry send it
+        raise self.retry()
+    PushLog.objects.filter(pk=entry.pk).update(sent=sent)
+    return sent

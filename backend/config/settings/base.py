@@ -303,6 +303,9 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@platform.local"
 # Fernet key for stores' own SMTP passwords at rest (apps.notifications.mail).
 # If unset, a key is derived from SECRET_KEY (development only; prod requires it).
 EMAIL_ENCRYPTION_KEY = env("EMAIL_ENCRYPTION_KEY", default="")
+# Push notifications: Firebase service-account JSON (one project for the platform apps).
+# Empty = pushes are skipped.
+FCM_CREDENTIALS_FILE = env("FCM_CREDENTIALS_FILE", default="")
 # Stores may only use public mail servers. Development can allow e.g. a local Mailpit.
 STORE_SMTP_ALLOW_PRIVATE_HOSTS = env.bool("STORE_SMTP_ALLOW_PRIVATE_HOSTS", default=False)
 

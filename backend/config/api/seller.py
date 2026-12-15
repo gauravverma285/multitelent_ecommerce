@@ -5,6 +5,7 @@ from rest_framework.routers import SimpleRouter
 
 from apps.accounts.api import views as auth
 from apps.marketplace import api as marketplace
+from apps.notifications.api import views as notifications
 
 router = SimpleRouter(trailing_slash=False)
 router.register("products", marketplace.SellerProductViewSet, basename="product")
@@ -13,6 +14,17 @@ router.register("orders", marketplace.SellerOrderViewSet, basename="order")
 app_name = "seller"
 
 urlpatterns = [
+    path("api/v1/seller/devices", notifications.SellerDevicesView.as_view(), name="devices"),
+    path(
+        "api/v1/seller/devices/unregister",
+        notifications.SellerDeviceUnregisterView.as_view(),
+        name="devices-unregister",
+    ),
+    path(
+        "api/v1/seller/notifications",
+        notifications.SellerPreferencesView.as_view(),
+        name="notification-preferences",
+    ),
     path("api/v1/seller/auth/login", auth.SellerLoginView.as_view(), name="auth-login"),
     path("api/v1/seller/auth/refresh", auth.SellerRefreshView.as_view(), name="auth-refresh"),
     path("api/v1/seller/auth/logout", auth.SellerLogoutView.as_view(), name="auth-logout"),

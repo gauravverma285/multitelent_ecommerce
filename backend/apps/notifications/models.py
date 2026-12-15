@@ -30,3 +30,65 @@ class StoreEmailSettings(TenantOwnedModel):
     class Meta:
         db_table = "notifications_store_email_settings"
         constraints = [models.UniqueConstraint(fields=["tenant"], name="one_store_email_settings")]
+
+
+# ---------------------------------------------------------------------------
+# Push notifications (Phase 11): Firebase Cloud Messaging for the customer and seller apps.
+# ---------------------------------------------------------------------------
+class DeviceToken(TenantOwnedModel):
+    """An app install that can receive pushes. A token belongs to whoever signed in last on it."""
+
+    class App(models.TextChoices):
+        CUSTOMER = "customer", "Customer app"
+        SELLER = "seller", "Seller app"
+
+    class Platform(models.TextChoices):
+        ANDROID = "android", "Android"
+        IOS = "ios", "iOS"
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="devices")
+    app = models.CharField(max_length=10, choices=App.choices)
+    platform = models.CharField(max_length=10, choices=Platform.choices)
+    token = models.CharField(max_length=512)
+    last_seen_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "notifications_device_token"
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "app", "token"], name="device_token_unique")
+        ]
+        indexes = [models.Index(fields=["tenant", "user", "app"])]
+
+
+class NotificationPreference(TenantOwnedModel):
+    """Which pushes a person wants. Missing row = everything on."""
+
+    user = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="notification_preferences"
+    )
+    order_updates = models.BooleanField(default=True)
+    delivery = models.BooleanField(default=True)
+    returns = models.BooleanField(default=True)
+    seller_orders = models.BooleanField(default=True)
+    payouts = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "notifications_preference"
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "user"], name="one_notification_preference")
+        ]
+
+
+class PushLog(TenantOwnedModel):
+    """One row per event and person already pushed: makes sending idempotent (task retries,
+    duplicate triggers)."""
+
+    key = models.CharField(max_length=120)
+    user_id_ref = models.UUIDField()
+    sent = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        db_table = "notifications_push_log"
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "key", "user_id_ref"], name="push_once")
+        ]

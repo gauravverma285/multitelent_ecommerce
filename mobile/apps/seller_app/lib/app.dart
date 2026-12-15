@@ -11,16 +11,38 @@ import 'screens/products_screen.dart';
 /// Seller app (Phase 9): approved marketplace sellers manage their products, stock,
 /// orders and earnings. It talks only to `/api/v1/seller`, which scopes every call to
 /// the signed-in seller; the store's own data is never reachable from here.
-class SellerApp extends StatelessWidget {
+final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+/// The selected bottom tab; a tapped notification switches to Orders or Earnings.
+class SellerTab extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void select(int tab) => state = tab;
+}
+
+final sellerTabProvider = NotifierProvider<SellerTab, int>(SellerTab.new);
+
+class SellerApp extends ConsumerWidget {
   const SellerApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return TenantBootstrapGate(
       builder: (context, bootstrap, theme) => MaterialApp(
         title: '${bootstrap.branding.storeName} Seller',
         theme: theme,
         debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: _messenger,
+        builder: (context, child) => PushBinder(
+          messengerKey: _messenger,
+          onOpen: (data) => switch (data['type']) {
+            'seller_order' => ref.read(sellerTabProvider.notifier).select(2),
+            'payout' => ref.read(sellerTabProvider.notifier).select(3),
+            _ => null,
+          },
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: SellerRoot(bootstrap: bootstrap),
       ),
     );
@@ -119,22 +141,29 @@ class SellerHome extends ConsumerStatefulWidget {
 }
 
 class _SellerHomeState extends ConsumerState<SellerHome> {
-  int _tab = 0;
-
   static const _titles = ['Dashboard', 'Products', 'Orders', 'Earnings'];
 
   @override
   Widget build(BuildContext context) {
-    final body = switch (_tab) {
-      0 => DashboardScreen(onOpenOrders: () => setState(() => _tab = 2)),
+    final tab = ref.watch(sellerTabProvider);
+    final select = ref.read(sellerTabProvider.notifier).select;
+    final body = switch (tab) {
+      0 => DashboardScreen(onOpenOrders: () => select(2)),
       1 => const ProductsScreen(),
       2 => const OrdersScreen(),
       _ => const EarningsScreen(),
     };
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_tab]),
+        title: Text(_titles[tab]),
         actions: [
+          IconButton(
+            key: const Key('seller-notifications'),
+            tooltip: 'Notifications',
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => const NotificationSettingsScreen())),
+          ),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
@@ -144,8 +173,8 @@ class _SellerHomeState extends ConsumerState<SellerHome> {
       ),
       body: body,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        selectedIndex: tab,
+        onDestinationSelected: select,
         destinations: const [
           NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Dashboard'),
           NavigationDestination(icon: Icon(Icons.inventory_2_outlined), label: 'Products'),

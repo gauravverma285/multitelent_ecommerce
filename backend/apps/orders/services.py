@@ -88,8 +88,11 @@ def _event(
     internal: bool = False,
     from_status: str = "",
     to_status: str = "",
+    push: str | None = None,
 ) -> None:
-    OrderEvent.objects.create(
+    """Add a timeline event. Customer-visible status changes are also pushed to the customer's
+    app; ``push`` names the category for other events worth a push (return decisions, refunds)."""
+    event = OrderEvent.objects.create(
         order=order,
         kind=kind,
         message=message[:500],
@@ -98,6 +101,9 @@ def _event(
         to_status=to_status,
         created_by_id=actor.pk if actor else None,
     )
+    from apps.notifications.push import on_order_event
+
+    on_order_event(order, event, push)
 
 
 def checkout_settings() -> CheckoutSettings:
@@ -1374,7 +1380,11 @@ def _refund(
         else "sent to the original payment method"
     )
     _event(
-        order, OrderEvent.Kind.PAYMENT, f"Refund of {order.currency} {amount} {how}.", actor=actor
+        order,
+        OrderEvent.Kind.PAYMENT,
+        f"Refund of {order.currency} {amount} {how}.",
+        actor=actor,
+        push="returns",
     )
     audit.record("orders.refund", actor=actor, target=order, changes={"amount": str(amount)})
     return refund
@@ -1479,6 +1489,7 @@ def decide_return(actor: User, rr: ReturnRequest, approve: bool, note: str = "")
         OrderEvent.Kind.RETURN,
         f"Return {rr.number} {verdict}.{(' ' + rr.staff_note) if rr.staff_note else ''}",
         actor=actor,
+        push="returns",
     )
     audit.record(
         f"orders.return_{verdict}", actor=actor, target=rr.order, changes={"return": rr.number}

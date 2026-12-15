@@ -1,17 +1,19 @@
-"""Store admin: the store's own outgoing email (SMTP) settings."""
+"""Store admin: the store's own outgoing email (SMTP) settings. Customer and seller apps: push
+notification devices and preferences."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from apps.accounts.api.base import TenantAdminAPIView
-from apps.notifications import mail
-from apps.notifications.models import StoreEmailSettings
+from apps.accounts.api.base import SellerAPIView, StoreAPIView, TenantAdminAPIView
+from apps.notifications import mail, push
+from apps.notifications.models import DeviceToken, StoreEmailSettings
 from apps.rbac.permissions import HasPermission
 from core.api.exceptions import ApiError
 
@@ -89,3 +91,116 @@ class EmailSettingsTestView(TenantAdminAPIView):
         except mail.EmailSettingsError as exc:
             _raise(exc)
         return Response(_payload(s))
+
+
+# ---------------------------------------------------------------------------
+# Push notifications: device registration and preferences (customer and seller apps)
+# ---------------------------------------------------------------------------
+
+
+def _push_raise(exc: push.PushError) -> None:
+    if exc.fields and exc.status == 400:
+        raise serializers.ValidationError({k: [v] for k, v in exc.fields.items()}) from exc
+    raise ApiError(exc.detail, exc.code, exc.status) from exc
+
+
+class DeviceSerializer(serializers.Serializer):
+    token = serializers.CharField(max_length=512)
+    platform = serializers.ChoiceField(choices=DeviceToken.Platform.choices)
+
+
+class DeviceTokenSerializer(serializers.Serializer):
+    token = serializers.CharField(max_length=512)
+
+
+class CustomerPreferencesSerializer(serializers.Serializer):
+    order_updates = serializers.BooleanField(required=False)
+    delivery = serializers.BooleanField(required=False)
+    returns = serializers.BooleanField(required=False)
+
+
+class SellerPreferencesSerializer(serializers.Serializer):
+    seller_orders = serializers.BooleanField(required=False)
+    payouts = serializers.BooleanField(required=False)
+
+
+class _Devices(APIView):
+    app: ClassVar[str]
+
+    @extend_schema(request=DeviceSerializer, responses={204: None})
+    def post(self, request: Request) -> Response:
+        """Register (or refresh) this device's push token for the signed-in person."""
+        DeviceSerializer(data=request.data).is_valid(raise_exception=True)
+        try:
+            push.register_device(
+                request.user, self.app, request.data.get("platform"), request.data.get("token")
+            )
+        except push.PushError as exc:
+            _push_raise(exc)
+        return Response(status=204)
+
+
+class _DeviceUnregister(APIView):
+    app: ClassVar[str]
+
+    @extend_schema(request=DeviceTokenSerializer, responses={204: None})
+    def post(self, request: Request) -> Response:
+        """Stop pushes to this device (call before signing out)."""
+        DeviceTokenSerializer(data=request.data).is_valid(raise_exception=True)
+        push.unregister_device(request.user, self.app, request.data.get("token"))
+        return Response(status=204)
+
+
+class _Preferences(APIView):
+    app: ClassVar[str]
+    serializer: ClassVar[type[serializers.Serializer]]
+
+    def get(self, request: Request) -> Response:
+        return Response(push.preferences(request.user, self.app))
+
+    def patch(self, request: Request) -> Response:
+        data = self.serializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            return Response(push.update_preferences(request.user, self.app, data.validated_data))
+        except push.PushError as exc:
+            _push_raise(exc)
+        raise AssertionError  # unreachable
+
+
+class CustomerDevicesView(StoreAPIView, _Devices):
+    app = DeviceToken.App.CUSTOMER
+
+
+class CustomerDeviceUnregisterView(StoreAPIView, _DeviceUnregister):
+    app = DeviceToken.App.CUSTOMER
+
+
+@extend_schema(methods=["GET"], responses={200: CustomerPreferencesSerializer})
+@extend_schema(
+    methods=["PATCH"],
+    request=CustomerPreferencesSerializer,
+    responses={200: CustomerPreferencesSerializer},
+)
+class CustomerPreferencesView(StoreAPIView, _Preferences):
+    app = DeviceToken.App.CUSTOMER
+    serializer = CustomerPreferencesSerializer
+
+
+class SellerDevicesView(SellerAPIView, _Devices):
+    app = DeviceToken.App.SELLER
+
+
+class SellerDeviceUnregisterView(SellerAPIView, _DeviceUnregister):
+    app = DeviceToken.App.SELLER
+
+
+@extend_schema(methods=["GET"], responses={200: SellerPreferencesSerializer})
+@extend_schema(
+    methods=["PATCH"],
+    request=SellerPreferencesSerializer,
+    responses={200: SellerPreferencesSerializer},
+)
+class SellerPreferencesView(SellerAPIView, _Preferences):
+    app = DeviceToken.App.SELLER
+    serializer = SellerPreferencesSerializer

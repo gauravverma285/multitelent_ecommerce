@@ -460,6 +460,12 @@ export interface Crumb {
   slug: string;
 }
 
+export interface CustomerPreferences {
+  order_updates?: boolean;
+  delivery?: boolean;
+  returns?: boolean;
+}
+
 /**
  * * `text` - Single line
  * * `textarea` - Multiple lines
@@ -478,6 +484,35 @@ export interface CustomizationField {
   kind: CustomizationKindEnum;
   is_required: boolean;
   max_length: number;
+}
+
+/**
+ * * `android` - Android
+ * * `ios` - iOS
+ */
+export type PlatformEnum = typeof PlatformEnum[keyof typeof PlatformEnum];
+
+
+export const PlatformEnum = {
+  android: 'android',
+  ios: 'ios',
+} as const;
+
+export interface DeviceRequest {
+  /**
+     * @minLength 1
+     * @maxLength 512
+     */
+  token: string;
+  platform: PlatformEnum;
+}
+
+export interface DeviceTokenRequest {
+  /**
+     * @minLength 1
+     * @maxLength 512
+     */
+  token: string;
 }
 
 export interface EmailRequest {
@@ -675,6 +710,12 @@ export interface PatchedAddressWriteRequest {
   country?: string;
   is_default_shipping?: boolean;
   is_default_billing?: boolean;
+}
+
+export interface PatchedCustomerPreferencesRequest {
+  order_updates?: boolean;
+  delivery?: boolean;
+  returns?: boolean;
 }
 
 export interface PatchedQuantityRequest {
@@ -1480,6 +1521,360 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getAccountAddressesDestroyMutationOptions(options), queryClient);
+    }
+
+export type accountDevicesCreateResponse204 = {
+  data: void
+  status: 204
+}
+
+export type accountDevicesCreateResponseSuccess = (accountDevicesCreateResponse204) & {
+  headers: Headers;
+};
+;
+
+export type accountDevicesCreateResponse = (accountDevicesCreateResponseSuccess)
+
+export const getAccountDevicesCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/devices`
+}
+
+/**
+ * Register (or refresh) this device's push token for the signed-in person.
+ */
+export const accountDevicesCreate = async (deviceRequest: DeviceRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountDevicesCreateResponse> => {
+
+  return apiFetch<accountDevicesCreateResponse>(getAccountDevicesCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(deviceRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountDevicesCreateMutationKey = () => ['accountDevicesCreate'] as const;
+
+export const getAccountDevicesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDevicesCreate>>, TError,AccountDevicesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountDevicesCreate>>, TError,AccountDevicesCreateMutationVariables, TContext> => {
+
+const mutationKey = getAccountDevicesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountDevicesCreate>>, AccountDevicesCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountDevicesCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountDevicesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof accountDevicesCreate>>>
+    export type AccountDevicesCreateMutationBody = DeviceRequest
+    export type AccountDevicesCreateMutationError = ErrorType<unknown>
+    export type AccountDevicesCreateMutationVariables = {data: DeviceRequest}
+
+    /** Register (or refresh) this device's push token for the signed-in person. */
+export const useAccountDevicesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDevicesCreate>>, TError,AccountDevicesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountDevicesCreate>>,
+        TError,
+        AccountDevicesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountDevicesCreateMutationOptions(options), queryClient);
+    }
+
+export type accountDevicesUnregisterCreateResponse204 = {
+  data: void
+  status: 204
+}
+
+export type accountDevicesUnregisterCreateResponseSuccess = (accountDevicesUnregisterCreateResponse204) & {
+  headers: Headers;
+};
+;
+
+export type accountDevicesUnregisterCreateResponse = (accountDevicesUnregisterCreateResponseSuccess)
+
+export const getAccountDevicesUnregisterCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/devices/unregister`
+}
+
+/**
+ * Stop pushes to this device (call before signing out).
+ */
+export const accountDevicesUnregisterCreate = async (deviceTokenRequest: DeviceTokenRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountDevicesUnregisterCreateResponse> => {
+
+  return apiFetch<accountDevicesUnregisterCreateResponse>(getAccountDevicesUnregisterCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(deviceTokenRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountDevicesUnregisterCreateMutationKey = () => ['accountDevicesUnregisterCreate'] as const;
+
+export const getAccountDevicesUnregisterCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDevicesUnregisterCreate>>, TError,AccountDevicesUnregisterCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountDevicesUnregisterCreate>>, TError,AccountDevicesUnregisterCreateMutationVariables, TContext> => {
+
+const mutationKey = getAccountDevicesUnregisterCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountDevicesUnregisterCreate>>, AccountDevicesUnregisterCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountDevicesUnregisterCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountDevicesUnregisterCreateMutationResult = NonNullable<Awaited<ReturnType<typeof accountDevicesUnregisterCreate>>>
+    export type AccountDevicesUnregisterCreateMutationBody = DeviceTokenRequest
+    export type AccountDevicesUnregisterCreateMutationError = ErrorType<unknown>
+    export type AccountDevicesUnregisterCreateMutationVariables = {data: DeviceTokenRequest}
+
+    /** Stop pushes to this device (call before signing out). */
+export const useAccountDevicesUnregisterCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDevicesUnregisterCreate>>, TError,AccountDevicesUnregisterCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountDevicesUnregisterCreate>>,
+        TError,
+        AccountDevicesUnregisterCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountDevicesUnregisterCreateMutationOptions(options), queryClient);
+    }
+
+export type accountNotificationsRetrieveResponse200 = {
+  data: CustomerPreferences
+  status: 200
+}
+
+export type accountNotificationsRetrieveResponseSuccess = (accountNotificationsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountNotificationsRetrieveResponse = (accountNotificationsRetrieveResponseSuccess)
+
+export const getAccountNotificationsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/notifications`
+}
+
+export const accountNotificationsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<accountNotificationsRetrieveResponse> => {
+
+  return apiFetch<accountNotificationsRetrieveResponse>(getAccountNotificationsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountNotificationsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/store/account/notifications`
+    ] as const;
+    }
+
+
+export const getAccountNotificationsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof accountNotificationsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountNotificationsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountNotificationsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountNotificationsRetrieve>>> = ({ signal }) => accountNotificationsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountNotificationsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountNotificationsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof accountNotificationsRetrieve>>>
+export type AccountNotificationsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useAccountNotificationsRetrieve<TData = Awaited<ReturnType<typeof accountNotificationsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountNotificationsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountNotificationsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountNotificationsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountNotificationsRetrieve<TData = Awaited<ReturnType<typeof accountNotificationsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountNotificationsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountNotificationsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountNotificationsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountNotificationsRetrieve<TData = Awaited<ReturnType<typeof accountNotificationsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountNotificationsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountNotificationsRetrieve<TData = Awaited<ReturnType<typeof accountNotificationsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountNotificationsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountNotificationsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountNotificationsPartialUpdateResponse200 = {
+  data: CustomerPreferences
+  status: 200
+}
+
+export type accountNotificationsPartialUpdateResponseSuccess = (accountNotificationsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountNotificationsPartialUpdateResponse = (accountNotificationsPartialUpdateResponseSuccess)
+
+export const getAccountNotificationsPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/notifications`
+}
+
+export const accountNotificationsPartialUpdate = async (patchedCustomerPreferencesRequest?: PatchedCustomerPreferencesRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountNotificationsPartialUpdateResponse> => {
+
+  return apiFetch<accountNotificationsPartialUpdateResponse>(getAccountNotificationsPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedCustomerPreferencesRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountNotificationsPartialUpdateMutationKey = () => ['accountNotificationsPartialUpdate'] as const;
+
+export const getAccountNotificationsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountNotificationsPartialUpdate>>, TError,AccountNotificationsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountNotificationsPartialUpdate>>, TError,AccountNotificationsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getAccountNotificationsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountNotificationsPartialUpdate>>, AccountNotificationsPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountNotificationsPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountNotificationsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof accountNotificationsPartialUpdate>>>
+    export type AccountNotificationsPartialUpdateMutationBody = PatchedCustomerPreferencesRequest | undefined
+    export type AccountNotificationsPartialUpdateMutationError = ErrorType<unknown>
+    export type AccountNotificationsPartialUpdateMutationVariables = {data?: PatchedCustomerPreferencesRequest}
+
+    export const useAccountNotificationsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountNotificationsPartialUpdate>>, TError,AccountNotificationsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountNotificationsPartialUpdate>>,
+        TError,
+        AccountNotificationsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountNotificationsPartialUpdateMutationOptions(options), queryClient);
     }
 
 export type accountOrdersListResponse200 = {

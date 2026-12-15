@@ -10,6 +10,7 @@ export 'src/config/tenant_config.dart';
 export 'src/models/models.dart';
 export 'src/orders.dart';
 export 'src/providers.dart';
+export 'src/push.dart';
 export 'src/repositories.dart';
 export 'src/theme/tenant_theme.dart';
 export 'src/ui/bootstrap_gate.dart';

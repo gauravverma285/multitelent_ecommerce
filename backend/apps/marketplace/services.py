@@ -31,6 +31,7 @@ from apps.marketplace.models import (
     SellerReview,
     ShippingZone,
 )
+from apps.notifications import push
 from core.tenant_context import require_tenant_id
 
 GSTIN = re.compile(r"^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
@@ -459,13 +460,23 @@ def split_order(order: Any) -> list[SellerOrder]:
                 earning_total=subtotal - commission,
             )
         )
+    for so in out:
+        if so.status == SellerOrder.Status.PENDING:
+            push.on_seller_order(so)
     return out
 
 
 def on_order_confirmed(order: Any) -> None:
-    SellerOrder.objects.filter(order=order, status=SellerOrder.Status.AWAITING_PAYMENT).update(
+    waiting = list(
+        SellerOrder.objects.filter(
+            order=order, status=SellerOrder.Status.AWAITING_PAYMENT
+        ).select_related("seller")
+    )
+    SellerOrder.objects.filter(pk__in=[so.pk for so in waiting]).update(
         status=SellerOrder.Status.PENDING
     )
+    for so in waiting:
+        push.on_seller_order(so)
 
 
 def on_order_cancelled(order: Any) -> None:
@@ -672,6 +683,7 @@ def create_payout(actor: User, seller: Seller, data: dict[str, Any]) -> Payout:
         target=seller,
         changes={"amount": str(amount), "reference": reference},
     )
+    push.on_payout(payout)
     return payout
 
 

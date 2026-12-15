@@ -41,6 +41,13 @@ class AccountScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/orders'),
           ),
+          ListTile(
+            key: const Key('account-notifications'),
+            leading: const Icon(Icons.notifications_outlined),
+            title: const Text('Notifications'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/account/notifications'),
+          ),
           const SizedBox(height: 16),
           OutlinedButton(
             key: const Key('account-sign-out'),

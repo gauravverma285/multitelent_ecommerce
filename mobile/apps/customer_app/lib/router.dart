@@ -10,7 +10,15 @@ import 'screens/register_screen.dart';
 import 'screens/shop_screens.dart';
 
 /// Routes that need a signed-in customer. Browsing stays public.
-const _protected = {'/account', '/account/addresses', '/wishlist', '/cart', '/checkout', '/orders'};
+const _protected = {
+  '/account',
+  '/account/addresses',
+  '/account/notifications',
+  '/wishlist',
+  '/cart',
+  '/checkout',
+  '/orders',
+};
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -39,6 +47,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
       GoRoute(path: '/account/addresses', builder: (_, _) => const AddressesScreen()),
+      GoRoute(
+        path: '/account/notifications',
+        builder: (_, _) => const NotificationSettingsScreen(),
+      ),
       GoRoute(path: '/wishlist', builder: (_, _) => const WishlistScreen()),
       GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
       GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),

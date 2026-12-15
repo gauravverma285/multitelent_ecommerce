@@ -70,6 +70,7 @@ the Caddyfile, then validate and reload as above. With wildcard DNS no DNS chang
 | `PLATFORM_CONSOLE_HOSTS` | `console.eco.atro.in` |
 | `EMAIL_URL`, `DEFAULT_FROM_EMAIL` | The platform sender: console emails, and store emails for stores without their own SMTP (Admin → Email settings). Until set, emails are only logged (`consolemail://`). Gmail: `smtp+tls://<user>%40gmail.com:<app password without spaces>@smtp.gmail.com:587`. |
 | `ANTHROPIC_API_KEY` | optional, AI assistant |
+| `FCM_CREDENTIALS_FILE` | optional, push notifications: path **inside the backend and worker containers** to the Firebase service-account JSON (mount it read-only, keep it out of the repo). Unset = no pushes. |
 
 ## Backups
 

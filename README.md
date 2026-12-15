@@ -112,6 +112,20 @@ IPv6 (`::1`), which can use a different `pg_hba.conf` rule.
    flutter build apk --release --dart-define-from-file=tenants/device.json -PlocalCleartext=true
    ```
 
+   **Push notifications (optional).** Both apps use one Firebase project for the platform. Add
+   its Android app values as `--dart-define`s (or to the `tenants/*.json` file); without them push
+   is off and everything else works. The server needs the project's service-account JSON in
+   `FCM_CREDENTIALS_FILE`.
+
+   ```sh
+   flutter build apk --release --dart-define=TENANT_HOST=demo.example.com \
+     --dart-define=FIREBASE_PROJECT_ID=... --dart-define=FIREBASE_SENDER_ID=... \
+     --dart-define=FIREBASE_API_KEY=... --dart-define=FIREBASE_APP_ID=1:...:android:...
+   ```
+
+   `FIREBASE_APP_ID` differs per app (customer and seller each have their own Android app in the
+   Firebase project).
+
 5. **Marketplace (optional, off by default)**
 
    A store runs a marketplace only when its plan includes the `multivendor` module, the owner

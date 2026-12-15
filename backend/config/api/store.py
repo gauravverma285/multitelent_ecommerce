@@ -8,6 +8,7 @@ from apps.builder.api import NewsletterView, PublicPageView
 from apps.catalog import api as catalog
 from apps.customers import api as customers
 from apps.marketplace import api as marketplace
+from apps.notifications.api import views as notifications
 from apps.orders import api as orders
 from apps.promotions import api as promotions
 from apps.tenancy.api.views import StoreBootstrapView
@@ -21,6 +22,19 @@ router.register("guest-orders", orders.GuestOrderViewSet, basename="guest-order"
 app_name = "store"
 
 urlpatterns = [
+    path(
+        "api/v1/store/account/devices", notifications.CustomerDevicesView.as_view(), name="devices"
+    ),
+    path(
+        "api/v1/store/account/devices/unregister",
+        notifications.CustomerDeviceUnregisterView.as_view(),
+        name="devices-unregister",
+    ),
+    path(
+        "api/v1/store/account/notifications",
+        notifications.CustomerPreferencesView.as_view(),
+        name="notification-preferences",
+    ),
     path("api/v1/store/bootstrap", StoreBootstrapView.as_view(), name="bootstrap"),
     path("api/v1/store/pages/<slug:slug>", PublicPageView.as_view(), name="page"),
     path("api/v1/store/newsletter", NewsletterView.as_view(), name="newsletter"),

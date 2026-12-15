@@ -179,6 +179,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/Dashboard'
           description: ''
+  /api/v1/seller/devices:
+    post:
+      operationId: api_v1_seller_devices_create
+      description: Register (or refresh) this device's push token for the signed-in
+        person.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/seller/devices/unregister:
+    post:
+      operationId: api_v1_seller_devices_unregister_create
+      description: Stop pushes to this device (call before signing out).
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceTokenRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/seller/earnings:
     get:
       operationId: api_v1_seller_earnings_retrieve
@@ -216,6 +251,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MediaOut'
+          description: ''
+  /api/v1/seller/notifications:
+    get:
+      operationId: api_v1_seller_notifications_retrieve
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerPreferences'
+          description: ''
+    patch:
+      operationId: api_v1_seller_notifications_partial_update
+      description: 'Marketplace sellers (Phase 9): own data only, enforced by the
+        marketplace services.'
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSellerPreferencesRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerPreferences'
           description: ''
   /api/v1/seller/orders:
     get:
@@ -707,6 +778,27 @@ components:
       - pending
       - sales
       - top_products
+    DeviceRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 512
+        platform:
+          $ref: '#/components/schemas/PlatformEnum'
+      required:
+      - platform
+      - token
+    DeviceTokenRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 512
+      required:
+      - token
     DispatchRequest:
       type: object
       properties:
@@ -923,6 +1015,13 @@ components:
       required:
       - new_password
       - token
+    PatchedSellerPreferencesRequest:
+      type: object
+      properties:
+        seller_orders:
+          type: boolean
+        payouts:
+          type: boolean
     Payout:
       type: object
       properties:
@@ -956,6 +1055,14 @@ components:
       - reference
       - seller
       - seller_name
+    PlatformEnum:
+      enum:
+      - android
+      - ios
+      type: string
+      description: |-
+        * `android` - Android
+        * `ios` - iOS
     PrincipalTypeEnum:
       enum:
       - platform_staff
@@ -1233,6 +1340,13 @@ components:
         * `dispatched` - Dispatched
         * `delivered` - Delivered
         * `cancelled` - Cancelled
+    SellerPreferences:
+      type: object
+      properties:
+        seller_orders:
+          type: boolean
+        payouts:
+          type: boolean
     SellerProduct:
       type: object
       properties:
