@@ -4454,6 +4454,9 @@ components:
         customer_name:
           type: string
           readOnly: true
+        is_guest:
+          type: boolean
+          readOnly: true
         payment_status_label:
           type: string
         subtotal:
@@ -4582,6 +4585,7 @@ components:
       - id
       - invoice_date
       - invoice_number
+      - is_guest
       - item_count
       - lines
       - number
@@ -5130,8 +5134,16 @@ components:
           nullable: true
         return_window_days:
           type: integer
+        allow_guest_checkout:
+          type: boolean
+        guest_cod_limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
       required:
+      - allow_guest_checkout
       - free_shipping_threshold
+      - guest_cod_limit
       - return_window_days
       - shipping_fee
     CommissionRule:
@@ -6490,6 +6502,9 @@ components:
         customer_name:
           type: string
           readOnly: true
+        is_guest:
+          type: boolean
+          readOnly: true
       required:
       - channel
       - created_at
@@ -6497,6 +6512,7 @@ components:
       - customer_name
       - email
       - id
+      - is_guest
       - item_count
       - number
       - payment_method
@@ -7287,6 +7303,11 @@ components:
           nullable: true
         return_window_days:
           type: integer
+        allow_guest_checkout:
+          type: boolean
+        guest_cod_limit:
+          type: string
+          minLength: 1
     PatchedCouponWriteRequest:
       type: object
       description: Documentation of the write body; validation happens in ``services.save_coupon``.

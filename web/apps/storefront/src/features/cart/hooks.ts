@@ -53,10 +53,15 @@ export function useCheckoutOptions() {
   });
 }
 
-export function useOrder(number: string) {
+/** A signed-in customer's order, or a guest's when ``guestKey`` (from the order link) is given. */
+export function useOrder(number: string, guestKey?: string) {
   return useQuery({
-    queryKey: [...ORDERS_KEY, number],
-    queryFn: async ({ signal }) => (await store.accountOrdersRetrieve(number, { signal })).data,
+    queryKey: guestKey !== undefined ? ["guest-order", number, guestKey] : [...ORDERS_KEY, number],
+    queryFn: async ({ signal }) =>
+      guestKey !== undefined
+        ? (await store.guestOrdersRetrieve(number, { key: guestKey }, { signal })).data
+        : (await store.accountOrdersRetrieve(number, { signal })).data,
+    retry: guestKey !== undefined ? false : undefined,
   });
 }
 

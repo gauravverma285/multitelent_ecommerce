@@ -231,6 +231,10 @@ export interface CheckoutOptions {
   return_window_days: number;
   /** Ask business buyers for their GSTIN. */
   gst_enabled: boolean;
+  /** Shoppers may order without an account. */
+  guest_checkout: boolean;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  guest_cod_limit: string;
 }
 
 /**
@@ -379,6 +383,7 @@ export interface OrderDetail {
   readonly item_count: number;
   email: string;
   readonly customer_name: string;
+  readonly is_guest: boolean;
   payment_status_label: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   subtotal: string;
@@ -496,6 +501,29 @@ export interface Filter {
   options: Option[];
 }
 
+export interface GuestCheckoutRequest {
+  payment_method: PaymentMethodEnum;
+  /** @nullable */
+  address_id?: string | null;
+  address?: CheckoutAddressRequest;
+  save_address?: boolean;
+  note?: string;
+  /** @maxLength 20 */
+  buyer_gstin?: string;
+  /**
+     * @minLength 1
+     * @maxLength 254
+     */
+  email: string;
+}
+
+export interface GuestCheckoutResult {
+  order: OrderDetail;
+  payment: PaymentParams | null;
+  /** Secret that opens the order at /guest-orders/{number}?key=... Show it once. */
+  guest_key: string;
+}
+
 /**
  * * `cookie` - cookie
  * * `body` - body
@@ -596,6 +624,7 @@ export interface OrderSummary {
   readonly item_count: number;
   email: string;
   readonly customer_name: string;
+  readonly is_guest: boolean;
 }
 
 export interface PaginatedOrderSummaryList {
@@ -1042,6 +1071,30 @@ export const CatalogProductsListSort = {
   price_desc: 'price_desc',
   relevance: 'relevance',
 } as const;
+
+export type GuestOrdersRetrieveParams = {
+  key: string;
+};
+
+export type GuestOrdersDownloadsRetrieveParams = {
+  key: string;
+};
+
+export type GuestOrdersInvoiceRetrieveParams = {
+  key: string;
+};
+
+export type GuestOrdersPayCreateParams = {
+  key: string;
+};
+
+export type GuestOrdersSimulatePaymentCreateParams = {
+  key: string;
+};
+
+export type GuestOrdersVerifyPaymentCreateParams = {
+  key: string;
+};
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -4798,7 +4851,7 @@ export const getCheckoutCreateUrl = () => {
 }
 
 /**
- * Signed-in customers only (guest checkout is a known gap).
+ * Signed-in customers. Guests use ``GuestCheckoutView`` when the store allows it.
  */
 export const checkoutCreate = async (checkoutRequest: CheckoutRequest, options?: Parameters<typeof apiFetch>[1]): Promise<checkoutCreateResponse> => {
 
@@ -4849,7 +4902,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CheckoutCreateMutationError = ErrorType<unknown>
     export type CheckoutCreateMutationVariables = {data: CheckoutRequest}
 
-    /** Signed-in customers only (guest checkout is a known gap). */
+    /** Signed-in customers. Guests use ``GuestCheckoutView`` when the store allows it. */
 export const useCheckoutCreate = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkoutCreate>>, TError,CheckoutCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -4859,6 +4912,90 @@ export const useCheckoutCreate = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCheckoutCreateMutationOptions(options), queryClient);
+    }
+
+export type checkoutGuestCreateResponse201 = {
+  data: GuestCheckoutResult
+  status: 201
+}
+
+export type checkoutGuestCreateResponseSuccess = (checkoutGuestCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type checkoutGuestCreateResponse = (checkoutGuestCreateResponseSuccess)
+
+export const getCheckoutGuestCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/checkout/guest`
+}
+
+/**
+ * Phase 11: order without an account (store setting). The cart comes from its token.
+ */
+export const checkoutGuestCreate = async (guestCheckoutRequest: GuestCheckoutRequest, options?: Parameters<typeof apiFetch>[1]): Promise<checkoutGuestCreateResponse> => {
+
+  return apiFetch<checkoutGuestCreateResponse>(getCheckoutGuestCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(guestCheckoutRequest)
+  }
+);}
+
+
+
+
+
+export const getCheckoutGuestCreateMutationKey = () => ['checkoutGuestCreate'] as const;
+
+export const getCheckoutGuestCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkoutGuestCreate>>, TError,CheckoutGuestCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkoutGuestCreate>>, TError,CheckoutGuestCreateMutationVariables, TContext> => {
+
+const mutationKey = getCheckoutGuestCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkoutGuestCreate>>, CheckoutGuestCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  checkoutGuestCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckoutGuestCreateMutationResult = NonNullable<Awaited<ReturnType<typeof checkoutGuestCreate>>>
+    export type CheckoutGuestCreateMutationBody = GuestCheckoutRequest
+    export type CheckoutGuestCreateMutationError = ErrorType<unknown>
+    export type CheckoutGuestCreateMutationVariables = {data: GuestCheckoutRequest}
+
+    /** Phase 11: order without an account (store setting). The cart comes from its token. */
+export const useCheckoutGuestCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkoutGuestCreate>>, TError,CheckoutGuestCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkoutGuestCreate>>,
+        TError,
+        CheckoutGuestCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCheckoutGuestCreateMutationOptions(options), queryClient);
     }
 
 export type checkoutOptionsRetrieveResponse200 = {
@@ -5079,6 +5216,763 @@ export function useGeoIndianStatesRetrieve<TData = Awaited<ReturnType<typeof geo
 
 
 
+
+export type guestOrdersRetrieveResponse200 = {
+  data: OrderDetail
+  status: 200
+}
+
+export type guestOrdersRetrieveResponseSuccess = (guestOrdersRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type guestOrdersRetrieveResponse = (guestOrdersRetrieveResponseSuccess)
+
+export const getGuestOrdersRetrieveUrl = (number: string,
+    params: GuestOrdersRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/guest-orders/${number}?${stringifiedParams}` : `/api/v1/store/guest-orders/${number}`
+}
+
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export const guestOrdersRetrieve = async (number: string,
+    params: GuestOrdersRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<guestOrdersRetrieveResponse> => {
+
+  return apiFetch<guestOrdersRetrieveResponse>(getGuestOrdersRetrieveUrl(number,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGuestOrdersRetrieveQueryKey = (number: string,
+    params?: GuestOrdersRetrieveParams,) => {
+    return [
+    `/api/v1/store/guest-orders/${number}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGuestOrdersRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof guestOrdersRetrieve>>, TError = ErrorType<unknown>>(number: string,
+    params: GuestOrdersRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGuestOrdersRetrieveQueryKey(number,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof guestOrdersRetrieve>>> = ({ signal }) => guestOrdersRetrieve(number,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: number !== null && number !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof guestOrdersRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GuestOrdersRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof guestOrdersRetrieve>>>
+export type GuestOrdersRetrieveQueryError = ErrorType<unknown>
+
+
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersRetrieve<TData = Awaited<ReturnType<typeof guestOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    params: GuestOrdersRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof guestOrdersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof guestOrdersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersRetrieve<TData = Awaited<ReturnType<typeof guestOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    params: GuestOrdersRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof guestOrdersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof guestOrdersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersRetrieve<TData = Awaited<ReturnType<typeof guestOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    params: GuestOrdersRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersRetrieve<TData = Awaited<ReturnType<typeof guestOrdersRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    params: GuestOrdersRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGuestOrdersRetrieveQueryOptions(number,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type guestOrdersDownloadsRetrieveResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type guestOrdersDownloadsRetrieveResponseSuccess = (guestOrdersDownloadsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type guestOrdersDownloadsRetrieveResponse = (guestOrdersDownloadsRetrieveResponseSuccess)
+
+export const getGuestOrdersDownloadsRetrieveUrl = (number: string,
+    fileId: string,
+    params: GuestOrdersDownloadsRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/guest-orders/${number}/downloads/${fileId}?${stringifiedParams}` : `/api/v1/store/guest-orders/${number}/downloads/${fileId}`
+}
+
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export const guestOrdersDownloadsRetrieve = async (number: string,
+    fileId: string,
+    params: GuestOrdersDownloadsRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<guestOrdersDownloadsRetrieveResponse> => {
+
+  return apiFetch<guestOrdersDownloadsRetrieveResponse>(getGuestOrdersDownloadsRetrieveUrl(number,fileId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGuestOrdersDownloadsRetrieveQueryKey = (number: string,
+    fileId: string,
+    params?: GuestOrdersDownloadsRetrieveParams,) => {
+    return [
+    `/api/v1/store/guest-orders/${number}/downloads/${fileId}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGuestOrdersDownloadsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>, TError = ErrorType<unknown>>(number: string,
+    fileId: string,
+    params: GuestOrdersDownloadsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGuestOrdersDownloadsRetrieveQueryKey(number,fileId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>> = ({ signal }) => guestOrdersDownloadsRetrieve(number,fileId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: number !== null && number !== undefined && fileId !== null && fileId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GuestOrdersDownloadsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>>
+export type GuestOrdersDownloadsRetrieveQueryError = ErrorType<unknown>
+
+
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersDownloadsRetrieve<TData = Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    fileId: string,
+    params: GuestOrdersDownloadsRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersDownloadsRetrieve<TData = Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    fileId: string,
+    params: GuestOrdersDownloadsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersDownloadsRetrieve<TData = Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    fileId: string,
+    params: GuestOrdersDownloadsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersDownloadsRetrieve<TData = Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    fileId: string,
+    params: GuestOrdersDownloadsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersDownloadsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGuestOrdersDownloadsRetrieveQueryOptions(number,fileId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type guestOrdersInvoiceRetrieveResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type guestOrdersInvoiceRetrieveResponseSuccess = (guestOrdersInvoiceRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type guestOrdersInvoiceRetrieveResponse = (guestOrdersInvoiceRetrieveResponseSuccess)
+
+export const getGuestOrdersInvoiceRetrieveUrl = (number: string,
+    params: GuestOrdersInvoiceRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/guest-orders/${number}/invoice?${stringifiedParams}` : `/api/v1/store/guest-orders/${number}/invoice`
+}
+
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export const guestOrdersInvoiceRetrieve = async (number: string,
+    params: GuestOrdersInvoiceRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<guestOrdersInvoiceRetrieveResponse> => {
+
+  return apiFetch<guestOrdersInvoiceRetrieveResponse>(getGuestOrdersInvoiceRetrieveUrl(number,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGuestOrdersInvoiceRetrieveQueryKey = (number: string,
+    params?: GuestOrdersInvoiceRetrieveParams,) => {
+    return [
+    `/api/v1/store/guest-orders/${number}/invoice`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGuestOrdersInvoiceRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>, TError = ErrorType<unknown>>(number: string,
+    params: GuestOrdersInvoiceRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGuestOrdersInvoiceRetrieveQueryKey(number,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>> = ({ signal }) => guestOrdersInvoiceRetrieve(number,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: number !== null && number !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GuestOrdersInvoiceRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>>
+export type GuestOrdersInvoiceRetrieveQueryError = ErrorType<unknown>
+
+
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersInvoiceRetrieve<TData = Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    params: GuestOrdersInvoiceRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersInvoiceRetrieve<TData = Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    params: GuestOrdersInvoiceRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersInvoiceRetrieve<TData = Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    params: GuestOrdersInvoiceRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export function useGuestOrdersInvoiceRetrieve<TData = Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>, TError = ErrorType<unknown>>(
+ number: string,
+    params: GuestOrdersInvoiceRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof guestOrdersInvoiceRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGuestOrdersInvoiceRetrieveQueryOptions(number,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type guestOrdersPayCreateResponse200 = {
+  data: PaymentParams
+  status: 200
+}
+
+export type guestOrdersPayCreateResponseSuccess = (guestOrdersPayCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type guestOrdersPayCreateResponse = (guestOrdersPayCreateResponseSuccess)
+
+export const getGuestOrdersPayCreateUrl = (number: string,
+    params: GuestOrdersPayCreateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/guest-orders/${number}/pay?${stringifiedParams}` : `/api/v1/store/guest-orders/${number}/pay`
+}
+
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export const guestOrdersPayCreate = async (number: string,
+    params: GuestOrdersPayCreateParams, options?: Parameters<typeof apiFetch>[1]): Promise<guestOrdersPayCreateResponse> => {
+
+  return apiFetch<guestOrdersPayCreateResponse>(getGuestOrdersPayCreateUrl(number,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getGuestOrdersPayCreateMutationKey = () => ['guestOrdersPayCreate'] as const;
+
+export const getGuestOrdersPayCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof guestOrdersPayCreate>>, TError,GuestOrdersPayCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof guestOrdersPayCreate>>, TError,GuestOrdersPayCreateMutationVariables, TContext> => {
+
+const mutationKey = getGuestOrdersPayCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof guestOrdersPayCreate>>, GuestOrdersPayCreateMutationVariables> = (props) => {
+          const {number,params} = props ?? {};
+
+          return  guestOrdersPayCreate(number,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GuestOrdersPayCreateMutationResult = NonNullable<Awaited<ReturnType<typeof guestOrdersPayCreate>>>
+
+    export type GuestOrdersPayCreateMutationError = ErrorType<unknown>
+    export type GuestOrdersPayCreateMutationVariables = {number: string;params: GuestOrdersPayCreateParams}
+
+    /**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export const useGuestOrdersPayCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof guestOrdersPayCreate>>, TError,GuestOrdersPayCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof guestOrdersPayCreate>>,
+        TError,
+        GuestOrdersPayCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGuestOrdersPayCreateMutationOptions(options), queryClient);
+    }
+
+export type guestOrdersSimulatePaymentCreateResponse200 = {
+  data: SimulatedPayment
+  status: 200
+}
+
+export type guestOrdersSimulatePaymentCreateResponseSuccess = (guestOrdersSimulatePaymentCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type guestOrdersSimulatePaymentCreateResponse = (guestOrdersSimulatePaymentCreateResponseSuccess)
+
+export const getGuestOrdersSimulatePaymentCreateUrl = (number: string,
+    params: GuestOrdersSimulatePaymentCreateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/guest-orders/${number}/simulate-payment?${stringifiedParams}` : `/api/v1/store/guest-orders/${number}/simulate-payment`
+}
+
+/**
+ * Development / CI only, as for signed-in customers.
+ */
+export const guestOrdersSimulatePaymentCreate = async (number: string,
+    params: GuestOrdersSimulatePaymentCreateParams, options?: Parameters<typeof apiFetch>[1]): Promise<guestOrdersSimulatePaymentCreateResponse> => {
+
+  return apiFetch<guestOrdersSimulatePaymentCreateResponse>(getGuestOrdersSimulatePaymentCreateUrl(number,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getGuestOrdersSimulatePaymentCreateMutationKey = () => ['guestOrdersSimulatePaymentCreate'] as const;
+
+export const getGuestOrdersSimulatePaymentCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof guestOrdersSimulatePaymentCreate>>, TError,GuestOrdersSimulatePaymentCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof guestOrdersSimulatePaymentCreate>>, TError,GuestOrdersSimulatePaymentCreateMutationVariables, TContext> => {
+
+const mutationKey = getGuestOrdersSimulatePaymentCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof guestOrdersSimulatePaymentCreate>>, GuestOrdersSimulatePaymentCreateMutationVariables> = (props) => {
+          const {number,params} = props ?? {};
+
+          return  guestOrdersSimulatePaymentCreate(number,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GuestOrdersSimulatePaymentCreateMutationResult = NonNullable<Awaited<ReturnType<typeof guestOrdersSimulatePaymentCreate>>>
+
+    export type GuestOrdersSimulatePaymentCreateMutationError = ErrorType<unknown>
+    export type GuestOrdersSimulatePaymentCreateMutationVariables = {number: string;params: GuestOrdersSimulatePaymentCreateParams}
+
+    /** Development / CI only, as for signed-in customers. */
+export const useGuestOrdersSimulatePaymentCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof guestOrdersSimulatePaymentCreate>>, TError,GuestOrdersSimulatePaymentCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof guestOrdersSimulatePaymentCreate>>,
+        TError,
+        GuestOrdersSimulatePaymentCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGuestOrdersSimulatePaymentCreateMutationOptions(options), queryClient);
+    }
+
+export type guestOrdersVerifyPaymentCreateResponse200 = {
+  data: OrderDetail
+  status: 200
+}
+
+export type guestOrdersVerifyPaymentCreateResponseSuccess = (guestOrdersVerifyPaymentCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type guestOrdersVerifyPaymentCreateResponse = (guestOrdersVerifyPaymentCreateResponseSuccess)
+
+export const getGuestOrdersVerifyPaymentCreateUrl = (number: string,
+    params: GuestOrdersVerifyPaymentCreateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/guest-orders/${number}/verify-payment?${stringifiedParams}` : `/api/v1/store/guest-orders/${number}/verify-payment`
+}
+
+/**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export const guestOrdersVerifyPaymentCreate = async (number: string,
+    verifyPaymentRequest: VerifyPaymentRequest,
+    params: GuestOrdersVerifyPaymentCreateParams, options?: Parameters<typeof apiFetch>[1]): Promise<guestOrdersVerifyPaymentCreateResponse> => {
+
+  return apiFetch<guestOrdersVerifyPaymentCreateResponse>(getGuestOrdersVerifyPaymentCreateUrl(number,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(verifyPaymentRequest)
+  }
+);}
+
+
+
+
+
+export const getGuestOrdersVerifyPaymentCreateMutationKey = () => ['guestOrdersVerifyPaymentCreate'] as const;
+
+export const getGuestOrdersVerifyPaymentCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof guestOrdersVerifyPaymentCreate>>, TError,GuestOrdersVerifyPaymentCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof guestOrdersVerifyPaymentCreate>>, TError,GuestOrdersVerifyPaymentCreateMutationVariables, TContext> => {
+
+const mutationKey = getGuestOrdersVerifyPaymentCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof guestOrdersVerifyPaymentCreate>>, GuestOrdersVerifyPaymentCreateMutationVariables> = (props) => {
+          const {number,data,params} = props ?? {};
+
+          return  guestOrdersVerifyPaymentCreate(number,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GuestOrdersVerifyPaymentCreateMutationResult = NonNullable<Awaited<ReturnType<typeof guestOrdersVerifyPaymentCreate>>>
+    export type GuestOrdersVerifyPaymentCreateMutationBody = VerifyPaymentRequest
+    export type GuestOrdersVerifyPaymentCreateMutationError = ErrorType<unknown>
+    export type GuestOrdersVerifyPaymentCreateMutationVariables = {number: string;data: VerifyPaymentRequest;params: GuestOrdersVerifyPaymentCreateParams}
+
+    /**
+ * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+ *
+ * Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+ * reviews need an account.
+ */
+export const useGuestOrdersVerifyPaymentCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof guestOrdersVerifyPaymentCreate>>, TError,GuestOrdersVerifyPaymentCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof guestOrdersVerifyPaymentCreate>>,
+        TError,
+        GuestOrdersVerifyPaymentCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGuestOrdersVerifyPaymentCreateMutationOptions(options), queryClient);
+    }
 
 export type marketingUnsubscribeCreateResponse204 = {
   data: void

@@ -43,10 +43,20 @@ function loadScript(): Promise<void> {
   });
 }
 
+type Verified = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+
+/** Verify with the account endpoint, or with the guest endpoint when the order has a guest key. */
+async function verify(orderNumber: string, res: Verified, guestKey?: string): Promise<store.OrderDetail> {
+  if (guestKey) return (await store.guestOrdersVerifyPaymentCreate(orderNumber, res, { key: guestKey })).data;
+  return (await store.accountOrdersVerifyPaymentCreate(orderNumber, res)).data;
+}
+
 /** Simulated payment (development / CI): ask the backend for what Razorpay would return. */
-export async function paySimulated(orderNumber: string): Promise<store.OrderDetail> {
-  const sim = (await store.accountOrdersSimulatePaymentCreate(orderNumber)).data;
-  return (await store.accountOrdersVerifyPaymentCreate(orderNumber, sim)).data;
+export async function paySimulated(orderNumber: string, guestKey?: string): Promise<store.OrderDetail> {
+  const sim = guestKey
+    ? (await store.guestOrdersSimulatePaymentCreate(orderNumber, { key: guestKey })).data
+    : (await store.accountOrdersSimulatePaymentCreate(orderNumber)).data;
+  return verify(orderNumber, sim, guestKey);
 }
 
 /** Open Razorpay Checkout; resolves with the verified order, rejects if the shopper closes it. */
@@ -54,6 +64,7 @@ export async function payWithRazorpay(
   orderNumber: string,
   params: store.PaymentParams,
   info: { storeName: string; email?: string; name?: string; phone?: string },
+  guestKey?: string,
 ): Promise<store.OrderDetail> {
   await loadScript();
   return new Promise((resolve, reject) => {
@@ -66,7 +77,7 @@ export async function payWithRazorpay(
       description: `Order ${orderNumber}`,
       prefill: { name: info.name, email: info.email, contact: info.phone },
       handler: (res) => {
-        store.accountOrdersVerifyPaymentCreate(orderNumber, res).then((r) => resolve(r.data), reject);
+        verify(orderNumber, res, guestKey).then(resolve, reject);
       },
       modal: { ondismiss: () => reject(new Error("Payment was not completed.")) },
     });

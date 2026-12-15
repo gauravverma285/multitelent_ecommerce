@@ -187,6 +187,7 @@ export interface AdminOrderDetail {
   readonly item_count: number;
   email: string;
   readonly customer_name: string;
+  readonly is_guest: boolean;
   payment_status_label: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   subtotal: string;
@@ -585,6 +586,9 @@ export interface CheckoutSettings {
      */
   free_shipping_threshold: string | null;
   return_window_days: number;
+  allow_guest_checkout: boolean;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  guest_cod_limit: string;
 }
 
 /**
@@ -1384,6 +1388,7 @@ export interface OrderSummary {
   readonly item_count: number;
   email: string;
   readonly customer_name: string;
+  readonly is_guest: boolean;
 }
 
 export interface Override {
@@ -2141,6 +2146,9 @@ export interface PatchedCheckoutSettingsWriteRequest {
   /** @nullable */
   free_shipping_threshold?: string | null;
   return_window_days?: number;
+  allow_guest_checkout?: boolean;
+  /** @minLength 1 */
+  guest_cod_limit?: string;
 }
 
 /**

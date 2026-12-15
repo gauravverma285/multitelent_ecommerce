@@ -14,6 +14,7 @@ from rest_framework import mixins, permissions, serializers
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from apps.accounts.api.base import StoreAPIView, TenantAdminAPIView, TenantAdminModelViewSet
 from apps.catalog.models import Product
@@ -28,6 +29,7 @@ from apps.rbac.permissions import HasPermission
 from apps.tax import services as tax
 from core.api.exceptions import ApiError
 from core.api.pagination import SmallPagePagination
+from core.tenant_context import current_tenant
 
 CART_COOKIE = "cart_token"
 
@@ -131,6 +133,8 @@ class CheckoutOptionsSerializer(serializers.Serializer):
     )
     return_window_days = serializers.IntegerField()
     gst_enabled = serializers.BooleanField(help_text="Ask business buyers for their GSTIN.")
+    guest_checkout = serializers.BooleanField(help_text="Shoppers may order without an account.")
+    guest_cod_limit = serializers.DecimalField(max_digits=12, decimal_places=2)
 
 
 class CheckoutAddressSerializer(serializers.Serializer):
@@ -259,6 +263,10 @@ class OrderSummarySerializer(serializers.Serializer):
     item_count = serializers.SerializerMethodField()
     email = serializers.CharField()
     customer_name = serializers.SerializerMethodField()
+    is_guest = serializers.SerializerMethodField()
+
+    def get_is_guest(self, obj: Order) -> bool:
+        return bool(obj.guest_token_hash) and obj.customer_id is None
 
     def get_item_count(self, obj: Order) -> int:
         return sum(ln.quantity for ln in obj.lines.all())
@@ -363,6 +371,16 @@ def _order_qs():  # type: ignore[no-untyped-def]
 class CheckoutResultSerializer(serializers.Serializer):
     order = OrderDetailSerializer()
     payment = PaymentParamsSerializer(allow_null=True)
+
+
+class GuestCheckoutSerializer(CheckoutSerializer):
+    email = serializers.EmailField(max_length=254)
+
+
+class GuestCheckoutResultSerializer(CheckoutResultSerializer):
+    guest_key = serializers.CharField(
+        help_text="Secret that opens the order at /guest-orders/{number}?key=... Show it once."
+    )
 
 
 class VerifyPaymentSerializer(serializers.Serializer):
@@ -572,13 +590,15 @@ class CheckoutOptionsView(_PublicOrCustomer):
                     "free_shipping_threshold": s.free_shipping_threshold,
                     "return_window_days": s.return_window_days,
                     "gst_enabled": tax.settings_for_tenant().gst_enabled,
+                    "guest_checkout": s.allow_guest_checkout,
+                    "guest_cod_limit": s.guest_cod_limit,
                 }
             ).data
         )
 
 
 class CheckoutView(StoreAPIView):
-    """Signed-in customers only (guest checkout is a known gap)."""
+    """Signed-in customers. Guests use ``GuestCheckoutView`` when the store allows it."""
 
     @extend_schema(request=CheckoutSerializer, responses={201: CheckoutResultSerializer})
     def post(self, request: Request) -> Response:
@@ -597,6 +617,151 @@ class CheckoutView(StoreAPIView):
             },
             status=201,
         )
+
+
+class GuestCheckoutView(_PublicOrCustomer):
+    """Phase 11: order without an account (store setting). The cart comes from its token."""
+
+    authentication_classes: ClassVar[list] = []
+    throttle_classes: ClassVar[list] = [ScopedRateThrottle]
+    throttle_scope = "guest_checkout"
+
+    @extend_schema(request=GuestCheckoutSerializer, responses={201: GuestCheckoutResultSerializer})
+    def post(self, request: Request) -> Response:
+        GuestCheckoutSerializer(data=request.data).is_valid(raise_exception=True)
+        body = _body(request)
+        body.pop("address_id", None)
+        body.pop("save_address", None)
+        cart = services.find_cart(None, _token(request))
+        if cart is None or cart.customer_id is not None:
+            raise ApiError("Your cart is empty.", "empty_cart", 400)
+        try:
+            order, params = services.checkout(None, cart, body)
+        except (services.OrderError, payments.PaymentError) as exc:
+            _raise(exc)
+        return Response(
+            {
+                "order": OrderDetailSerializer(_order_qs().get(pk=order.pk)).data,
+                "payment": PaymentParamsSerializer(params).data if params else None,
+                "guest_key": order.guest_key,  # type: ignore[attr-defined]
+            },
+            status=201,
+        )
+
+
+class GuestOrderViewSet(mixins.RetrieveModelMixin, StoreViewSet):
+    """Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+
+    Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+    reviews need an account.
+    """
+
+    lookup_field = "number"
+    lookup_value_regex = "[A-Z]+-[0-9]{4,}"
+    authentication_classes: ClassVar[list] = []
+    permission_classes: ClassVar[list] = [permissions.AllowAny]
+    throttle_classes: ClassVar[list] = [ScopedRateThrottle]
+    throttle_scope = "guest_order"
+    serializer_class = OrderDetailSerializer
+
+    def get_object(self) -> Order:
+        number = str(self.kwargs.get("number") or "")
+        key = str(self.request.query_params.get("key") or "")
+        order = services.guest_order(number, key)
+        if order is None:
+            raise ApiError("Order not found. Check the link in your email.", "not_found", 404)
+        return _order_qs().get(pk=order.pk)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("key", OpenApiTypes.STR, required=True)],
+        responses={200: OrderDetailSerializer},
+    )
+    def retrieve(self, request: Request, number: str | None = None) -> Response:
+        return Response(OrderDetailSerializer(self.get_object()).data)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("key", OpenApiTypes.STR, required=True)],
+        request=None,
+        responses={200: PaymentParamsSerializer},
+    )
+    @action(detail=True, methods=["post"])
+    def pay(self, request: Request, number: str | None = None) -> Response:
+        try:
+            params = services.start_online_payment(self.get_object())
+        except (services.OrderError, payments.PaymentError) as exc:
+            _raise(exc)
+        return Response(PaymentParamsSerializer(params).data)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("key", OpenApiTypes.STR, required=True)],
+        request=VerifyPaymentSerializer,
+        responses={200: OrderDetailSerializer},
+    )
+    @action(detail=True, methods=["post"], url_path="verify-payment")
+    def verify_payment(self, request: Request, number: str | None = None) -> Response:
+        VerifyPaymentSerializer(data=request.data).is_valid(raise_exception=True)
+        try:
+            order = services.verify_payment(self.get_object(), _body(request))
+        except (services.OrderError, payments.PaymentError) as exc:
+            _raise(exc)
+        return Response(OrderDetailSerializer(_order_qs().get(pk=order.pk)).data)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("key", OpenApiTypes.STR, required=True)],
+        request=None,
+        responses={200: SimulatedPaymentSerializer},
+    )
+    @action(detail=True, methods=["post"], url_path="simulate-payment")
+    def simulate_payment(self, request: Request, number: str | None = None) -> Response:
+        """Development / CI only, as for signed-in customers."""
+        if not simulator_enabled():
+            raise ApiError("Not found.", "not_found", 404)
+        return Response(_simulated_params(self.get_object()))
+
+    @extend_schema(
+        parameters=[OpenApiParameter("key", OpenApiTypes.STR, required=True)],
+        responses={(200, "application/octet-stream"): OpenApiTypes.BINARY},
+    )
+    @action(detail=True, methods=["get"], url_path=r"downloads/(?P<file_id>[0-9a-f-]{36})")
+    def download(
+        self, request: Request, number: str | None = None, file_id: str = ""
+    ) -> FileResponse:
+        try:
+            f = services.download_for(None, self.get_object(), file_id)
+        except services.OrderError as exc:
+            _raise(exc)
+        return FileResponse(
+            f.file.open("rb"), as_attachment=True, filename=f.name, content_type=f.content_type
+        )
+
+    @extend_schema(
+        parameters=[OpenApiParameter("key", OpenApiTypes.STR, required=True)],
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY},
+    )
+    @action(detail=True, methods=["get"])
+    def invoice(self, request: Request, number: str | None = None) -> HttpResponse:
+        order = self.get_object()
+        if order.status == Order.Status.PENDING_PAYMENT:
+            raise ApiError(
+                "The invoice is available once the order is confirmed.", "not_ready", 409
+            )
+        store = current_tenant()
+        return _pdf(invoice_pdf(order, store.name if store else ""), f"invoice-{order.number}.pdf")
+
+
+def _simulated_params(order: Order) -> dict[str, str]:
+    payment = order.payments.filter(
+        method=Payment.Method.RAZORPAY, simulated=True, status=Payment.Status.CREATED
+    ).first()
+    if payment is None:
+        raise ApiError("No simulated payment is waiting for this order.", "not_found", 404)
+    payment_id = f"pay_sim_{uuid.uuid4().hex[:14]}"
+    sig = signature(payments.simulator_secret(), f"{payment.provider_order_id}|{payment_id}")
+    return {
+        "razorpay_order_id": payment.provider_order_id,
+        "razorpay_payment_id": payment_id,
+        "razorpay_signature": sig,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -648,21 +813,7 @@ class CustomerOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Sto
         """Development / CI only: what Razorpay Checkout returns after a successful payment."""
         if not simulator_enabled():
             raise ApiError("Not found.", "not_found", 404)
-        order = self.get_object()
-        payment = order.payments.filter(
-            method=Payment.Method.RAZORPAY, simulated=True, status=Payment.Status.CREATED
-        ).first()
-        if payment is None:
-            raise ApiError("No simulated payment is waiting for this order.", "not_found", 404)
-        payment_id = f"pay_sim_{uuid.uuid4().hex[:14]}"
-        sig = signature(payments.simulator_secret(), f"{payment.provider_order_id}|{payment_id}")
-        return Response(
-            {
-                "razorpay_order_id": payment.provider_order_id,
-                "razorpay_payment_id": payment_id,
-                "razorpay_signature": sig,
-            }
-        )
+        return Response(_simulated_params(self.get_object()))
 
     @extend_schema(request=CancelSerializer, responses={200: OrderDetailSerializer})
     @action(detail=True, methods=["post"])
@@ -1177,6 +1328,8 @@ class CheckoutSettingsSerializer(serializers.Serializer):
         max_digits=12, decimal_places=2, allow_null=True
     )
     return_window_days = serializers.IntegerField()
+    allow_guest_checkout = serializers.BooleanField()
+    guest_cod_limit = serializers.DecimalField(max_digits=12, decimal_places=2)
 
 
 class CheckoutSettingsWriteSerializer(serializers.Serializer):
@@ -1185,6 +1338,8 @@ class CheckoutSettingsWriteSerializer(serializers.Serializer):
         required=False, allow_blank=True, allow_null=True
     )
     return_window_days = serializers.IntegerField(required=False)
+    allow_guest_checkout = serializers.BooleanField(required=False)
+    guest_cod_limit = serializers.CharField(required=False)
 
 
 class CheckoutSettingsView(TenantAdminAPIView):

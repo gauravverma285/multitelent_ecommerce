@@ -1,0 +1,21 @@
+{% autoescape off %}Hello{% if order.shipping_address.full_name %} {{ order.shipping_address.full_name }}{% endif %},
+
+Thank you for your order {{ order.number }} at {{ store }}.
+{% for ln in lines %}
+- {{ ln.quantity }} x {{ ln.product_name }}{% if ln.variant_label %} ({{ ln.variant_label }}){% endif %}{% endfor %}
+
+Total: {{ order.currency }} {{ order.total }}
+{% if awaiting_payment %}
+Your order is waiting for payment. Use the link below to pay.
+{% endif %}
+See your order, its status and your invoice here:
+{{ link }}
+
+Keep this email: the link is private and works without an account. Anyone with the link can see
+the order, so do not share it.
+
+Want to track all your orders in one place? Create an account with this email address, and
+your orders will appear there once you verify it:
+{{ register_link }}
+
+{{ store }}{% endautoescape %}

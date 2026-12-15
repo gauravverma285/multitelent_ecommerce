@@ -216,6 +216,8 @@ REST_FRAMEWORK = {
         "auth_register": env("THROTTLE_AUTH_REGISTER", default="10/hour"),
         "auth_refresh": env("THROTTLE_AUTH_REFRESH", default="60/min"),
         "auth_password": env("THROTTLE_AUTH_PASSWORD", default="10/hour"),
+        "guest_checkout": env("THROTTLE_GUEST_CHECKOUT", default="10/hour"),
+        "guest_order": env("THROTTLE_GUEST_ORDER", default="120/hour"),
     },
     "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",

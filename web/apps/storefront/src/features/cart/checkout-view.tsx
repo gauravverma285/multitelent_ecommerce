@@ -40,8 +40,10 @@ export function CheckoutView() {
   const [method, setMethod] = useState<"cod" | "razorpay" | null>(null);
   const [note, setNote] = useState("");
   const [gstin, setGstin] = useState("");
+  const [email, setEmail] = useState("");
   const [payError, setPayError] = useState<string | null>(null);
 
+  const guest = !customer && Boolean(options.data?.guest_checkout);
   const saved = addresses.data ?? [];
   const chosen = addressId ?? saved.find((a) => a.is_default_shipping)?.id ?? (saved[0]?.id || null);
   const useNew = chosen === null || addressId === "new";
@@ -50,34 +52,40 @@ export function CheckoutView() {
 
   const place = useMutation({
     mutationFn: async () => {
+      const common = { payment_method: payMethod, note, ...(gstin ? { buyer_gstin: gstin } : {}) };
+      if (guest) {
+        const res = (await storeApi.checkoutGuestCreate({ ...common, email, address })).data;
+        return { order: res.order, payment: res.payment, guestKey: res.guest_key as string | undefined };
+      }
       const body: storeApi.CheckoutRequest = {
-        payment_method: payMethod,
-        note,
-        ...(gstin ? { buyer_gstin: gstin } : {}),
+        ...common,
         ...(useNew ? { address, save_address: save } : { address_id: chosen! }),
       };
-      return (await storeApi.checkoutCreate(body)).data;
+      const res = (await storeApi.checkoutCreate(body)).data;
+      return { order: res.order, payment: res.payment, guestKey: undefined };
     },
     onSuccess: async (res) => {
       const number = res.order.number;
+      const page = res.guestKey ? `/order/${number}?key=${encodeURIComponent(res.guestKey)}&` : `/account/orders/${number}?`;
       void qc.invalidateQueries({ queryKey: ORDERS_KEY });
       if (res.payment) {
         try {
-          if (res.payment.simulated) await paySimulated(number);
-          else await payWithRazorpay(number, res.payment, { storeName: store.branding.store_name, email: customer?.email, name: address.full_name, phone: address.phone });
+          if (res.payment.simulated) await paySimulated(number, res.guestKey);
+          else await payWithRazorpay(number, res.payment, { storeName: store.branding.store_name, email: customer?.email ?? email, name: address.full_name, phone: address.phone }, res.guestKey);
         } catch (err) {
           setPayError(err instanceof Error ? err.message : "Payment was not completed.");
-          router.push(`/account/orders/${number}?payment=pending`);
+          router.push(`${page}payment=pending`);
           return;
         }
       }
       void qc.invalidateQueries({ queryKey: CART_KEY });
-      router.push(`/account/orders/${number}?placed=1`);
+      router.push(`${page}placed=1`);
     },
   });
 
   if (isLoading || cart.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (signedOut || !customer) return <p><Link className="underline" href="/login?next=/checkout">Sign in</Link> to check out.</p>;
+  if ((signedOut || !customer) && options.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if ((signedOut || !customer) && !guest) return <p><Link className="underline" href="/login?next=/checkout">Sign in</Link> to check out.</p>;
   if (!cart.data || cart.data.lines.length === 0) return <p>Your cart is empty. <Link className="underline" href="/search">Browse products</Link></p>;
 
   const fieldErrors = place.error instanceof ApiError ? place.error.fields : {};
@@ -91,12 +99,28 @@ export function CheckoutView() {
     </label>
   );
   const c = cart.data;
-  const codOk = opts?.cod_available && (opts.cod_max_amount == null || Number(c.total) <= Number(opts.cod_max_amount));
+  const codOk = opts?.cod_available && (opts.cod_max_amount == null || Number(c.total) <= Number(opts.cod_max_amount))
+    && (!guest || Number(c.total) <= Number(opts.guest_cod_limit));
 
   return (
     <form className="grid gap-8 md:grid-cols-[1fr_320px]" onSubmit={(e) => { e.preventDefault(); setPayError(null); place.mutate(); }}>
       <div className="grid content-start gap-6">
         <h1 className="text-3xl font-bold tracking-tight">Checkout</h1>
+        {guest ? (
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-lg font-semibold">Contact</legend>
+            <p className="text-sm text-muted-foreground">
+              Checking out as a guest. <Link className="underline" href="/login?next=/checkout">Sign in</Link> to use your saved addresses.
+            </p>
+            <label className="grid gap-1 text-sm">
+              <span>Email</span>
+              <input type="email" name="email" required autoComplete="email" className="rounded-md border border-border px-3 py-2"
+                value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={fieldErrors.email ? true : undefined} />
+              <span className="text-xs text-muted-foreground">We send your order link and updates here.</span>
+              {fieldErrors.email ? <span role="alert" className="text-xs text-red-700">{fieldErrors.email.join(" ")}</span> : null}
+            </label>
+          </fieldset>
+        ) : null}
         <fieldset className="grid gap-3">
           <legend className="mb-2 text-lg font-semibold">Delivery address</legend>
           {saved.map((a) => (
@@ -126,9 +150,11 @@ export function CheckoutView() {
                 {err("state") ? <span className="text-xs text-red-700">{err("state")}</span> : null}
               </label>
               {input("postal_code", "PIN code", { autoComplete: "postal-code", inputMode: "numeric" })}
-              <label className="flex items-center gap-2 self-end text-sm">
-                <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} /> Save to my addresses
-              </label>
+              {guest ? null : (
+                <label className="flex items-center gap-2 self-end text-sm">
+                  <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} /> Save to my addresses
+                </label>
+              )}
             </div>
           ) : null}
         </fieldset>
@@ -145,7 +171,7 @@ export function CheckoutView() {
           {opts?.cod_available ? (
             <label className={`flex gap-3 rounded-md border border-border p-3 text-sm ${codOk ? "" : "opacity-50"}`}>
               <input type="radio" name="payment" disabled={!codOk} checked={payMethod === "cod"} onChange={() => setMethod("cod")} />
-              <span>Cash on delivery{!codOk && opts.cod_max_amount ? ` (up to ${formatMoney(opts.cod_max_amount, currency)})` : ""}</span>
+              <span>Cash on delivery{!codOk && guest ? (Number(opts.guest_cod_limit) > 0 ? ` (guests: up to ${formatMoney(opts.guest_cod_limit, currency)})` : " (sign in to use it)") : !codOk && opts.cod_max_amount ? ` (up to ${formatMoney(opts.cod_max_amount, currency)})` : ""}</span>
             </label>
           ) : null}
           <p className="text-xs text-muted-foreground">Card and UPI details are entered on Razorpay&apos;s secure page; this store never sees them.</p>

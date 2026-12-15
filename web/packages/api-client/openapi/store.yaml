@@ -878,7 +878,8 @@ paths:
   /api/v1/store/checkout:
     post:
       operationId: checkout_create
-      description: Signed-in customers only (guest checkout is a known gap).
+      description: Signed-in customers. Guests use ``GuestCheckoutView`` when the
+        store allows it.
       tags:
       - checkout
       requestBody:
@@ -895,6 +896,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CheckoutResult'
+          description: ''
+  /api/v1/store/checkout/guest:
+    post:
+      operationId: checkout_guest_create
+      description: 'Phase 11: order without an account (store setting). The cart comes
+        from its token.'
+      tags:
+      - checkout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuestCheckoutRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestCheckoutResult'
           description: ''
   /api/v1/store/checkout/options:
     get:
@@ -925,6 +948,202 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/States'
+          description: ''
+  /api/v1/store/guest-orders/{number}:
+    get:
+      operationId: guest_orders_retrieve
+      description: |-
+        Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+
+        Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+        reviews need an account.
+      parameters:
+      - in: query
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - guest-orders
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+          description: ''
+  /api/v1/store/guest-orders/{number}/downloads/{file_id}:
+    get:
+      operationId: guest_orders_downloads_retrieve
+      description: |-
+        Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+
+        Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+        reviews need an account.
+      parameters:
+      - in: path
+        name: file_id
+        schema:
+          type: string
+          pattern: ^[0-9a-f-]{36}$
+        required: true
+      - in: query
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - guest-orders
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/store/guest-orders/{number}/invoice:
+    get:
+      operationId: guest_orders_invoice_retrieve
+      description: |-
+        Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+
+        Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+        reviews need an account.
+      parameters:
+      - in: query
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - guest-orders
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/store/guest-orders/{number}/pay:
+    post:
+      operationId: guest_orders_pay_create
+      description: |-
+        Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+
+        Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+        reviews need an account.
+      parameters:
+      - in: query
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - guest-orders
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentParams'
+          description: ''
+  /api/v1/store/guest-orders/{number}/simulate-payment:
+    post:
+      operationId: guest_orders_simulate_payment_create
+      description: Development / CI only, as for signed-in customers.
+      parameters:
+      - in: query
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - guest-orders
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulatedPayment'
+          description: ''
+  /api/v1/store/guest-orders/{number}/verify-payment:
+    post:
+      operationId: guest_orders_verify_payment_create
+      description: |-
+        Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
+
+        Guests can see the order, pay for it and download the invoice. Cancelling, returns and
+        reviews need an account.
+      parameters:
+      - in: query
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - guest-orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyPaymentRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
           description: ''
   /api/v1/store/marketing/unsubscribe:
     post:
@@ -1438,11 +1657,20 @@ components:
         gst_enabled:
           type: boolean
           description: Ask business buyers for their GSTIN.
+        guest_checkout:
+          type: boolean
+          description: Shoppers may order without an account.
+        guest_cod_limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
       required:
       - cod_available
       - cod_max_amount
       - free_shipping_threshold
       - gst_enabled
+      - guest_checkout
+      - guest_cod_limit
       - online_available
       - return_window_days
       - shipping_fee
@@ -1592,6 +1820,49 @@ components:
       - name
       - options
       - type
+    GuestCheckoutRequest:
+      type: object
+      properties:
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        address_id:
+          type: string
+          format: uuid
+          nullable: true
+        address:
+          $ref: '#/components/schemas/CheckoutAddressRequest'
+        save_address:
+          type: boolean
+        note:
+          type: string
+        buyer_gstin:
+          type: string
+          maxLength: 20
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+      required:
+      - email
+      - payment_method
+    GuestCheckoutResult:
+      type: object
+      properties:
+        order:
+          $ref: '#/components/schemas/OrderDetail'
+        payment:
+          allOf:
+          - $ref: '#/components/schemas/PaymentParams'
+          nullable: true
+        guest_key:
+          type: string
+          description: Secret that opens the order at /guest-orders/{number}?key=...
+            Show it once.
+      required:
+      - guest_key
+      - order
+      - payment
     LoginRequest:
       type: object
       properties:
@@ -1702,6 +1973,9 @@ components:
           type: string
         customer_name:
           type: string
+          readOnly: true
+        is_guest:
+          type: boolean
           readOnly: true
         payment_status_label:
           type: string
@@ -1826,6 +2100,7 @@ components:
       - id
       - invoice_date
       - invoice_number
+      - is_guest
       - item_count
       - lines
       - number
@@ -1989,6 +2264,9 @@ components:
         customer_name:
           type: string
           readOnly: true
+        is_guest:
+          type: boolean
+          readOnly: true
       required:
       - channel
       - created_at
@@ -1996,6 +2274,7 @@ components:
       - customer_name
       - email
       - id
+      - is_guest
       - item_count
       - number
       - payment_method

@@ -5314,7 +5314,8 @@ export const OrdersListResponse = zod.object({
   "created_at": zod.iso.datetime({"offset":true}),
   "item_count": zod.int(),
   "email": zod.string(),
-  "customer_name": zod.string()
+  "customer_name": zod.string(),
+  "is_guest": zod.boolean()
 }))
 })
 
@@ -5365,6 +5366,7 @@ export const OrdersRetrieveResponse = zod.object({
   "item_count": zod.int(),
   "email": zod.string(),
   "customer_name": zod.string(),
+  "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
   "subtotal": zod.stringFormat('decimal', ordersRetrieveResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', ordersRetrieveResponseDiscountTotalRegExp),
@@ -5518,6 +5520,7 @@ export const OrdersCancelCreateResponse = zod.object({
   "item_count": zod.int(),
   "email": zod.string(),
   "customer_name": zod.string(),
+  "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
   "subtotal": zod.stringFormat('decimal', ordersCancelCreateResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', ordersCancelCreateResponseDiscountTotalRegExp),
@@ -5683,6 +5686,7 @@ export const OrdersNotesCreateResponse = zod.object({
   "item_count": zod.int(),
   "email": zod.string(),
   "customer_name": zod.string(),
+  "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
   "subtotal": zod.stringFormat('decimal', ordersNotesCreateResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', ordersNotesCreateResponseDiscountTotalRegExp),
@@ -5848,6 +5852,7 @@ export const OrdersRefundCreateResponse = zod.object({
   "item_count": zod.int(),
   "email": zod.string(),
   "customer_name": zod.string(),
+  "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
   "subtotal": zod.stringFormat('decimal', ordersRefundCreateResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', ordersRefundCreateResponseDiscountTotalRegExp),
@@ -6004,6 +6009,7 @@ export const OrdersShipmentsCreateResponse = zod.object({
   "item_count": zod.int(),
   "email": zod.string(),
   "customer_name": zod.string(),
+  "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
   "subtotal": zod.stringFormat('decimal', ordersShipmentsCreateResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', ordersShipmentsCreateResponseDiscountTotalRegExp),
@@ -6161,6 +6167,7 @@ export const OrdersShipmentsPartialUpdateResponse = zod.object({
   "item_count": zod.int(),
   "email": zod.string(),
   "customer_name": zod.string(),
+  "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
   "subtotal": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseDiscountTotalRegExp),
@@ -6315,6 +6322,7 @@ export const OrdersStatusCreateResponse = zod.object({
   "item_count": zod.int(),
   "email": zod.string(),
   "customer_name": zod.string(),
+  "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
   "subtotal": zod.stringFormat('decimal', ordersStatusCreateResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', ordersStatusCreateResponseDiscountTotalRegExp),
@@ -6917,33 +6925,43 @@ export const RolesDestroyResponse = zod.void()
 
 export const settingsCheckoutRetrieveResponseShippingFeeRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
 export const settingsCheckoutRetrieveResponseFreeShippingThresholdRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const settingsCheckoutRetrieveResponseGuestCodLimitRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
 export const SettingsCheckoutRetrieveResponse = zod.object({
   "shipping_fee": zod.stringFormat('decimal', settingsCheckoutRetrieveResponseShippingFeeRegExp),
   "free_shipping_threshold": zod.stringFormat('decimal', settingsCheckoutRetrieveResponseFreeShippingThresholdRegExp).nullable(),
-  "return_window_days": zod.int()
+  "return_window_days": zod.int(),
+  "allow_guest_checkout": zod.boolean(),
+  "guest_cod_limit": zod.stringFormat('decimal', settingsCheckoutRetrieveResponseGuestCodLimitRegExp)
 })
 
 
 export const settingsCheckoutPartialUpdateBodyShippingFeeMin = 1;
+
+export const settingsCheckoutPartialUpdateBodyGuestCodLimitMin = 1;
 
 
 
 export const SettingsCheckoutPartialUpdateBody = zod.object({
   "shipping_fee": zod.string().min(settingsCheckoutPartialUpdateBodyShippingFeeMin).optional(),
   "free_shipping_threshold": zod.string().nullish(),
-  "return_window_days": zod.int().optional()
+  "return_window_days": zod.int().optional(),
+  "allow_guest_checkout": zod.boolean().optional(),
+  "guest_cod_limit": zod.string().min(settingsCheckoutPartialUpdateBodyGuestCodLimitMin).optional()
 })
 
 export const settingsCheckoutPartialUpdateResponseShippingFeeRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
 export const settingsCheckoutPartialUpdateResponseFreeShippingThresholdRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const settingsCheckoutPartialUpdateResponseGuestCodLimitRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
 export const SettingsCheckoutPartialUpdateResponse = zod.object({
   "shipping_fee": zod.stringFormat('decimal', settingsCheckoutPartialUpdateResponseShippingFeeRegExp),
   "free_shipping_threshold": zod.stringFormat('decimal', settingsCheckoutPartialUpdateResponseFreeShippingThresholdRegExp).nullable(),
-  "return_window_days": zod.int()
+  "return_window_days": zod.int(),
+  "allow_guest_checkout": zod.boolean(),
+  "guest_cod_limit": zod.stringFormat('decimal', settingsCheckoutPartialUpdateResponseGuestCodLimitRegExp)
 })
 
 

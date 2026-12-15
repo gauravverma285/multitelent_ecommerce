@@ -11,6 +11,7 @@ Money and stock rules:
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import secrets
 from collections import defaultdict
@@ -47,7 +48,7 @@ from apps.payments import services as payments
 from apps.payments.gateway import GatewayError, verify_checkout_signature, verify_webhook_signature
 from apps.payments.models import Payment, Refund, WebhookEvent
 from apps.tax import services as tax
-from core.tenant_context import require_tenant_id
+from core.tenant_context import current_tenant, require_tenant_id
 
 MAX_CART_LINES = 50
 MAX_LINE_QUANTITY = 99
@@ -132,6 +133,16 @@ def update_checkout_settings(actor: User, data: dict[str, Any]) -> CheckoutSetti
             errors["return_window_days"] = "Between 0 and 90 days."
         else:
             s.return_window_days = days
+    if "allow_guest_checkout" in data:
+        s.allow_guest_checkout = bool(data["allow_guest_checkout"])
+    if "guest_cod_limit" in data:
+        try:
+            limit = Decimal(str(data["guest_cod_limit"]))
+            if not limit.is_finite() or limit < 0 or limit > Decimal("9999999.99"):
+                raise ValueError
+            s.guest_cod_limit = limit.quantize(Decimal("0.01"))
+        except (ValueError, ArithmeticError):
+            errors["guest_cod_limit"] = "Use 0 or a positive amount."
     if errors:
         raise OrderError("invalid", "Please fix the highlighted fields.", 400, errors)
     s.save()
@@ -493,8 +504,8 @@ def _stock_items(
     return [(variants[k], n) for k, n in need.items()]
 
 
-def _address_snapshot(customer: User, data: dict[str, Any]) -> dict[str, Any]:
-    if data.get("address_id"):
+def _address_snapshot(customer: User | None, data: dict[str, Any]) -> dict[str, Any]:
+    if data.get("address_id") and customer is not None:
         a = Address.objects.filter(pk=data["address_id"], customer=customer).first()
         if a is None:
             raise OrderError("invalid", "Address not found.", 400, {"address_id": "Not found."})
@@ -524,17 +535,66 @@ def _address_snapshot(customer: User, data: dict[str, Any]) -> dict[str, Any]:
             "invalid", exc.detail, 400, {f"address.{k}": v for k, v in exc.fields.items()}
         ) from exc
     clean.pop("label", None)
-    if data.get("save_address"):
+    if customer is None and not clean.get("phone"):
+        raise OrderError(
+            "invalid",
+            "Please fix the highlighted fields.",
+            400,
+            {"address.phone": "Needed so the courier can reach you."},
+        )
+    if data.get("save_address") and customer is not None:
         from apps.customers.services import create_address
 
         create_address(customer, raw)
     return clean
 
 
+GUEST_ORDERS_PER_EMAIL_PER_HOUR = 5
+
+
+def _guest_email(raw: Any) -> str:
+    from django.core.validators import validate_email
+
+    email = str(raw or "").strip()
+    try:
+        validate_email(email)
+    except ValidationError as exc:
+        raise OrderError(
+            "invalid",
+            "Please fix the highlighted fields.",
+            400,
+            {"email": "Enter the email address for your order updates."},
+        ) from exc
+    local, _, domain = email.rpartition("@")
+    return f"{local}@{domain.lower()}"[:254]
+
+
 def checkout(
-    customer: User, cart: Cart, data: dict[str, Any]
+    customer: User | None, cart: Cart, data: dict[str, Any]
 ) -> tuple[Order, dict[str, Any] | None]:
-    """Place an order from the cart. Returns the order and, for online payment, checkout params."""
+    """Place an order from the cart. Returns the order and, for online payment, checkout params.
+
+    ``customer`` is None for guest checkout (Phase 11): the store must allow it, and the order is
+    then reachable only through the secret link emailed to the guest (``order.guest_key``, set
+    on the returned object for the response; only its hash is stored).
+    """
+    cfg = checkout_settings()
+    guest_email = ""
+    if customer is None:
+        if not cfg.allow_guest_checkout:
+            raise OrderError("sign_in_required", "Sign in to place your order.", 403)
+        guest_email = _guest_email(data.get("email"))
+        recent = Order.objects.filter(
+            customer__isnull=True,
+            email__iexact=guest_email,
+            created_at__gte=timezone.now() - timedelta(hours=1),
+        ).count()
+        if recent >= GUEST_ORDERS_PER_EMAIL_PER_HOUR:
+            raise OrderError(
+                "too_many_orders",
+                "Too many orders from this email address. Please try again later or sign in.",
+                429,
+            )
     method = data.get("payment_method")
     if method not in Order.PaymentMethod.values:
         raise OrderError(
@@ -580,22 +640,32 @@ def checkout(
         if method == Order.PaymentMethod.COD:
             if not pay.cod_enabled:
                 raise OrderError("cod_unavailable", "Cash on delivery is not available.", 409)
+            if customer is None and total > cfg.guest_cod_limit:
+                raise OrderError(
+                    "cod_guest_limit",
+                    "Sign in to pay cash on delivery for this order, or pay online."
+                    if cfg.guest_cod_limit <= 0
+                    else f"Guests can pay cash on delivery up to {cfg.guest_cod_limit}. "
+                    "Sign in or pay online.",
+                    409,
+                )
             if pay.cod_max_amount is not None and total > pay.cod_max_amount:
                 raise OrderError(
                     "cod_limit", f"Cash on delivery is available up to {pay.cod_max_amount}.", 409
                 )
         elif not payments.online_payments_available(pay):
             raise OrderError("online_unavailable", "Online payment is not available.", 409)
-        store = customer.tenant
+        guest_key = secrets.token_urlsafe(32) if customer is None else ""
         order = Order.objects.create(
             number=inventory.next_number("ORD"),
             customer=customer,
-            email=customer.email,
+            email=customer.email if customer is not None else guest_email,
+            guest_token_hash=hash_token(guest_key) if guest_key else "",
             phone=address.get("phone", ""),
             status=Order.Status.PENDING_PAYMENT,
             payment_method=method,
             payment_status=Order.PaymentStatus.UNPAID,
-            currency=store.default_currency,
+            currency=current_tenant().default_currency,  # type: ignore[union-attr]
             subtotal=priced["subtotal"],
             discount_total=priced["discount_total"],
             shipping_discount=priced["shipping_discount"],
@@ -606,6 +676,7 @@ def checkout(
             billing_address=address,
             customer_note=note,
         )
+        order.guest_key = guest_key  # type: ignore[attr-defined]  # response only, never stored
         cart_lines = list(cart.lines.select_related("variant__product").order_by("created_at"))
         for i, ln in enumerate(cart_lines):
             v, p = ln.variant, ln.variant.product
@@ -672,6 +743,7 @@ def checkout(
                 target=order,
                 changes={"number": order.number},
             )
+            _email_guest(order, guest_key)
             return order, None
         order.reservation_expires_at = timezone.now() + ttl
         order.save(update_fields=["reservation_expires_at", "updated_at"])
@@ -688,7 +760,60 @@ def checkout(
     audit.record(
         "orders.order_placed", actor=customer, target=order, changes={"number": order.number}
     )
+    _email_guest(order, guest_key)
     return order, params
+
+
+def _email_guest(order: Order, key: str) -> None:
+    """Send a guest their order link once the order is committed."""
+    if not key:
+        return
+    from apps.orders.tasks import send_guest_order_email
+
+    tenant_id, order_id = str(order.tenant_id), str(order.pk)
+    transaction.on_commit(
+        lambda: send_guest_order_email.delay(tenant_id=tenant_id, order_id=order_id)
+    )
+
+
+def guest_order(number: str, key: str) -> Order | None:
+    """The guest order with this number, only if ``key`` is its secret link key."""
+    if not key or len(key) > 100:
+        return None
+    order = Order.objects.filter(number=number, customer__isnull=True).first()
+    if order is None or not order.guest_token_hash:
+        return None
+    digest = hash_token(key)
+    ok = hmac.compare_digest(order.guest_token_hash, digest)
+    if order.guest_email_token_hash:
+        ok = hmac.compare_digest(order.guest_email_token_hash, digest) or ok
+    return order if ok else None
+
+
+def issue_guest_email_key(order: Order) -> str:
+    """A fresh secret for the emailed order link; replaces any earlier emailed one."""
+    key = secrets.token_urlsafe(32)
+    order.guest_email_token_hash = hash_token(key)
+    order.save(update_fields=["guest_email_token_hash", "updated_at"])
+    return key
+
+
+def attach_guest_orders(customer: User) -> int:
+    """After a customer verifies their email, their earlier guest orders join the account."""
+    if customer.email_verified_at is None or not customer.email:
+        return 0
+    n = (
+        Order.objects.filter(
+            customer__isnull=True, channel=Order.Channel.ONLINE, email__iexact=customer.email
+        )
+        .exclude(guest_token_hash="")
+        .update(customer=customer, updated_at=timezone.now())
+    )
+    if n:
+        audit.record(
+            "orders.guest_orders_attached", actor=customer, target=customer, changes={"orders": n}
+        )
+    return n
 
 
 def start_online_payment(order: Order) -> dict[str, Any]:
@@ -1459,8 +1584,9 @@ def refund_return(actor: User, rr: ReturnRequest, amount: Any = None) -> ReturnR
 # ---------------------------------------------------------------------------
 # Downloads and reviews
 # ---------------------------------------------------------------------------
-def download_for(customer: User, order: Order, file_id: Any) -> ProductFile:
-    if order.customer_id != customer.pk:
+def download_for(customer: User | None, order: Order, file_id: Any) -> ProductFile:
+    """``customer`` is None for a guest order already opened with its secret key."""
+    if customer is not None and order.customer_id != customer.pk:
         raise OrderError("not_found", "Not found.", 404)
     if order.payment_status not in (Order.PaymentStatus.PAID,) or order.status == S.CANCELLED:
         raise OrderError("not_paid", "Downloads open once the order is paid.", 403)

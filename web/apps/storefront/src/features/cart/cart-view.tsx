@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useCustomer } from "@/features/auth/hooks";
 import { useStore } from "@/features/store/store-context";
 
-import { apiErrorText, formatMoney, useCart, useCartMutations } from "./hooks";
+import { apiErrorText, formatMoney, useCart, useCartMutations, useCheckoutOptions } from "./hooks";
 
 const PROBLEM = { unavailable: "No longer available", out_of_stock: "Out of stock" } as const;
 
@@ -14,6 +14,7 @@ export function CartView() {
   const store = useStore();
   const currency = store.tenant.currency;
   const { customer } = useCustomer();
+  const guestOk = Boolean(useCheckoutOptions().data?.guest_checkout);
   const cart = useCart();
   const { setQuantity, remove } = useCartMutations();
   const [code, setCode] = useState("");
@@ -74,8 +75,8 @@ export function CartView() {
         {blocked ? (
           <span className="rounded-md bg-primary px-4 py-2.5 text-center font-medium text-primary-foreground opacity-50">Checkout</span>
         ) : (
-          <Link href={customer ? "/checkout" : "/login?next=/checkout"} className="rounded-md bg-primary px-4 py-2.5 text-center font-medium text-primary-foreground">
-            {customer ? "Checkout" : "Sign in to check out"}
+          <Link href={customer || guestOk ? "/checkout" : "/login?next=/checkout"} className="rounded-md bg-primary px-4 py-2.5 text-center font-medium text-primary-foreground">
+            {customer || guestOk ? "Checkout" : "Sign in to check out"}
           </Link>
         )}
       </aside>

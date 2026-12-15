@@ -18,6 +18,10 @@ class CheckoutSettings(TenantOwnedModel):
         max_digits=12, decimal_places=2, null=True, blank=True
     )
     return_window_days = models.PositiveSmallIntegerField(default=7)
+    # Guest checkout (Phase 11): off until the store allows it.
+    allow_guest_checkout = models.BooleanField(default=False)
+    # Largest cash-on-delivery total for guests; 0 means guests must pay online.
+    guest_cod_limit = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     class Meta:
         db_table = "orders_checkout_settings"
@@ -123,6 +127,11 @@ class Order(TenantOwnedModel):
     shipping_address = models.JSONField()
     billing_address = models.JSONField()
     customer_note = models.CharField(max_length=500, blank=True)
+    # Guest orders (Phase 11): SHA-256 hashes of the secret keys that open the order: one for
+    # the browser that placed it, one for the emailed link (created inside the email task, so
+    # no raw key travels through the message broker).
+    guest_token_hash = models.CharField(max_length=64, blank=True)
+    guest_email_token_hash = models.CharField(max_length=64, blank=True)
     reservation_expires_at = models.DateTimeField(null=True, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)

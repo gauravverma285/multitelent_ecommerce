@@ -16,6 +16,7 @@ router = SimpleRouter(trailing_slash=False)
 router.register("account/addresses", customers.AddressViewSet, basename="address")
 router.register("account/wishlist", customers.WishlistViewSet, basename="wishlist")
 router.register("account/orders", orders.CustomerOrderViewSet, basename="order")
+router.register("guest-orders", orders.GuestOrderViewSet, basename="guest-order")
 
 app_name = "store"
 
@@ -92,6 +93,7 @@ urlpatterns = [
     ),
     path("api/v1/store/cart/lines/<uuid:line_id>", orders.CartLineView.as_view(), name="cart-line"),
     path("api/v1/store/checkout", orders.CheckoutView.as_view(), name="checkout"),
+    path("api/v1/store/checkout/guest", orders.GuestCheckoutView.as_view(), name="checkout-guest"),
     path(
         "api/v1/store/checkout/options",
         orders.CheckoutOptionsView.as_view(),

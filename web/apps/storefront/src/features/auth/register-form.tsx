@@ -5,7 +5,7 @@ import { ApiError } from "@platform/api-client/http";
 import { useAuthRegisterCreate } from "@platform/api-client/store";
 import { Alert, Button, FormField } from "@platform/ui";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 
 import { AuthCard } from "@/components/auth-card";
@@ -17,7 +17,9 @@ export function RegisterForm() {
   const router = useRouter();
   const refresh = useRefreshCustomer();
   const register = useAuthRegisterCreate();
-  const form = useForm<RegisterValues>({ resolver: zodResolver(registerSchema) });
+  // A guest's order page links here with ?email= so their orders join the account once verified.
+  const email = useSearchParams().get("email") ?? undefined;
+  const form = useForm<RegisterValues>({ resolver: zodResolver(registerSchema), defaultValues: { email } });
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {

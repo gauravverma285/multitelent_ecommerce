@@ -47,38 +47,65 @@ const REASONS = [
   ["size_fit", "Size or fit"], ["changed_mind", "Changed my mind"], ["other", "Other"],
 ] as const;
 
-export function OrderView({ number }: { number: string }) {
+/**
+ * One order. With ``guestKey`` (from a guest's private order link) the order is opened through the
+ * guest endpoints: the shopper can follow it, pay for it and get the invoice and downloads.
+ * Cancelling, returns and seller ratings need an account.
+ */
+export function OrderView({ number, guestKey }: { number: string; guestKey?: string }) {
   const store = useStore();
   const currency = store.tenant.currency;
   const params = useSearchParams();
   const qc = useQueryClient();
   const { customer } = useCustomer();
-  const order = useOrder(number);
+  const order = useOrder(number, guestKey);
   const [returning, setReturning] = useState(false);
+  const guest = guestKey !== undefined;
+  const keyParam = guest ? `?key=${encodeURIComponent(guestKey)}` : "";
+  const base = guest ? `/api/v1/store/guest-orders/${number}` : `/api/v1/store/account/orders/${number}`;
   const refresh = (o: storeApi.OrderDetail) => {
+    if (guest) {
+      qc.setQueryData(["guest-order", number, guestKey], o);
+      return;
+    }
     qc.setQueryData([...ORDERS_KEY, number], o);
     void qc.invalidateQueries({ queryKey: ORDERS_KEY });
   };
   const cancel = useMutation({ mutationFn: async () => (await storeApi.accountOrdersCancelCreate(number, { reason: "Cancelled by the customer" })).data, onSuccess: refresh });
   const pay = useMutation({
     mutationFn: async () => {
-      const p = (await storeApi.accountOrdersPayCreate(number)).data;
-      return p.simulated ? paySimulated(number) : payWithRazorpay(number, p, { storeName: store.branding.store_name, email: customer?.email });
+      const p = guest
+        ? (await storeApi.guestOrdersPayCreate(number, { key: guestKey })).data
+        : (await storeApi.accountOrdersPayCreate(number)).data;
+      const email = customer?.email ?? order.data?.email;
+      return p.simulated ? paySimulated(number, guestKey) : payWithRazorpay(number, p, { storeName: store.branding.store_name, email }, guestKey);
     },
     onSuccess: refresh,
   });
   if (order.isPending) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (order.isError || !order.data) return <p>Order not found. <Link className="underline" href="/account/orders">Your orders</Link></p>;
+  if (order.isError || !order.data) {
+    return guest
+      ? <p>Order not found. Open the link from your order email again, or <Link className="underline" href="/login">sign in</Link>.</p>
+      : <p>Order not found. <Link className="underline" href="/account/orders">Your orders</Link></p>;
+  }
   const o = order.data;
   const a = o.shipping_address as Record<string, string>;
   return (
     <div className="grid gap-6">
       <div>
-        <Link href="/account/orders" className="text-sm text-muted-foreground underline">← Orders</Link>
+        {guest ? null : <Link href="/account/orders" className="text-sm text-muted-foreground underline">← Orders</Link>}
         <h1 className="mt-2 text-3xl font-bold tracking-tight">Order {o.number}</h1>
         <p className="text-sm text-muted-foreground">Placed {date(o.created_at)}</p>
       </div>
       {params.get("placed") && o.status !== "pending_payment" ? <p role="status" className="rounded-md bg-green-50 p-3 text-green-800">Thank you! Your order is confirmed.</p> : null}
+      {guest ? (
+        <div className="grid gap-1 rounded-md border border-border p-3 text-sm">
+          <p>We emailed a link to this page to <strong>{o.email}</strong>. Keep it: it is the only way to open this order without an account, and anyone with it can see the order.</p>
+          {customer ? null : (
+            <p><Link className="underline" href={`/register?email=${encodeURIComponent(o.email)}`}>Create an account</Link> with this email to see all your orders in one place. They appear once you verify your email.</p>
+          )}
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium" data-testid="order-status">{STATUS_LABEL[o.status] ?? o.status}</span>
         <span className="text-sm">Payment: {o.payment_status_label}</span>
@@ -87,12 +114,12 @@ export function OrderView({ number }: { number: string }) {
             Pay {formatMoney(o.total, currency)} now
           </button>
         ) : null}
-        {o.can_cancel ? (
+        {o.can_cancel && !guest ? (
           <button type="button" className="rounded-md border border-border px-4 py-2 text-sm" disabled={cancel.isPending}
             onClick={() => { if (window.confirm("Cancel this order?")) cancel.mutate(); }}>Cancel order</button>
         ) : null}
-        {o.can_return && !returning ? <button type="button" className="rounded-md border border-border px-4 py-2 text-sm" onClick={() => setReturning(true)}>Return items</button> : null}
-        {o.status !== "pending_payment" ? <a className="text-sm underline" href={`/api/v1/store/account/orders/${o.number}/invoice`}>Invoice (PDF)</a> : null}
+        {o.can_return && !guest && !returning ? <button type="button" className="rounded-md border border-border px-4 py-2 text-sm" onClick={() => setReturning(true)}>Return items</button> : null}
+        {o.status !== "pending_payment" ? <a className="text-sm underline" href={`${base}/invoice${keyParam}`}>Invoice (PDF)</a> : null}
       </div>
       {pay.error || cancel.error ? <p role="alert" className="text-sm text-red-700">{apiErrorText(pay.error ?? cancel.error)}</p> : null}
       {returning ? <ReturnForm order={o} onDone={(d) => { setReturning(false); if (d) refresh(d); }} /> : null}
@@ -120,11 +147,11 @@ export function OrderView({ number }: { number: string }) {
           {Number(o.refunded_total) ? <div className="flex justify-between text-green-700"><span>Refunded</span><span>{formatMoney(o.refunded_total, currency)}</span></div> : null}
         </div>
       </section>
-      {o.seller_orders.length ? <SellerOrders order={o} onDone={() => void qc.invalidateQueries({ queryKey: ORDERS_KEY })} /> : null}
+      {o.seller_orders.length && !guest ? <SellerOrders order={o} onDone={() => void qc.invalidateQueries({ queryKey: ORDERS_KEY })} /> : null}
       {o.downloads.length ? (
         <section className="grid gap-2">
           <h2 className="text-lg font-semibold">Downloads</h2>
-          {o.downloads.map((d) => <a key={d.id} className="text-sm underline" href={`/api/v1/store/account/orders/${o.number}/downloads/${d.id}`}>{d.name}</a>)}
+          {o.downloads.map((d) => <a key={d.id} className="text-sm underline" href={`${base}/downloads/${d.id}${keyParam}`}>{d.name}</a>)}
         </section>
       ) : null}
       {o.shipments.length ? (

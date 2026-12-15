@@ -122,7 +122,7 @@ export function OrdersScreen() {
                 <TD><input type="checkbox" aria-label={`Select ${o.number}`} checked={selected.has(o.id)} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(o.id); else n.delete(o.id); return n; })} /></TD>
                 <TD><Link className="font-medium hover:underline" href={`/orders/${o.id}`}>{o.number}</Link></TD>
                 <TD className="whitespace-nowrap text-xs">{formatDateTime(o.created_at)}</TD>
-                <TD>{o.customer_name}<span className="block text-xs text-muted-foreground">{o.email}</span></TD>
+                <TD>{o.customer_name}{o.is_guest ? <Badge tone="neutral" className="ml-2">Guest</Badge> : null}<span className="block text-xs text-muted-foreground">{o.email}</span></TD>
                 <TD><Badge tone={STATUS[o.status]?.tone ?? "neutral"}>{STATUS[o.status]?.label ?? o.status}</Badge></TD>
                 <TD className="text-xs">{o.channel === "pos" ? `In store (${o.payment_method.toUpperCase()})` : o.payment_method === "cod" ? "COD" : "Online"} · {o.payment_status.replace(/_/g, " ")}</TD>
                 <TD className="text-right">{money(o.total, o.currency)}</TD>
@@ -464,7 +464,13 @@ function PaymentForm({ initial }: { initial: adminApi.PaymentSettings }) {
 }
 
 function ShippingForm({ initial }: { initial: adminApi.CheckoutSettings }) {
-  const [v, setV] = useState({ shipping_fee: String(initial.shipping_fee), free_shipping_threshold: initial.free_shipping_threshold ?? "", return_window_days: initial.return_window_days });
+  const [v, setV] = useState({
+    shipping_fee: String(initial.shipping_fee),
+    free_shipping_threshold: initial.free_shipping_threshold ?? "",
+    return_window_days: initial.return_window_days,
+    allow_guest_checkout: initial.allow_guest_checkout,
+    guest_cod_limit: String(initial.guest_cod_limit),
+  });
   const save = useMutation({ mutationFn: async () => (await adminApi.settingsCheckoutPartialUpdate({ ...v, free_shipping_threshold: v.free_shipping_threshold === "" ? null : String(v.free_shipping_threshold) })).data });
   return (
     <Card>
@@ -476,6 +482,26 @@ function ShippingForm({ initial }: { initial: adminApi.CheckoutSettings }) {
           <FormField label="Shipping fee" name="ship-fee" inputMode="decimal" value={v.shipping_fee} onChange={(e) => setV((s) => ({ ...s, shipping_fee: e.target.value }))} />
           <FormField label="Free shipping from (optional)" name="ship-free" inputMode="decimal" value={String(v.free_shipping_threshold)} onChange={(e) => setV((s) => ({ ...s, free_shipping_threshold: e.target.value }))} />
           <FormField label="Return window (days)" name="return-days" type="number" min={0} max={90} value={v.return_window_days} onChange={(e) => setV((s) => ({ ...s, return_window_days: Number(e.target.value) }))} />
+          <fieldset className="grid gap-3 md:col-span-3">
+            <legend className="mb-1 text-sm font-medium">Guest checkout</legend>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={v.allow_guest_checkout} onChange={(e) => setV((s) => ({ ...s, allow_guest_checkout: e.target.checked }))} />
+              Let shoppers order without an account
+            </label>
+            <div className="grid gap-4 md:grid-cols-3">
+              <FormField
+                label="Cash on delivery for guests, up to"
+                name="guest-cod-limit"
+                inputMode="decimal"
+                value={v.guest_cod_limit}
+                hint="0 means guests pay online. Limits fake cash-on-delivery orders."
+                onChange={(e) => setV((s) => ({ ...s, guest_cod_limit: e.target.value }))}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Guests get a private link to their order by email. Codes for specific customers or first orders still need an account.
+            </p>
+          </fieldset>
           <div><Button type="submit" disabled={save.isPending}>Save shipping settings</Button></div>
         </form>
       </CardContent>

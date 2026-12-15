@@ -181,6 +181,10 @@ def verify_email(raw: str, request: HttpRequest) -> User:
         user.email_verified_at = timezone.now()
         user.save(update_fields=["email_verified_at"])
     audit.record("auth.email_verified", actor=user, target=user, request=request)
+    if user.principal_type == PrincipalType.CUSTOMER and user.tenant_id is not None:
+        from apps.orders.services import attach_guest_orders
+
+        attach_guest_orders(user)  # Phase 11: orders placed as a guest with this email
     return user
 
 
