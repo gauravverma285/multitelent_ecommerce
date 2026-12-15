@@ -293,7 +293,16 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.inventory.tasks.send_low_stock_digests",
         "schedule": crontab(hour=6, minute=0),
     },
+    "ops-heartbeat": {
+        "task": "apps.platform_ops.tasks.ops_heartbeat",
+        "schedule": 60.0,
+    },
 }
+
+# Operations alerts (manage.py send_ops_alert, deploy/eco/ops/ops-check.sh). Empty = the active
+# platform owners. The prefix tells environments apart in the subject, e.g. "[eco.atro.in]".
+OPS_ALERT_EMAILS = env.list("OPS_ALERT_EMAILS", default=[])
+OPS_ALERT_PREFIX = env("OPS_ALERT_PREFIX", default="[ops]")
 
 # ---------------------------------------------------------------------------
 # Email

@@ -71,12 +71,70 @@ the Caddyfile, then validate and reload as above. With wildcard DNS no DNS chang
 | `EMAIL_URL`, `DEFAULT_FROM_EMAIL` | The platform sender: console emails, and store emails for stores without their own SMTP (Admin → Email settings). Until set, emails are only logged (`consolemail://`). Gmail: `smtp+tls://<user>%40gmail.com:<app password without spaces>@smtp.gmail.com:587`. |
 | `ANTHROPIC_API_KEY` | optional, AI assistant |
 | `FCM_CREDENTIALS_FILE` | optional, push notifications: path **inside the backend and worker containers** to the Firebase service-account JSON. Put the JSON in `/opt/eco-commerce-secrets/` on the host (owned by the container's `app` user, mode 0400; compose mounts that folder read-only at `/run/secrets/eco`) and set `/run/secrets/eco/firebase-service-account.json`. Unset = no pushes. |
+| `OPS_ALERT_EMAILS`, `OPS_ALERT_PREFIX` | optional, operations alerts (`ops/ops-check.sh`): recipients (comma separated; default: the active platform owners) and a subject prefix such as `[eco.atro.in]`. |
 
-## Backups
+## Backups and monitoring (`ops/`)
+
+Host scripts, run by cron as root (install once, with the owner's approval):
 
 ```sh
-docker exec eco-postgres pg_dump -U postgres -Fc commerce > /opt/backups/eco-$(date +%F).dump
-docker run --rm -v eco_media:/m -v /opt/backups:/b alpine tar czf /b/eco-media-$(date +%F).tgz -C /m .
+cp ops/ops.env.example /etc/eco-ops.env && chmod 600 /etc/eco-ops.env   # adjust if needed
+cp ops/crontab.example /etc/cron.d/eco-commerce
+./ops/backup.sh            # first backup now
+./ops/restore-drill.sh     # prove it restores (before launch, then monthly)
+./ops/ops-check.sh         # first check; then every 5 minutes from cron
+```
+
+| Script | What it does |
+| --- | --- |
+| `ops/backup.sh` (nightly, 02:00 IST) | Database dump (checked with `pg_restore --list`), media and private files, and a secrets archive (`.env`, JWT keys, `/opt/eco-commerce-secrets`) in `/opt/backups/eco`, root-only, 14 days kept, with checksums. Runs at low CPU and I/O priority. Optional off-server copy with `rclone` (`RCLONE_REMOTE`); secrets go off the server only to an encrypted remote. |
+| `ops/restore-drill.sh` | Restores the newest dump into a scratch database inside `eco-postgres`, checks row-level security, migrations and row counts against the live database, then drops the scratch database. |
+| `ops/ops-check.sh` (every 5 min) | Containers running, `https://<host>/healthz` through Caddy, certificate expiry, `manage.py ops_check` (database, cache, Celery heartbeat, queue), disk use, backup age and status. Emails the platform owners (or `OPS_ALERT_EMAILS`) when a problem starts, every 6 hours while it lasts, and when it is resolved. Never restarts anything. |
+
+Alerts are sent through the app's email (`EMAIL_URL`); set `OPS_ALERT_PREFIX=[eco.atro.in]` in
+`.env` so they are easy to recognise. If both the backend and the worker are down, the alert
+can only go to the system log (`journalctl -t eco-ops`), so also add a free external uptime
+monitor on `https://eco.atro.in/healthz`.
+
+Manual restore of a backup: see `docs/operations.md`, "Backups and restore".
+
+## Staging (`staging/`)
+
+A second, smaller copy of the stack (compose project `eco-staging`, containers
+`eco-staging-*`, its own database and volumes) at `staging.eco.atro.in` (store) and
+`staging-console.eco.atro.in` (console), behind basic auth in Caddy. It holds demo data only
+and sends no email (`EMAIL_URL=consolemail://`), push or live payments. **Run it only for a
+rehearsal or a load test, then stop it**: its memory limits add up to about 1.7 GB on a shared
+server.
+
+One-time setup:
+1. `staging/.env` (chmod 600) with its own random secrets, like production's, plus
+   `PLATFORM_ROOT_DOMAIN=stg.eco.atro.in`, `PLATFORM_CONSOLE_HOSTS=staging-console.eco.atro.in`,
+   `EMAIL_URL=consolemail://`, `OPS_ALERT_PREFIX=[staging]`.
+2. Append to the eco part of the Caddyfile (validate, then reload; never restart Caddy):
+   ```
+   staging.eco.atro.in, staging-console.eco.atro.in {
+       basic_auth {
+           <user> <hash from: caddy hash-password>
+       }
+       reverse_proxy eco-staging-proxy:80
+   }
+   ```
+3. `cd staging && docker compose up -d`, then create a platform admin and a demo store and attach
+   the staging host: `docker exec eco-staging-backend python manage.py attach_domain --store demo
+   --domain staging.eco.atro.in --primary`.
+
+### Releasing through staging
+
+```sh
+cd /opt/eco-commerce && git pull
+cd deploy/eco && for a in backend admin storefront; do ./build.sh $a next; done
+docker buildx stop eco-builder
+cd staging && IMAGE_TAG=next docker compose up -d      # migrations run on staging first
+# check staging; optional load test (docs/operations.md)
+docker compose stop                                    # free the memory again
+for a in backend admin storefront; do docker tag eco-commerce-$a:next eco-commerce-$a:latest; done
+cd .. && docker compose up -d                           # production
 ```
 
 See `docs/operations.md` for the full runbook.

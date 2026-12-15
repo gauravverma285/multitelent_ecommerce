@@ -1,0 +1,178 @@
+# Staging for eco.atro.in on the same shared server (see deploy/eco/README.md, "Staging").
+#
+# A separate compose project ("eco-staging") with its own database, volumes and containers
+# (eco-staging-*). It runs the same images as production, by tag: build the next release with
+# `../build.sh <app> next`, run it here with IMAGE_TAG=next, and only then promote it to
+# production (README). Smaller memory limits than production; no host ports; its proxy joins the
+# existing eco_edge network so the shared Caddy can reach it (behind basic auth).
+#
+#   cd /opt/eco-commerce/deploy/eco/staging && IMAGE_TAG=next docker compose up -d
+name: eco-staging
+
+x-backend: &backend
+  image: eco-commerce-backend:${IMAGE_TAG:-latest}
+  env_file: [.env]
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    DJANGO_SKIP_DOTENV: "1"
+    DATABASE_URL: postgres://commerce_app:${COMMERCE_APP_PASSWORD}@postgres:5432/commerce
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/1
+    JWT_SIGNING_KEY_PATH: /keys/jwt.pem
+    USE_LOCAL_MEDIA: "true"
+    LOCAL_MEDIA_ROOT: /data/media
+    LOCAL_PRIVATE_ROOT: /data/private
+    TRUSTED_PROXY_COUNT: "2"
+    SECURE_SSL_REDIRECT: "false"
+  volumes:
+    - jwtkeys:/keys:ro
+    - media:/data/media
+    - private:/data/private
+  networks: [internal]
+  restart: unless-stopped
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: eco-staging-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set in .env}
+      POSTGRES_DB: postgres
+      COMMERCE_MIGRATOR_PASSWORD: ${COMMERCE_MIGRATOR_PASSWORD:?set in .env}
+      COMMERCE_APP_PASSWORD: ${COMMERCE_APP_PASSWORD:?set in .env}
+    command: ["postgres", "-c", "max_connections=40", "-c", "shared_buffers=48MB"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../../../infra/postgres/init/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+      - ../../../infra/postgres/roles.sql:/docker-entrypoint-initdb.d/roles.sql.inc:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d commerce"]
+      interval: 5s
+      retries: 20
+    networks: [internal]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: eco-staging-redis
+    command: ["redis-server", "--maxmemory", "24mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+    networks: [internal]
+    restart: unless-stopped
+    mem_limit: 48m
+
+  migrate:
+    image: eco-commerce-backend:${IMAGE_TAG:-latest}
+    container_name: eco-staging-migrate
+    env_file: [.env]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DJANGO_SKIP_DOTENV: "1"
+      DATABASE_URL: postgres://commerce_migrator:${COMMERCE_MIGRATOR_PASSWORD}@postgres:5432/commerce
+      REDIS_URL: redis://redis:6379/0
+      JWT_SIGNING_KEY_PATH: /keys/jwt.pem
+    user: root
+    command:
+      - sh
+      - -c
+      - >-
+        (test -f /keys/jwt.pem || python manage.py generate_jwt_keys --path /keys/jwt.pem)
+        && chown app:app /keys/jwt.pem /keys/jwt.pub.pem && chmod 600 /keys/jwt.pem
+        && mkdir -p /data/media /data/private && chown -R app:app /data/media /data/private
+        && python manage.py migrate --noinput
+        && python manage.py sync_store_templates
+    volumes:
+      - jwtkeys:/keys
+      - media:/data/media
+      - private:/data/private
+    networks: [internal]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+    mem_limit: 256m
+
+  backend:
+    <<: *backend
+    container_name: eco-staging-backend
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DJANGO_SKIP_DOTENV: "1"
+      DATABASE_URL: postgres://commerce_app:${COMMERCE_APP_PASSWORD}@postgres:5432/commerce
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      JWT_SIGNING_KEY_PATH: /keys/jwt.pem
+      USE_LOCAL_MEDIA: "true"
+      LOCAL_MEDIA_ROOT: /data/media
+      LOCAL_PRIVATE_ROOT: /data/private
+      TRUSTED_PROXY_COUNT: "2"
+      SECURE_SSL_REDIRECT: "false"
+      WEB_CONCURRENCY: "2"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz').status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 512m
+
+  worker:
+    <<: *backend
+    container_name: eco-staging-worker
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "1"]
+    healthcheck: { disable: true }
+    mem_limit: 320m
+
+  beat:
+    <<: *backend
+    container_name: eco-staging-beat
+    command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule"]
+    healthcheck: { disable: true }
+    mem_limit: 160m
+
+  admin:
+    image: eco-commerce-admin:${IMAGE_TAG:-latest}
+    container_name: eco-staging-admin
+    environment:
+      PLATFORM_CONSOLE_HOSTS: ${PLATFORM_CONSOLE_HOSTS:?set in .env}
+      PORT: "3000"
+    networks: [internal]
+    restart: unless-stopped
+    mem_limit: 192m
+
+  storefront:
+    image: eco-commerce-storefront:${IMAGE_TAG:-latest}
+    container_name: eco-staging-storefront
+    environment:
+      INTERNAL_API_URL: http://backend:8000
+      PORT: "3000"
+    networks: [internal]
+    restart: unless-stopped
+    mem_limit: 192m
+
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: eco-staging-proxy
+    volumes:
+      - ../nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - media:/srv/media:ro
+    networks: [internal, edge]
+    restart: unless-stopped
+    mem_limit: 48m
+    depends_on: [backend, admin, storefront]
+
+networks:
+  internal: { name: eco_staging_internal }
+  edge: { name: eco_edge, external: true }
+
+volumes:
+  pgdata: { name: eco_staging_pgdata }
+  jwtkeys: { name: eco_staging_jwtkeys }
+  media: { name: eco_staging_media }
+  private: { name: eco_staging_private }

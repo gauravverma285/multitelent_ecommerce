@@ -1,0 +1,8 @@
+# /etc/cron.d/eco-commerce: install with `cp crontab.example /etc/cron.d/eco-commerce`.
+# Times are the server's (UTC on this host). Logs go to /var/log/eco-ops.log.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Nightly backup at 20:30 UTC (02:00 IST)
+30 20 * * * root /opt/eco-commerce/deploy/eco/ops/backup.sh >> /var/log/eco-ops.log 2>&1
+# Health check every 5 minutes
+*/5 * * * * root /opt/eco-commerce/deploy/eco/ops/ops-check.sh >> /var/log/eco-ops.log 2>&1

@@ -50,16 +50,36 @@ instead, because reversing can drop data.
 
 ## Backups and restore
 
-- **PostgreSQL:** point-in-time recovery on the managed service (keep at least 14 days), plus a
-  nightly logical dump (`pg_dump -Fc`) to separate storage and account, kept 30 days.
-- **Test the restore monthly:** restore the latest dump into a scratch database, run
-  `python manage.py migrate --check` against it, and confirm RLS survived the restore. This
-  query must return no rows:
+On the shared server (eco.atro.in) backups are host cron jobs; see `deploy/eco/README.md`,
+"Backups and monitoring":
+
+- **Nightly:** database dump, media and private files, and a secrets archive, kept 14 days in
+  `/opt/backups/eco` (root-only), with an optional off-server copy through `rclone`. A backup
+  kept only on the same server does not survive losing that server: configure the off-server
+  copy.
+- **Restore drill:** `deploy/eco/ops/restore-drill.sh` restores the newest dump into a scratch
+  database, checks it and drops it. Run it before launch, then monthly. It checks that RLS
+  survived the restore; this query must return no rows:
   `SELECT relname FROM pg_class WHERE relname LIKE ANY (ARRAY['orders_%','catalog_%','promotions_%']) AND relkind = 'r' AND NOT (relrowsecurity AND relforcerowsecurity);`
-- **Object storage:** enable versioning and replicate to a second region.
+- **Restoring for real** (data loss): stop the app containers
+  (`docker compose stop backend worker beat`), restore with
+  `docker exec -i eco-postgres pg_restore -U postgres -d commerce --clean --if-exists < eco-db-<time>.dump`,
+  unpack `eco-files-<time>.tgz` into the `eco_media` / `eco_private` volumes, then
+  `docker compose up -d`. Keys come from `eco-secrets-<time>.tgz`: data encrypted with lost
+  keys cannot be recovered.
+- **On a managed database** (a later move): use its point-in-time recovery (keep at least 14
+  days) as well as the nightly dump.
 - **Redis** holds no data that cannot be rebuilt (cache, revocation lists with short TTLs). Losing
   it signs nobody out wrongly, but session revocations younger than the access-token lifetime
   (10 min) may be forgotten.
+
+## Monitoring
+
+`deploy/eco/ops/ops-check.sh` runs every 5 minutes and emails the platform owners when a check
+fails (and when it recovers): containers, HTTPS health through Caddy, certificate expiry,
+database, cache, Celery heartbeat (a beat task every minute) and queue length, disk use and
+backups. `manage.py ops_check` runs the application part on its own. Sentry is optional
+(`SENTRY_DSN`).
 
 ## Keys
 
