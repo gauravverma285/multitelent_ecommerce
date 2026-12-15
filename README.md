@@ -112,19 +112,27 @@ IPv6 (`::1`), which can use a different `pg_hba.conf` rule.
    flutter build apk --release --dart-define-from-file=tenants/device.json -PlocalCleartext=true
    ```
 
-   **Push notifications (optional).** Both apps use one Firebase project for the platform. Add
-   its Android app values as `--dart-define`s (or to the `tenants/*.json` file); without them push
-   is off and everything else works. The server needs the project's service-account JSON in
-   `FCM_CREDENTIALS_FILE`.
+   **Push notifications (optional).** Both apps use one Firebase project for the platform. Without
+   its values push is off and everything else works.
 
-   ```sh
-   flutter build apk --release --dart-define=TENANT_HOST=demo.example.com \
-     --dart-define=FIREBASE_PROJECT_ID=... --dart-define=FIREBASE_SENDER_ID=... \
-     --dart-define=FIREBASE_API_KEY=... --dart-define=FIREBASE_APP_ID=1:...:android:...
-   ```
+   - Apps: put the Firebase values in `tenants/firebase.json` in each app (git-ignored; values
+     from that app's `google-services.json`, which itself stays out of the project) and pass it as
+     a second define file:
 
-   `FIREBASE_APP_ID` differs per app (customer and seller each have their own Android app in the
-   Firebase project).
+     ```json
+     { "FIREBASE_PROJECT_ID": "...", "FIREBASE_SENDER_ID": "...",
+       "FIREBASE_APP_ID": "1:...:android:...", "FIREBASE_API_KEY": "AIza..." }
+     ```
+
+     ```sh
+     flutter run -d <device-id> --dart-define-from-file=tenants/device.json --dart-define-from-file=tenants/firebase.json
+     ```
+
+     `FIREBASE_APP_ID` differs per app: customer and seller each have their own Android app in the
+     Firebase project. Push needs the plain package names; the `.local` test builds are not
+     registered in Firebase.
+   - Server: `FCM_CREDENTIALS_FILE` in `backend/.env` points at the service-account JSON, kept
+     outside the repo.
 
 5. **Marketplace (optional, off by default)**
 

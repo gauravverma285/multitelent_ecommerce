@@ -29,6 +29,10 @@ x-backend: &backend
     - jwtkeys:/keys:ro
     - media:/data/media
     - private:/data/private
+    # Push notifications: the Firebase service-account JSON lives outside the repo, in
+    # /opt/eco-commerce-secrets (owned by the image's `app` user, mode 0400). Set
+    # FCM_CREDENTIALS_FILE=/run/secrets/eco/firebase-service-account.json in .env to enable.
+    - /opt/eco-commerce-secrets:/run/secrets/eco:ro
   networks: [internal]
   restart: unless-stopped
   depends_on:

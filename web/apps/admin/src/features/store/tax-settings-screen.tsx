@@ -33,7 +33,7 @@ export function TaxSettingsScreen() {
         title="Tax (GST)"
         description="Issue GST tax invoices. Your prices already include tax: customers pay the same amount, and invoices show how much of it is GST."
       />
-      {q.data ? <TaxForm key={JSON.stringify(q.data)} initial={q.data} /> : <p className="text-sm text-muted-foreground">Loading…</p>}
+      {q.data ? <TaxForm initial={q.data} /> : <p className="text-sm text-muted-foreground">Loading…</p>}
       {q.data?.gst_enabled ? <MissingProducts /> : null}
     </div>
   );
@@ -53,6 +53,8 @@ function TaxForm({ initial }: { initial: adminApi.TaxSettings }) {
   const save = useMutation({
     mutationFn: async () => (await adminApi.settingsTaxPartialUpdate(v)).data,
     onSuccess: (d) => {
+      // Not remounting the form keeps the "saved" message; show the values as the server stored them.
+      setV({ gst_enabled: d.gst_enabled, gstin: d.gstin, legal_name: d.legal_name, address: d.address, shipping_gst_rate: d.shipping_gst_rate, invoice_prefix: d.invoice_prefix });
       qc.setQueryData(KEY, d);
       void qc.invalidateQueries({ queryKey: MISSING });
     },

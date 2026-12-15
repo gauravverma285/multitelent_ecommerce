@@ -67,6 +67,8 @@ test("owner creates a role and invites a staff member who gets only that access"
 test("a deny exception removes access immediately", async ({ page, browser }) => {
   await signIn(page, adminUrl("demo", "/login"), "owner@demo.test", PASSWORD);
   await page.getByRole("link", { name: "Staff", exact: true }).click();
+  await page.getByLabel("Search staff").fill(agentEmail);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("link", { name: agentName }).click();
   await page.getByLabel("Add permission exception").selectOption("support.ticket.view");
   await page.getByRole("button", { name: "Add", exact: true }).click();
@@ -97,6 +99,8 @@ test("disabling a staff member signs them out", async ({ page, browser }) => {
 
   await signIn(page, adminUrl("demo", "/login"), "owner@demo.test", PASSWORD);
   await page.getByRole("link", { name: "Staff", exact: true }).click();
+  await page.getByLabel("Search staff").fill(agentEmail);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("link", { name: agentName }).click();
   await page.getByRole("button", { name: "Disable access" }).click();
   await expect(page.getByRole("button", { name: "Re-enable access" })).toBeVisible();
@@ -122,6 +126,9 @@ test("console: invite platform staff with a limited platform role", async ({ pag
   await page.getByLabel("Email").fill(deskEmail);
   await page.getByLabel(`Support desk ${run}`).check();
   await page.getByRole("button", { name: "Send invitation" }).click();
+  // Search, so the new member is found even when the list has more than one page.
+  await page.getByLabel("Search staff").fill(deskEmail);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByText(deskEmail).first()).toBeVisible();
 
   const link = await latestLinkFor(deskEmail);

@@ -48,3 +48,6 @@ web/e2e/test-results/
 web/e2e/playwright-report/
 backend/media/
 backend/private/
+
+# Firebase app settings (dart-define file, kept out of git; see README "Push notifications")
+mobile/apps/*/tenants/firebase.json
