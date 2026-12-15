@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import hmac
 import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import InvalidToken, MultiFernet
 from django.conf import settings
 from django.db import transaction
 
@@ -17,6 +16,7 @@ from apps.accounts.models import User
 from apps.audit import services as audit
 from apps.payments.gateway import Gateway, RazorpayGateway, SimulatedGateway, simulator_enabled
 from apps.payments.models import Payment, PaymentSettings
+from core import crypto
 from core.tenant_context import require_tenant_id
 
 KEY_ID = re.compile(r"^rzp_(test|live)_[A-Za-z0-9]{6,40}$")
@@ -30,12 +30,8 @@ class PaymentError(Exception):
         self.code, self.detail, self.status, self.fields = code, detail, status, fields or {}
 
 
-def _fernet() -> Fernet:
-    key = settings.PAYMENT_ENCRYPTION_KEY
-    if not key:  # development only; production settings require the key
-        digest = hashlib.sha256(f"payments:{settings.SECRET_KEY}".encode()).digest()
-        key = base64.urlsafe_b64encode(digest).decode()
-    return Fernet(key)
+def _fernet() -> MultiFernet:
+    return crypto.fernet("payment")
 
 
 def encrypt(secret: str) -> str:

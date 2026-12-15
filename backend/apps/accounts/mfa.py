@@ -13,7 +13,6 @@ and single-use. TOTP secrets are Fernet-encrypted at rest; a code is accepted at
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import secrets
 import uuid
@@ -22,7 +21,7 @@ from datetime import UTC, datetime
 
 import jwt
 import pyotp
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import InvalidToken, MultiFernet
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
@@ -30,6 +29,7 @@ from django.utils import timezone
 from apps.accounts.models import MfaRecoveryCode, User
 from apps.accounts.realms import RealmSpec
 from apps.accounts.tokens import _signing_key, _verification_keys
+from core import crypto
 from core.cache import platform_key
 from core.ids import uuid7
 
@@ -46,12 +46,8 @@ class MfaError(Exception):
 # ---------------------------------------------------------------------------
 # Secret encryption
 # ---------------------------------------------------------------------------
-def _fernet() -> Fernet:
-    key = settings.MFA_ENCRYPTION_KEY
-    if not key:
-        digest = hashlib.sha256(f"mfa:{settings.SECRET_KEY}".encode()).digest()
-        key = base64.urlsafe_b64encode(digest).decode()
-    return Fernet(key)
+def _fernet() -> MultiFernet:
+    return crypto.fernet("mfa")
 
 
 def _encrypt(secret: str) -> str:

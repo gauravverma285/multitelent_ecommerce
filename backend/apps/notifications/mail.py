@@ -13,8 +13,6 @@ required with certificate checks, and the connection is pinned to the address th
 
 from __future__ import annotations
 
-import base64
-import hashlib
 import ipaddress
 import logging
 import re
@@ -25,7 +23,7 @@ from dataclasses import dataclass
 from email.utils import formataddr, parseaddr
 from typing import Any
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import InvalidToken, MultiFernet
 from django.conf import settings
 from django.core.cache import cache
 from django.core.mail import EmailMessage, get_connection
@@ -36,6 +34,7 @@ from django.utils import timezone
 
 from apps.audit import services as audit
 from apps.notifications.models import StoreEmailSettings
+from core import crypto
 from core.tenant_context import current_tenant, require_tenant_id
 
 log = logging.getLogger(__name__)
@@ -57,12 +56,8 @@ class EmailSettingsError(Exception):
 # --- secrets -------------------------------------------------------------------------------
 
 
-def _fernet() -> Fernet:
-    key = settings.EMAIL_ENCRYPTION_KEY
-    if not key:  # development only; production settings require the key
-        digest = hashlib.sha256(f"store-email:{settings.SECRET_KEY}".encode()).digest()
-        key = base64.urlsafe_b64encode(digest).decode()
-    return Fernet(key)
+def _fernet() -> MultiFernet:
+    return crypto.fernet("email")
 
 
 def _encrypt(secret: str) -> str:

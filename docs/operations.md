@@ -67,8 +67,20 @@ instead, because reversing can drop data.
 | --- | --- |
 | JWT signing key | Supported. Generate a new key (`manage.py generate_jwt_keys`) with a new `JWT_SIGNING_KEY_ID`. Keep the old public key in `JWT_VERIFICATION_KEYS` for at least the access-token lifetime, then remove it. |
 | `DJANGO_SECRET_KEY` | Rotating it invalidates signed links (unsubscribe links, pending one-time tokens). Plan for it. |
-| `PAYMENT_ENCRYPTION_KEY`, `MFA_ENCRYPTION_KEY` | **Not rotatable yet.** These single Fernet keys encrypt stored Razorpay secrets, seller bank account numbers and MFA secrets. Rotation needs a re-encryption command (`MultiFernet`) that has not been built. Losing either key makes that data unreadable, so back them up in the secret manager. |
+| `PAYMENT_ENCRYPTION_KEY`, `MFA_ENCRYPTION_KEY`, `EMAIL_ENCRYPTION_KEY` | Supported (see below). These Fernet keys encrypt stored Razorpay secrets, seller bank account numbers, MFA secrets and stores' SMTP passwords. Losing a key makes that data unreadable, so back them up with the other secrets. |
 | `ANTHROPIC_API_KEY` | Replace it in the environment and restart the API. Nothing is stored. |
+
+**Rotating an encryption key** (`PAYMENT`, `MFA` or `EMAIL`):
+
+1. Generate a key:
+   `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+2. In the environment, set it as `<NAME>_ENCRYPTION_KEY` and move the previous key to
+   `<NAME>_ENCRYPTION_OLD_KEYS` (comma separated). Restart the API and workers. New values are
+   encrypted with the new key; old values still decrypt.
+3. Run `python manage.py rotate_encryption_keys --dry-run`, then without `--dry-run`. It
+   re-encrypts every stored value in all stores and prints counts only. If it reports unreadable
+   values, a key that encrypted them is missing from `_OLD_KEYS`; nothing was overwritten.
+4. Remove the old key from `<NAME>_ENCRYPTION_OLD_KEYS` and restart.
 
 ## Capacity and performance
 

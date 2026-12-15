@@ -183,10 +183,13 @@ PLATFORM_MFA_REQUIRED_DEFAULT = env.bool("PLATFORM_MFA_REQUIRED_DEFAULT", defaul
 # Fernet key (urlsafe base64, 32 bytes) for encrypting TOTP secrets at rest.
 # If unset, a key is derived from SECRET_KEY (development only; prod requires it).
 MFA_ENCRYPTION_KEY = env("MFA_ENCRYPTION_KEY", default="")
+# Older keys that can still decrypt during a rotation (core.crypto, rotate_encryption_keys).
+MFA_ENCRYPTION_OLD_KEYS = env.list("MFA_ENCRYPTION_OLD_KEYS", default=[])
 MFA_TOKEN_TTL_SECONDS = 300
 # Fernet key for payment-provider secrets at rest (Razorpay key / webhook secrets).
 # If unset, a key is derived from SECRET_KEY (development only; prod requires it).
 PAYMENT_ENCRYPTION_KEY = env("PAYMENT_ENCRYPTION_KEY", default="")
+PAYMENT_ENCRYPTION_OLD_KEYS = env.list("PAYMENT_ENCRYPTION_OLD_KEYS", default=[])
 # Development / CI payment simulator (drives the real signature checks without Razorpay keys).
 # Production refuses to start with it enabled.
 PAYMENTS_SIMULATOR = env.bool("PAYMENTS_SIMULATOR", default=False)
@@ -303,6 +306,7 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@platform.local"
 # Fernet key for stores' own SMTP passwords at rest (apps.notifications.mail).
 # If unset, a key is derived from SECRET_KEY (development only; prod requires it).
 EMAIL_ENCRYPTION_KEY = env("EMAIL_ENCRYPTION_KEY", default="")
+EMAIL_ENCRYPTION_OLD_KEYS = env.list("EMAIL_ENCRYPTION_OLD_KEYS", default=[])
 # Push notifications: Firebase service-account JSON (one project for the platform apps).
 # Empty = pushes are skipped.
 FCM_CREDENTIALS_FILE = env("FCM_CREDENTIALS_FILE", default="")
