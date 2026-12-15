@@ -126,6 +126,79 @@ void main() {
     expect(find.text('My account'), findsOneWidget);
     expect(find.text('Asha'), findsOneWidget);
   });
+
+  testWidgets('deletes the account with the password and signs out', (tester) async {
+    await _signInAndOpenDelete(tester, (204, ''));
+    expect(find.byKey(const Key('delete-submit')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('delete-password')), 'whatever-password');
+    await tester.pump();
+    // Disabled until the person ticks the confirmation.
+    final submit = find.byKey(const Key('delete-submit'));
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('delete-confirm')));
+    await tester.pump();
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Your account is deleted.'), findsOneWidget);
+    expect(find.text('Welcome to Demo Store'), findsOneWidget);
+  });
+
+  testWidgets('a wrong password keeps the account and shows the error', (tester) async {
+    await _signInAndOpenDelete(tester, (
+      400,
+      {'code': 'invalid_credentials', 'detail': 'Password is incorrect.', 'fields': {}},
+    ));
+    await tester.enterText(find.byKey(const Key('delete-password')), 'wrong');
+    await tester.tap(find.byKey(const Key('delete-confirm')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('delete-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Password is incorrect.'), findsOneWidget);
+    expect(find.text('Delete account'), findsOneWidget); // still on the screen
+  });
+}
+
+const _user = {
+  'id': 'u1',
+  'email': 'shopper@example.com',
+  'first_name': 'Asha',
+  'last_name': '',
+  'phone': '',
+  'principal_type': 'customer',
+  'email_verified': true,
+  'created_at': '2026-11-29T00:00:00Z',
+};
+
+Future<void> _signInAndOpenDelete(WidgetTester tester, (int, Object) deleteResponse) async {
+  // A phone-sized screen, tall enough for the account screen's last button.
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    _app({
+      'GET /api/v1/store/bootstrap': (200, _bootstrap),
+      'POST /api/v1/store/auth/login': (
+        200,
+        {
+          'access_token': 'a',
+          'refresh_token': 'r',
+          'token_type': 'Bearer',
+          'expires_in': 600,
+          'user': _user,
+        },
+      ),
+      'POST /api/v1/store/account/delete': deleteResponse,
+    }),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Sign in'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('login-email')), 'shopper@example.com');
+  await tester.enterText(find.byKey(const Key('login-password')), 'whatever-password');
+  await tester.tap(find.byKey(const Key('login-submit')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('account-delete')));
+  await tester.pumpAndSettle();
 }
 
 const _product = {

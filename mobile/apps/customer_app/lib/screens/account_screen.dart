@@ -58,6 +58,12 @@ class AccountScreen extends ConsumerWidget {
             },
             child: const Text('Sign out'),
           ),
+          const SizedBox(height: 8),
+          TextButton(
+            key: const Key('account-delete'),
+            onPressed: () => context.push('/account/delete'),
+            child: const Text('Delete account'),
+          ),
         ],
       ),
     );

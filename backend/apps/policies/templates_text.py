@@ -97,7 +97,14 @@ We do not sell your personal data.
 # How long we keep it
 
 Order and invoice records are kept as long as tax law requires. Other data is kept while your
-account is active. You can ask us to delete your account.
+account is active.
+
+# Deleting your account
+
+You can delete your account yourself: in the app or on our website, sign in, open My account
+and choose Delete account. This removes your name, email address, phone
+number, password, saved addresses, wishlist, cart, reviews and push-notification settings at once.
+Records of orders you placed stay, because tax law requires them.
 
 # Your rights
 

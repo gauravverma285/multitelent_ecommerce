@@ -56,6 +56,10 @@ class PasswordChangeSerializer(serializers.Serializer):
     new_password = serializers.CharField(max_length=256, trim_whitespace=False)
 
 
+class AccountDeleteSerializer(serializers.Serializer):
+    password = serializers.CharField(max_length=256, trim_whitespace=False)
+
+
 class UserSerializer(serializers.ModelSerializer):
     email_verified = serializers.SerializerMethodField()
     mfa_enabled = serializers.BooleanField(read_only=True)

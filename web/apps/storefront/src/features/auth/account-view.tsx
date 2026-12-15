@@ -55,10 +55,13 @@ export function AccountView() {
             <Link className="underline" href="/wishlist">Wishlist</Link>
             <Link className="underline" href="/account/orders">Orders</Link>
           </nav>
-          <div className="pt-2">
+          <div className="flex items-center gap-4 pt-2">
             <Button variant="outline" onClick={signOut} disabled={logout.isPending}>
               Sign out
             </Button>
+            <Link className="text-muted-foreground underline" href="/account/delete">
+              Delete account
+            </Link>
           </div>
         </CardContent>
       </Card>

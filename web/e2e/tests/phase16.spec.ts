@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { PASSWORD, adminUrl, storeUrl } from "./env";
+import { PASSWORD, adminUrl, storeUrl, uniqueEmail } from "./env";
 
 test.describe.configure({ mode: "serial" });
 
@@ -93,4 +93,42 @@ test("the published policy is public and linked from the store footer", async ({
   // Unpublished policies are not served.
   const res = await page.goto(storeUrl("demo", "/policies/shipping"));
   expect(res?.status()).toBe(404);
+});
+
+test("a shopper deletes their account on the website", async ({ page }) => {
+  const email = uniqueEmail("leaver");
+
+  // Signed out, the page explains what happens and asks the person to sign in.
+  await page.goto(storeUrl("demo", "/account/delete"));
+  await expect(page.getByText("We keep the records of orders you placed")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in", exact: true }).last()).toBeVisible();
+
+  await page.goto(storeUrl("demo", "/register"));
+  await page.getByLabel("First name").fill("Leaving");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText(`We sent a verification link to ${email}`)).toBeVisible();
+
+  await page.getByRole("link", { name: "Delete account" }).click();
+  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
+  const submit = page.getByRole("button", { name: "Delete my account" });
+  await page.getByLabel("Your password").fill("not-the-password");
+  await expect(submit).toBeDisabled(); // until the confirmation is ticked
+  await page.getByLabel("I understand this cannot be undone.").check();
+  await submit.click();
+  await expect(page.getByText("Password is incorrect.")).toBeVisible();
+
+  await page.getByLabel("Your password").fill(PASSWORD);
+  await submit.click();
+  await expect(page.getByText("Your account is deleted.")).toBeVisible();
+
+  // The old password no longer signs in.
+  await page.goto(storeUrl("demo", "/login"));
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.goto(storeUrl("demo", "/account"));
+  await expect(page).toHaveURL(/\/login/);
 });

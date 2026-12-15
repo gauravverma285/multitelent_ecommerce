@@ -25,6 +25,14 @@ import type {
 
 import { apiFetch } from '../../http';
 import type { ErrorType } from '../../http';
+export interface AccountDeleteRequest {
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  password: string;
+}
+
 export type AddToCartRequestCustomization = {[key: string]: string};
 
 export interface AddToCartRequest {
@@ -1536,6 +1544,90 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getAccountAddressesDestroyMutationOptions(options), queryClient);
+    }
+
+export type accountDeleteCreateResponse204 = {
+  data: void
+  status: 204
+}
+
+export type accountDeleteCreateResponseSuccess = (accountDeleteCreateResponse204) & {
+  headers: Headers;
+};
+;
+
+export type accountDeleteCreateResponse = (accountDeleteCreateResponseSuccess)
+
+export const getAccountDeleteCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/delete`
+}
+
+/**
+ * Delete the signed-in shopper's account (password required). Orders are kept, anonymised.
+ */
+export const accountDeleteCreate = async (accountDeleteRequest: AccountDeleteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountDeleteCreateResponse> => {
+
+  return apiFetch<accountDeleteCreateResponse>(getAccountDeleteCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(accountDeleteRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountDeleteCreateMutationKey = () => ['accountDeleteCreate'] as const;
+
+export const getAccountDeleteCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDeleteCreate>>, TError,AccountDeleteCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountDeleteCreate>>, TError,AccountDeleteCreateMutationVariables, TContext> => {
+
+const mutationKey = getAccountDeleteCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountDeleteCreate>>, AccountDeleteCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountDeleteCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountDeleteCreateMutationResult = NonNullable<Awaited<ReturnType<typeof accountDeleteCreate>>>
+    export type AccountDeleteCreateMutationBody = AccountDeleteRequest
+    export type AccountDeleteCreateMutationError = ErrorType<unknown>
+    export type AccountDeleteCreateMutationVariables = {data: AccountDeleteRequest}
+
+    /** Delete the signed-in shopper's account (password required). Orders are kept, anonymised. */
+export const useAccountDeleteCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDeleteCreate>>, TError,AccountDeleteCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountDeleteCreate>>,
+        TError,
+        AccountDeleteCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountDeleteCreateMutationOptions(options), queryClient);
     }
 
 export type accountDevicesCreateResponse204 = {

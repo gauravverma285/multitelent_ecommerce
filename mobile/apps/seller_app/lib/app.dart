@@ -179,9 +179,9 @@ class _SellerHomeState extends ConsumerState<SellerHome> {
                     PolicyLinks(
                       onOpen: (kind) {
                         Navigator.of(sheet).pop();
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(builder: (_) => PolicyScreen(kind: kind)),
-                        );
+                        Navigator.of(
+                          context,
+                        ).push(MaterialPageRoute<void>(builder: (_) => PolicyScreen(kind: kind)));
                       },
                     ),
                     if ((ref.read(storeBootstrapProvider).value?.policies ?? const []).isEmpty)

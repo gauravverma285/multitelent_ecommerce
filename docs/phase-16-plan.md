@@ -144,6 +144,14 @@ All of this is in `deploy/eco/ops/`, installed on the server only with approval.
   - answers for the data-safety and content-rating forms, matching what the apps actually collect
     (account email and name, addresses, order history, device push token; no location, no ads);
   - the privacy-policy URL from step 2.
+- **Account deletion** (added during the step: Google Play requires it for apps with in-app
+  sign-up, and the customer app had none):
+  - `POST /api/v1/store/account/delete` with the password. It anonymises the account (name,
+    email, phone, password, MFA, sessions) and deletes addresses, wishlist, cart, push tokens,
+    preferences and reviews. Orders stay, linked to the emptied account, for tax records;
+  - in the customer app (My account → Delete account) and on the web at `/account/delete`,
+    which also works signed out, so the Play listing can link to it;
+  - the privacy-policy draft says how to do it.
 - **Release guide** (`docs/play-store/release-guide.md`):
   - upload key versus Play App Signing;
   - internal testing track first;

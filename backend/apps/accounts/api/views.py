@@ -465,6 +465,27 @@ class CustomerMeView(MeView, StoreAPIView):
     include_permissions = False
 
 
+class CustomerAccountDeleteView(StoreAPIView):
+    """Delete the signed-in shopper's account (password required). Orders are kept, anonymised."""
+
+    throttle_classes: ClassVar[list] = [ScopedRateThrottle]
+    throttle_scope = "auth_password"
+
+    @extend_schema(request=s.AccountDeleteSerializer, responses={204: None})
+    def post(self, request: Request) -> Response:
+        from apps.customers.deletion import AccountDeletionError, delete_customer_account
+
+        data = s.AccountDeleteSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            delete_customer_account(request.user, data.validated_data["password"], request._request)
+        except AccountDeletionError as exc:
+            return problem(400, exc.code, exc.detail)
+        response = Response(status=status.HTTP_204_NO_CONTENT)
+        _clear_auth_cookies(response, REALMS[self.auth_realm])
+        return response
+
+
 # ---------------------------------------------------------------------------
 # Sellers (Phase 9 marketplace)
 # ---------------------------------------------------------------------------

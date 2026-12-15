@@ -83,6 +83,13 @@ class AuthRepository {
     }
   }
 
+  /// Deletes the shopper's account (store namespace only) and clears the tokens on success.
+  /// Throws [ApiException] (for example `invalid_credentials`) and keeps the session otherwise.
+  Future<void> deleteAccount(String password) => _guard(() async {
+    await _client.dio.post<void>(_client.path('/account/delete'), data: {'password': password});
+    await _tokens.clear();
+  });
+
   Future<AppUser> _storeTokens(Map<String, dynamic> data) async {
     await _tokens.write(
       TokenPair(

@@ -90,6 +90,11 @@ urlpatterns = [
         name="auth-password-change",
     ),
     path("api/v1/store/auth/me", auth.CustomerMeView.as_view(), name="auth-me"),
+    path(
+        "api/v1/store/account/delete",
+        auth.CustomerAccountDeleteView.as_view(),
+        name="account-delete",
+    ),
     path("api/v1/store/sitemap", customers.SitemapView.as_view(), name="sitemap"),
     path("api/v1/store/cart", orders.CartView.as_view(), name="cart"),
     path("api/v1/store/marketplace", marketplace.MarketplaceInfoView.as_view(), name="marketplace"),

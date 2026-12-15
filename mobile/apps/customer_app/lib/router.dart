@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'screens/account_screen.dart';
+import 'screens/delete_account_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/order_screens.dart';
 import 'screens/register_screen.dart';
@@ -14,6 +15,7 @@ const _protected = {
   '/account',
   '/account/addresses',
   '/account/notifications',
+  '/account/delete',
   '/wishlist',
   '/cart',
   '/checkout',
@@ -51,6 +53,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/account/notifications',
         builder: (_, _) => const NotificationSettingsScreen(),
       ),
+      GoRoute(path: '/account/delete', builder: (_, _) => const DeleteAccountScreen()),
       GoRoute(path: '/wishlist', builder: (_, _) => const WishlistScreen()),
       GoRoute(
         path: '/policies/:kind',

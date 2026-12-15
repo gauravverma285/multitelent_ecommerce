@@ -124,6 +124,7 @@ class AuthSession(TenantOptionalModel):
         REUSE_DETECTED = "reuse_detected", "Refresh token reuse detected"
         PASSWORD_CHANGED = "password_changed", "Password changed"
         ADMIN = "admin", "Revoked by administrator"
+        ACCOUNT_DELETED = "account_deleted", "Account deleted"
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sessions")
     audience = models.CharField(max_length=20)

@@ -166,6 +166,21 @@ export const AccountAddressesDestroyResponse = zod.void()
 
 
 /**
+ * Delete the signed-in shopper's account (password required). Orders are kept, anonymised.
+ */
+export const accountDeleteCreateBodyPasswordMin = 1;
+export const accountDeleteCreateBodyPasswordMax = 256;
+
+
+
+export const AccountDeleteCreateBody = zod.object({
+  "password": zod.string().min(accountDeleteCreateBodyPasswordMin).max(accountDeleteCreateBodyPasswordMax)
+})
+
+export const AccountDeleteCreateResponse = zod.void()
+
+
+/**
  * Register (or refresh) this device's push token for the signed-in person.
  */
 export const accountDevicesCreateBodyTokenMin = 1;

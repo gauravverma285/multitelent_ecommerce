@@ -15,6 +15,18 @@ val keyProps = Properties().apply {
 // Local test builds only (`-PlocalCleartext=true`): allow plain HTTP to a development backend,
 // use a separate application id and an "(local)" label. Production builds stay HTTPS-only.
 val localCleartext = (project.findProperty("localCleartext") as String?) == "true"
+// White-label release builds for one store (`-PappId=in.example.shop -PappLabel="Example Shop"`).
+// Defaults keep the platform's own id and name. A new app id needs its own Firebase Android app.
+val appIdOverride = (project.findProperty("appId") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+val appLabelOverride = (project.findProperty("appLabel") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+if (appIdOverride != null) {
+    require(Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$").matches(appIdOverride)) {
+        "appId must look like com.example.app, got: $appIdOverride"
+    }
+}
+// Google Play requires new apps and updates to target Android 16 (API 36) from 31 August 2026.
+// Pinned so a Flutter upgrade cannot silently change it; raise it when Play raises the floor.
+val playTargetSdk = 36
 
 android {
     namespace = "com.commerceplatform.customer_app"
@@ -27,19 +39,17 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.commerceplatform.customer_app"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        applicationId = appIdOverride ?: "com.commerceplatform.customer_app"
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = maxOf(playTargetSdk, flutter.targetSdkVersion)
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["appLabel"] = if (localCleartext) "Shop (local)" else "Shop"
+        manifestPlaceholders["appLabel"] =
+            (appLabelOverride ?: "Shop") + if (localCleartext) " (local)" else ""
         manifestPlaceholders["usesCleartextTraffic"] = localCleartext.toString()
         if (localCleartext) {
             applicationIdSuffix = ".local"

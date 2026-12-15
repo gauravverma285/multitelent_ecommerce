@@ -39,6 +39,12 @@ class SessionController extends AsyncNotifier<AppUser?> {
     state = AsyncData(user);
   }
 
+  /// Deletes the account on the server (which also drops this phone's push token) and signs out.
+  Future<void> deleteAccount(String password) async {
+    await ref.read(authRepositoryProvider).deleteAccount(password);
+    state = const AsyncData(null);
+  }
+
   Future<void> logout() async {
     // Stop pushes to this phone first, while the session can still authenticate the call.
     await ref.read(pushRegistrationProvider).unregister();

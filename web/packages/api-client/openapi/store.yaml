@@ -81,6 +81,24 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/store/account/delete:
+    post:
+      operationId: account_delete_create
+      description: Delete the signed-in shopper's account (password required). Orders
+        are kept, anonymised.
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeleteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/store/account/devices:
     post:
       operationId: account_devices_create
@@ -1373,6 +1391,15 @@ paths:
           description: ''
 components:
   schemas:
+    AccountDeleteRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+      - password
     AddToCartRequest:
       type: object
       properties:
