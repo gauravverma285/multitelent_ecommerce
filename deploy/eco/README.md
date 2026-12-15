@@ -72,6 +72,7 @@ the Caddyfile, then validate and reload as above. With wildcard DNS no DNS chang
 | `ANTHROPIC_API_KEY` | optional, AI assistant |
 | `FCM_CREDENTIALS_FILE` | optional, push notifications: path **inside the backend and worker containers** to the Firebase service-account JSON. Put the JSON in `/opt/eco-commerce-secrets/` on the host (owned by the container's `app` user, mode 0400; compose mounts that folder read-only at `/run/secrets/eco`) and set `/run/secrets/eco/firebase-service-account.json`. Unset = no pushes. |
 | `OPS_ALERT_EMAILS`, `OPS_ALERT_PREFIX` | optional, operations alerts (`ops/ops-check.sh`): recipients (comma separated; default: the active platform owners) and a subject prefix such as `[eco.atro.in]`. |
+| `SECURE_HSTS_INCLUDE_SUBDOMAINS` | optional, default `false`. HSTS is sent for one year on every host. Set `true` only when every subdomain of every store domain serves HTTPS. |
 
 ## Backups and monitoring (`ops/`)
 

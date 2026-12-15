@@ -8,7 +8,9 @@ PUBLIC_URL_SCHEME = "https"
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
 SECURE_REDIRECT_EXEMPT = [r"^healthz$", r"^readyz$"]
 SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=31536000)
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+# Off by default: stores use their own custom domains, and includeSubDomains on a store's apex
+# domain would force HTTPS on every other subdomain the store owner runs (mail, blog, ...).
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False)
 SECURE_HSTS_PRELOAD = env.bool("SECURE_HSTS_PRELOAD", default=False)
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
@@ -46,6 +48,7 @@ if PAYMENTS_SIMULATOR:  # noqa: F405
 #   protected by the double-submit X-CSRF-Token check in the auth layer (see ADR 0002).
 # - security.W021: HSTS preload is opt-in (SECURE_HSTS_PRELOAD=true) once the domain owner has
 #   confirmed every subdomain serves HTTPS; preloading is hard to undo.
+# - security.W005: includeSubDomains is opt-in (SECURE_HSTS_INCLUDE_SUBDOMAINS=true), see above.
 # - drf_spectacular.W001: operationId clashes only exist in the combined schema; the published
 #   per-namespace schemas (scripts/export_openapi.sh) are generated strictly in CI.
 SILENCED_SYSTEM_CHECKS = [
@@ -53,6 +56,7 @@ SILENCED_SYSTEM_CHECKS = [
     "security.W003",
     "drf_spectacular.W001",
     *([] if SECURE_HSTS_PRELOAD else ["security.W021"]),
+    *([] if SECURE_HSTS_INCLUDE_SUBDOMAINS else ["security.W005"]),
 ]
 
 # Optional error reporting: set SENTRY_DSN to enable. No personal data is sent.

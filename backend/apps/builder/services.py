@@ -328,6 +328,14 @@ def upload_image(actor: User, upload: Any) -> MediaAsset:
             probe.verify()
         img = Image.open(io.BytesIO(data))
         fmt = img.format
+    except Image.DecompressionBombError as exc:
+        # The header claims far more pixels than any real photo (a "decompression bomb").
+        raise BuilderError(
+            "too_large",
+            f"Images can be at most {MAX_DIMENSION}px wide or tall.",
+            400,
+            {"file": "Too large."},
+        ) from exc
     except (UnidentifiedImageError, OSError, SyntaxError) as exc:
         raise BuilderError(
             "not_an_image", "Upload a JPEG, PNG, WebP or GIF image.", 400, {"file": "Not an image."}

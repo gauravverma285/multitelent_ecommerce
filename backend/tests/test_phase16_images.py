@@ -109,3 +109,46 @@ def test_backfill_command_is_idempotent(
     out = io.StringIO()
     call_command("build_image_variants", "--store", "alpha", stdout=out)
     assert "Built 0, already done 1" in out.getvalue()
+
+
+def _png_claiming(w: int, h: int) -> bytes:
+    """A tiny PNG whose header claims ``w`` x ``h`` pixels (a decompression bomb's signature)."""
+    import struct
+    import zlib
+
+    buf = io.BytesIO()
+    Image.new("L", (1, 1)).save(buf, "PNG")
+    data = bytearray(buf.getvalue())
+    ihdr = 8  # after the signature: length(4) type(4) data(13) crc(4)
+    data[ihdr + 8 : ihdr + 16] = struct.pack(">II", w, h)
+    crc = zlib.crc32(bytes(data[ihdr + 4 : ihdr + 21]))
+    data[ihdr + 21 : ihdr + 25] = struct.pack(">I", crc)
+    return bytes(data)
+
+
+@pytest.mark.parametrize("size", [(7000, 10), (20000, 20000)])
+def test_oversized_and_bomb_images_are_refused(client, tenant_a, size) -> None:
+    token = owner(client)
+    r = call(
+        client,
+        "post",
+        "/media",
+        token,
+        {"file": SimpleUploadedFile("bomb.png", _png_claiming(*size), content_type="image/png")},
+        fmt="multipart",
+    )
+    # Refused cleanly (DRF's ImageField or the upload service), never a server error.
+    assert r.status_code == 400, r.content
+    assert "file" in r.json()["fields"]
+    with tenant_context(tenant_a.tenant):
+        assert not MediaAsset.objects.exists()
+
+
+def test_upload_service_refuses_a_bomb_on_its_own(tenant_a) -> None:
+    from apps.builder.services import BuilderError, upload_image
+
+    with tenant_context(tenant_a.tenant):
+        bomb = SimpleUploadedFile("bomb.png", _png_claiming(20000, 20000), content_type="image/png")
+        with pytest.raises(BuilderError) as exc:
+            upload_image(tenant_a.owner, bomb)
+        assert exc.value.code == "too_large"

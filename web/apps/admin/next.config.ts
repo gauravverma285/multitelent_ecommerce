@@ -18,6 +18,15 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // A narrow policy that cannot break scripts or payments: no plugins, no <base> hijacking, and
+  // framing limited as X-Frame-Options already says (for browsers that only read CSP).
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  },
+  // Browsers ignore HSTS over plain HTTP, so this is harmless in development. No
+  // includeSubDomains: stores' custom domains may have HTTP-only subdomains.
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
 ];
 
 const config: NextConfig = {

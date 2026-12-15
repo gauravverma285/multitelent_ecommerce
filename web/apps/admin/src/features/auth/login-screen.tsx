@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
   FormField,
+  safeLocalPath,
 } from "@platform/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -31,7 +32,7 @@ const COPY: Record<Surface, { title: string; description: string }> = {
 
 /** Only allow same-app relative redirects (prevents open redirects). */
 function safeNext(raw: string | null): string {
-  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+  return safeLocalPath(raw, "/");
 }
 
 export function LoginScreen({ surface }: { surface: Surface }) {

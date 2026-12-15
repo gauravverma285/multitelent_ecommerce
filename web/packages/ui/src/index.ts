@@ -11,6 +11,7 @@ export {
 export { FormField, type FormFieldProps } from "./components/form-field";
 export { Input } from "./components/input";
 export { Label } from "./components/label";
+export { safeLocalPath } from "./lib/safe-path";
 export { cn } from "./lib/utils";
 export {
   Badge,

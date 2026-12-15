@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiError } from "@platform/api-client/http";
+import { safeLocalPath } from "@platform/ui";
 import { getAuthMeRetrieveQueryKey, useAuthMeRetrieve } from "@platform/api-client/store";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -33,5 +34,5 @@ export function applyFieldErrors(
 }
 
 export function safeNext(raw: string | null): string {
-  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/account";
+  return safeLocalPath(raw, "/account");
 }
