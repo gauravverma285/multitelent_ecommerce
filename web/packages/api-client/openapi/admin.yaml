@@ -1173,6 +1173,159 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/admin/catalog/imports:
+    get:
+      operationId: catalog_imports_list
+      description: Upload a CSV (checked in the background), review the dry run, then
+        apply it.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedImportJobList'
+          description: ''
+    post:
+      operationId: catalog_imports_create
+      description: Upload a CSV (checked in the background), review the dry run, then
+        apply it.
+      tags:
+      - catalog
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FileUploadRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJob'
+          description: ''
+  /api/v1/admin/catalog/imports/{id}:
+    get:
+      operationId: catalog_imports_retrieve
+      description: Upload a CSV (checked in the background), review the dry run, then
+        apply it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this import job.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJob'
+          description: ''
+  /api/v1/admin/catalog/imports/{id}/apply:
+    post:
+      operationId: catalog_imports_apply_create
+      description: Upload a CSV (checked in the background), review the dry run, then
+        apply it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this import job.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJob'
+          description: ''
+  /api/v1/admin/catalog/imports/{id}/errors:
+    get:
+      operationId: catalog_imports_errors_retrieve
+      description: Upload a CSV (checked in the background), review the dry run, then
+        apply it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this import job.
+        required: true
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/v1/admin/catalog/imports/export:
+    get:
+      operationId: catalog_imports_export_retrieve
+      description: Every product, one row per variant. Re-importing an unchanged file
+        changes nothing.
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/v1/admin/catalog/imports/template:
+    get:
+      operationId: catalog_imports_template_retrieve
+      description: An empty file with every column this store's attributes allow.
+      tags:
+      - catalog
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
   /api/v1/admin/catalog/products:
     get:
       operationId: catalog_products_list
@@ -4397,18 +4550,6 @@ paths:
           description: No response body
 components:
   schemas:
-    ActionEnum:
-      enum:
-      - activate
-      - archive
-      - delete
-      - draft
-      type: string
-      description: |-
-        * `activate` - activate
-        * `archive` - archive
-        * `delete` - delete
-        * `draft` - draft
     ActorTypeEnum:
       enum:
       - user
@@ -4886,6 +5027,18 @@ components:
     BlankEnum:
       enum:
       - ''
+    BulkActionEnum:
+      enum:
+      - activate
+      - archive
+      - delete
+      - draft
+      type: string
+      description: |-
+        * `activate` - activate
+        * `archive` - archive
+        * `delete` - delete
+        * `draft` - draft
     BulkRequest:
       type: object
       properties:
@@ -4897,7 +5050,7 @@ components:
           maxItems: 200
           minItems: 1
         action:
-          $ref: '#/components/schemas/ActionEnum'
+          $ref: '#/components/schemas/BulkActionEnum'
       required:
       - action
       - ids
@@ -5840,6 +5993,125 @@ components:
       - supply
       - tax
       - taxable
+    ImportError:
+      type: object
+      properties:
+        row:
+          type: integer
+        column:
+          type: string
+        message:
+          type: string
+      required:
+      - column
+      - message
+      - row
+    ImportJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ImportJobStatusEnum'
+        filename:
+          type: string
+        row_count:
+          type: integer
+        summary:
+          $ref: '#/components/schemas/ImportSummary'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportResult'
+        problem:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        applied_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - applied_at
+      - created_at
+      - filename
+      - finished_at
+      - id
+      - problem
+      - results
+      - row_count
+      - status
+      - summary
+    ImportJobStatusEnum:
+      enum:
+      - checking
+      - ready
+      - applying
+      - done
+      - failed
+      type: string
+      description: |-
+        * `checking` - Checking
+        * `ready` - Ready to apply
+        * `applying` - Applying
+        * `done` - Done
+        * `failed` - Failed
+    ImportResult:
+      type: object
+      properties:
+        handle:
+          type: string
+        rows:
+          type: array
+          items:
+            type: integer
+        name:
+          type: string
+        action:
+          $ref: '#/components/schemas/ImportResultActionEnum'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportError'
+      required:
+      - action
+      - errors
+      - handle
+      - name
+      - rows
+    ImportResultActionEnum:
+      enum:
+      - create
+      - update
+      - unchanged
+      - error
+      type: string
+      description: |-
+        * `create` - create
+        * `update` - update
+        * `unchanged` - unchanged
+        * `error` - error
+    ImportSummary:
+      type: object
+      properties:
+        create:
+          type: integer
+          default: 0
+        update:
+          type: integer
+          default: 0
+        unchanged:
+          type: integer
+          default: 0
+        error:
+          type: integer
+          default: 0
     Level:
       type: object
       properties:
@@ -6852,6 +7124,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Document'
+    PaginatedImportJobList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportJob'
     PaginatedMediaList:
       type: object
       required:

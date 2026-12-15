@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 
 from django.contrib.postgres.search import SearchQuery, SearchRank
 from django.db.models import Case, Count, F, IntegerField, Prefetch, Q, QuerySet, When
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
 from rest_framework import mixins, parsers, permissions, serializers, status
@@ -17,13 +17,14 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.accounts.api.base import StoreAPIView, TenantAdminModelViewSet
-from apps.catalog import services
+from apps.catalog import csv_io, imports, services
 from apps.catalog.attributes import display_value
 from apps.catalog.models import (
     Attribute,
     Category,
     CustomizationField,
     Document,
+    ImportJob,
     Product,
     ProductFile,
     ProductMedia,
@@ -1390,3 +1391,128 @@ class PublicProductView(_Public):
             "promotion": badges_for([product]).get(product.pk),
         }
         return Response(PublicProductDetailSerializer(body).data)
+
+
+# ---------------------------------------------------------------------------
+# CSV export / import (Phase 11)
+# ---------------------------------------------------------------------------
+class ImportErrorSerializer(serializers.Serializer):
+    row = serializers.IntegerField()
+    column = serializers.CharField(allow_blank=True)
+    message = serializers.CharField()
+
+
+class ImportResultSerializer(serializers.Serializer):
+    handle = serializers.CharField()
+    rows = serializers.ListField(child=serializers.IntegerField())
+    name = serializers.CharField(allow_blank=True)
+    action = serializers.ChoiceField(choices=["create", "update", "unchanged", "error"])
+    errors = ImportErrorSerializer(many=True)
+
+
+class ImportSummarySerializer(serializers.Serializer):
+    create = serializers.IntegerField(default=0)
+    update = serializers.IntegerField(default=0)
+    unchanged = serializers.IntegerField(default=0)
+    error = serializers.IntegerField(default=0)
+
+
+class ImportJobSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    status = serializers.ChoiceField(choices=ImportJob.Status.choices)
+    filename = serializers.CharField()
+    row_count = serializers.IntegerField()
+    summary = ImportSummarySerializer()
+    results = ImportResultSerializer(many=True)
+    problem = serializers.CharField(allow_blank=True)
+    created_at = serializers.DateTimeField()
+    applied_at = serializers.DateTimeField(allow_null=True)
+    finished_at = serializers.DateTimeField(allow_null=True)
+
+
+def _csv_response(rows: Any, filename: str) -> HttpResponse:
+    resp = HttpResponse("".join(csv_io.write_csv(rows)), content_type="text/csv; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return resp
+
+
+class ProductImportViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, TenantAdminModelViewSet
+):
+    """Upload a CSV (checked in the background), review the dry run, then apply it."""
+
+    pagination_class = SmallPagePagination
+    serializer_class = ImportJobSerializer
+    parser_classes: ClassVar[list] = [parsers.MultiPartParser, parsers.JSONParser]
+    action_permissions: ClassVar[dict[str, str]] = {
+        "list": "catalog.product.import",
+        "retrieve": "catalog.product.import",
+        "create": "catalog.product.import",
+        "apply": "catalog.product.import",
+        "errors": "catalog.product.import",
+        "template": "catalog.product.import",
+        "export": "catalog.product.export",
+    }
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]
+        return ImportJob.objects.defer("content")
+
+    def list(self, request: Request) -> Response:
+        page = self.paginate_queryset(self.get_queryset())
+        data = [imports.public(j, with_results=False) for j in page or []]
+        return self.get_paginated_response(ImportJobSerializer(data, many=True).data)
+
+    def retrieve(self, request: Request, pk: str | None = None) -> Response:
+        return Response(ImportJobSerializer(imports.public(self.get_object())).data)
+
+    @extend_schema(
+        request={"multipart/form-data": FileUploadSerializer}, responses={201: ImportJobSerializer}
+    )
+    def create(self, request: Request) -> Response:
+        data = FileUploadSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        f = data.validated_data["file"]
+        if f.size > csv_io.MAX_BYTES:
+            raise ApiError(
+                "The file is larger than 5 MB. Split it into smaller files.", "too_large", 400
+            )
+        try:
+            job = imports.create_job(request.user, f.name, f.read())
+        except services.CatalogError as exc:
+            _raise(exc)
+        job.refresh_from_db()  # the check may already have run (eager tasks in development)
+        return Response(ImportJobSerializer(imports.public(job)).data, status=201)
+
+    @extend_schema(request=None, responses={200: ImportJobSerializer})
+    @action(detail=True, methods=["post"])
+    def apply(self, request: Request, pk: str | None = None) -> Response:
+        try:
+            job = imports.apply_job(request.user, self.get_object())
+        except services.CatalogError as exc:
+            _raise(exc)
+        job.refresh_from_db()
+        return Response(ImportJobSerializer(imports.public(job)).data)
+
+    @extend_schema(responses={(200, "text/csv"): OpenApiTypes.STR})
+    @action(detail=True, methods=["get"])
+    def errors(self, request: Request, pk: str | None = None) -> HttpResponse:
+        job = self.get_object()
+        return _csv_response(csv_io.error_rows(job.results), f"import-errors-{str(job.pk)[:8]}.csv")
+
+    @extend_schema(responses={(200, "text/csv"): OpenApiTypes.STR})
+    @action(detail=False, methods=["get"])
+    def template(self, request: Request) -> HttpResponse:
+        """An empty file with every column this store's attributes allow."""
+        return _csv_response([csv_io.header()], "products-template.csv")
+
+    @extend_schema(responses={(200, "text/csv"): OpenApiTypes.STR})
+    @action(detail=False, methods=["get"])
+    def export(self, request: Request) -> HttpResponse:
+        """Every product, one row per variant. Re-importing an unchanged file changes nothing."""
+        from apps.audit import services as audit
+
+        rows = list(csv_io.export_rows())
+        audit.record(
+            "catalog.products_exported", actor=request.user, changes={"rows": len(rows) - 1}
+        )
+        return _csv_response(rows, "products.csv")

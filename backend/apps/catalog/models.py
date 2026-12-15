@@ -403,3 +403,35 @@ class ProductFile(TenantOwnedModel):
     class Meta:
         db_table = "catalog_product_file"
         ordering = ["created_at"]
+
+
+# ---------------------------------------------------------------------------
+# CSV import (Phase 11)
+# ---------------------------------------------------------------------------
+class ImportJob(TenantOwnedModel):
+    """A product CSV upload: checked first (dry run), then applied in the background."""
+
+    class Status(models.TextChoices):
+        CHECKING = "checking", "Checking"
+        READY = "ready", "Ready to apply"
+        APPLYING = "applying", "Applying"
+        DONE = "done", "Done"
+        FAILED = "failed", "Failed"
+
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.CHECKING)
+    filename = models.CharField(max_length=255)
+    content = models.TextField()  # the uploaded CSV (at most 5 MB, UTF-8)
+    row_count = models.PositiveIntegerField(default=0)
+    # {"create": n, "update": n, "unchanged": n, "error": n} (products)
+    summary = models.JSONField(default=dict, blank=True)
+    # One entry per product: {"handle", "rows": [..], "action", "name", "errors": [{row, column,
+    # message}]}. Recomputed by the apply step with what actually happened.
+    results = models.JSONField(default=list, blank=True)
+    problem = models.CharField(max_length=500, blank=True)  # a file-level error
+    created_by_id = models.UUIDField(null=True, blank=True)
+    applied_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "catalog_import_job"
+        ordering = ["-created_at"]

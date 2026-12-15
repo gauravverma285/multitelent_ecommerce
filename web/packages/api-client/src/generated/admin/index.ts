@@ -26,22 +26,6 @@ import type {
 import { apiFetch } from '../../http';
 import type { ErrorType } from '../../http';
 /**
- * * `activate` - activate
- * * `archive` - archive
- * * `delete` - delete
- * * `draft` - draft
- */
-export type ActionEnum = typeof ActionEnum[keyof typeof ActionEnum];
-
-
-export const ActionEnum = {
-  activate: 'activate',
-  archive: 'archive',
-  delete: 'delete',
-  draft: 'draft',
-} as const;
-
-/**
  * * `user` - User
  * * `system` - System
  * * `anonymous` - Anonymous
@@ -410,13 +394,29 @@ export const BlankEnum = {
   '': '',
 } as const;
 
+/**
+ * * `activate` - activate
+ * * `archive` - archive
+ * * `delete` - delete
+ * * `draft` - draft
+ */
+export type BulkActionEnum = typeof BulkActionEnum[keyof typeof BulkActionEnum];
+
+
+export const BulkActionEnum = {
+  activate: 'activate',
+  archive: 'archive',
+  delete: 'delete',
+  draft: 'draft',
+} as const;
+
 export interface BulkRequest {
   /**
      * @minItems 1
      * @maxItems 200
      */
   ids: string[];
-  action: ActionEnum;
+  action: BulkActionEnum;
 }
 
 export interface BulkResult {
@@ -1036,6 +1036,76 @@ export interface GstRow {
   tax: string;
 }
 
+export interface ImportError {
+  row: number;
+  column: string;
+  message: string;
+}
+
+/**
+ * * `checking` - Checking
+ * * `ready` - Ready to apply
+ * * `applying` - Applying
+ * * `done` - Done
+ * * `failed` - Failed
+ */
+export type ImportJobStatusEnum = typeof ImportJobStatusEnum[keyof typeof ImportJobStatusEnum];
+
+
+export const ImportJobStatusEnum = {
+  checking: 'checking',
+  ready: 'ready',
+  applying: 'applying',
+  done: 'done',
+  failed: 'failed',
+} as const;
+
+export interface ImportSummary {
+  create?: number;
+  update?: number;
+  unchanged?: number;
+  error?: number;
+}
+
+/**
+ * * `create` - create
+ * * `update` - update
+ * * `unchanged` - unchanged
+ * * `error` - error
+ */
+export type ImportResultActionEnum = typeof ImportResultActionEnum[keyof typeof ImportResultActionEnum];
+
+
+export const ImportResultActionEnum = {
+  create: 'create',
+  update: 'update',
+  unchanged: 'unchanged',
+  error: 'error',
+} as const;
+
+export interface ImportResult {
+  handle: string;
+  rows: number[];
+  name: string;
+  action: ImportResultActionEnum;
+  errors: ImportError[];
+}
+
+export interface ImportJob {
+  id: string;
+  status: ImportJobStatusEnum;
+  filename: string;
+  row_count: number;
+  summary: ImportSummary;
+  results: ImportResult[];
+  problem: string;
+  created_at: string;
+  /** @nullable */
+  applied_at: string | null;
+  /** @nullable */
+  finished_at: string | null;
+}
+
 export interface Level {
   location: string;
   location_name: string;
@@ -1520,6 +1590,15 @@ export interface PaginatedDocumentList {
   /** @nullable */
   previous?: string | null;
   results: Document[];
+}
+
+export interface PaginatedImportJobList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: ImportJob[];
 }
 
 export interface PaginatedMediaList {
@@ -3462,6 +3541,13 @@ export type CatalogAttributesApplicableListParams = {
 };
 
 export type CatalogDocumentsListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+};
+
+export type CatalogImportsListParams = {
   /** A page number within the paginated result set. */
   page?: number;
   /** Number of results to return per page. */
@@ -8637,6 +8723,748 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getCatalogDocumentsDestroyMutationOptions(options), queryClient);
     }
+
+export type catalogImportsListResponse200 = {
+  data: PaginatedImportJobList
+  status: 200
+}
+
+export type catalogImportsListResponseSuccess = (catalogImportsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogImportsListResponse = (catalogImportsListResponseSuccess)
+
+export const getCatalogImportsListUrl = (params?: CatalogImportsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/catalog/imports?${stringifiedParams}` : `/api/v1/admin/catalog/imports`
+}
+
+/**
+ * Upload a CSV (checked in the background), review the dry run, then apply it.
+ */
+export const catalogImportsList = async (params?: CatalogImportsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<catalogImportsListResponse> => {
+
+  return apiFetch<catalogImportsListResponse>(getCatalogImportsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogImportsListQueryKey = (params?: CatalogImportsListParams,) => {
+    return [
+    `/api/v1/admin/catalog/imports`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCatalogImportsListQueryOptions = <TData = Awaited<ReturnType<typeof catalogImportsList>>, TError = ErrorType<unknown>>(params?: CatalogImportsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogImportsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogImportsList>>> = ({ signal }) => catalogImportsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogImportsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogImportsListQueryResult = NonNullable<Awaited<ReturnType<typeof catalogImportsList>>>
+export type CatalogImportsListQueryError = ErrorType<unknown>
+
+
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsList<TData = Awaited<ReturnType<typeof catalogImportsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  CatalogImportsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportsList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsList<TData = Awaited<ReturnType<typeof catalogImportsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogImportsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportsList>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsList<TData = Awaited<ReturnType<typeof catalogImportsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogImportsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsList<TData = Awaited<ReturnType<typeof catalogImportsList>>, TError = ErrorType<unknown>>(
+ params?: CatalogImportsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogImportsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogImportsCreateResponse201 = {
+  data: ImportJob
+  status: 201
+}
+
+export type catalogImportsCreateResponseSuccess = (catalogImportsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type catalogImportsCreateResponse = (catalogImportsCreateResponseSuccess)
+
+export const getCatalogImportsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/catalog/imports`
+}
+
+/**
+ * Upload a CSV (checked in the background), review the dry run, then apply it.
+ */
+export const catalogImportsCreate = async (fileUploadRequest: FileUploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<catalogImportsCreateResponse> => {
+    const formData = new FormData();
+formData.append(`file`, fileUploadRequest.file);
+
+  return apiFetch<catalogImportsCreateResponse>(getCatalogImportsCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getCatalogImportsCreateMutationKey = () => ['catalogImportsCreate'] as const;
+
+export const getCatalogImportsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogImportsCreate>>, TError,CatalogImportsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogImportsCreate>>, TError,CatalogImportsCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogImportsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogImportsCreate>>, CatalogImportsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  catalogImportsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogImportsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogImportsCreate>>>
+    export type CatalogImportsCreateMutationBody = FileUploadRequest
+    export type CatalogImportsCreateMutationError = ErrorType<unknown>
+    export type CatalogImportsCreateMutationVariables = {data: FileUploadRequest}
+
+    /** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export const useCatalogImportsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogImportsCreate>>, TError,CatalogImportsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogImportsCreate>>,
+        TError,
+        CatalogImportsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogImportsCreateMutationOptions(options), queryClient);
+    }
+
+export type catalogImportsRetrieveResponse200 = {
+  data: ImportJob
+  status: 200
+}
+
+export type catalogImportsRetrieveResponseSuccess = (catalogImportsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogImportsRetrieveResponse = (catalogImportsRetrieveResponseSuccess)
+
+export const getCatalogImportsRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/imports/${id}`
+}
+
+/**
+ * Upload a CSV (checked in the background), review the dry run, then apply it.
+ */
+export const catalogImportsRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogImportsRetrieveResponse> => {
+
+  return apiFetch<catalogImportsRetrieveResponse>(getCatalogImportsRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogImportsRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/catalog/imports/${id}`
+    ] as const;
+    }
+
+
+export const getCatalogImportsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogImportsRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogImportsRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogImportsRetrieve>>> = ({ signal }) => catalogImportsRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogImportsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogImportsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogImportsRetrieve>>>
+export type CatalogImportsRetrieveQueryError = ErrorType<unknown>
+
+
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsRetrieve<TData = Awaited<ReturnType<typeof catalogImportsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsRetrieve<TData = Awaited<ReturnType<typeof catalogImportsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsRetrieve<TData = Awaited<ReturnType<typeof catalogImportsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsRetrieve<TData = Awaited<ReturnType<typeof catalogImportsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogImportsRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogImportsApplyCreateResponse200 = {
+  data: ImportJob
+  status: 200
+}
+
+export type catalogImportsApplyCreateResponseSuccess = (catalogImportsApplyCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogImportsApplyCreateResponse = (catalogImportsApplyCreateResponseSuccess)
+
+export const getCatalogImportsApplyCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/imports/${id}/apply`
+}
+
+/**
+ * Upload a CSV (checked in the background), review the dry run, then apply it.
+ */
+export const catalogImportsApplyCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogImportsApplyCreateResponse> => {
+
+  return apiFetch<catalogImportsApplyCreateResponse>(getCatalogImportsApplyCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogImportsApplyCreateMutationKey = () => ['catalogImportsApplyCreate'] as const;
+
+export const getCatalogImportsApplyCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogImportsApplyCreate>>, TError,CatalogImportsApplyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogImportsApplyCreate>>, TError,CatalogImportsApplyCreateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogImportsApplyCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogImportsApplyCreate>>, CatalogImportsApplyCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  catalogImportsApplyCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogImportsApplyCreateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogImportsApplyCreate>>>
+
+    export type CatalogImportsApplyCreateMutationError = ErrorType<unknown>
+    export type CatalogImportsApplyCreateMutationVariables = {id: string}
+
+    /** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export const useCatalogImportsApplyCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogImportsApplyCreate>>, TError,CatalogImportsApplyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogImportsApplyCreate>>,
+        TError,
+        CatalogImportsApplyCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogImportsApplyCreateMutationOptions(options), queryClient);
+    }
+
+export type catalogImportsErrorsRetrieveResponse200 = {
+  data: string
+  status: 200
+}
+
+export type catalogImportsErrorsRetrieveResponseSuccess = (catalogImportsErrorsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogImportsErrorsRetrieveResponse = (catalogImportsErrorsRetrieveResponseSuccess)
+
+export const getCatalogImportsErrorsRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/catalog/imports/${id}/errors`
+}
+
+/**
+ * Upload a CSV (checked in the background), review the dry run, then apply it.
+ */
+export const catalogImportsErrorsRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<catalogImportsErrorsRetrieveResponse> => {
+
+  return apiFetch<catalogImportsErrorsRetrieveResponse>(getCatalogImportsErrorsRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogImportsErrorsRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/catalog/imports/${id}/errors`
+    ] as const;
+    }
+
+
+export const getCatalogImportsErrorsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogImportsErrorsRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>> = ({ signal }) => catalogImportsErrorsRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogImportsErrorsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>>
+export type CatalogImportsErrorsRetrieveQueryError = ErrorType<unknown>
+
+
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsErrorsRetrieve<TData = Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsErrorsRetrieve<TData = Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsErrorsRetrieve<TData = Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Upload a CSV (checked in the background), review the dry run, then apply it. */
+export function useCatalogImportsErrorsRetrieve<TData = Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsErrorsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogImportsErrorsRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogImportsExportRetrieveResponse200 = {
+  data: string
+  status: 200
+}
+
+export type catalogImportsExportRetrieveResponseSuccess = (catalogImportsExportRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogImportsExportRetrieveResponse = (catalogImportsExportRetrieveResponseSuccess)
+
+export const getCatalogImportsExportRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/catalog/imports/export`
+}
+
+/**
+ * Every product, one row per variant. Re-importing an unchanged file changes nothing.
+ */
+export const catalogImportsExportRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<catalogImportsExportRetrieveResponse> => {
+
+  return apiFetch<catalogImportsExportRetrieveResponse>(getCatalogImportsExportRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogImportsExportRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/catalog/imports/export`
+    ] as const;
+    }
+
+
+export const getCatalogImportsExportRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogImportsExportRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogImportsExportRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogImportsExportRetrieve>>> = ({ signal }) => catalogImportsExportRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogImportsExportRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogImportsExportRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogImportsExportRetrieve>>>
+export type CatalogImportsExportRetrieveQueryError = ErrorType<unknown>
+
+
+/** Every product, one row per variant. Re-importing an unchanged file changes nothing. */
+export function useCatalogImportsExportRetrieve<TData = Awaited<ReturnType<typeof catalogImportsExportRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsExportRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportsExportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportsExportRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Every product, one row per variant. Re-importing an unchanged file changes nothing. */
+export function useCatalogImportsExportRetrieve<TData = Awaited<ReturnType<typeof catalogImportsExportRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsExportRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportsExportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportsExportRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Every product, one row per variant. Re-importing an unchanged file changes nothing. */
+export function useCatalogImportsExportRetrieve<TData = Awaited<ReturnType<typeof catalogImportsExportRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Every product, one row per variant. Re-importing an unchanged file changes nothing. */
+export function useCatalogImportsExportRetrieve<TData = Awaited<ReturnType<typeof catalogImportsExportRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogImportsExportRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type catalogImportsTemplateRetrieveResponse200 = {
+  data: string
+  status: 200
+}
+
+export type catalogImportsTemplateRetrieveResponseSuccess = (catalogImportsTemplateRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type catalogImportsTemplateRetrieveResponse = (catalogImportsTemplateRetrieveResponseSuccess)
+
+export const getCatalogImportsTemplateRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/catalog/imports/template`
+}
+
+/**
+ * An empty file with every column this store's attributes allow.
+ */
+export const catalogImportsTemplateRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<catalogImportsTemplateRetrieveResponse> => {
+
+  return apiFetch<catalogImportsTemplateRetrieveResponse>(getCatalogImportsTemplateRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogImportsTemplateRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/catalog/imports/template`
+    ] as const;
+    }
+
+
+export const getCatalogImportsTemplateRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogImportsTemplateRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>> = ({ signal }) => catalogImportsTemplateRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogImportsTemplateRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>>
+export type CatalogImportsTemplateRetrieveQueryError = ErrorType<unknown>
+
+
+/** An empty file with every column this store's attributes allow. */
+export function useCatalogImportsTemplateRetrieve<TData = Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** An empty file with every column this store's attributes allow. */
+export function useCatalogImportsTemplateRetrieve<TData = Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** An empty file with every column this store's attributes allow. */
+export function useCatalogImportsTemplateRetrieve<TData = Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** An empty file with every column this store's attributes allow. */
+export function useCatalogImportsTemplateRetrieve<TData = Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportsTemplateRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogImportsTemplateRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type catalogProductsListResponse200 = {
   data: PaginatedProductListList

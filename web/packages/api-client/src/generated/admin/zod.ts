@@ -1466,6 +1466,198 @@ export const CatalogDocumentsDestroyParams = zod.object({
 export const CatalogDocumentsDestroyResponse = zod.void()
 
 
+/**
+ * Upload a CSV (checked in the background), review the dry run, then apply it.
+ */
+export const CatalogImportsListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.')
+})
+
+export const catalogImportsListResponseResultsItemSummaryCreateDefault = 0;
+export const catalogImportsListResponseResultsItemSummaryUpdateDefault = 0;
+export const catalogImportsListResponseResultsItemSummaryUnchangedDefault = 0;
+export const catalogImportsListResponseResultsItemSummaryErrorDefault = 0;
+
+export const CatalogImportsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['checking', 'ready', 'applying', 'done', 'failed']).describe('* `checking` - Checking\n* `ready` - Ready to apply\n* `applying` - Applying\n* `done` - Done\n* `failed` - Failed'),
+  "filename": zod.string(),
+  "row_count": zod.int(),
+  "summary": zod.object({
+  "create": zod.int().default(catalogImportsListResponseResultsItemSummaryCreateDefault),
+  "update": zod.int().default(catalogImportsListResponseResultsItemSummaryUpdateDefault),
+  "unchanged": zod.int().default(catalogImportsListResponseResultsItemSummaryUnchangedDefault),
+  "error": zod.int().default(catalogImportsListResponseResultsItemSummaryErrorDefault)
+}),
+  "results": zod.array(zod.object({
+  "handle": zod.string(),
+  "rows": zod.array(zod.int()),
+  "name": zod.string(),
+  "action": zod.enum(['create', 'update', 'unchanged', 'error']).describe('* `create` - create\n* `update` - update\n* `unchanged` - unchanged\n* `error` - error'),
+  "errors": zod.array(zod.object({
+  "row": zod.int(),
+  "column": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "problem": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullable()
+}))
+})
+
+
+/**
+ * Upload a CSV (checked in the background), review the dry run, then apply it.
+ */
+export const CatalogImportsCreateBody = zod.object({
+  "file": zod.instanceof(Blob)
+})
+
+export const catalogImportsCreateResponseSummaryCreateDefault = 0;
+export const catalogImportsCreateResponseSummaryUpdateDefault = 0;
+export const catalogImportsCreateResponseSummaryUnchangedDefault = 0;
+export const catalogImportsCreateResponseSummaryErrorDefault = 0;
+
+export const CatalogImportsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['checking', 'ready', 'applying', 'done', 'failed']).describe('* `checking` - Checking\n* `ready` - Ready to apply\n* `applying` - Applying\n* `done` - Done\n* `failed` - Failed'),
+  "filename": zod.string(),
+  "row_count": zod.int(),
+  "summary": zod.object({
+  "create": zod.int().default(catalogImportsCreateResponseSummaryCreateDefault),
+  "update": zod.int().default(catalogImportsCreateResponseSummaryUpdateDefault),
+  "unchanged": zod.int().default(catalogImportsCreateResponseSummaryUnchangedDefault),
+  "error": zod.int().default(catalogImportsCreateResponseSummaryErrorDefault)
+}),
+  "results": zod.array(zod.object({
+  "handle": zod.string(),
+  "rows": zod.array(zod.int()),
+  "name": zod.string(),
+  "action": zod.enum(['create', 'update', 'unchanged', 'error']).describe('* `create` - create\n* `update` - update\n* `unchanged` - unchanged\n* `error` - error'),
+  "errors": zod.array(zod.object({
+  "row": zod.int(),
+  "column": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "problem": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullable()
+})
+
+
+/**
+ * Upload a CSV (checked in the background), review the dry run, then apply it.
+ */
+export const CatalogImportsRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this import job.')
+})
+
+export const catalogImportsRetrieveResponseSummaryCreateDefault = 0;
+export const catalogImportsRetrieveResponseSummaryUpdateDefault = 0;
+export const catalogImportsRetrieveResponseSummaryUnchangedDefault = 0;
+export const catalogImportsRetrieveResponseSummaryErrorDefault = 0;
+
+export const CatalogImportsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['checking', 'ready', 'applying', 'done', 'failed']).describe('* `checking` - Checking\n* `ready` - Ready to apply\n* `applying` - Applying\n* `done` - Done\n* `failed` - Failed'),
+  "filename": zod.string(),
+  "row_count": zod.int(),
+  "summary": zod.object({
+  "create": zod.int().default(catalogImportsRetrieveResponseSummaryCreateDefault),
+  "update": zod.int().default(catalogImportsRetrieveResponseSummaryUpdateDefault),
+  "unchanged": zod.int().default(catalogImportsRetrieveResponseSummaryUnchangedDefault),
+  "error": zod.int().default(catalogImportsRetrieveResponseSummaryErrorDefault)
+}),
+  "results": zod.array(zod.object({
+  "handle": zod.string(),
+  "rows": zod.array(zod.int()),
+  "name": zod.string(),
+  "action": zod.enum(['create', 'update', 'unchanged', 'error']).describe('* `create` - create\n* `update` - update\n* `unchanged` - unchanged\n* `error` - error'),
+  "errors": zod.array(zod.object({
+  "row": zod.int(),
+  "column": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "problem": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullable()
+})
+
+
+/**
+ * Upload a CSV (checked in the background), review the dry run, then apply it.
+ */
+export const CatalogImportsApplyCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this import job.')
+})
+
+export const catalogImportsApplyCreateResponseSummaryCreateDefault = 0;
+export const catalogImportsApplyCreateResponseSummaryUpdateDefault = 0;
+export const catalogImportsApplyCreateResponseSummaryUnchangedDefault = 0;
+export const catalogImportsApplyCreateResponseSummaryErrorDefault = 0;
+
+export const CatalogImportsApplyCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "status": zod.enum(['checking', 'ready', 'applying', 'done', 'failed']).describe('* `checking` - Checking\n* `ready` - Ready to apply\n* `applying` - Applying\n* `done` - Done\n* `failed` - Failed'),
+  "filename": zod.string(),
+  "row_count": zod.int(),
+  "summary": zod.object({
+  "create": zod.int().default(catalogImportsApplyCreateResponseSummaryCreateDefault),
+  "update": zod.int().default(catalogImportsApplyCreateResponseSummaryUpdateDefault),
+  "unchanged": zod.int().default(catalogImportsApplyCreateResponseSummaryUnchangedDefault),
+  "error": zod.int().default(catalogImportsApplyCreateResponseSummaryErrorDefault)
+}),
+  "results": zod.array(zod.object({
+  "handle": zod.string(),
+  "rows": zod.array(zod.int()),
+  "name": zod.string(),
+  "action": zod.enum(['create', 'update', 'unchanged', 'error']).describe('* `create` - create\n* `update` - update\n* `unchanged` - unchanged\n* `error` - error'),
+  "errors": zod.array(zod.object({
+  "row": zod.int(),
+  "column": zod.string(),
+  "message": zod.string()
+}))
+})),
+  "problem": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullable()
+})
+
+
+/**
+ * Upload a CSV (checked in the background), review the dry run, then apply it.
+ */
+export const CatalogImportsErrorsRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this import job.')
+})
+
+export const CatalogImportsErrorsRetrieveResponse = zod.unknown()
+
+
+/**
+ * Every product, one row per variant. Re-importing an unchanged file changes nothing.
+ */
+export const CatalogImportsExportRetrieveResponse = zod.unknown()
+
+
+/**
+ * An empty file with every column this store's attributes allow.
+ */
+export const CatalogImportsTemplateRetrieveResponse = zod.unknown()
+
+
 export const CatalogProductsListQueryParams = zod.object({
   "category": zod.uuid().optional(),
   "page": zod.int().optional(),

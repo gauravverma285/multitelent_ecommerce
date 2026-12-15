@@ -39,6 +39,7 @@ router.register("builder/subscribers", builder.SubscriberViewSet, basename="buil
 router.register("catalog/categories", catalog.CategoryViewSet, basename="catalog-category")
 router.register("catalog/attributes", catalog.AttributeViewSet, basename="catalog-attribute")
 router.register("catalog/documents", catalog.DocumentViewSet, basename="catalog-document")
+router.register("catalog/imports", catalog.ProductImportViewSet, basename="catalog-import")
 router.register("catalog/products", catalog.ProductViewSet, basename="catalog-product")
 router.register("inventory/locations", inventory.LocationViewSet, basename="inventory-location")
 router.register("inventory/stock", inventory.StockViewSet, basename="inventory-stock")
