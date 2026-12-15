@@ -3,7 +3,9 @@
 Status date: 2026-12-15. Scope as planned in [phase-11-plan.md](phase-11-plan.md). Deployed to
 eco.atro.in on 2026-12-15 with the owner's approval (commit cd572d1), with push notifications
 enabled: all nine Phase 11 migrations applied, the Celery worker obtains a Firebase access token,
-and the other sites on the shared server answered as before.
+and the other sites on the shared server answered as before. The release APKs built for
+eco.atro.in (with their own launcher icons) were installed on the owner's phone; after sign-in the
+customer app registered its device on production and a test push from the server arrived.
 
 ## Verification
 
