@@ -10,6 +10,7 @@ from apps.customers import api as customers
 from apps.marketplace import api as marketplace
 from apps.notifications.api import views as notifications
 from apps.orders import api as orders
+from apps.policies.api import PublicPolicyView
 from apps.promotions import api as promotions
 from apps.tenancy.api.views import StoreBootstrapView
 
@@ -37,6 +38,7 @@ urlpatterns = [
     ),
     path("api/v1/store/bootstrap", StoreBootstrapView.as_view(), name="bootstrap"),
     path("api/v1/store/pages/<slug:slug>", PublicPageView.as_view(), name="page"),
+    path("api/v1/store/policies/<str:kind>", PublicPolicyView.as_view(), name="policy"),
     path("api/v1/store/newsletter", NewsletterView.as_view(), name="newsletter"),
     path(
         "api/v1/store/catalog/categories",

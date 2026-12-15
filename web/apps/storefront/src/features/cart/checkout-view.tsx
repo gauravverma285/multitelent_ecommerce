@@ -202,11 +202,32 @@ export function CheckoutView() {
         {place.error && !Object.keys(fieldErrors).length ? <p role="alert" className="text-red-700">{apiErrorText(place.error)}</p> : null}
         {place.error && Object.keys(fieldErrors).length ? <p role="alert" className="text-red-700">Please check the highlighted fields.</p> : null}
         {payError ? <p role="alert" className="text-red-700">{payError}</p> : null}
+        <PolicyConsent policies={store.policies} />
         <button type="submit" disabled={place.isPending || c.problems.length > 0}
           className="rounded-md bg-primary px-4 py-2.5 font-medium text-primary-foreground disabled:opacity-50">
           {place.isPending ? "Placing order…" : payMethod === "cod" ? "Place order" : `Pay ${formatMoney(c.total, currency)}`}
         </button>
       </aside>
     </form>
+  );
+}
+
+/** "By placing this order you agree to ..." with the store's published terms and refund policy. */
+function PolicyConsent({ policies }: { policies: { kind: string; title: string }[] }) {
+  const linked = policies.filter((p) => p.kind === "terms" || p.kind === "refund");
+  if (!linked.length) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      By placing this order you agree to the{" "}
+      {linked.map((p, i) => (
+        <span key={p.kind}>
+          {i > 0 ? " and the " : ""}
+          <Link href={`/policies/${p.kind}`} target="_blank" className="underline">
+            {p.title}
+          </Link>
+        </span>
+      ))}
+      .
+    </p>
   );
 }

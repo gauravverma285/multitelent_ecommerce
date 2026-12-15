@@ -9,6 +9,7 @@ from rest_framework.response import Response
 
 from apps.accounts.api.base import StoreAPIView
 from apps.modules.services import enabled_module_codes
+from apps.policies import services as policy_services
 
 
 class BrandingSerializer(serializers.Serializer):
@@ -27,10 +28,16 @@ class PublicTenantSerializer(serializers.Serializer):
     timezone = serializers.CharField()
 
 
+class PolicyLinkSerializer(serializers.Serializer):
+    kind = serializers.CharField()
+    title = serializers.CharField()
+
+
 class StoreBootstrapSerializer(serializers.Serializer):
     tenant = PublicTenantSerializer()
     branding = BrandingSerializer()
     modules = serializers.ListField(child=serializers.CharField())
+    policies = PolicyLinkSerializer(many=True)
 
 
 # Defaults until the store publishes a theme in the page builder.
@@ -73,6 +80,8 @@ class StoreBootstrapView(StoreAPIView):
                 },
                 "branding": {"store_name": tenant.name, **_branding()},
                 "modules": sorted(enabled_module_codes()),
+                # Published store policies, for footer and checkout links (Phase 16).
+                "policies": policy_services.public_list(),
             }
         )
         response["Cache-Control"] = "public, max-age=60"

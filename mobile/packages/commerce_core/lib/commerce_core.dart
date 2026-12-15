@@ -9,6 +9,7 @@ export 'src/auth/token_store.dart';
 export 'src/config/tenant_config.dart';
 export 'src/models/models.dart';
 export 'src/orders.dart';
+export 'src/policies.dart';
 export 'src/providers.dart';
 export 'src/push.dart';
 export 'src/repositories.dart';

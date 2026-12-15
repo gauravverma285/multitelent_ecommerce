@@ -3480,6 +3480,113 @@ paths:
                 items:
                   $ref: '#/components/schemas/Permission'
           description: ''
+  /api/v1/admin/policies:
+    get:
+      operationId: policies_list
+      tags:
+      - policies
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PolicySummary'
+          description: ''
+  /api/v1/admin/policies/{kind}:
+    get:
+      operationId: policies_retrieve
+      parameters:
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - policies
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+          description: ''
+    put:
+      operationId: policies_update
+      parameters:
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - policies
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+          description: ''
+  /api/v1/admin/policies/{kind}/publish:
+    post:
+      operationId: policies_publish_create
+      parameters:
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - policies
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyPublishRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+          description: ''
+  /api/v1/admin/policies/{kind}/template:
+    get:
+      operationId: policies_template_retrieve
+      parameters:
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - policies
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyTemplate'
+          description: ''
   /api/v1/admin/pos/context:
     get:
       operationId: pos_context_retrieve
@@ -8151,6 +8258,111 @@ components:
       - limit
       - resource
       - used
+    Policy:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/PolicyKindEnum'
+        title:
+          type: string
+        body:
+          type: string
+        published:
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        placeholders:
+          type: array
+          items:
+            type: string
+      required:
+      - body
+      - kind
+      - placeholders
+      - published
+      - published_at
+      - title
+      - updated_at
+    PolicyKindEnum:
+      enum:
+      - terms
+      - privacy
+      - refund
+      - shipping
+      type: string
+      description: |-
+        * `terms` - Terms and conditions
+        * `privacy` - Privacy policy
+        * `refund` - Refund and returns policy
+        * `shipping` - Shipping policy
+    PolicyPublishRequest:
+      type: object
+      properties:
+        published:
+          type: boolean
+      required:
+      - published
+    PolicySummary:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/PolicyKindEnum'
+        label:
+          type: string
+        exists:
+          type: boolean
+        title:
+          type: string
+        published:
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        placeholders:
+          type: array
+          items:
+            type: string
+      required:
+      - exists
+      - kind
+      - label
+      - placeholders
+      - published
+      - published_at
+      - title
+      - updated_at
+    PolicyTemplate:
+      type: object
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+      required:
+      - body
+      - title
+    PolicyWriteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 51000
+      required:
+      - body
+      - title
     PosContext:
       type: object
       properties:

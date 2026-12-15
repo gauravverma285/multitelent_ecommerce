@@ -25,6 +25,7 @@ export { DEFAULT_THEME, FONTS, contrastText, fontStylesheetUrl, safeColor, theme
 export { safeHref, safeImage, sectionStyle } from "./style";
 export { ProductCard, formatPrice, priceLabel } from "./components/catalog";
 export { catalogQueries, pickedSlugs, type CatalogQuery } from "./catalog-queries";
+export { PolicyInline, PolicyText, parsePolicyText, type PolicyBlock } from "./policy-text";
 
 /** Section type -> renderer. Must cover every type registered in apps/builder/sections.py. */
 export const RENDERERS: Record<string, ComponentType<SectionProps>> = {

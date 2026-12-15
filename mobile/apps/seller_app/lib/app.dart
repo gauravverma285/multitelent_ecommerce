@@ -165,6 +165,36 @@ class _SellerHomeState extends ConsumerState<SellerHome> {
                 .push(MaterialPageRoute<void>(builder: (_) => const NotificationSettingsScreen())),
           ),
           IconButton(
+            key: const Key('seller-policies'),
+            tooltip: 'Store policies',
+            icon: const Icon(Icons.policy_outlined),
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              builder: (sheet) => SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const ListTile(title: Text('Store policies')),
+                    PolicyLinks(
+                      onOpen: (kind) {
+                        Navigator.of(sheet).pop();
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => PolicyScreen(kind: kind)),
+                        );
+                      },
+                    ),
+                    if ((ref.read(storeBootstrapProvider).value?.policies ?? const []).isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        child: Text('The store has not published any policies yet.'),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
             onPressed: () => ref.read(sessionProvider.notifier).logout(),

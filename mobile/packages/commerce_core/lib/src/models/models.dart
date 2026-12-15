@@ -62,6 +62,7 @@ class StoreBootstrap {
     required this.locale,
     required this.branding,
     required this.modules,
+    this.policies = const [],
   });
 
   factory StoreBootstrap.fromJson(Map<String, dynamic> json) {
@@ -74,6 +75,10 @@ class StoreBootstrap {
       locale: tenant['locale'] as String,
       branding: StoreBranding.fromJson(json['branding'] as Map<String, dynamic>),
       modules: (json['modules'] as List).cast<String>().toSet(),
+      policies: [
+        for (final p in (json['policies'] as List?) ?? const [])
+          PolicyLink.fromJson(p as Map<String, dynamic>),
+      ],
     );
   }
 
@@ -85,5 +90,18 @@ class StoreBootstrap {
   final StoreBranding branding;
   final Set<String> modules;
 
+  /// Published store policies (terms, privacy, refund, shipping), in display order.
+  final List<PolicyLink> policies;
+
   bool hasModule(String code) => modules.contains(code);
+}
+
+class PolicyLink {
+  const PolicyLink({required this.kind, required this.title});
+
+  factory PolicyLink.fromJson(Map<String, dynamic> json) =>
+      PolicyLink(kind: json['kind'] as String, title: json['title'] as String);
+
+  final String kind;
+  final String title;
 }

@@ -52,6 +52,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const NotificationSettingsScreen(),
       ),
       GoRoute(path: '/wishlist', builder: (_, _) => const WishlistScreen()),
+      GoRoute(
+        path: '/policies/:kind',
+        builder: (_, state) => PolicyScreen(kind: state.pathParameters['kind']!),
+      ),
       GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
       GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
       GoRoute(path: '/checkout', builder: (_, _) => const CheckoutScreen()),

@@ -722,6 +722,11 @@ export interface PatchedQuantityRequest {
   quantity?: number;
 }
 
+export interface PolicyLink {
+  kind: string;
+  title: string;
+}
+
 export interface PromotionBadge {
   label: string;
   /** @nullable */
@@ -776,6 +781,13 @@ export interface PublicPage {
   content: unknown;
   theme: unknown;
   version: number;
+}
+
+export interface PublicPolicy {
+  kind: string;
+  title: string;
+  body: string;
+  updated_at: string;
 }
 
 export interface PublicProductCard {
@@ -1028,6 +1040,7 @@ export interface StoreBootstrap {
   tenant: PublicTenant;
   branding: Branding;
   modules: string[];
+  policies: PolicyLink[];
 }
 
 export interface TokenRequest {
@@ -6839,6 +6852,119 @@ export const usePaymentsRazorpayWebhookCreate = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getPaymentsRazorpayWebhookCreateMutationOptions(options), queryClient);
     }
+
+export type policiesRetrieveResponse200 = {
+  data: PublicPolicy
+  status: 200
+}
+
+export type policiesRetrieveResponseSuccess = (policiesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type policiesRetrieveResponse = (policiesRetrieveResponseSuccess)
+
+export const getPoliciesRetrieveUrl = (kind: string,) => {
+
+
+
+
+  return `/api/v1/store/policies/${kind}`
+}
+
+/**
+ * A published policy. Drafts are never exposed.
+ */
+export const policiesRetrieve = async (kind: string, options?: Parameters<typeof apiFetch>[1]): Promise<policiesRetrieveResponse> => {
+
+  return apiFetch<policiesRetrieveResponse>(getPoliciesRetrieveUrl(kind),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPoliciesRetrieveQueryKey = (kind: string,) => {
+    return [
+    `/api/v1/store/policies/${kind}`
+    ] as const;
+    }
+
+
+export const getPoliciesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof policiesRetrieve>>, TError = ErrorType<unknown>>(kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPoliciesRetrieveQueryKey(kind);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof policiesRetrieve>>> = ({ signal }) => policiesRetrieve(kind, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: kind !== null && kind !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PoliciesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof policiesRetrieve>>>
+export type PoliciesRetrieveQueryError = ErrorType<unknown>
+
+
+/** A published policy. Drafts are never exposed. */
+export function usePoliciesRetrieve<TData = Awaited<ReturnType<typeof policiesRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof policiesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof policiesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** A published policy. Drafts are never exposed. */
+export function usePoliciesRetrieve<TData = Awaited<ReturnType<typeof policiesRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof policiesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof policiesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** A published policy. Drafts are never exposed. */
+export function usePoliciesRetrieve<TData = Awaited<ReturnType<typeof policiesRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** A published policy. Drafts are never exposed. */
+export function usePoliciesRetrieve<TData = Awaited<ReturnType<typeof policiesRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPoliciesRetrieveQueryOptions(kind,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type sellersRetrieveResponse200 = {
   data: PublicSeller

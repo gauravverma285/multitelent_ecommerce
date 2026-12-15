@@ -274,6 +274,15 @@ export function Footer({ settings: s, ctx }: SectionProps) {
             </div>
           ))}
         </div>
+        {ctx.policies?.length ? (
+          <nav aria-label="Store policies" className="cp-row cp-footer-policies">
+            {ctx.policies.map((p) => (
+              <Link key={p.kind} href={`/policies/${p.kind}`} ctx={ctx}>
+                {p.title}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         <div className="cp-row" style={{ justifyContent: "space-between" }}>
           <small className="cp-muted">{str(s.copyright)}</small>
           <span className="cp-row">

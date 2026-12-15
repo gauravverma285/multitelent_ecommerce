@@ -88,6 +88,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onPressed: () => context.replace('/register'),
                 child: const Text('Create an account'),
               ),
+              const SizedBox(height: 16),
+              PolicyLinks(compact: true, onOpen: (kind) => context.push('/policies/$kind')),
             ],
           ),
         ),

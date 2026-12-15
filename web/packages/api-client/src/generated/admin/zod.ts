@@ -6652,6 +6652,89 @@ export const PermissionsListResponseItem = zod.object({
 export const PermissionsListResponse = zod.array(PermissionsListResponseItem)
 
 
+export const PoliciesListResponseItem = zod.object({
+  "kind": zod.enum(['terms', 'privacy', 'refund', 'shipping']).describe('* `terms` - Terms and conditions\n* `privacy` - Privacy policy\n* `refund` - Refund and returns policy\n* `shipping` - Shipping policy'),
+  "label": zod.string(),
+  "exists": zod.boolean(),
+  "title": zod.string(),
+  "published": zod.boolean(),
+  "updated_at": zod.iso.datetime({"offset":true}).nullable(),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "placeholders": zod.array(zod.string())
+})
+export const PoliciesListResponse = zod.array(PoliciesListResponseItem)
+
+
+export const PoliciesRetrieveParams = zod.object({
+  "kind": zod.string()
+})
+
+export const PoliciesRetrieveResponse = zod.object({
+  "kind": zod.enum(['terms', 'privacy', 'refund', 'shipping']).describe('* `terms` - Terms and conditions\n* `privacy` - Privacy policy\n* `refund` - Refund and returns policy\n* `shipping` - Shipping policy'),
+  "title": zod.string(),
+  "body": zod.string(),
+  "published": zod.boolean(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "placeholders": zod.array(zod.string())
+})
+
+
+export const PoliciesUpdateParams = zod.object({
+  "kind": zod.string()
+})
+
+export const policiesUpdateBodyTitleMax = 200;
+
+export const policiesUpdateBodyBodyMax = 51000;
+
+
+
+export const PoliciesUpdateBody = zod.object({
+  "title": zod.string().max(policiesUpdateBodyTitleMax),
+  "body": zod.string().max(policiesUpdateBodyBodyMax)
+})
+
+export const PoliciesUpdateResponse = zod.object({
+  "kind": zod.enum(['terms', 'privacy', 'refund', 'shipping']).describe('* `terms` - Terms and conditions\n* `privacy` - Privacy policy\n* `refund` - Refund and returns policy\n* `shipping` - Shipping policy'),
+  "title": zod.string(),
+  "body": zod.string(),
+  "published": zod.boolean(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "placeholders": zod.array(zod.string())
+})
+
+
+export const PoliciesPublishCreateParams = zod.object({
+  "kind": zod.string()
+})
+
+export const PoliciesPublishCreateBody = zod.object({
+  "published": zod.boolean()
+})
+
+export const PoliciesPublishCreateResponse = zod.object({
+  "kind": zod.enum(['terms', 'privacy', 'refund', 'shipping']).describe('* `terms` - Terms and conditions\n* `privacy` - Privacy policy\n* `refund` - Refund and returns policy\n* `shipping` - Shipping policy'),
+  "title": zod.string(),
+  "body": zod.string(),
+  "published": zod.boolean(),
+  "updated_at": zod.iso.datetime({"offset":true}),
+  "published_at": zod.iso.datetime({"offset":true}).nullable(),
+  "placeholders": zod.array(zod.string())
+})
+
+
+export const PoliciesTemplateRetrieveParams = zod.object({
+  "kind": zod.string()
+})
+
+export const PoliciesTemplateRetrieveResponse = zod.object({
+  "title": zod.string(),
+  "body": zod.string()
+})
+
+
 export const PosContextRetrieveResponse = zod.object({
   "locations": zod.array(zod.object({
   "id": zod.uuid(),

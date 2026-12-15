@@ -8,11 +8,13 @@ export function BuilderPage({
   storeName,
   currency,
   catalog,
+  policies = [],
 }: {
   page: PublishedPage;
   storeName: string;
   currency: string;
   catalog: CatalogData;
+  policies?: { kind: string; title: string }[];
 }) {
   const fonts = fontStylesheetUrl(page.theme);
   return (
@@ -21,7 +23,7 @@ export function BuilderPage({
       <PageView
         content={page.content}
         theme={page.theme}
-        ctx={{ storeName, editing: false, newsletterEndpoint: "/api/v1/store/newsletter", currency, catalog }}
+        ctx={{ storeName, editing: false, newsletterEndpoint: "/api/v1/store/newsletter", currency, catalog, policies }}
       />
     </>
   );

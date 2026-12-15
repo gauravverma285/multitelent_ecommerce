@@ -107,6 +107,21 @@ export function getSeller(slug: string, host: string) {
   return serverGet<PublicSeller>(`/api/v1/store/sellers/${slug}`, host);
 }
 
+export interface PublicPolicy {
+  kind: string;
+  title: string;
+  body: string;
+  updated_at: string;
+}
+
+const POLICY_KINDS = new Set(["terms", "privacy", "refund", "shipping"]);
+
+/** A published store policy (Phase 16). Drafts are never served. */
+export function getPolicy(kind: string, host: string) {
+  if (!POLICY_KINDS.has(kind)) return Promise.resolve({ status: 404, data: null });
+  return serverGet<PublicPolicy>(`/api/v1/store/policies/${kind}`, host);
+}
+
 export function getSitemap(host: string) {
   return serverGet<{ entries: { path: string; updated_at: string }[] }>("/api/v1/store/sitemap", host, 15000);
 }

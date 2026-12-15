@@ -1232,7 +1232,11 @@ export const BootstrapRetrieveResponse = zod.object({
   "primary_color": zod.string(),
   "secondary_color": zod.string()
 }),
-  "modules": zod.array(zod.string())
+  "modules": zod.array(zod.string()),
+  "policies": zod.array(zod.object({
+  "kind": zod.string(),
+  "title": zod.string()
+}))
 })
 
 
@@ -2657,6 +2661,21 @@ export const PagesRetrieveResponse = zod.object({
  * Razorpay → us. Authenticated by the webhook signature over the raw body (no session).
  */
 export const PaymentsRazorpayWebhookCreateResponse = zod.unknown()
+
+
+/**
+ * A published policy. Drafts are never exposed.
+ */
+export const PoliciesRetrieveParams = zod.object({
+  "kind": zod.string()
+})
+
+export const PoliciesRetrieveResponse = zod.object({
+  "kind": zod.string(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
 
 
 export const SellersRetrieveParams = zod.object({

@@ -61,6 +61,11 @@ export async function StoreShell({ children, query = "" }: { children: ReactNode
           <Link href="/search">All products</Link>
           <Link href="/account">My account</Link>
           <Link href="/wishlist">Wishlist</Link>
+          {(store?.policies ?? []).map((p) => (
+            <Link key={p.kind} href={`/policies/${p.kind}`}>
+              {p.title}
+            </Link>
+          ))}
         </div>
       </footer>
     </>

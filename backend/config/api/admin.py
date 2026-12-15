@@ -13,6 +13,7 @@ from apps.inventory import api as inventory
 from apps.marketplace import api as marketplace
 from apps.notifications.api import views as notifications
 from apps.orders import api as orders
+from apps.policies import api as policies
 from apps.pos import api as pos
 from apps.promotions import api as promotions
 from apps.rbac.api import (
@@ -142,6 +143,18 @@ urlpatterns = [
         name="email-settings-test",
     ),
     path("api/v1/admin/settings/tax", tax.TaxSettingsView.as_view(), name="tax-settings"),
+    path("api/v1/admin/policies", policies.PolicyListView.as_view(), name="policies"),
+    path("api/v1/admin/policies/<str:kind>", policies.PolicyDetailView.as_view(), name="policy"),
+    path(
+        "api/v1/admin/policies/<str:kind>/publish",
+        policies.PolicyPublishView.as_view(),
+        name="policy-publish",
+    ),
+    path(
+        "api/v1/admin/policies/<str:kind>/template",
+        policies.PolicyTemplateView.as_view(),
+        name="policy-template",
+    ),
     path(
         "api/v1/admin/tax/missing-products",
         tax.MissingTaxDataView.as_view(),

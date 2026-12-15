@@ -102,4 +102,6 @@ export interface RenderContext {
   catalog?: CatalogData;
   productHref?: (slug: string) => string;
   categoryHref?: (slug: string) => string;
+  /** Published store policies (terms, privacy, ...), linked from the footer. */
+  policies?: { kind: string; title: string }[];
 }

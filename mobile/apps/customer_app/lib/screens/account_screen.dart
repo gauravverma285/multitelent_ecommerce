@@ -48,6 +48,7 @@ class AccountScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/account/notifications'),
           ),
+          PolicyLinks(onOpen: (kind) => context.push('/policies/$kind')),
           const SizedBox(height: 16),
           OutlinedButton(
             key: const Key('account-sign-out'),

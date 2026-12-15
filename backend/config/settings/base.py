@@ -80,6 +80,7 @@ INSTALLED_APPS = [
     "apps.customers",
     "apps.payments",
     "apps.tax",
+    "apps.policies",
     "apps.orders",
     "apps.marketplace",
     "apps.promotions",
@@ -234,6 +235,7 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "SCHEMA_PATH_PREFIX": r"/api/v1/(platform|admin|store)",
     "ENUM_NAME_OVERRIDES": {
+        "PolicyKindEnum": "apps.policies.models.StorePolicy.Kind",
         "TenantStatusEnum": "apps.tenancy.models.Tenant.Status",
         "TenantStatusChangeEnum": [
             ("active", "Active"),

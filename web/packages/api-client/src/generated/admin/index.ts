@@ -2540,6 +2540,62 @@ export interface Permission {
   readonly description: string;
 }
 
+/**
+ * * `terms` - Terms and conditions
+ * * `privacy` - Privacy policy
+ * * `refund` - Refund and returns policy
+ * * `shipping` - Shipping policy
+ */
+export type PolicyKindEnum = typeof PolicyKindEnum[keyof typeof PolicyKindEnum];
+
+
+export const PolicyKindEnum = {
+  terms: 'terms',
+  privacy: 'privacy',
+  refund: 'refund',
+  shipping: 'shipping',
+} as const;
+
+export interface Policy {
+  kind: PolicyKindEnum;
+  title: string;
+  body: string;
+  published: boolean;
+  updated_at: string;
+  /** @nullable */
+  published_at: string | null;
+  placeholders: string[];
+}
+
+export interface PolicyPublishRequest {
+  published: boolean;
+}
+
+export interface PolicySummary {
+  kind: PolicyKindEnum;
+  label: string;
+  exists: boolean;
+  title: string;
+  published: boolean;
+  /** @nullable */
+  updated_at: string | null;
+  /** @nullable */
+  published_at: string | null;
+  placeholders: string[];
+}
+
+export interface PolicyTemplate {
+  title: string;
+  body: string;
+}
+
+export interface PolicyWriteRequest {
+  /** @maxLength 200 */
+  title: string;
+  /** @maxLength 51000 */
+  body: string;
+}
+
 export interface PosLocation {
   id: string;
   name: string;
@@ -17968,6 +18024,486 @@ export function usePermissionsList<TData = Awaited<ReturnType<typeof permissions
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPermissionsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type policiesListResponse200 = {
+  data: PolicySummary[]
+  status: 200
+}
+
+export type policiesListResponseSuccess = (policiesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type policiesListResponse = (policiesListResponseSuccess)
+
+export const getPoliciesListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/policies`
+}
+
+export const policiesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<policiesListResponse> => {
+
+  return apiFetch<policiesListResponse>(getPoliciesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPoliciesListQueryKey = () => {
+    return [
+    `/api/v1/admin/policies`
+    ] as const;
+    }
+
+
+export const getPoliciesListQueryOptions = <TData = Awaited<ReturnType<typeof policiesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPoliciesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof policiesList>>> = ({ signal }) => policiesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof policiesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PoliciesListQueryResult = NonNullable<Awaited<ReturnType<typeof policiesList>>>
+export type PoliciesListQueryError = ErrorType<unknown>
+
+
+export function usePoliciesList<TData = Awaited<ReturnType<typeof policiesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof policiesList>>,
+          TError,
+          Awaited<ReturnType<typeof policiesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePoliciesList<TData = Awaited<ReturnType<typeof policiesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof policiesList>>,
+          TError,
+          Awaited<ReturnType<typeof policiesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePoliciesList<TData = Awaited<ReturnType<typeof policiesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePoliciesList<TData = Awaited<ReturnType<typeof policiesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPoliciesListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type policiesRetrieveResponse200 = {
+  data: Policy
+  status: 200
+}
+
+export type policiesRetrieveResponseSuccess = (policiesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type policiesRetrieveResponse = (policiesRetrieveResponseSuccess)
+
+export const getPoliciesRetrieveUrl = (kind: string,) => {
+
+
+
+
+  return `/api/v1/admin/policies/${kind}`
+}
+
+export const policiesRetrieve = async (kind: string, options?: Parameters<typeof apiFetch>[1]): Promise<policiesRetrieveResponse> => {
+
+  return apiFetch<policiesRetrieveResponse>(getPoliciesRetrieveUrl(kind),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPoliciesRetrieveQueryKey = (kind: string,) => {
+    return [
+    `/api/v1/admin/policies/${kind}`
+    ] as const;
+    }
+
+
+export const getPoliciesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof policiesRetrieve>>, TError = ErrorType<unknown>>(kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPoliciesRetrieveQueryKey(kind);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof policiesRetrieve>>> = ({ signal }) => policiesRetrieve(kind, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: kind !== null && kind !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PoliciesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof policiesRetrieve>>>
+export type PoliciesRetrieveQueryError = ErrorType<unknown>
+
+
+export function usePoliciesRetrieve<TData = Awaited<ReturnType<typeof policiesRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof policiesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof policiesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePoliciesRetrieve<TData = Awaited<ReturnType<typeof policiesRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof policiesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof policiesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePoliciesRetrieve<TData = Awaited<ReturnType<typeof policiesRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePoliciesRetrieve<TData = Awaited<ReturnType<typeof policiesRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPoliciesRetrieveQueryOptions(kind,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type policiesUpdateResponse200 = {
+  data: Policy
+  status: 200
+}
+
+export type policiesUpdateResponseSuccess = (policiesUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type policiesUpdateResponse = (policiesUpdateResponseSuccess)
+
+export const getPoliciesUpdateUrl = (kind: string,) => {
+
+
+
+
+  return `/api/v1/admin/policies/${kind}`
+}
+
+export const policiesUpdate = async (kind: string,
+    policyWriteRequest: PolicyWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<policiesUpdateResponse> => {
+
+  return apiFetch<policiesUpdateResponse>(getPoliciesUpdateUrl(kind),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(policyWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getPoliciesUpdateMutationKey = () => ['policiesUpdate'] as const;
+
+export const getPoliciesUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof policiesUpdate>>, TError,PoliciesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof policiesUpdate>>, TError,PoliciesUpdateMutationVariables, TContext> => {
+
+const mutationKey = getPoliciesUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof policiesUpdate>>, PoliciesUpdateMutationVariables> = (props) => {
+          const {kind,data} = props ?? {};
+
+          return  policiesUpdate(kind,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PoliciesUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof policiesUpdate>>>
+    export type PoliciesUpdateMutationBody = PolicyWriteRequest
+    export type PoliciesUpdateMutationError = ErrorType<unknown>
+    export type PoliciesUpdateMutationVariables = {kind: string;data: PolicyWriteRequest}
+
+    export const usePoliciesUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof policiesUpdate>>, TError,PoliciesUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof policiesUpdate>>,
+        TError,
+        PoliciesUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPoliciesUpdateMutationOptions(options), queryClient);
+    }
+
+export type policiesPublishCreateResponse200 = {
+  data: Policy
+  status: 200
+}
+
+export type policiesPublishCreateResponseSuccess = (policiesPublishCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type policiesPublishCreateResponse = (policiesPublishCreateResponseSuccess)
+
+export const getPoliciesPublishCreateUrl = (kind: string,) => {
+
+
+
+
+  return `/api/v1/admin/policies/${kind}/publish`
+}
+
+export const policiesPublishCreate = async (kind: string,
+    policyPublishRequest: PolicyPublishRequest, options?: Parameters<typeof apiFetch>[1]): Promise<policiesPublishCreateResponse> => {
+
+  return apiFetch<policiesPublishCreateResponse>(getPoliciesPublishCreateUrl(kind),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(policyPublishRequest)
+  }
+);}
+
+
+
+
+
+export const getPoliciesPublishCreateMutationKey = () => ['policiesPublishCreate'] as const;
+
+export const getPoliciesPublishCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof policiesPublishCreate>>, TError,PoliciesPublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof policiesPublishCreate>>, TError,PoliciesPublishCreateMutationVariables, TContext> => {
+
+const mutationKey = getPoliciesPublishCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof policiesPublishCreate>>, PoliciesPublishCreateMutationVariables> = (props) => {
+          const {kind,data} = props ?? {};
+
+          return  policiesPublishCreate(kind,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PoliciesPublishCreateMutationResult = NonNullable<Awaited<ReturnType<typeof policiesPublishCreate>>>
+    export type PoliciesPublishCreateMutationBody = PolicyPublishRequest
+    export type PoliciesPublishCreateMutationError = ErrorType<unknown>
+    export type PoliciesPublishCreateMutationVariables = {kind: string;data: PolicyPublishRequest}
+
+    export const usePoliciesPublishCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof policiesPublishCreate>>, TError,PoliciesPublishCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof policiesPublishCreate>>,
+        TError,
+        PoliciesPublishCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPoliciesPublishCreateMutationOptions(options), queryClient);
+    }
+
+export type policiesTemplateRetrieveResponse200 = {
+  data: PolicyTemplate
+  status: 200
+}
+
+export type policiesTemplateRetrieveResponseSuccess = (policiesTemplateRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type policiesTemplateRetrieveResponse = (policiesTemplateRetrieveResponseSuccess)
+
+export const getPoliciesTemplateRetrieveUrl = (kind: string,) => {
+
+
+
+
+  return `/api/v1/admin/policies/${kind}/template`
+}
+
+export const policiesTemplateRetrieve = async (kind: string, options?: Parameters<typeof apiFetch>[1]): Promise<policiesTemplateRetrieveResponse> => {
+
+  return apiFetch<policiesTemplateRetrieveResponse>(getPoliciesTemplateRetrieveUrl(kind),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPoliciesTemplateRetrieveQueryKey = (kind: string,) => {
+    return [
+    `/api/v1/admin/policies/${kind}/template`
+    ] as const;
+    }
+
+
+export const getPoliciesTemplateRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof policiesTemplateRetrieve>>, TError = ErrorType<unknown>>(kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesTemplateRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPoliciesTemplateRetrieveQueryKey(kind);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof policiesTemplateRetrieve>>> = ({ signal }) => policiesTemplateRetrieve(kind, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: kind !== null && kind !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof policiesTemplateRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PoliciesTemplateRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof policiesTemplateRetrieve>>>
+export type PoliciesTemplateRetrieveQueryError = ErrorType<unknown>
+
+
+export function usePoliciesTemplateRetrieve<TData = Awaited<ReturnType<typeof policiesTemplateRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesTemplateRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof policiesTemplateRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof policiesTemplateRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePoliciesTemplateRetrieve<TData = Awaited<ReturnType<typeof policiesTemplateRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesTemplateRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof policiesTemplateRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof policiesTemplateRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePoliciesTemplateRetrieve<TData = Awaited<ReturnType<typeof policiesTemplateRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesTemplateRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePoliciesTemplateRetrieve<TData = Awaited<ReturnType<typeof policiesTemplateRetrieve>>, TError = ErrorType<unknown>>(
+ kind: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policiesTemplateRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPoliciesTemplateRetrieveQueryOptions(kind,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

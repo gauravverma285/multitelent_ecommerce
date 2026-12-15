@@ -24,5 +24,5 @@ export default async function CustomPage({ params }: Params) {
   const [{ data: page }, { data: store }] = await Promise.all([getPage(slug, h), getBootstrap(h)]);
   if (!page || !store) notFound();
   const catalog = await loadCatalog(page.content, h);
-  return <BuilderPage page={page} storeName={store.branding.store_name} currency={store.tenant.currency} catalog={catalog} />;
+  return <BuilderPage page={page} storeName={store.branding.store_name} currency={store.tenant.currency} catalog={catalog} policies={store.policies} />;
 }

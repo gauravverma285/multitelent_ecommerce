@@ -1294,6 +1294,27 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/store/policies/{kind}:
+    get:
+      operationId: policies_retrieve
+      description: A published policy. Drafts are never exposed.
+      parameters:
+      - in: path
+        name: kind
+        schema:
+          type: string
+        required: true
+      tags:
+      - policies
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicPolicy'
+          description: ''
   /api/v1/store/sellers/{slug}:
     get:
       operationId: sellers_retrieve
@@ -2518,6 +2539,16 @@ components:
       description: |-
         * `android` - Android
         * `ios` - iOS
+    PolicyLink:
+      type: object
+      properties:
+        kind:
+          type: string
+        title:
+          type: string
+      required:
+      - kind
+      - title
     PrincipalTypeEnum:
       enum:
       - platform_staff
@@ -2667,6 +2698,23 @@ components:
       - theme
       - title
       - version
+    PublicPolicy:
+      type: object
+      properties:
+        kind:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - body
+      - kind
+      - title
+      - updated_at
     PublicProductCard:
       type: object
       properties:
@@ -3295,9 +3343,14 @@ components:
           type: array
           items:
             type: string
+        policies:
+          type: array
+          items:
+            $ref: '#/components/schemas/PolicyLink'
       required:
       - branding
       - modules
+      - policies
       - tenant
     TenantSummary:
       type: object
