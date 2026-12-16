@@ -12,7 +12,8 @@ import { type VariantRef, errorText, lookupVariant } from "./api";
 const TABS = [
   { href: "/inventory", label: "Stock", permission: "inventory.stock.view", exact: true },
   { href: "/inventory/transfers", label: "Transfers", permission: "inventory.stock.view" },
-  { href: "/inventory/counts", label: "Counts", permission: "inventory.stock.view" },
+  { href: "/inventory/count-sheets", label: "Count sheets", permission: "inventory.stock.view" },
+  { href: "/inventory/counts", label: "Quick counts", permission: "inventory.stock.view" },
   { href: "/inventory/purchase-orders", label: "Purchase orders", permission: "inventory.purchase_order.view" },
   { href: "/inventory/suppliers", label: "Suppliers", permission: "inventory.supplier.view" },
   { href: "/inventory/locations", label: "Locations", permission: "inventory.stock.view" },

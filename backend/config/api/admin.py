@@ -45,6 +45,9 @@ router.register("catalog/products", catalog.ProductViewSet, basename="catalog-pr
 router.register("inventory/locations", inventory.LocationViewSet, basename="inventory-location")
 router.register("inventory/stock", inventory.StockViewSet, basename="inventory-stock")
 router.register("inventory/counts", inventory.CountViewSet, basename="inventory-count")
+router.register(
+    "inventory/count-sheets", inventory.CountSheetViewSet, basename="inventory-count-sheet"
+)
 router.register("inventory/transfers", inventory.TransferViewSet, basename="inventory-transfer")
 router.register("inventory/suppliers", inventory.SupplierViewSet, basename="inventory-supplier")
 router.register(

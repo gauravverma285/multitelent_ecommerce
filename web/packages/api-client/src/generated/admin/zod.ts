@@ -2491,6 +2491,522 @@ export const CatalogProductsVariantMatrixCreateResponseItem = zod.object({
 export const CatalogProductsVariantMatrixCreateResponse = zod.array(CatalogProductsVariantMatrixCreateResponseItem)
 
 
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const InventoryCountSheetsListQueryParams = zod.object({
+  "page": zod.int().optional().describe('A page number within the paginated result set.'),
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "status": zod.string().optional()
+})
+
+export const InventoryCountSheetsListResponse = zod.object({
+  "count": zod.int(),
+  "next": zod.url().nullish(),
+  "previous": zod.url().nullish(),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "category_name": zod.string().optional(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "freeze": zod.boolean(),
+  "blind": zod.boolean(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "started_at": zod.iso.datetime({"offset":true}).nullable(),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "line_count": zod.int(),
+  "counted_count": zod.int()
+}))
+})
+
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const InventoryCountSheetsCreateBody = zod.object({
+  "location": zod.uuid(),
+  "category": zod.uuid().nullish(),
+  "variants": zod.array(zod.uuid()).optional().describe('Count only these items.'),
+  "freeze": zod.boolean().optional(),
+  "blind": zod.boolean().optional(),
+  "note": zod.string().optional()
+})
+
+export const inventoryCountSheetsCreateResponseLinesItemValueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const InventoryCountSheetsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "category_name": zod.string().optional(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "freeze": zod.boolean(),
+  "blind": zod.boolean(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "started_at": zod.iso.datetime({"offset":true}).nullable(),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "line_count": zod.int(),
+  "counted_count": zod.int(),
+  "applied_count": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "start_on_hand": zod.int().nullable().describe('Hidden in a blind count.'),
+  "expected": zod.int().nullable().describe('On hand when the line was counted. Hidden in a blind count until review.'),
+  "counted": zod.int().nullable(),
+  "difference": zod.int().nullable(),
+  "value": zod.stringFormat('decimal', inventoryCountSheetsCreateResponseLinesItemValueRegExp).nullable().describe('Difference times unit cost.'),
+  "recount": zod.boolean(),
+  "counted_at": zod.iso.datetime({"offset":true}).nullable()
+}))
+})
+
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const InventoryCountSheetsRetrieveParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this count sheet.')
+})
+
+export const inventoryCountSheetsRetrieveResponseLinesItemValueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const InventoryCountSheetsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "category_name": zod.string().optional(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "freeze": zod.boolean(),
+  "blind": zod.boolean(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "started_at": zod.iso.datetime({"offset":true}).nullable(),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "line_count": zod.int(),
+  "counted_count": zod.int(),
+  "applied_count": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "start_on_hand": zod.int().nullable().describe('Hidden in a blind count.'),
+  "expected": zod.int().nullable().describe('On hand when the line was counted. Hidden in a blind count until review.'),
+  "counted": zod.int().nullable(),
+  "difference": zod.int().nullable(),
+  "value": zod.stringFormat('decimal', inventoryCountSheetsRetrieveResponseLinesItemValueRegExp).nullable().describe('Difference times unit cost.'),
+  "recount": zod.boolean(),
+  "counted_at": zod.iso.datetime({"offset":true}).nullable()
+}))
+})
+
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const InventoryCountSheetsApplyCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this count sheet.')
+})
+
+export const inventoryCountSheetsApplyCreateResponseLinesItemValueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const InventoryCountSheetsApplyCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "category_name": zod.string().optional(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "freeze": zod.boolean(),
+  "blind": zod.boolean(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "started_at": zod.iso.datetime({"offset":true}).nullable(),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "line_count": zod.int(),
+  "counted_count": zod.int(),
+  "applied_count": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "start_on_hand": zod.int().nullable().describe('Hidden in a blind count.'),
+  "expected": zod.int().nullable().describe('On hand when the line was counted. Hidden in a blind count until review.'),
+  "counted": zod.int().nullable(),
+  "difference": zod.int().nullable(),
+  "value": zod.stringFormat('decimal', inventoryCountSheetsApplyCreateResponseLinesItemValueRegExp).nullable().describe('Difference times unit cost.'),
+  "recount": zod.boolean(),
+  "counted_at": zod.iso.datetime({"offset":true}).nullable()
+}))
+})
+
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const InventoryCountSheetsCancelCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this count sheet.')
+})
+
+export const inventoryCountSheetsCancelCreateResponseLinesItemValueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const InventoryCountSheetsCancelCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "category_name": zod.string().optional(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "freeze": zod.boolean(),
+  "blind": zod.boolean(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "started_at": zod.iso.datetime({"offset":true}).nullable(),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "line_count": zod.int(),
+  "counted_count": zod.int(),
+  "applied_count": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "start_on_hand": zod.int().nullable().describe('Hidden in a blind count.'),
+  "expected": zod.int().nullable().describe('On hand when the line was counted. Hidden in a blind count until review.'),
+  "counted": zod.int().nullable(),
+  "difference": zod.int().nullable(),
+  "value": zod.stringFormat('decimal', inventoryCountSheetsCancelCreateResponseLinesItemValueRegExp).nullable().describe('Difference times unit cost.'),
+  "recount": zod.boolean(),
+  "counted_at": zod.iso.datetime({"offset":true}).nullable()
+}))
+})
+
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const InventoryCountSheetsCountsCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this count sheet.')
+})
+
+export const inventoryCountSheetsCountsCreateBodyLinesItemCountedMin = 0;
+
+
+
+export const InventoryCountSheetsCountsCreateBody = zod.object({
+  "lines": zod.array(zod.object({
+  "line": zod.uuid(),
+  "counted": zod.int().min(inventoryCountSheetsCountsCreateBodyLinesItemCountedMin)
+}))
+})
+
+export const inventoryCountSheetsCountsCreateResponseLinesItemValueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const InventoryCountSheetsCountsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "category_name": zod.string().optional(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "freeze": zod.boolean(),
+  "blind": zod.boolean(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "started_at": zod.iso.datetime({"offset":true}).nullable(),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "line_count": zod.int(),
+  "counted_count": zod.int(),
+  "applied_count": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "start_on_hand": zod.int().nullable().describe('Hidden in a blind count.'),
+  "expected": zod.int().nullable().describe('On hand when the line was counted. Hidden in a blind count until review.'),
+  "counted": zod.int().nullable(),
+  "difference": zod.int().nullable(),
+  "value": zod.stringFormat('decimal', inventoryCountSheetsCountsCreateResponseLinesItemValueRegExp).nullable().describe('Difference times unit cost.'),
+  "recount": zod.boolean(),
+  "counted_at": zod.iso.datetime({"offset":true}).nullable()
+}))
+})
+
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const InventoryCountSheetsRecountCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this count sheet.')
+})
+
+export const InventoryCountSheetsRecountCreateBody = zod.object({
+  "lines": zod.array(zod.uuid())
+})
+
+export const inventoryCountSheetsRecountCreateResponseLinesItemValueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const InventoryCountSheetsRecountCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "category_name": zod.string().optional(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "freeze": zod.boolean(),
+  "blind": zod.boolean(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "started_at": zod.iso.datetime({"offset":true}).nullable(),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "line_count": zod.int(),
+  "counted_count": zod.int(),
+  "applied_count": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "start_on_hand": zod.int().nullable().describe('Hidden in a blind count.'),
+  "expected": zod.int().nullable().describe('On hand when the line was counted. Hidden in a blind count until review.'),
+  "counted": zod.int().nullable(),
+  "difference": zod.int().nullable(),
+  "value": zod.stringFormat('decimal', inventoryCountSheetsRecountCreateResponseLinesItemValueRegExp).nullable().describe('Difference times unit cost.'),
+  "recount": zod.boolean(),
+  "counted_at": zod.iso.datetime({"offset":true}).nullable()
+}))
+})
+
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const InventoryCountSheetsScanCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this count sheet.')
+})
+
+export const inventoryCountSheetsScanCreateBodyCodeMin = 1;
+
+export const inventoryCountSheetsScanCreateBodyQuantityDefault = 1;
+export const inventoryCountSheetsScanCreateBodyQuantityMin = 1;
+
+
+
+export const InventoryCountSheetsScanCreateBody = zod.object({
+  "code": zod.string().min(inventoryCountSheetsScanCreateBodyCodeMin).describe('Barcode or SKU'),
+  "quantity": zod.int().min(inventoryCountSheetsScanCreateBodyQuantityMin).default(inventoryCountSheetsScanCreateBodyQuantityDefault)
+})
+
+export const inventoryCountSheetsScanCreateResponseLinesItemValueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const InventoryCountSheetsScanCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "category_name": zod.string().optional(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "freeze": zod.boolean(),
+  "blind": zod.boolean(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "started_at": zod.iso.datetime({"offset":true}).nullable(),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "line_count": zod.int(),
+  "counted_count": zod.int(),
+  "applied_count": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "start_on_hand": zod.int().nullable().describe('Hidden in a blind count.'),
+  "expected": zod.int().nullable().describe('On hand when the line was counted. Hidden in a blind count until review.'),
+  "counted": zod.int().nullable(),
+  "difference": zod.int().nullable(),
+  "value": zod.stringFormat('decimal', inventoryCountSheetsScanCreateResponseLinesItemValueRegExp).nullable().describe('Difference times unit cost.'),
+  "recount": zod.boolean(),
+  "counted_at": zod.iso.datetime({"offset":true}).nullable()
+}))
+})
+
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const InventoryCountSheetsStartCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this count sheet.')
+})
+
+export const inventoryCountSheetsStartCreateResponseLinesItemValueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const InventoryCountSheetsStartCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "category_name": zod.string().optional(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "freeze": zod.boolean(),
+  "blind": zod.boolean(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "started_at": zod.iso.datetime({"offset":true}).nullable(),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "line_count": zod.int(),
+  "counted_count": zod.int(),
+  "applied_count": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "start_on_hand": zod.int().nullable().describe('Hidden in a blind count.'),
+  "expected": zod.int().nullable().describe('On hand when the line was counted. Hidden in a blind count until review.'),
+  "counted": zod.int().nullable(),
+  "difference": zod.int().nullable(),
+  "value": zod.stringFormat('decimal', inventoryCountSheetsStartCreateResponseLinesItemValueRegExp).nullable().describe('Difference times unit cost.'),
+  "recount": zod.boolean(),
+  "counted_at": zod.iso.datetime({"offset":true}).nullable()
+}))
+})
+
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const InventoryCountSheetsSubmitCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this count sheet.')
+})
+
+export const inventoryCountSheetsSubmitCreateResponseLinesItemValueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const InventoryCountSheetsSubmitCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "category_name": zod.string().optional(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "freeze": zod.boolean(),
+  "blind": zod.boolean(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "started_at": zod.iso.datetime({"offset":true}).nullable(),
+  "applied_at": zod.iso.datetime({"offset":true}).nullable(),
+  "line_count": zod.int(),
+  "counted_count": zod.int(),
+  "applied_count": zod.string().optional(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.object({
+  "id": zod.uuid(),
+  "sku": zod.string(),
+  "barcode": zod.string(),
+  "label": zod.string(),
+  "product_id": zod.uuid(),
+  "track_inventory": zod.boolean()
+}),
+  "batch_number": zod.string().optional(),
+  "start_on_hand": zod.int().nullable().describe('Hidden in a blind count.'),
+  "expected": zod.int().nullable().describe('On hand when the line was counted. Hidden in a blind count until review.'),
+  "counted": zod.int().nullable(),
+  "difference": zod.int().nullable(),
+  "value": zod.stringFormat('decimal', inventoryCountSheetsSubmitCreateResponseLinesItemValueRegExp).nullable().describe('Difference times unit cost.'),
+  "recount": zod.boolean(),
+  "counted_at": zod.iso.datetime({"offset":true}).nullable()
+}))
+})
+
+
 export const InventoryCountsListQueryParams = zod.object({
   "page": zod.int().optional().describe('A page number within the paginated result set.'),
   "page_size": zod.int().optional().describe('Number of results to return per page.')

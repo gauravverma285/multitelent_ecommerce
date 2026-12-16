@@ -440,3 +440,68 @@ class StockCountLine(TenantOwnedModel):
 
     class Meta:
         db_table = "inventory_stock_count_line"
+
+
+class CountSheet(TenantOwnedModel):
+    """A planned stock count (Phase 12): draft → in progress → review → applied (or cancelled).
+
+    ``freeze`` stops adjustments, transfers and receipts of the sheet's items at its location
+    while it is open; sales still happen and are taken into account. ``blind`` hides the
+    expected quantities from counters until the review.
+    """
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        IN_PROGRESS = "in_progress", "Counting"
+        REVIEW = "review", "In review"
+        APPLIED = "applied", "Applied"
+        CANCELLED = "cancelled", "Cancelled"
+
+    number = models.CharField(max_length=20)
+    location = models.ForeignKey(Location, on_delete=models.PROTECT, related_name="count_sheets")
+    category = models.ForeignKey(
+        "catalog.Category", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
+    freeze = models.BooleanField(default=False)
+    blind = models.BooleanField(default=False)
+    note = models.CharField(max_length=300, blank=True)
+    created_by_id = models.UUIDField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    applied_at = models.DateTimeField(null=True, blank=True)
+    applied_count = models.ForeignKey(
+        StockCount, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        db_table = "inventory_count_sheet"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "number"], name="uniq_count_sheet_number")
+        ]
+
+
+class CountSheetLine(TenantOwnedModel):
+    sheet = models.ForeignKey(CountSheet, on_delete=models.CASCADE, related_name="lines")
+    variant = models.ForeignKey(
+        "catalog.ProductVariant", on_delete=models.PROTECT, related_name="+"
+    )
+    batch = models.ForeignKey(Batch, null=True, blank=True, on_delete=models.PROTECT)
+    # On hand when counting started, and when this line was counted: sales in between are the
+    # difference, so the variance is counted vs expected at the moment of counting.
+    start_on_hand = models.IntegerField(null=True, blank=True)
+    expected = models.IntegerField(null=True, blank=True)
+    counted = models.IntegerField(null=True, blank=True)
+    counted_at = models.DateTimeField(null=True, blank=True)
+    recount = models.BooleanField(default=False)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = "inventory_count_sheet_line"
+        ordering = ["position"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(counted__isnull=True) | Q(counted__gte=0),
+                name="count_sheet_counted_non_negative",
+            )
+        ]

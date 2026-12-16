@@ -865,6 +865,16 @@ export interface Count {
   lines: CountLine[];
 }
 
+export interface CountEntryRequest {
+  line: string;
+  /** @minimum 0 */
+  counted: number;
+}
+
+export interface CountEntriesRequest {
+  lines: CountEntryRequest[];
+}
+
 export interface CountLineWriteRequest {
   variant: string;
   counted: number;
@@ -873,6 +883,98 @@ export interface CountLineWriteRequest {
   batch_number?: string;
   /** @nullable */
   expires_on?: string | null;
+}
+
+export interface CountScanRequest {
+  /**
+     * Barcode or SKU
+     * @minLength 1
+     */
+  code: string;
+  /** @minimum 1 */
+  quantity?: number;
+}
+
+export interface CountSheetLine {
+  id: string;
+  readonly variant: VariantRef;
+  batch_number?: string;
+  /**
+     * Hidden in a blind count.
+     * @nullable
+     */
+  readonly start_on_hand: number | null;
+  /**
+     * On hand when the line was counted. Hidden in a blind count until review.
+     * @nullable
+     */
+  readonly expected: number | null;
+  /** @nullable */
+  counted: number | null;
+  /** @nullable */
+  readonly difference: number | null;
+  /**
+     * Difference times unit cost.
+     * @nullable
+     * @pattern ^-?\d{0,12}(?:\.\d{0,2})?$
+     */
+  readonly value: string | null;
+  recount: boolean;
+  /** @nullable */
+  counted_at: string | null;
+}
+
+export interface CountSheet {
+  id: string;
+  number: string;
+  location: string;
+  location_name: string;
+  category_name?: string;
+  status: string;
+  status_label: string;
+  freeze: boolean;
+  blind: boolean;
+  note: string;
+  created_at: string;
+  /** @nullable */
+  started_at: string | null;
+  /** @nullable */
+  applied_at: string | null;
+  line_count: number;
+  counted_count: number;
+  applied_count?: string;
+  readonly lines: readonly CountSheetLine[];
+}
+
+export interface CountSheetSummary {
+  id: string;
+  number: string;
+  location: string;
+  location_name: string;
+  category_name?: string;
+  status: string;
+  status_label: string;
+  freeze: boolean;
+  blind: boolean;
+  note: string;
+  created_at: string;
+  /** @nullable */
+  started_at: string | null;
+  /** @nullable */
+  applied_at: string | null;
+  line_count: number;
+  counted_count: number;
+}
+
+export interface CountSheetWriteRequest {
+  location: string;
+  /** @nullable */
+  category?: string | null;
+  /** Count only these items. */
+  variants?: string[];
+  freeze?: boolean;
+  blind?: boolean;
+  note?: string;
 }
 
 export interface CountWriteRequest {
@@ -1847,6 +1949,15 @@ export interface PaginatedCountList {
   /** @nullable */
   previous?: string | null;
   results: Count[];
+}
+
+export interface PaginatedCountSheetSummaryList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: CountSheetSummary[];
 }
 
 export interface PaginatedCouponList {
@@ -3257,6 +3368,10 @@ export interface ReceiveTransferRequest {
   quantities?: ReceiveTransferRequestQuantities;
 }
 
+export interface RecountRequest {
+  lines: string[];
+}
+
 export interface Redemption {
   readonly id: string;
   order_id: string;
@@ -3927,6 +4042,14 @@ export type CatalogProductsListParams = {
   q?: string;
   status?: string;
   type?: string;
+};
+
+export type InventoryCountSheetsListParams = {
+  /** A page number within the paginated result set. */
+  page?: number;
+  /** Number of results to return per page. */
+  page_size?: number;
+  status?: string;
 };
 
 export type InventoryCountsListParams = {
@@ -10931,6 +11054,972 @@ export const useCatalogProductsVariantMatrixCreate = <TError = ErrorType<unknown
         TContext
       > => {
       return useMutation(getCatalogProductsVariantMatrixCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryCountSheetsListResponse200 = {
+  data: PaginatedCountSheetSummaryList
+  status: 200
+}
+
+export type inventoryCountSheetsListResponseSuccess = (inventoryCountSheetsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountSheetsListResponse = (inventoryCountSheetsListResponseSuccess)
+
+export const getInventoryCountSheetsListUrl = (params?: InventoryCountSheetsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/inventory/count-sheets?${stringifiedParams}` : `/api/v1/admin/inventory/count-sheets`
+}
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const inventoryCountSheetsList = async (params?: InventoryCountSheetsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountSheetsListResponse> => {
+
+  return apiFetch<inventoryCountSheetsListResponse>(getInventoryCountSheetsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryCountSheetsListQueryKey = (params?: InventoryCountSheetsListParams,) => {
+    return [
+    `/api/v1/admin/inventory/count-sheets`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getInventoryCountSheetsListQueryOptions = <TData = Awaited<ReturnType<typeof inventoryCountSheetsList>>, TError = ErrorType<unknown>>(params?: InventoryCountSheetsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryCountSheetsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryCountSheetsList>>> = ({ signal }) => inventoryCountSheetsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryCountSheetsListQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryCountSheetsList>>>
+export type InventoryCountSheetsListQueryError = ErrorType<unknown>
+
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export function useInventoryCountSheetsList<TData = Awaited<ReturnType<typeof inventoryCountSheetsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  InventoryCountSheetsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryCountSheetsList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryCountSheetsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export function useInventoryCountSheetsList<TData = Awaited<ReturnType<typeof inventoryCountSheetsList>>, TError = ErrorType<unknown>>(
+ params?: InventoryCountSheetsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryCountSheetsList>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryCountSheetsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export function useInventoryCountSheetsList<TData = Awaited<ReturnType<typeof inventoryCountSheetsList>>, TError = ErrorType<unknown>>(
+ params?: InventoryCountSheetsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export function useInventoryCountSheetsList<TData = Awaited<ReturnType<typeof inventoryCountSheetsList>>, TError = ErrorType<unknown>>(
+ params?: InventoryCountSheetsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryCountSheetsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryCountSheetsCreateResponse201 = {
+  data: CountSheet
+  status: 201
+}
+
+export type inventoryCountSheetsCreateResponseSuccess = (inventoryCountSheetsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountSheetsCreateResponse = (inventoryCountSheetsCreateResponseSuccess)
+
+export const getInventoryCountSheetsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/inventory/count-sheets`
+}
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const inventoryCountSheetsCreate = async (countSheetWriteRequest: CountSheetWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountSheetsCreateResponse> => {
+
+  return apiFetch<inventoryCountSheetsCreateResponse>(getInventoryCountSheetsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(countSheetWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryCountSheetsCreateMutationKey = () => ['inventoryCountSheetsCreate'] as const;
+
+export const getInventoryCountSheetsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsCreate>>, TError,InventoryCountSheetsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsCreate>>, TError,InventoryCountSheetsCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryCountSheetsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryCountSheetsCreate>>, InventoryCountSheetsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  inventoryCountSheetsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryCountSheetsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryCountSheetsCreate>>>
+    export type InventoryCountSheetsCreateMutationBody = CountSheetWriteRequest
+    export type InventoryCountSheetsCreateMutationError = ErrorType<unknown>
+    export type InventoryCountSheetsCreateMutationVariables = {data: CountSheetWriteRequest}
+
+    /**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const useInventoryCountSheetsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsCreate>>, TError,InventoryCountSheetsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryCountSheetsCreate>>,
+        TError,
+        InventoryCountSheetsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryCountSheetsCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryCountSheetsRetrieveResponse200 = {
+  data: CountSheet
+  status: 200
+}
+
+export type inventoryCountSheetsRetrieveResponseSuccess = (inventoryCountSheetsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountSheetsRetrieveResponse = (inventoryCountSheetsRetrieveResponseSuccess)
+
+export const getInventoryCountSheetsRetrieveUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/count-sheets/${id}`
+}
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const inventoryCountSheetsRetrieve = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountSheetsRetrieveResponse> => {
+
+  return apiFetch<inventoryCountSheetsRetrieveResponse>(getInventoryCountSheetsRetrieveUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryCountSheetsRetrieveQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/inventory/count-sheets/${id}`
+    ] as const;
+    }
+
+
+export const getInventoryCountSheetsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getInventoryCountSheetsRetrieveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>> = ({ signal }) => inventoryCountSheetsRetrieve(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type InventoryCountSheetsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>>
+export type InventoryCountSheetsRetrieveQueryError = ErrorType<unknown>
+
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export function useInventoryCountSheetsRetrieve<TData = Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export function useInventoryCountSheetsRetrieve<TData = Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export function useInventoryCountSheetsRetrieve<TData = Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export function useInventoryCountSheetsRetrieve<TData = Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof inventoryCountSheetsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getInventoryCountSheetsRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type inventoryCountSheetsApplyCreateResponse200 = {
+  data: CountSheet
+  status: 200
+}
+
+export type inventoryCountSheetsApplyCreateResponseSuccess = (inventoryCountSheetsApplyCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountSheetsApplyCreateResponse = (inventoryCountSheetsApplyCreateResponseSuccess)
+
+export const getInventoryCountSheetsApplyCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/count-sheets/${id}/apply`
+}
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const inventoryCountSheetsApplyCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountSheetsApplyCreateResponse> => {
+
+  return apiFetch<inventoryCountSheetsApplyCreateResponse>(getInventoryCountSheetsApplyCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryCountSheetsApplyCreateMutationKey = () => ['inventoryCountSheetsApplyCreate'] as const;
+
+export const getInventoryCountSheetsApplyCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsApplyCreate>>, TError,InventoryCountSheetsApplyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsApplyCreate>>, TError,InventoryCountSheetsApplyCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryCountSheetsApplyCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryCountSheetsApplyCreate>>, InventoryCountSheetsApplyCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  inventoryCountSheetsApplyCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryCountSheetsApplyCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryCountSheetsApplyCreate>>>
+
+    export type InventoryCountSheetsApplyCreateMutationError = ErrorType<unknown>
+    export type InventoryCountSheetsApplyCreateMutationVariables = {id: string}
+
+    /**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const useInventoryCountSheetsApplyCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsApplyCreate>>, TError,InventoryCountSheetsApplyCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryCountSheetsApplyCreate>>,
+        TError,
+        InventoryCountSheetsApplyCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryCountSheetsApplyCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryCountSheetsCancelCreateResponse200 = {
+  data: CountSheet
+  status: 200
+}
+
+export type inventoryCountSheetsCancelCreateResponseSuccess = (inventoryCountSheetsCancelCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountSheetsCancelCreateResponse = (inventoryCountSheetsCancelCreateResponseSuccess)
+
+export const getInventoryCountSheetsCancelCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/count-sheets/${id}/cancel`
+}
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const inventoryCountSheetsCancelCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountSheetsCancelCreateResponse> => {
+
+  return apiFetch<inventoryCountSheetsCancelCreateResponse>(getInventoryCountSheetsCancelCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryCountSheetsCancelCreateMutationKey = () => ['inventoryCountSheetsCancelCreate'] as const;
+
+export const getInventoryCountSheetsCancelCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsCancelCreate>>, TError,InventoryCountSheetsCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsCancelCreate>>, TError,InventoryCountSheetsCancelCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryCountSheetsCancelCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryCountSheetsCancelCreate>>, InventoryCountSheetsCancelCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  inventoryCountSheetsCancelCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryCountSheetsCancelCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryCountSheetsCancelCreate>>>
+
+    export type InventoryCountSheetsCancelCreateMutationError = ErrorType<unknown>
+    export type InventoryCountSheetsCancelCreateMutationVariables = {id: string}
+
+    /**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const useInventoryCountSheetsCancelCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsCancelCreate>>, TError,InventoryCountSheetsCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryCountSheetsCancelCreate>>,
+        TError,
+        InventoryCountSheetsCancelCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryCountSheetsCancelCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryCountSheetsCountsCreateResponse200 = {
+  data: CountSheet
+  status: 200
+}
+
+export type inventoryCountSheetsCountsCreateResponseSuccess = (inventoryCountSheetsCountsCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountSheetsCountsCreateResponse = (inventoryCountSheetsCountsCreateResponseSuccess)
+
+export const getInventoryCountSheetsCountsCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/count-sheets/${id}/counts`
+}
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const inventoryCountSheetsCountsCreate = async (id: string,
+    countEntriesRequest: CountEntriesRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountSheetsCountsCreateResponse> => {
+
+  return apiFetch<inventoryCountSheetsCountsCreateResponse>(getInventoryCountSheetsCountsCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(countEntriesRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryCountSheetsCountsCreateMutationKey = () => ['inventoryCountSheetsCountsCreate'] as const;
+
+export const getInventoryCountSheetsCountsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsCountsCreate>>, TError,InventoryCountSheetsCountsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsCountsCreate>>, TError,InventoryCountSheetsCountsCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryCountSheetsCountsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryCountSheetsCountsCreate>>, InventoryCountSheetsCountsCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  inventoryCountSheetsCountsCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryCountSheetsCountsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryCountSheetsCountsCreate>>>
+    export type InventoryCountSheetsCountsCreateMutationBody = CountEntriesRequest
+    export type InventoryCountSheetsCountsCreateMutationError = ErrorType<unknown>
+    export type InventoryCountSheetsCountsCreateMutationVariables = {id: string;data: CountEntriesRequest}
+
+    /**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const useInventoryCountSheetsCountsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsCountsCreate>>, TError,InventoryCountSheetsCountsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryCountSheetsCountsCreate>>,
+        TError,
+        InventoryCountSheetsCountsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryCountSheetsCountsCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryCountSheetsRecountCreateResponse200 = {
+  data: CountSheet
+  status: 200
+}
+
+export type inventoryCountSheetsRecountCreateResponseSuccess = (inventoryCountSheetsRecountCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountSheetsRecountCreateResponse = (inventoryCountSheetsRecountCreateResponseSuccess)
+
+export const getInventoryCountSheetsRecountCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/count-sheets/${id}/recount`
+}
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const inventoryCountSheetsRecountCreate = async (id: string,
+    recountRequest: RecountRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountSheetsRecountCreateResponse> => {
+
+  return apiFetch<inventoryCountSheetsRecountCreateResponse>(getInventoryCountSheetsRecountCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(recountRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryCountSheetsRecountCreateMutationKey = () => ['inventoryCountSheetsRecountCreate'] as const;
+
+export const getInventoryCountSheetsRecountCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsRecountCreate>>, TError,InventoryCountSheetsRecountCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsRecountCreate>>, TError,InventoryCountSheetsRecountCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryCountSheetsRecountCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryCountSheetsRecountCreate>>, InventoryCountSheetsRecountCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  inventoryCountSheetsRecountCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryCountSheetsRecountCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryCountSheetsRecountCreate>>>
+    export type InventoryCountSheetsRecountCreateMutationBody = RecountRequest
+    export type InventoryCountSheetsRecountCreateMutationError = ErrorType<unknown>
+    export type InventoryCountSheetsRecountCreateMutationVariables = {id: string;data: RecountRequest}
+
+    /**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const useInventoryCountSheetsRecountCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsRecountCreate>>, TError,InventoryCountSheetsRecountCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryCountSheetsRecountCreate>>,
+        TError,
+        InventoryCountSheetsRecountCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryCountSheetsRecountCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryCountSheetsScanCreateResponse200 = {
+  data: CountSheet
+  status: 200
+}
+
+export type inventoryCountSheetsScanCreateResponseSuccess = (inventoryCountSheetsScanCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountSheetsScanCreateResponse = (inventoryCountSheetsScanCreateResponseSuccess)
+
+export const getInventoryCountSheetsScanCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/count-sheets/${id}/scan`
+}
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const inventoryCountSheetsScanCreate = async (id: string,
+    countScanRequest: CountScanRequest, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountSheetsScanCreateResponse> => {
+
+  return apiFetch<inventoryCountSheetsScanCreateResponse>(getInventoryCountSheetsScanCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(countScanRequest)
+  }
+);}
+
+
+
+
+
+export const getInventoryCountSheetsScanCreateMutationKey = () => ['inventoryCountSheetsScanCreate'] as const;
+
+export const getInventoryCountSheetsScanCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsScanCreate>>, TError,InventoryCountSheetsScanCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsScanCreate>>, TError,InventoryCountSheetsScanCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryCountSheetsScanCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryCountSheetsScanCreate>>, InventoryCountSheetsScanCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  inventoryCountSheetsScanCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryCountSheetsScanCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryCountSheetsScanCreate>>>
+    export type InventoryCountSheetsScanCreateMutationBody = CountScanRequest
+    export type InventoryCountSheetsScanCreateMutationError = ErrorType<unknown>
+    export type InventoryCountSheetsScanCreateMutationVariables = {id: string;data: CountScanRequest}
+
+    /**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const useInventoryCountSheetsScanCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsScanCreate>>, TError,InventoryCountSheetsScanCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryCountSheetsScanCreate>>,
+        TError,
+        InventoryCountSheetsScanCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryCountSheetsScanCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryCountSheetsStartCreateResponse200 = {
+  data: CountSheet
+  status: 200
+}
+
+export type inventoryCountSheetsStartCreateResponseSuccess = (inventoryCountSheetsStartCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountSheetsStartCreateResponse = (inventoryCountSheetsStartCreateResponseSuccess)
+
+export const getInventoryCountSheetsStartCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/count-sheets/${id}/start`
+}
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const inventoryCountSheetsStartCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountSheetsStartCreateResponse> => {
+
+  return apiFetch<inventoryCountSheetsStartCreateResponse>(getInventoryCountSheetsStartCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryCountSheetsStartCreateMutationKey = () => ['inventoryCountSheetsStartCreate'] as const;
+
+export const getInventoryCountSheetsStartCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsStartCreate>>, TError,InventoryCountSheetsStartCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsStartCreate>>, TError,InventoryCountSheetsStartCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryCountSheetsStartCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryCountSheetsStartCreate>>, InventoryCountSheetsStartCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  inventoryCountSheetsStartCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryCountSheetsStartCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryCountSheetsStartCreate>>>
+
+    export type InventoryCountSheetsStartCreateMutationError = ErrorType<unknown>
+    export type InventoryCountSheetsStartCreateMutationVariables = {id: string}
+
+    /**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const useInventoryCountSheetsStartCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsStartCreate>>, TError,InventoryCountSheetsStartCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryCountSheetsStartCreate>>,
+        TError,
+        InventoryCountSheetsStartCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryCountSheetsStartCreateMutationOptions(options), queryClient);
+    }
+
+export type inventoryCountSheetsSubmitCreateResponse200 = {
+  data: CountSheet
+  status: 200
+}
+
+export type inventoryCountSheetsSubmitCreateResponseSuccess = (inventoryCountSheetsSubmitCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type inventoryCountSheetsSubmitCreateResponse = (inventoryCountSheetsSubmitCreateResponseSuccess)
+
+export const getInventoryCountSheetsSubmitCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/inventory/count-sheets/${id}/submit`
+}
+
+/**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const inventoryCountSheetsSubmitCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<inventoryCountSheetsSubmitCreateResponse> => {
+
+  return apiFetch<inventoryCountSheetsSubmitCreateResponse>(getInventoryCountSheetsSubmitCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getInventoryCountSheetsSubmitCreateMutationKey = () => ['inventoryCountSheetsSubmitCreate'] as const;
+
+export const getInventoryCountSheetsSubmitCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsSubmitCreate>>, TError,InventoryCountSheetsSubmitCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsSubmitCreate>>, TError,InventoryCountSheetsSubmitCreateMutationVariables, TContext> => {
+
+const mutationKey = getInventoryCountSheetsSubmitCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof inventoryCountSheetsSubmitCreate>>, InventoryCountSheetsSubmitCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  inventoryCountSheetsSubmitCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type InventoryCountSheetsSubmitCreateMutationResult = NonNullable<Awaited<ReturnType<typeof inventoryCountSheetsSubmitCreate>>>
+
+    export type InventoryCountSheetsSubmitCreateMutationError = ErrorType<unknown>
+    export type InventoryCountSheetsSubmitCreateMutationVariables = {id: string}
+
+    /**
+ * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+ * recount lines, apply or cancel.
+ */
+export const useInventoryCountSheetsSubmitCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof inventoryCountSheetsSubmitCreate>>, TError,InventoryCountSheetsSubmitCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof inventoryCountSheetsSubmitCreate>>,
+        TError,
+        InventoryCountSheetsSubmitCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getInventoryCountSheetsSubmitCreateMutationOptions(options), queryClient);
     }
 
 export type inventoryCountsListResponse200 = {

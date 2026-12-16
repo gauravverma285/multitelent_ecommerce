@@ -19,9 +19,10 @@ from rest_framework.response import Response
 
 from apps.accounts.api.base import TenantAdminAPIView, TenantAdminModelViewSet
 from apps.catalog.models import ProductVariant
-from apps.inventory import services
+from apps.inventory import count_sheets, services
 from apps.inventory.models import (
     Batch,
+    CountSheet,
     GoodsReceipt,
     Location,
     PurchaseOrder,
@@ -1090,3 +1091,211 @@ class ValuationView(TenantAdminAPIView):
             ],
         }
         return Response(ValuationSerializer(body).data)
+
+
+# ---------------------------------------------------------------------------
+# Count sheets (Phase 12)
+# ---------------------------------------------------------------------------
+class CountSheetWriteSerializer(serializers.Serializer):
+    location = serializers.UUIDField()
+    category = serializers.UUIDField(required=False, allow_null=True)
+    variants = serializers.ListField(
+        child=serializers.UUIDField(), required=False, help_text="Count only these items."
+    )
+    freeze = serializers.BooleanField(required=False)
+    blind = serializers.BooleanField(required=False)
+    note = serializers.CharField(required=False, allow_blank=True)
+
+
+class CountSheetLineSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    variant = serializers.SerializerMethodField()
+    batch_number = serializers.CharField(source="batch.number", default=None)
+    start_on_hand = serializers.SerializerMethodField(help_text="Hidden in a blind count.")
+    expected = serializers.SerializerMethodField(
+        help_text="On hand when the line was counted. Hidden in a blind count until review."
+    )
+    counted = serializers.IntegerField(allow_null=True)
+    difference = serializers.SerializerMethodField()
+    value = serializers.SerializerMethodField(help_text="Difference times unit cost.")
+    recount = serializers.BooleanField()
+    counted_at = serializers.DateTimeField(allow_null=True)
+
+    def _hidden(self) -> bool:
+        return bool(self.context.get("hide_expected"))
+
+    @extend_schema_field(VariantRefSerializer)
+    def get_variant(self, obj: Any) -> dict[str, Any]:
+        return VariantRefSerializer(_vref(obj.variant)).data
+
+    def get_start_on_hand(self, obj: Any) -> int | None:
+        return None if self._hidden() else obj.start_on_hand
+
+    def get_expected(self, obj: Any) -> int | None:
+        return None if self._hidden() else obj.expected
+
+    def get_difference(self, obj: Any) -> int | None:
+        if self._hidden() or obj.counted is None or obj.expected is None:
+            return None
+        return obj.counted - obj.expected
+
+    @extend_schema_field(serializers.DecimalField(max_digits=14, decimal_places=2, allow_null=True))
+    def get_value(self, obj: Any) -> str | None:
+        diff = self.get_difference(obj)
+        if diff is None:
+            return None
+        cost = self.context.get("costs", {}).get(obj.variant_id) or 0
+        return f"{(cost * diff):.2f}"
+
+
+class CountSheetSummarySerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.CharField()
+    location = serializers.UUIDField(source="location_id")
+    location_name = serializers.CharField(source="location.name")
+    category_name = serializers.CharField(source="category.name", default=None)
+    status = serializers.CharField()
+    status_label = serializers.CharField(source="get_status_display")
+    freeze = serializers.BooleanField()
+    blind = serializers.BooleanField()
+    note = serializers.CharField()
+    created_at = serializers.DateTimeField()
+    started_at = serializers.DateTimeField(allow_null=True)
+    applied_at = serializers.DateTimeField(allow_null=True)
+    line_count = serializers.IntegerField()
+    counted_count = serializers.IntegerField()
+
+
+class CountSheetSerializer(CountSheetSummarySerializer):
+    applied_count = serializers.CharField(source="applied_count.number", default=None)
+    lines = serializers.SerializerMethodField()
+
+    @extend_schema_field(CountSheetLineSerializer(many=True))
+    def get_lines(self, obj: CountSheet) -> list[dict[str, Any]]:
+        lines = list(obj.lines.select_related("variant__product", "batch"))
+        hide = obj.blind and obj.status in (CountSheet.Status.DRAFT, CountSheet.Status.IN_PROGRESS)
+        costs = count_sheets.unit_costs([ln.variant_id for ln in lines])
+        return CountSheetLineSerializer(
+            lines, many=True, context={"hide_expected": hide, "costs": costs}
+        ).data
+
+
+class CountEntrySerializer(serializers.Serializer):
+    line = serializers.UUIDField()
+    counted = serializers.IntegerField(min_value=0)
+
+
+class CountEntriesSerializer(serializers.Serializer):
+    lines = CountEntrySerializer(many=True)
+
+
+class CountScanSerializer(serializers.Serializer):
+    code = serializers.CharField(help_text="Barcode or SKU")
+    quantity = serializers.IntegerField(required=False, default=1, min_value=1)
+
+
+class RecountSerializer(serializers.Serializer):
+    lines = serializers.ListField(child=serializers.UUIDField())
+
+
+class CountSheetViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, TenantAdminModelViewSet):
+    """Planned stock counts: create (draft), start, enter counts or scan, submit for review,
+    recount lines, apply or cancel."""
+
+    serializer_class = CountSheetSerializer
+    pagination_class = SmallPagePagination
+    action_permissions: ClassVar[dict[str, str]] = {
+        "list": "inventory.stock.view",
+        "retrieve": "inventory.stock.view",
+        "create": "inventory.count.create",
+        "start": "inventory.count.create",
+        "counts": "inventory.count.create",
+        "scan": "inventory.count.create",
+        "submit": "inventory.count.create",
+        "recount": "inventory.count.create",
+        "apply": "inventory.count.create",
+        "cancel": "inventory.count.create",
+    }
+
+    def get_queryset(self):  # type: ignore[no-untyped-def]
+        from django.db.models import Count, Q
+
+        qs = CountSheet.objects.select_related("location", "category", "applied_count").annotate(
+            line_count=Count("lines"),
+            counted_count=Count("lines", filter=Q(lines__counted__isnull=False)),
+        ).order_by("-created_at")
+        st = self.request.query_params.get("status")
+        return qs.filter(status=st) if st in CountSheet.Status.values else qs
+
+    def get_serializer_class(self):  # type: ignore[no-untyped-def]
+        return CountSheetSummarySerializer if self.action == "list" else CountSheetSerializer
+
+    @extend_schema(
+        parameters=[OpenApiParameter("status", OpenApiTypes.STR)],
+        responses={200: CountSheetSummarySerializer(many=True)},
+    )
+    def list(self, request: Request) -> Response:
+        return super().list(request)
+
+    def _detail(self, sheet: CountSheet, status: int = 200) -> Response:
+        return Response(
+            CountSheetSerializer(self.get_queryset().get(pk=sheet.pk)).data, status=status
+        )
+
+    def _do(self, fn: Any, *args: Any) -> Response:
+        try:
+            sheet = fn(self.request.user, self.get_object(), *args)
+        except services.InventoryError as exc:
+            _raise(exc)
+        return self._detail(sheet)
+
+    @extend_schema(request=CountSheetWriteSerializer, responses={201: CountSheetSerializer})
+    def create(self, request: Request) -> Response:
+        CountSheetWriteSerializer(data=request.data).is_valid(raise_exception=True)
+        try:
+            sheet = count_sheets.create_sheet(request.user, _body(request))
+        except services.InventoryError as exc:
+            _raise(exc)
+        return self._detail(sheet, 201)
+
+    @extend_schema(request=None, responses={200: CountSheetSerializer})
+    @action(detail=True, methods=["post"])
+    def start(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(count_sheets.start)
+
+    @extend_schema(request=CountEntriesSerializer, responses={200: CountSheetSerializer})
+    @action(detail=True, methods=["post"])
+    def counts(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(count_sheets.save_counts, request.data.get("lines"))
+
+    @extend_schema(request=CountScanSerializer, responses={200: CountSheetSerializer})
+    @action(detail=True, methods=["post"])
+    def scan(self, request: Request, pk: str | None = None) -> Response:
+        sheet = self.get_object()
+        try:
+            count_sheets.scan(
+                request.user, sheet, request.data.get("code"), request.data.get("quantity", 1)
+            )
+        except services.InventoryError as exc:
+            _raise(exc)
+        return self._detail(sheet)
+
+    @extend_schema(request=None, responses={200: CountSheetSerializer})
+    @action(detail=True, methods=["post"])
+    def submit(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(count_sheets.submit)
+
+    @extend_schema(request=RecountSerializer, responses={200: CountSheetSerializer})
+    @action(detail=True, methods=["post"])
+    def recount(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(count_sheets.recount, request.data.get("lines"))
+
+    @extend_schema(request=None, responses={200: CountSheetSerializer})
+    @action(detail=True, methods=["post"])
+    def apply(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(count_sheets.apply)
+
+    @extend_schema(request=None, responses={200: CountSheetSerializer})
+    @action(detail=True, methods=["post"])
+    def cancel(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(count_sheets.cancel)

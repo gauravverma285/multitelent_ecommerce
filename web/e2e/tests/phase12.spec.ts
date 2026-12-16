@@ -9,6 +9,9 @@
  *
  * Exchanges: a customer asks for the same item instead of a refund; the store approves (the
  * replacement order is created and confirmed), receives the item, and the exchange is done.
+ *
+ * Count sheets: a frozen count of one item; adjustments are refused while it is open; scan and
+ * enter the count, review the difference and apply it to stock.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -202,4 +205,57 @@ test("a customer swaps a damaged item through an exchange", async ({ page, brows
   await expect(shop.getByTestId("order-status")).toHaveText("Confirmed");
   await ctx.close();
   await admin(page, "PATCH", "/settings/checkout", { allow_exchanges: false });
+});
+
+test("a frozen count sheet: counted, reviewed and applied", async ({ page }) => {
+  await adminSignIn(page);
+  const sheetSku = `JAR-${run}`;
+  const p = await admin(page, "POST", "/catalog/products", {
+    name: `Spice Jar ${run}`, slug: `spice-jar-${run}`, type: "simple", fulfilment: "physical", status: "active",
+    variants: [{ sku: sheetSku, price: "120" }],
+  });
+  const loc = await admin(page, "POST", "/inventory/locations", { name: `Jar WH ${run}` });
+  await admin(page, "POST", "/inventory/stock/adjust", { variant: p.variants[0].id, location: loc.id, quantity_change: 10, reason: "found" });
+
+  await page.goto(adminUrl("demo", "/inventory/count-sheets"));
+  await page.getByLabel("Location").selectOption(loc.id);
+  await page.getByLabel("What to count").selectOption("items");
+  await page.getByLabel("Barcode or SKU").fill(sheetSku);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText(sheetSku, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Create count sheet" }).click();
+  await expect(page.getByRole("heading", { name: /^Count CS-/ })).toBeVisible();
+  await page.getByRole("button", { name: "Start counting" }).click();
+  await expect(page.getByText("Counting", { exact: true })).toBeVisible();
+
+  // Frozen: the item cannot be adjusted at this location while it is being counted.
+  const refused = await page.evaluate(async ({ variant, location }) => {
+    const csrf = document.cookie.split("; ").find((c) => c.startsWith("csrf_token="))?.split("=")[1] ?? "";
+    const r = await fetch("/api/v1/admin/inventory/stock/adjust", {
+      method: "POST", credentials: "same-origin",
+      headers: { "content-type": "application/json", "x-csrf-token": decodeURIComponent(csrf) },
+      body: JSON.stringify({ variant, location, quantity_change: 1, reason: "found" }),
+    });
+    return { status: r.status, body: await r.json() };
+  }, { variant: p.variants[0].id, location: loc.id });
+  expect(refused.status).toBe(409);
+  expect(refused.body.code).toBe("count_in_progress");
+
+  // Scan twice, then correct the count by hand to 8.
+  await page.getByLabel("Scan barcode or SKU").fill(sheetSku);
+  await page.getByRole("button", { name: "Add 1" }).click();
+  await expect(page.getByLabel(`Counted ${sheetSku}`)).toHaveValue("1");
+  await page.getByLabel(`Counted ${sheetSku}`).fill("8");
+  await page.getByRole("button", { name: "Save counts" }).click();
+  await expect(page.getByLabel(`Counted ${sheetSku}`)).toHaveValue("8");
+  await page.getByRole("button", { name: "Finish and review" }).click();
+  await expect(page.getByText("In review")).toBeVisible();
+  await expect(page.getByTestId("variance-total")).toContainText("-2 units");
+
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Apply to stock" }).click();
+  await expect(page.getByText(/applied as SC-/)).toBeVisible();
+  const stock = await admin(page, "GET", `/inventory/stock/${p.variants[0].id}`);
+  const level = stock.levels.find((l: { location: string }) => l.location === loc.id);
+  expect(level.on_hand).toBe(8);
 });

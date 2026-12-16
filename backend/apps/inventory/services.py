@@ -477,6 +477,12 @@ def configure_variant(actor: User, variant: ProductVariant, data: dict[str, Any]
 # ---------------------------------------------------------------------------
 # Manual operations
 # ---------------------------------------------------------------------------
+def _not_frozen(location_id: Any, variant_ids: list[Any]) -> None:
+    from apps.inventory.count_sheets import check_not_frozen
+
+    check_not_frozen(location_id, variant_ids)
+
+
 def _common(
     data: dict[str, Any], errors: dict[str, str], *, create_batch: bool
 ) -> tuple[ProductVariant | None, Location | None, Batch | None]:
@@ -499,6 +505,7 @@ def adjust(actor: User, data: dict[str, Any]) -> StockMovement:
     variant, loc, batch = _common(data, errors, create_batch=change > 0)
     _invalid(errors)
     assert variant and loc
+    _not_frozen(loc.pk, [variant.pk])
     level = _lock_levels([(variant.pk, loc.pk, batch.pk if batch else None)])
     lv = next(iter(level.values()))
     if change < 0 and lv.on_hand - lv.reserved < -change:
@@ -528,6 +535,7 @@ def mark_damaged(actor: User, data: dict[str, Any]) -> StockMovement:
     variant, loc, batch = _common(data, errors, create_batch=False)
     _invalid(errors)
     assert variant and loc
+    _not_frozen(loc.pk, [variant.pk])
     lv = next(iter(_lock_levels([(variant.pk, loc.pk, batch.pk if batch else None)]).values()))
     if lv.on_hand - lv.reserved < qty:
         raise InventoryError(
@@ -551,6 +559,7 @@ def write_off(actor: User, data: dict[str, Any]) -> StockMovement:
     variant, loc, batch = _common(data, errors, create_batch=False)
     _invalid(errors)
     assert variant and loc
+    _not_frozen(loc.pk, [variant.pk])
     lv = next(iter(_lock_levels([(variant.pk, loc.pk, batch.pk if batch else None)]).values()))
     mv = _apply(lv, StockMovement.Kind.WRITE_OFF, damaged=-qty, actor=actor, note=note)
     audit.record(
@@ -585,6 +594,7 @@ def record_count(actor: User, data: dict[str, Any]) -> StockCount:
         errors["lines"] = "Each item can be counted once."
     _invalid(errors)
     assert loc
+    _not_frozen(loc.pk, [v.pk for v, _, _ in lines])
     levels = _lock_levels(keys)
     count = StockCount.objects.create(
         number=next_number("SC"), location=loc, note=note, created_by_id=actor.pk
@@ -664,6 +674,7 @@ def dispatch_transfer(actor: User, transfer: Transfer) -> Transfer:
     if t.status != Transfer.Status.DRAFT:
         raise InventoryError("bad_status", "Only draft transfers can be dispatched.", 409)
     lines = list(t.lines.all())
+    _not_frozen(t.from_location_id, [ln.variant_id for ln in lines])
     levels = _lock_levels([(ln.variant_id, t.from_location_id, ln.batch_id) for ln in lines])
     for ln in lines:
         lv = levels[(ln.variant_id, t.from_location_id, ln.batch_id)]
@@ -713,6 +724,7 @@ def receive_transfer(
     keys = [
         (lines[k].variant_id, t.to_location_id, lines[k].batch_id) for k, q in todo.items() if q
     ]
+    _not_frozen(t.to_location_id, [k[0] for k in keys])
     levels = _lock_levels(keys)
     for k, q in todo.items():
         if not q:
@@ -747,6 +759,7 @@ def cancel_transfer(actor: User, transfer: Transfer) -> Transfer:
         raise InventoryError("bad_status", "This transfer can no longer be cancelled.", 409)
     if t.status == Transfer.Status.IN_TRANSIT:
         lines = [ln for ln in t.lines.all() if ln.quantity > ln.received_quantity]
+        _not_frozen(t.from_location_id, [ln.variant_id for ln in lines])
         levels = _lock_levels([(ln.variant_id, t.from_location_id, ln.batch_id) for ln in lines])
         for ln in lines:
             _apply(
@@ -1002,6 +1015,7 @@ def receive_purchase_order(actor: User, po: PurchaseOrder, data: dict[str, Any])
     if len({ln.pk for ln, _, _ in todo}) != len(todo):
         errors["lines"] = "Each line once per receipt."
     _invalid(errors)
+    _not_frozen(po.location_id, [ln.variant_id for ln, _, _ in todo])
     grn = GoodsReceipt.objects.create(
         number=next_number("GRN"),
         purchase_order=po,
