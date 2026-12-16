@@ -1,6 +1,6 @@
 # Phase 12 plan: order and operations completeness
 
-Status: **in progress** (started 2026-12-16). The owner asked for this phase to start. The choices
+Status: **done, not deployed** (2026-12-17; see [phase-12-report.md](phase-12-report.md)). Started 2026-12-16. The owner asked for this phase to start. The choices
 below were made autonomously, following the standing instruction. Source:
 [roadmap-next.md](roadmap-next.md) § Phase 12.
 

@@ -1,6 +1,6 @@
 # Next roadmap — Phases 11 to 16
 
-Status: **Phase 11 done** (2026-12-15, see [phase-11-report.md](phase-11-report.md)); **Phase 16 done** (deployed 2026-12-16, see [phase-16-report.md](phase-16-report.md)); Phases 12–16 planned (written 2026-12-01). Phases 1–10 of the original brief are
+Status: **Phase 11 done** (2026-12-15, see [phase-11-report.md](phase-11-report.md)); **Phase 16 done** (deployed 2026-12-16, see [phase-16-report.md](phase-16-report.md)); **Phase 12 done** (2026-12-17, not deployed yet, see [phase-12-report.md](phase-12-report.md)); Phases 13–15 planned (written 2026-12-01). Phases 1–10 of the original brief are
 complete; their reports list what was deferred. This document collects every remaining item into
 future phases so nothing is lost. Each phase follows the same process as before:
 1. write `docs/phase-N-plan.md`;
@@ -55,6 +55,8 @@ Tests:
 ---
 
 ## Phase 12 — Order and operations completeness
+
+**Done 2026-12-17** (not deployed yet): see [phase-12-report.md](phase-12-report.md) for what was built and the remaining gaps (offline POS, ESC/POS printing, exchanges in the customer app, count sheets for seller staff).
 
 | Item | Scope |
 | --- | --- |
