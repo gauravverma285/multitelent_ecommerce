@@ -4,9 +4,9 @@ Status date: 2026-12-16. Scope as planned in [phase-16-plan.md](phase-16-plan.md
 owner's decisions of 2026-12-15: stay on the shared server and harden it, and publish the apps
 with the owner's own Google Play account.
 
-**Not deployed yet.** All work is committed and tested locally. Deploying it, and running the new
-operations scripts on the server, waits for the owner's approval. The open launch items, with
-owners, are in [launch-checklist.md](launch-checklist.md).
+**Deployed to eco.atro.in on 2026-12-16** with the owner's approval, together with Template 9
+(code `8ba6698`; rollback point `fe63173`; `.env` backup in `/opt/backups/`). See "Deployment"
+below. The open launch items, with owners, are in [launch-checklist.md](launch-checklist.md).
 
 ## Verification
 
@@ -99,12 +99,28 @@ and how it is checked.
 - **Seller account closure** goes through the store (email), not the app: sellers cannot sign up
   in the seller app, so Play does not require in-app deletion there.
 
+## Deployment (2026-12-16)
+
+- Baseline of all 20 sites on the shared server before the change. Images were built in the capped
+  `eco-builder`, which was stopped afterwards.
+- `docker compose up -d`: the migrate job applied `accounts.0005`, `builder.0004` and
+  `policies.0001`–`0002`, and added the Cozy Artisan template; the other 8 templates were kept.
+- `build_image_variants`: built 1, failed 0.
+- `/etc/eco-ops.env` and `/etc/cron.d/eco-commerce` installed; `OPS_ALERT_PREFIX=[eco.atro.in]`
+  added to `.env`.
+- First runs on the server:
+  - `backup.sh`: database, files and secrets archive, checksums OK;
+  - `restore-drill.sh`: passed (RLS, migrations and row counts match live);
+  - `ops-check.sh`: no problems.
+- After the change, all 20 sites returned the same codes as before (tezzev.com 200). The live store
+  keeps its classic look, and the new security headers (CSP `frame-ancestors`/`object-src`/
+  `base-uri`, HSTS one year) are served.
+- Nothing else on the server was touched: no Caddy change and no restart of other projects.
+
 ## Known gaps (not marked as done)
 
-- Nothing from this phase is on eco.atro.in yet: deployment, backups, the restore drill, alerts,
-  the image backfill and staging all wait for the owner's approval.
-- The ops shell scripts have been syntax-checked but **never run on the server**. Their first
-  real run is part of the deployment.
+- Backups stay on the server only: no off-server destination (`RCLONE_REMOTE`) is set yet.
+- Staging is not set up. It needs its own approval because it adds a Caddy host.
 - No load test has been done. It was planned for staging, which is not set up yet.
 - The Play listing is not submitted. The owner needs the final app ids, Firebase Android apps for
   them, screenshots from real store data, and an internal test.
