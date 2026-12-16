@@ -662,6 +662,53 @@ export interface Cart {
   cart_token?: string;
 }
 
+export interface CashMovement {
+  id: string;
+  kind: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  amount: string;
+  reason: string;
+  reason_label: string;
+  note: string;
+  created_at: string;
+}
+
+/**
+ * * `in` - in
+ * * `out` - out
+ */
+export type CashMovementInKindEnum = typeof CashMovementInKindEnum[keyof typeof CashMovementInKindEnum];
+
+
+export const CashMovementInKindEnum = {
+  in: 'in',
+  out: 'out',
+} as const;
+
+/**
+ * * `bank_deposit` - bank_deposit
+ * * `petty_cash` - petty_cash
+ * * `float_top_up` - float_top_up
+ * * `other` - other
+ */
+export type CashMovementInReasonEnum = typeof CashMovementInReasonEnum[keyof typeof CashMovementInReasonEnum];
+
+
+export const CashMovementInReasonEnum = {
+  bank_deposit: 'bank_deposit',
+  petty_cash: 'petty_cash',
+  float_top_up: 'float_top_up',
+  other: 'other',
+} as const;
+
+export interface CashMovementInRequest {
+  kind: CashMovementInKindEnum;
+  /** @minLength 1 */
+  amount: string;
+  reason: CashMovementInReasonEnum;
+  note?: string;
+}
+
 export interface Category {
   readonly id: string;
   /** @nullable */
@@ -2737,6 +2784,10 @@ export interface PatchedPaymentSettingsWriteRequest {
   cod_max_amount?: string | null;
 }
 
+export interface PatchedPosSettingsRequest {
+  require_shift?: boolean;
+}
+
 /**
  * * `published` - Published
  * * `hidden` - Hidden
@@ -2977,9 +3028,36 @@ export interface PosLocation {
   type: string;
 }
 
+export interface ShiftSummary {
+  id: string;
+  number: string;
+  location: string;
+  location_name: string;
+  register: string;
+  status: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  opening_float: string;
+  opened_at: string;
+  /** @nullable */
+  closed_at: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  expected_cash: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  counted_cash: string | null;
+}
+
 export interface PosContext {
   locations: PosLocation[];
   payment_methods: string[];
+  /** Sales need an open shift. */
+  require_shift: boolean;
+  open_shifts: ShiftSummary[];
 }
 
 export interface PosItem {
@@ -3040,6 +3118,69 @@ export interface PosQuoteInRequest {
   coupon_code?: string;
 }
 
+export interface PosReceiptLine {
+  name: string;
+  label: string;
+  quantity: number;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  unit_price: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  line_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
+     */
+  gst_rate: string | null;
+}
+
+export interface PosReceiptPayment {
+  label: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  amount: string;
+}
+
+export interface PosReceipt {
+  store_name: string;
+  address: string[];
+  gstin: string;
+  number: string;
+  invoice_number: string;
+  created_at: string;
+  location: string;
+  register: string;
+  lines: PosReceiptLine[];
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  subtotal: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount_total: string;
+  coupon_code: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  tax_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  cgst: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  sgst: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  igst: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  total: string;
+  currency: string;
+  payments: PosReceiptPayment[];
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  change_due: string | null;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  refunded_total: string;
+  /** @nullable */
+  order_url: string | null;
+  /** @nullable */
+  qr_svg: string | null;
+}
+
 export interface PosSale {
   id: string;
   number: string;
@@ -3074,11 +3215,17 @@ export interface PosSaleInRequest {
   lines: PosLineInRequest[];
   customer_email?: string;
   coupon_code?: string;
+  /** @nullable */
+  shift?: string | null;
   payment_method: PosSaleInPaymentMethodEnum;
   /** @nullable */
   cash_tendered?: string | null;
   /** UPI / terminal reference (no card data). */
   payment_reference?: string;
+}
+
+export interface PosSettings {
+  require_shift: boolean;
 }
 
 export interface ProductCopy {
@@ -3577,6 +3724,83 @@ export const SeverityEnum = {
   critical: 'critical',
 } as const;
 
+export interface TenderTotal {
+  method: string;
+  label: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  sales: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  refunds: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  net: string;
+}
+
+export interface ShiftReport {
+  sale_count: number;
+  tenders: TenderTotal[];
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  cash_sales: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  cash_refunds: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  cash_in: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  cash_out: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  expected_cash: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  counted_cash: string | null;
+  /**
+     * Counted minus expected.
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  variance: string | null;
+}
+
+export interface Shift {
+  id: string;
+  number: string;
+  location: string;
+  location_name: string;
+  register: string;
+  status: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  opening_float: string;
+  opened_at: string;
+  /** @nullable */
+  closed_at: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  expected_cash: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  counted_cash: string | null;
+  note: string;
+  cash_movements: CashMovement[];
+  readonly report: ShiftReport;
+}
+
+export interface ShiftCloseRequest {
+  /** @minLength 1 */
+  counted_cash: string;
+  note?: string;
+}
+
+export interface ShiftOpenRequest {
+  location: string;
+  register?: string;
+  /** @minLength 1 */
+  opening_float: string;
+}
+
 /**
  * {order line id: quantity}; omit to ship everything left
  */
@@ -3815,6 +4039,74 @@ export interface TicketDetail {
   readonly last_message_at: string;
   readonly created_at: string;
   readonly messages: readonly Message[];
+}
+
+export interface TillLine {
+  id: string;
+  product_name: string;
+  variant_label: string;
+  sku: string;
+  quantity: number;
+  returned_quantity: number;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  net_total: string;
+  refundable_quantity: number;
+}
+
+export interface TillSale {
+  id: string;
+  number: string;
+  invoice_number: string;
+  status: string;
+  payment_method: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  refunded_total: string;
+  location: string;
+  created_at: string;
+  lines: TillLine[];
+}
+
+export interface TillRefund {
+  sale: TillSale;
+  return_number: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  refund_amount: string;
+}
+
+/**
+ * * `changed_mind` - changed_mind
+ * * `damaged` - damaged
+ * * `not_as_described` - not_as_described
+ * * `other` - other
+ * * `size_fit` - size_fit
+ * * `wrong_item` - wrong_item
+ */
+export type TillRefundInReasonEnum = typeof TillRefundInReasonEnum[keyof typeof TillRefundInReasonEnum];
+
+
+export const TillRefundInReasonEnum = {
+  changed_mind: 'changed_mind',
+  damaged: 'damaged',
+  not_as_described: 'not_as_described',
+  other: 'other',
+  size_fit: 'size_fit',
+  wrong_item: 'wrong_item',
+} as const;
+
+/**
+ * {order line id: quantity}
+ */
+export type TillRefundInRequestLines = {[key: string]: number};
+
+export interface TillRefundInRequest {
+  /** {order line id: quantity} */
+  lines: TillRefundInRequestLines;
+  restock?: boolean;
+  /** @nullable */
+  shift?: string | null;
+  reason?: TillRefundInReasonEnum;
 }
 
 export interface TokenResponse {
@@ -4166,6 +4458,19 @@ export type PosLookupListParams = {
 
 export type PosSalesReceiptRetrieveParams = {
   change?: string;
+};
+
+export type PosSalesReceiptDataRetrieveParams = {
+  change?: string;
+};
+
+export type PosShiftsListParams = {
+  status?: string;
+};
+
+export type PosTillFindRetrieveParams = {
+  /** Order or receipt number */
+  q?: string;
 };
 
 export type ReturnsListParams = {
@@ -20964,6 +21269,968 @@ export function usePosSalesReceiptRetrieve<TData = Awaited<ReturnType<typeof pos
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPosSalesReceiptRetrieveQueryOptions(orderId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type posSalesReceiptDataRetrieveResponse200 = {
+  data: PosReceipt
+  status: 200
+}
+
+export type posSalesReceiptDataRetrieveResponseSuccess = (posSalesReceiptDataRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posSalesReceiptDataRetrieveResponse = (posSalesReceiptDataRetrieveResponseSuccess)
+
+export const getPosSalesReceiptDataRetrieveUrl = (orderId: string,
+    params?: PosSalesReceiptDataRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/pos/sales/${orderId}/receipt-data?${stringifiedParams}` : `/api/v1/admin/pos/sales/${orderId}/receipt-data`
+}
+
+export const posSalesReceiptDataRetrieve = async (orderId: string,
+    params?: PosSalesReceiptDataRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<posSalesReceiptDataRetrieveResponse> => {
+
+  return apiFetch<posSalesReceiptDataRetrieveResponse>(getPosSalesReceiptDataRetrieveUrl(orderId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPosSalesReceiptDataRetrieveQueryKey = (orderId: string,
+    params?: PosSalesReceiptDataRetrieveParams,) => {
+    return [
+    `/api/v1/admin/pos/sales/${orderId}/receipt-data`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPosSalesReceiptDataRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>, TError = ErrorType<unknown>>(orderId: string,
+    params?: PosSalesReceiptDataRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPosSalesReceiptDataRetrieveQueryKey(orderId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>> = ({ signal }) => posSalesReceiptDataRetrieve(orderId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PosSalesReceiptDataRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>>
+export type PosSalesReceiptDataRetrieveQueryError = ErrorType<unknown>
+
+
+export function usePosSalesReceiptDataRetrieve<TData = Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>, TError = ErrorType<unknown>>(
+ orderId: string,
+    params: undefined |  PosSalesReceiptDataRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosSalesReceiptDataRetrieve<TData = Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>, TError = ErrorType<unknown>>(
+ orderId: string,
+    params?: PosSalesReceiptDataRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosSalesReceiptDataRetrieve<TData = Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>, TError = ErrorType<unknown>>(
+ orderId: string,
+    params?: PosSalesReceiptDataRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosSalesReceiptDataRetrieve<TData = Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>, TError = ErrorType<unknown>>(
+ orderId: string,
+    params?: PosSalesReceiptDataRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSalesReceiptDataRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPosSalesReceiptDataRetrieveQueryOptions(orderId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type posSalesRefundCreateResponse201 = {
+  data: TillRefund
+  status: 201
+}
+
+export type posSalesRefundCreateResponseSuccess = (posSalesRefundCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type posSalesRefundCreateResponse = (posSalesRefundCreateResponseSuccess)
+
+export const getPosSalesRefundCreateUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/admin/pos/sales/${orderId}/refund`
+}
+
+export const posSalesRefundCreate = async (orderId: string,
+    tillRefundInRequest: TillRefundInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<posSalesRefundCreateResponse> => {
+
+  return apiFetch<posSalesRefundCreateResponse>(getPosSalesRefundCreateUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(tillRefundInRequest)
+  }
+);}
+
+
+
+
+
+export const getPosSalesRefundCreateMutationKey = () => ['posSalesRefundCreate'] as const;
+
+export const getPosSalesRefundCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posSalesRefundCreate>>, TError,PosSalesRefundCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof posSalesRefundCreate>>, TError,PosSalesRefundCreateMutationVariables, TContext> => {
+
+const mutationKey = getPosSalesRefundCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof posSalesRefundCreate>>, PosSalesRefundCreateMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  posSalesRefundCreate(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PosSalesRefundCreateMutationResult = NonNullable<Awaited<ReturnType<typeof posSalesRefundCreate>>>
+    export type PosSalesRefundCreateMutationBody = TillRefundInRequest
+    export type PosSalesRefundCreateMutationError = ErrorType<unknown>
+    export type PosSalesRefundCreateMutationVariables = {orderId: string;data: TillRefundInRequest}
+
+    export const usePosSalesRefundCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posSalesRefundCreate>>, TError,PosSalesRefundCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof posSalesRefundCreate>>,
+        TError,
+        PosSalesRefundCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPosSalesRefundCreateMutationOptions(options), queryClient);
+    }
+
+export type posSettingsRetrieveResponse200 = {
+  data: PosSettings
+  status: 200
+}
+
+export type posSettingsRetrieveResponseSuccess = (posSettingsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posSettingsRetrieveResponse = (posSettingsRetrieveResponseSuccess)
+
+export const getPosSettingsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/pos/settings`
+}
+
+export const posSettingsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<posSettingsRetrieveResponse> => {
+
+  return apiFetch<posSettingsRetrieveResponse>(getPosSettingsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPosSettingsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/pos/settings`
+    ] as const;
+    }
+
+
+export const getPosSettingsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof posSettingsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPosSettingsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof posSettingsRetrieve>>> = ({ signal }) => posSettingsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof posSettingsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PosSettingsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof posSettingsRetrieve>>>
+export type PosSettingsRetrieveQueryError = ErrorType<unknown>
+
+
+export function usePosSettingsRetrieve<TData = Awaited<ReturnType<typeof posSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSettingsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosSettingsRetrieve<TData = Awaited<ReturnType<typeof posSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSettingsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosSettingsRetrieve<TData = Awaited<ReturnType<typeof posSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosSettingsRetrieve<TData = Awaited<ReturnType<typeof posSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPosSettingsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type posSettingsPartialUpdateResponse200 = {
+  data: PosSettings
+  status: 200
+}
+
+export type posSettingsPartialUpdateResponseSuccess = (posSettingsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posSettingsPartialUpdateResponse = (posSettingsPartialUpdateResponseSuccess)
+
+export const getPosSettingsPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/pos/settings`
+}
+
+export const posSettingsPartialUpdate = async (patchedPosSettingsRequest?: PatchedPosSettingsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<posSettingsPartialUpdateResponse> => {
+
+  return apiFetch<posSettingsPartialUpdateResponse>(getPosSettingsPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedPosSettingsRequest)
+  }
+);}
+
+
+
+
+
+export const getPosSettingsPartialUpdateMutationKey = () => ['posSettingsPartialUpdate'] as const;
+
+export const getPosSettingsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posSettingsPartialUpdate>>, TError,PosSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof posSettingsPartialUpdate>>, TError,PosSettingsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getPosSettingsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof posSettingsPartialUpdate>>, PosSettingsPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  posSettingsPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PosSettingsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof posSettingsPartialUpdate>>>
+    export type PosSettingsPartialUpdateMutationBody = PatchedPosSettingsRequest | undefined
+    export type PosSettingsPartialUpdateMutationError = ErrorType<unknown>
+    export type PosSettingsPartialUpdateMutationVariables = {data?: PatchedPosSettingsRequest}
+
+    export const usePosSettingsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posSettingsPartialUpdate>>, TError,PosSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof posSettingsPartialUpdate>>,
+        TError,
+        PosSettingsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPosSettingsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type posShiftsListResponse200 = {
+  data: ShiftSummary[]
+  status: 200
+}
+
+export type posShiftsListResponseSuccess = (posShiftsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posShiftsListResponse = (posShiftsListResponseSuccess)
+
+export const getPosShiftsListUrl = (params?: PosShiftsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/pos/shifts?${stringifiedParams}` : `/api/v1/admin/pos/shifts`
+}
+
+export const posShiftsList = async (params?: PosShiftsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<posShiftsListResponse> => {
+
+  return apiFetch<posShiftsListResponse>(getPosShiftsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPosShiftsListQueryKey = (params?: PosShiftsListParams,) => {
+    return [
+    `/api/v1/admin/pos/shifts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPosShiftsListQueryOptions = <TData = Awaited<ReturnType<typeof posShiftsList>>, TError = ErrorType<unknown>>(params?: PosShiftsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posShiftsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPosShiftsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof posShiftsList>>> = ({ signal }) => posShiftsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof posShiftsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PosShiftsListQueryResult = NonNullable<Awaited<ReturnType<typeof posShiftsList>>>
+export type PosShiftsListQueryError = ErrorType<unknown>
+
+
+export function usePosShiftsList<TData = Awaited<ReturnType<typeof posShiftsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  PosShiftsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof posShiftsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posShiftsList>>,
+          TError,
+          Awaited<ReturnType<typeof posShiftsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosShiftsList<TData = Awaited<ReturnType<typeof posShiftsList>>, TError = ErrorType<unknown>>(
+ params?: PosShiftsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posShiftsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posShiftsList>>,
+          TError,
+          Awaited<ReturnType<typeof posShiftsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosShiftsList<TData = Awaited<ReturnType<typeof posShiftsList>>, TError = ErrorType<unknown>>(
+ params?: PosShiftsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posShiftsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosShiftsList<TData = Awaited<ReturnType<typeof posShiftsList>>, TError = ErrorType<unknown>>(
+ params?: PosShiftsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posShiftsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPosShiftsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type posShiftsCreateResponse201 = {
+  data: Shift
+  status: 201
+}
+
+export type posShiftsCreateResponseSuccess = (posShiftsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type posShiftsCreateResponse = (posShiftsCreateResponseSuccess)
+
+export const getPosShiftsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/pos/shifts`
+}
+
+export const posShiftsCreate = async (shiftOpenRequest: ShiftOpenRequest, options?: Parameters<typeof apiFetch>[1]): Promise<posShiftsCreateResponse> => {
+
+  return apiFetch<posShiftsCreateResponse>(getPosShiftsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(shiftOpenRequest)
+  }
+);}
+
+
+
+
+
+export const getPosShiftsCreateMutationKey = () => ['posShiftsCreate'] as const;
+
+export const getPosShiftsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posShiftsCreate>>, TError,PosShiftsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof posShiftsCreate>>, TError,PosShiftsCreateMutationVariables, TContext> => {
+
+const mutationKey = getPosShiftsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof posShiftsCreate>>, PosShiftsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  posShiftsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PosShiftsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof posShiftsCreate>>>
+    export type PosShiftsCreateMutationBody = ShiftOpenRequest
+    export type PosShiftsCreateMutationError = ErrorType<unknown>
+    export type PosShiftsCreateMutationVariables = {data: ShiftOpenRequest}
+
+    export const usePosShiftsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posShiftsCreate>>, TError,PosShiftsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof posShiftsCreate>>,
+        TError,
+        PosShiftsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPosShiftsCreateMutationOptions(options), queryClient);
+    }
+
+export type posShiftsRetrieveResponse200 = {
+  data: Shift
+  status: 200
+}
+
+export type posShiftsRetrieveResponseSuccess = (posShiftsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posShiftsRetrieveResponse = (posShiftsRetrieveResponseSuccess)
+
+export const getPosShiftsRetrieveUrl = (shiftId: string,) => {
+
+
+
+
+  return `/api/v1/admin/pos/shifts/${shiftId}`
+}
+
+export const posShiftsRetrieve = async (shiftId: string, options?: Parameters<typeof apiFetch>[1]): Promise<posShiftsRetrieveResponse> => {
+
+  return apiFetch<posShiftsRetrieveResponse>(getPosShiftsRetrieveUrl(shiftId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPosShiftsRetrieveQueryKey = (shiftId: string,) => {
+    return [
+    `/api/v1/admin/pos/shifts/${shiftId}`
+    ] as const;
+    }
+
+
+export const getPosShiftsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof posShiftsRetrieve>>, TError = ErrorType<unknown>>(shiftId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posShiftsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPosShiftsRetrieveQueryKey(shiftId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof posShiftsRetrieve>>> = ({ signal }) => posShiftsRetrieve(shiftId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: shiftId !== null && shiftId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof posShiftsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PosShiftsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof posShiftsRetrieve>>>
+export type PosShiftsRetrieveQueryError = ErrorType<unknown>
+
+
+export function usePosShiftsRetrieve<TData = Awaited<ReturnType<typeof posShiftsRetrieve>>, TError = ErrorType<unknown>>(
+ shiftId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof posShiftsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posShiftsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posShiftsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosShiftsRetrieve<TData = Awaited<ReturnType<typeof posShiftsRetrieve>>, TError = ErrorType<unknown>>(
+ shiftId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posShiftsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posShiftsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posShiftsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosShiftsRetrieve<TData = Awaited<ReturnType<typeof posShiftsRetrieve>>, TError = ErrorType<unknown>>(
+ shiftId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posShiftsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosShiftsRetrieve<TData = Awaited<ReturnType<typeof posShiftsRetrieve>>, TError = ErrorType<unknown>>(
+ shiftId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posShiftsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPosShiftsRetrieveQueryOptions(shiftId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type posShiftsCashCreateResponse201 = {
+  data: Shift
+  status: 201
+}
+
+export type posShiftsCashCreateResponseSuccess = (posShiftsCashCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type posShiftsCashCreateResponse = (posShiftsCashCreateResponseSuccess)
+
+export const getPosShiftsCashCreateUrl = (shiftId: string,) => {
+
+
+
+
+  return `/api/v1/admin/pos/shifts/${shiftId}/cash`
+}
+
+export const posShiftsCashCreate = async (shiftId: string,
+    cashMovementInRequest: CashMovementInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<posShiftsCashCreateResponse> => {
+
+  return apiFetch<posShiftsCashCreateResponse>(getPosShiftsCashCreateUrl(shiftId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(cashMovementInRequest)
+  }
+);}
+
+
+
+
+
+export const getPosShiftsCashCreateMutationKey = () => ['posShiftsCashCreate'] as const;
+
+export const getPosShiftsCashCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posShiftsCashCreate>>, TError,PosShiftsCashCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof posShiftsCashCreate>>, TError,PosShiftsCashCreateMutationVariables, TContext> => {
+
+const mutationKey = getPosShiftsCashCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof posShiftsCashCreate>>, PosShiftsCashCreateMutationVariables> = (props) => {
+          const {shiftId,data} = props ?? {};
+
+          return  posShiftsCashCreate(shiftId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PosShiftsCashCreateMutationResult = NonNullable<Awaited<ReturnType<typeof posShiftsCashCreate>>>
+    export type PosShiftsCashCreateMutationBody = CashMovementInRequest
+    export type PosShiftsCashCreateMutationError = ErrorType<unknown>
+    export type PosShiftsCashCreateMutationVariables = {shiftId: string;data: CashMovementInRequest}
+
+    export const usePosShiftsCashCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posShiftsCashCreate>>, TError,PosShiftsCashCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof posShiftsCashCreate>>,
+        TError,
+        PosShiftsCashCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPosShiftsCashCreateMutationOptions(options), queryClient);
+    }
+
+export type posShiftsCloseCreateResponse200 = {
+  data: Shift
+  status: 200
+}
+
+export type posShiftsCloseCreateResponseSuccess = (posShiftsCloseCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posShiftsCloseCreateResponse = (posShiftsCloseCreateResponseSuccess)
+
+export const getPosShiftsCloseCreateUrl = (shiftId: string,) => {
+
+
+
+
+  return `/api/v1/admin/pos/shifts/${shiftId}/close`
+}
+
+export const posShiftsCloseCreate = async (shiftId: string,
+    shiftCloseRequest: ShiftCloseRequest, options?: Parameters<typeof apiFetch>[1]): Promise<posShiftsCloseCreateResponse> => {
+
+  return apiFetch<posShiftsCloseCreateResponse>(getPosShiftsCloseCreateUrl(shiftId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(shiftCloseRequest)
+  }
+);}
+
+
+
+
+
+export const getPosShiftsCloseCreateMutationKey = () => ['posShiftsCloseCreate'] as const;
+
+export const getPosShiftsCloseCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posShiftsCloseCreate>>, TError,PosShiftsCloseCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof posShiftsCloseCreate>>, TError,PosShiftsCloseCreateMutationVariables, TContext> => {
+
+const mutationKey = getPosShiftsCloseCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof posShiftsCloseCreate>>, PosShiftsCloseCreateMutationVariables> = (props) => {
+          const {shiftId,data} = props ?? {};
+
+          return  posShiftsCloseCreate(shiftId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PosShiftsCloseCreateMutationResult = NonNullable<Awaited<ReturnType<typeof posShiftsCloseCreate>>>
+    export type PosShiftsCloseCreateMutationBody = ShiftCloseRequest
+    export type PosShiftsCloseCreateMutationError = ErrorType<unknown>
+    export type PosShiftsCloseCreateMutationVariables = {shiftId: string;data: ShiftCloseRequest}
+
+    export const usePosShiftsCloseCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof posShiftsCloseCreate>>, TError,PosShiftsCloseCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof posShiftsCloseCreate>>,
+        TError,
+        PosShiftsCloseCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPosShiftsCloseCreateMutationOptions(options), queryClient);
+    }
+
+export type posTillFindRetrieveResponse200 = {
+  data: TillSale
+  status: 200
+}
+
+export type posTillFindRetrieveResponseSuccess = (posTillFindRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type posTillFindRetrieveResponse = (posTillFindRetrieveResponseSuccess)
+
+export const getPosTillFindRetrieveUrl = (params?: PosTillFindRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/pos/till/find?${stringifiedParams}` : `/api/v1/admin/pos/till/find`
+}
+
+export const posTillFindRetrieve = async (params?: PosTillFindRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<posTillFindRetrieveResponse> => {
+
+  return apiFetch<posTillFindRetrieveResponse>(getPosTillFindRetrieveUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPosTillFindRetrieveQueryKey = (params?: PosTillFindRetrieveParams,) => {
+    return [
+    `/api/v1/admin/pos/till/find`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPosTillFindRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof posTillFindRetrieve>>, TError = ErrorType<unknown>>(params?: PosTillFindRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posTillFindRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPosTillFindRetrieveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof posTillFindRetrieve>>> = ({ signal }) => posTillFindRetrieve(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof posTillFindRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PosTillFindRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof posTillFindRetrieve>>>
+export type PosTillFindRetrieveQueryError = ErrorType<unknown>
+
+
+export function usePosTillFindRetrieve<TData = Awaited<ReturnType<typeof posTillFindRetrieve>>, TError = ErrorType<unknown>>(
+ params: undefined |  PosTillFindRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof posTillFindRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posTillFindRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posTillFindRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosTillFindRetrieve<TData = Awaited<ReturnType<typeof posTillFindRetrieve>>, TError = ErrorType<unknown>>(
+ params?: PosTillFindRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posTillFindRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof posTillFindRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof posTillFindRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosTillFindRetrieve<TData = Awaited<ReturnType<typeof posTillFindRetrieve>>, TError = ErrorType<unknown>>(
+ params?: PosTillFindRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posTillFindRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePosTillFindRetrieve<TData = Awaited<ReturnType<typeof posTillFindRetrieve>>, TError = ErrorType<unknown>>(
+ params?: PosTillFindRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof posTillFindRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPosTillFindRetrieveQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

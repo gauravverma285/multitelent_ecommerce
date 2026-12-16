@@ -337,7 +337,12 @@ class OrderSummarySerializer(serializers.Serializer):
     is_guest = serializers.SerializerMethodField()
 
     def get_is_guest(self, obj: Order) -> bool:
-        return bool(obj.guest_token_hash) and obj.customer_id is None
+        # A walk-in at the till has a receipt link key but is not a guest checkout.
+        return (
+            bool(obj.guest_token_hash)
+            and obj.customer_id is None
+            and obj.channel != Order.Channel.POS
+        )
 
     def get_item_count(self, obj: Order) -> int:
         return sum(ln.quantity for ln in obj.lines.all())

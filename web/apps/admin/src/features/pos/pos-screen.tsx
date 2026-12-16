@@ -9,6 +9,8 @@ import { useRef, useState } from "react";
 
 import { formatDateTime } from "@/lib/format";
 
+import { ShiftBar, useCurrentShift } from "./shift-screens";
+
 const money = (v: string | number | null | undefined) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(Number(v ?? 0));
 const TENDER: Record<string, string> = { cash: "Cash", upi: "UPI", card: "Card" };
@@ -38,6 +40,7 @@ export function PosScreen() {
   const [reference, setReference] = useState("");
   const [done, setDone] = useState<adminApi.PosSale | null>(null);
   const scan = useRef<HTMLInputElement>(null);
+  const shift = useCurrentShift(ctx.data, location);
 
   const body = { location, lines: ticket.map((t) => ({ variant: t.variant, quantity: t.quantity })), customer_email: email.trim(), coupon_code: coupon.trim() };
   const quote = useQuery({
@@ -56,7 +59,7 @@ export function PosScreen() {
   });
   const charge = useMutation({
     mutationFn: async () => (await adminApi.posSalesCreate({
-      ...body, payment_method: tender, cash_tendered: tender === "cash" ? cash || null : null, payment_reference: tender === "cash" ? "" : reference,
+      ...body, shift: shift.current?.id ?? null, payment_method: tender, cash_tendered: tender === "cash" ? cash || null : null, payment_reference: tender === "cash" ? "" : reference,
     })).data,
     onSuccess: (s) => { setDone(s); void qc.invalidateQueries({ queryKey: ["/api/v1/admin/pos/recent"] }); },
   });
@@ -96,7 +99,7 @@ export function PosScreen() {
   const change = tender === "cash" && cash && total ? Number(cash) - Number(total) : null;
 
   if (done) {
-    const receipt = `/api/v1/admin/pos/sales/${done.id}/receipt${done.change_due ? `?change=${done.change_due}` : ""}`;
+    const receipt = `/pos/receipt/${done.id}${done.change_due ? `?change=${done.change_due}` : ""}`;
     return (
       <div className="grid max-w-md gap-6">
         <PageHeader title="Sale complete" description={`${done.number} · ${done.location}`} />
@@ -107,7 +110,8 @@ export function PosScreen() {
           </CardContent>
         </Card>
         <div className="flex gap-2">
-          <a className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm" href={receipt} target="_blank" rel="noreferrer">Print receipt</a>
+          <Link className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm" href={receipt}>Print receipt</Link>
+          <a className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm" href={`/api/v1/admin/pos/sales/${done.id}/receipt${done.change_due ? `?change=${done.change_due}` : ""}`} target="_blank" rel="noreferrer">Receipt PDF</a>
           <Button onClick={reset} autoFocus>New sale</Button>
         </div>
       </div>
@@ -117,6 +121,7 @@ export function PosScreen() {
   return (
     <div className="grid gap-6">
       <PageHeader title="Point of sale" description="Scan a barcode or type a SKU and press Enter. Stock is taken from the selected shop." />
+      <ShiftBar ctx={ctx.data} location={location} shift={shift} />
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="grid content-start gap-4">
           <div className="flex flex-wrap items-end gap-3">
@@ -171,7 +176,7 @@ export function PosScreen() {
               <CardContent>
                 <Table aria-label="Recent sales">
                   <tbody>{recent.data.slice(0, 8).map((s) => (
-                    <tr key={s.id}><TD><Link className="underline" href={`/orders/${s.id}`}>{s.number}</Link></TD><TD className="text-xs">{formatDateTime(s.created_at)} · {s.location}</TD><TD className="text-xs">{TENDER[s.payment_method] ?? s.payment_method}</TD><TD className="text-right">{money(s.total)}</TD><TD className="text-right"><a className="text-xs underline" href={`/api/v1/admin/pos/sales/${s.id}/receipt`} target="_blank" rel="noreferrer">Receipt</a></TD></tr>
+                    <tr key={s.id}><TD><Link className="underline" href={`/orders/${s.id}`}>{s.number}</Link></TD><TD className="text-xs">{formatDateTime(s.created_at)} · {s.location}</TD><TD className="text-xs">{TENDER[s.payment_method] ?? s.payment_method}</TD><TD className="text-right">{money(s.total)}</TD><TD className="text-right"><Link className="text-xs underline" href={`/pos/receipt/${s.id}`}>Receipt</Link></TD></tr>
                   ))}</tbody>
                 </Table>
               </CardContent>
@@ -205,7 +210,8 @@ export function PosScreen() {
           {tender === "card" ? <p className="text-xs text-muted-foreground">Take the card on your terminal. Never type card numbers here.</p> : null}
           {qErr.general ? <Alert variant="destructive">{qErr.general}</Alert> : null}
           {cErr.general ? <Alert variant="destructive">{cErr.general}</Alert> : null}
-          <Button size="lg" disabled={!ticket.length || !quote.data || quote.isError || charge.isPending} onClick={() => charge.mutate()}>
+          {ctx.data.require_shift && !shift.current ? <Alert>Open a shift on this till to take payments.</Alert> : null}
+          <Button size="lg" disabled={!ticket.length || !quote.data || quote.isError || charge.isPending || (ctx.data.require_shift && !shift.current)} onClick={() => charge.mutate()}>
             {charge.isPending ? "Charging…" : `Charge ${money(total ?? 0)}`}
           </Button>
           {ticket.length ? <Button variant="outline" onClick={reset}>Clear ticket</Button> : null}

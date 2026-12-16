@@ -250,6 +250,9 @@ def sell(actor: User, data: dict[str, Any]) -> tuple[Order, Decimal | None]:
             change = tendered - total
     location: Location = q["location"]
     customer: User | None = q["customer"]
+    from apps.pos.shifts import shift_for_sale
+
+    shift = shift_for_sale(data.get("shift"), location.pk)
     missing = tax.missing_rates(list({v.product_id: v.product for v, _ in q["_variants"]}.values()))
     if missing:
         names = ", ".join(p.name for p in missing[:3])
@@ -272,6 +275,7 @@ def sell(actor: User, data: dict[str, Any]) -> tuple[Order, Decimal | None]:
         number=inventory.next_number("ORD"),
         channel=Order.Channel.POS,
         location=location,
+        pos_shift=shift,
         created_by_id=actor.pk,
         customer=customer,
         email=customer.email if customer else "",

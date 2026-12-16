@@ -151,6 +151,10 @@ class Order(TenantOwnedModel):
     billing_address = models.JSONField()
     customer_note = models.CharField(max_length=500, blank=True)
     # Exchanges (Phase 12): a replacement order points at the order whose items it replaces.
+    # Point of sale (Phase 12): the till shift the sale was rung up on.
+    pos_shift = models.ForeignKey(
+        "pos.Shift", null=True, blank=True, on_delete=models.PROTECT, related_name="orders"
+    )
     exchange_for = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.PROTECT, related_name="replacements"
     )

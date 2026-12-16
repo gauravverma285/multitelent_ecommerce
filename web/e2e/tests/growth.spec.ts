@@ -136,10 +136,15 @@ test("customer sees the sale, applies the better code and checks out", async ({ 
   await expect(page.getByText(`Discount (DIWALI${run})`)).toBeVisible();
 });
 
-test("staff ring up an in-store sale with change and a receipt", async ({ page }) => {
+test("staff open a shift, ring up a sale with change and a receipt, refund at the till and close", async ({ page }) => {
   await ownerSignIn(page);
   await page.getByRole("link", { name: "Point of sale" }).click();
   await page.getByLabel("Shop").selectOption({ label: `MG Road ${run}` });
+  // A new POS set-up needs an open shift (Phase 12).
+  await expect(page.getByText("Open a shift on this till to take payments.")).toBeVisible();
+  await page.getByLabel("Starting float").fill("500");
+  await page.getByRole("button", { name: "Open shift" }).click();
+  await expect(page.getByRole("region", { name: "Shift" })).toContainText("Till 1");
   await page.getByLabel("Scan or search").fill(sku);
   await page.getByLabel("Scan or search").press("Enter");
   await expect(page.getByRole("table", { name: "Ticket" })).toContainText(productName);
@@ -152,11 +157,37 @@ test("staff ring up an in-store sale with change and a receipt", async ({ page }
   const pdf = await page.evaluate(async (url) => {
     const r = await fetch(url!, { credentials: "same-origin" });
     return { type: r.headers.get("content-type"), head: (await r.text()).slice(0, 4) };
-  }, await page.getByRole("link", { name: "Print receipt" }).getAttribute("href"));
+  }, await page.getByRole("link", { name: "Receipt PDF" }).getAttribute("href"));
   expect(pdf).toEqual({ type: "application/pdf", head: "%PDF" });
+  // The printable receipt page (58 / 80 mm thermal paper).
+  await page.getByRole("link", { name: "Print receipt" }).click();
+  const receipt = page.getByTestId("receipt");
+  await expect(receipt).toContainText(`Grow ${run}`);
+  await expect(receipt).toContainText("Change");
+  await expect(receipt).toContainText("₹200.00");
+  await page.getByLabel("Paper width").selectOption("58");
+  const saleNumber = (await receipt.textContent())!.match(/ORD-\d+/)![0];
   // Stock left the shop only.
   const stock = await api(page, "GET", `/api/v1/admin/pos/lookup?q=${sku}&location=${(await api(page, "GET", "/api/v1/admin/pos/context")).locations.find((l: { name: string }) => l.name === `MG Road ${run}`).id}`);
   expect(stock[0].available).toBe(8);
+
+  // Refund one item at the till: the cash comes out of this shift's drawer.
+  await page.goto(adminUrl(slug, "/pos/refund"));
+  await page.getByLabel("Order or receipt number").fill(saleNumber);
+  await page.getByRole("button", { name: "Find sale" }).click();
+  await page.getByLabel(`Refund quantity of ${sku}`).selectOption("1");
+  await expect(page.getByText(/Cash is paid out of Till 1/)).toBeVisible();
+  await page.getByRole("button", { name: "Refund", exact: true }).click();
+  await expect(page.getByText(/Refunded ₹900.00/)).toBeVisible();
+
+  // Close the shift: 500 float + 1,800 cash sale - 900 refund = 1,400 expected; 1,390 counted.
+  await page.goto(adminUrl(slug, "/pos"));
+  await page.getByRole("link", { name: "Shift report, cash in/out, close" }).click();
+  await expect(page.getByTestId("expected-cash")).toHaveText("₹1,400.00");
+  await page.getByLabel("Cash counted in the drawer").fill("1390");
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Close shift" }).click();
+  await expect(page.getByTestId("variance")).toHaveText("-₹10.00");
 });
 
 test("analytics show both channels; AI assistant reports it is not set up", async ({ page }) => {

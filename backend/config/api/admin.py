@@ -183,6 +183,34 @@ urlpatterns = [
     path("api/v1/admin/pos/quote", pos.PosQuoteView.as_view(), name="pos-quote"),
     path("api/v1/admin/pos/sales", pos.PosSaleView.as_view(), name="pos-sales"),
     path("api/v1/admin/pos/recent", pos.PosRecentView.as_view(), name="pos-recent"),
+    path("api/v1/admin/pos/settings", pos.PosSettingsView.as_view(), name="pos-settings"),
+    path("api/v1/admin/pos/shifts", pos.ShiftListView.as_view(), name="pos-shifts"),
+    path(
+        "api/v1/admin/pos/shifts/<uuid:shift_id>",
+        pos.ShiftDetailView.as_view(),
+        name="pos-shift",
+    ),
+    path(
+        "api/v1/admin/pos/shifts/<uuid:shift_id>/cash",
+        pos.ShiftCashView.as_view(),
+        name="pos-shift-cash",
+    ),
+    path(
+        "api/v1/admin/pos/shifts/<uuid:shift_id>/close",
+        pos.ShiftCloseView.as_view(),
+        name="pos-shift-close",
+    ),
+    path("api/v1/admin/pos/till/find", pos.TillFindView.as_view(), name="pos-till-find"),
+    path(
+        "api/v1/admin/pos/sales/<uuid:order_id>/refund",
+        pos.TillRefundView.as_view(),
+        name="pos-till-refund",
+    ),
+    path(
+        "api/v1/admin/pos/sales/<uuid:order_id>/receipt-data",
+        pos.ReceiptDataView.as_view(),
+        name="pos-receipt-data",
+    ),
     path(
         "api/v1/admin/pos/sales/<uuid:order_id>/receipt",
         pos.PosReceiptView.as_view(),

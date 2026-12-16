@@ -16,13 +16,17 @@ from .test_phase8_orders import customer, on_hand, shop  # noqa: F401
 pytestmark = pytest.mark.django_db
 
 
-def enable_pos(tenant, make_plan):
+def enable_pos(tenant, make_plan, *, shifts=False):
+    """Turn POS on. ``shifts``: whether sales need an open till shift (Phase 12). Tests written
+    before shifts existed sell without them."""
     from apps.modules.services import set_module_enabled
+    from apps.pos.models import PosSettings
     from apps.subscriptions.services import assign_plan
 
     assign_plan(tenant.tenant, make_plan("pos-plan", modules=("pos",)))
     with tenant_context(tenant.tenant):
         set_module_enabled("pos", True)
+        PosSettings.objects.update_or_create(defaults={"require_shift": shifts})
 
 
 @pytest.fixture

@@ -8146,13 +8146,32 @@ export const PoliciesTemplateRetrieveResponse = zod.object({
 })
 
 
+export const posContextRetrieveResponseOpenShiftsItemOpeningFloatRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posContextRetrieveResponseOpenShiftsItemExpectedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posContextRetrieveResponseOpenShiftsItemCountedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
 export const PosContextRetrieveResponse = zod.object({
   "locations": zod.array(zod.object({
   "id": zod.uuid(),
   "name": zod.string(),
   "type": zod.string()
 })),
-  "payment_methods": zod.array(zod.string())
+  "payment_methods": zod.array(zod.string()),
+  "require_shift": zod.boolean().describe('Sales need an open shift.'),
+  "open_shifts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "register": zod.string(),
+  "status": zod.string(),
+  "opening_float": zod.stringFormat('decimal', posContextRetrieveResponseOpenShiftsItemOpeningFloatRegExp),
+  "opened_at": zod.iso.datetime({"offset":true}),
+  "closed_at": zod.iso.datetime({"offset":true}).nullable(),
+  "expected_cash": zod.stringFormat('decimal', posContextRetrieveResponseOpenShiftsItemExpectedCashRegExp).nullable(),
+  "counted_cash": zod.stringFormat('decimal', posContextRetrieveResponseOpenShiftsItemCountedCashRegExp).nullable()
+}))
 })
 
 
@@ -8250,6 +8269,7 @@ export const PosSalesCreateBody = zod.object({
 })),
   "customer_email": zod.string().optional(),
   "coupon_code": zod.string().optional(),
+  "shift": zod.uuid().nullish(),
   "payment_method": zod.enum(['cash', 'upi', 'card']).describe('* `cash` - cash\n* `upi` - upi\n* `card` - card'),
   "cash_tendered": zod.string().nullish(),
   "payment_reference": zod.string().optional().describe('UPI / terminal reference (no card data).')
@@ -8279,6 +8299,459 @@ export const PosSalesReceiptRetrieveQueryParams = zod.object({
 })
 
 export const PosSalesReceiptRetrieveResponse = zod.unknown()
+
+
+export const PosSalesReceiptDataRetrieveParams = zod.object({
+  "order_id": zod.uuid()
+})
+
+export const PosSalesReceiptDataRetrieveQueryParams = zod.object({
+  "change": zod.string().optional()
+})
+
+export const posSalesReceiptDataRetrieveResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseLinesItemDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseLinesItemGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponsePaymentsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseChangeDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesReceiptDataRetrieveResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const PosSalesReceiptDataRetrieveResponse = zod.object({
+  "store_name": zod.string(),
+  "address": zod.array(zod.string()),
+  "gstin": zod.string(),
+  "number": zod.string(),
+  "invoice_number": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "location": zod.string(),
+  "register": zod.string(),
+  "lines": zod.array(zod.object({
+  "name": zod.string(),
+  "label": zod.string(),
+  "quantity": zod.int(),
+  "unit_price": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseLinesItemUnitPriceRegExp),
+  "line_total": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseLinesItemLineTotalRegExp),
+  "discount": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseLinesItemDiscountRegExp),
+  "gst_rate": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseLinesItemGstRateRegExp).nullable()
+})),
+  "subtotal": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseSubtotalRegExp),
+  "discount_total": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseDiscountTotalRegExp),
+  "coupon_code": zod.string(),
+  "tax_total": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseTaxTotalRegExp),
+  "cgst": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseCgstRegExp),
+  "sgst": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseSgstRegExp),
+  "igst": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseIgstRegExp),
+  "total": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseTotalRegExp),
+  "currency": zod.string(),
+  "payments": zod.array(zod.object({
+  "label": zod.string(),
+  "amount": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponsePaymentsItemAmountRegExp)
+})),
+  "change_due": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseChangeDueRegExp).nullable(),
+  "refunded_total": zod.stringFormat('decimal', posSalesReceiptDataRetrieveResponseRefundedTotalRegExp),
+  "order_url": zod.string().nullable(),
+  "qr_svg": zod.string().nullable()
+})
+
+
+export const PosSalesRefundCreateParams = zod.object({
+  "order_id": zod.uuid()
+})
+
+export const posSalesRefundCreateBodyRestockDefault = true;
+
+export const PosSalesRefundCreateBody = zod.object({
+  "lines": zod.record(zod.string(), zod.int()).describe('{order line id: quantity}'),
+  "restock": zod.boolean().default(posSalesRefundCreateBodyRestockDefault),
+  "shift": zod.uuid().nullish(),
+  "reason": zod.enum(['changed_mind', 'damaged', 'not_as_described', 'other', 'size_fit', 'wrong_item']).optional().describe('* `changed_mind` - changed_mind\n* `damaged` - damaged\n* `not_as_described` - not_as_described\n* `other` - other\n* `size_fit` - size_fit\n* `wrong_item` - wrong_item')
+})
+
+export const posSalesRefundCreateResponseSaleTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesRefundCreateResponseSaleRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesRefundCreateResponseSaleLinesItemNetTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posSalesRefundCreateResponseRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const PosSalesRefundCreateResponse = zod.object({
+  "sale": zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "invoice_number": zod.string(),
+  "status": zod.string(),
+  "payment_method": zod.string(),
+  "total": zod.stringFormat('decimal', posSalesRefundCreateResponseSaleTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', posSalesRefundCreateResponseSaleRefundedTotalRegExp),
+  "location": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "net_total": zod.stringFormat('decimal', posSalesRefundCreateResponseSaleLinesItemNetTotalRegExp),
+  "refundable_quantity": zod.int()
+}))
+}),
+  "return_number": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', posSalesRefundCreateResponseRefundAmountRegExp)
+})
+
+
+export const PosSettingsRetrieveResponse = zod.object({
+  "require_shift": zod.boolean()
+})
+
+
+export const PosSettingsPartialUpdateBody = zod.object({
+  "require_shift": zod.boolean().optional()
+})
+
+export const PosSettingsPartialUpdateResponse = zod.object({
+  "require_shift": zod.boolean()
+})
+
+
+export const PosShiftsListQueryParams = zod.object({
+  "status": zod.string().optional()
+})
+
+export const posShiftsListResponseOpeningFloatRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsListResponseExpectedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsListResponseCountedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const PosShiftsListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "register": zod.string(),
+  "status": zod.string(),
+  "opening_float": zod.stringFormat('decimal', posShiftsListResponseOpeningFloatRegExp),
+  "opened_at": zod.iso.datetime({"offset":true}),
+  "closed_at": zod.iso.datetime({"offset":true}).nullable(),
+  "expected_cash": zod.stringFormat('decimal', posShiftsListResponseExpectedCashRegExp).nullable(),
+  "counted_cash": zod.stringFormat('decimal', posShiftsListResponseCountedCashRegExp).nullable()
+})
+export const PosShiftsListResponse = zod.array(PosShiftsListResponseItem)
+
+
+export const posShiftsCreateBodyOpeningFloatMin = 1;
+
+
+
+export const PosShiftsCreateBody = zod.object({
+  "location": zod.uuid(),
+  "register": zod.string().optional(),
+  "opening_float": zod.string().min(posShiftsCreateBodyOpeningFloatMin)
+})
+
+export const posShiftsCreateResponseOpeningFloatRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseExpectedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseCountedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseCashMovementsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseReportOneTendersItemSalesRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseReportOneTendersItemRefundsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseReportOneTendersItemNetRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseReportOneCashSalesRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseReportOneCashRefundsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseReportOneCashInRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseReportOneCashOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseReportOneExpectedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseReportOneCountedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCreateResponseReportOneVarianceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const PosShiftsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "register": zod.string(),
+  "status": zod.string(),
+  "opening_float": zod.stringFormat('decimal', posShiftsCreateResponseOpeningFloatRegExp),
+  "opened_at": zod.iso.datetime({"offset":true}),
+  "closed_at": zod.iso.datetime({"offset":true}).nullable(),
+  "expected_cash": zod.stringFormat('decimal', posShiftsCreateResponseExpectedCashRegExp).nullable(),
+  "counted_cash": zod.stringFormat('decimal', posShiftsCreateResponseCountedCashRegExp).nullable(),
+  "note": zod.string(),
+  "cash_movements": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.string(),
+  "amount": zod.stringFormat('decimal', posShiftsCreateResponseCashMovementsItemAmountRegExp),
+  "reason": zod.string(),
+  "reason_label": zod.string(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true})
+})),
+  "report": zod.object({
+  "sale_count": zod.int(),
+  "tenders": zod.array(zod.object({
+  "method": zod.string(),
+  "label": zod.string(),
+  "sales": zod.stringFormat('decimal', posShiftsCreateResponseReportOneTendersItemSalesRegExp),
+  "refunds": zod.stringFormat('decimal', posShiftsCreateResponseReportOneTendersItemRefundsRegExp),
+  "net": zod.stringFormat('decimal', posShiftsCreateResponseReportOneTendersItemNetRegExp)
+})),
+  "cash_sales": zod.stringFormat('decimal', posShiftsCreateResponseReportOneCashSalesRegExp),
+  "cash_refunds": zod.stringFormat('decimal', posShiftsCreateResponseReportOneCashRefundsRegExp),
+  "cash_in": zod.stringFormat('decimal', posShiftsCreateResponseReportOneCashInRegExp),
+  "cash_out": zod.stringFormat('decimal', posShiftsCreateResponseReportOneCashOutRegExp),
+  "expected_cash": zod.stringFormat('decimal', posShiftsCreateResponseReportOneExpectedCashRegExp),
+  "counted_cash": zod.stringFormat('decimal', posShiftsCreateResponseReportOneCountedCashRegExp).nullable(),
+  "variance": zod.stringFormat('decimal', posShiftsCreateResponseReportOneVarianceRegExp).nullable().describe('Counted minus expected.')
+})
+})
+
+
+export const PosShiftsRetrieveParams = zod.object({
+  "shift_id": zod.uuid()
+})
+
+export const posShiftsRetrieveResponseOpeningFloatRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseExpectedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseCountedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseCashMovementsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseReportOneTendersItemSalesRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseReportOneTendersItemRefundsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseReportOneTendersItemNetRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseReportOneCashSalesRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseReportOneCashRefundsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseReportOneCashInRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseReportOneCashOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseReportOneExpectedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseReportOneCountedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsRetrieveResponseReportOneVarianceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const PosShiftsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "register": zod.string(),
+  "status": zod.string(),
+  "opening_float": zod.stringFormat('decimal', posShiftsRetrieveResponseOpeningFloatRegExp),
+  "opened_at": zod.iso.datetime({"offset":true}),
+  "closed_at": zod.iso.datetime({"offset":true}).nullable(),
+  "expected_cash": zod.stringFormat('decimal', posShiftsRetrieveResponseExpectedCashRegExp).nullable(),
+  "counted_cash": zod.stringFormat('decimal', posShiftsRetrieveResponseCountedCashRegExp).nullable(),
+  "note": zod.string(),
+  "cash_movements": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.string(),
+  "amount": zod.stringFormat('decimal', posShiftsRetrieveResponseCashMovementsItemAmountRegExp),
+  "reason": zod.string(),
+  "reason_label": zod.string(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true})
+})),
+  "report": zod.object({
+  "sale_count": zod.int(),
+  "tenders": zod.array(zod.object({
+  "method": zod.string(),
+  "label": zod.string(),
+  "sales": zod.stringFormat('decimal', posShiftsRetrieveResponseReportOneTendersItemSalesRegExp),
+  "refunds": zod.stringFormat('decimal', posShiftsRetrieveResponseReportOneTendersItemRefundsRegExp),
+  "net": zod.stringFormat('decimal', posShiftsRetrieveResponseReportOneTendersItemNetRegExp)
+})),
+  "cash_sales": zod.stringFormat('decimal', posShiftsRetrieveResponseReportOneCashSalesRegExp),
+  "cash_refunds": zod.stringFormat('decimal', posShiftsRetrieveResponseReportOneCashRefundsRegExp),
+  "cash_in": zod.stringFormat('decimal', posShiftsRetrieveResponseReportOneCashInRegExp),
+  "cash_out": zod.stringFormat('decimal', posShiftsRetrieveResponseReportOneCashOutRegExp),
+  "expected_cash": zod.stringFormat('decimal', posShiftsRetrieveResponseReportOneExpectedCashRegExp),
+  "counted_cash": zod.stringFormat('decimal', posShiftsRetrieveResponseReportOneCountedCashRegExp).nullable(),
+  "variance": zod.stringFormat('decimal', posShiftsRetrieveResponseReportOneVarianceRegExp).nullable().describe('Counted minus expected.')
+})
+})
+
+
+export const PosShiftsCashCreateParams = zod.object({
+  "shift_id": zod.uuid()
+})
+
+export const posShiftsCashCreateBodyAmountMin = 1;
+
+
+
+export const PosShiftsCashCreateBody = zod.object({
+  "kind": zod.enum(['in', 'out']).describe('* `in` - in\n* `out` - out'),
+  "amount": zod.string().min(posShiftsCashCreateBodyAmountMin),
+  "reason": zod.enum(['bank_deposit', 'petty_cash', 'float_top_up', 'other']).describe('* `bank_deposit` - bank_deposit\n* `petty_cash` - petty_cash\n* `float_top_up` - float_top_up\n* `other` - other'),
+  "note": zod.string().optional()
+})
+
+export const posShiftsCashCreateResponseOpeningFloatRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseExpectedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseCountedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseCashMovementsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseReportOneTendersItemSalesRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseReportOneTendersItemRefundsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseReportOneTendersItemNetRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseReportOneCashSalesRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseReportOneCashRefundsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseReportOneCashInRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseReportOneCashOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseReportOneExpectedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseReportOneCountedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCashCreateResponseReportOneVarianceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const PosShiftsCashCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "register": zod.string(),
+  "status": zod.string(),
+  "opening_float": zod.stringFormat('decimal', posShiftsCashCreateResponseOpeningFloatRegExp),
+  "opened_at": zod.iso.datetime({"offset":true}),
+  "closed_at": zod.iso.datetime({"offset":true}).nullable(),
+  "expected_cash": zod.stringFormat('decimal', posShiftsCashCreateResponseExpectedCashRegExp).nullable(),
+  "counted_cash": zod.stringFormat('decimal', posShiftsCashCreateResponseCountedCashRegExp).nullable(),
+  "note": zod.string(),
+  "cash_movements": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.string(),
+  "amount": zod.stringFormat('decimal', posShiftsCashCreateResponseCashMovementsItemAmountRegExp),
+  "reason": zod.string(),
+  "reason_label": zod.string(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true})
+})),
+  "report": zod.object({
+  "sale_count": zod.int(),
+  "tenders": zod.array(zod.object({
+  "method": zod.string(),
+  "label": zod.string(),
+  "sales": zod.stringFormat('decimal', posShiftsCashCreateResponseReportOneTendersItemSalesRegExp),
+  "refunds": zod.stringFormat('decimal', posShiftsCashCreateResponseReportOneTendersItemRefundsRegExp),
+  "net": zod.stringFormat('decimal', posShiftsCashCreateResponseReportOneTendersItemNetRegExp)
+})),
+  "cash_sales": zod.stringFormat('decimal', posShiftsCashCreateResponseReportOneCashSalesRegExp),
+  "cash_refunds": zod.stringFormat('decimal', posShiftsCashCreateResponseReportOneCashRefundsRegExp),
+  "cash_in": zod.stringFormat('decimal', posShiftsCashCreateResponseReportOneCashInRegExp),
+  "cash_out": zod.stringFormat('decimal', posShiftsCashCreateResponseReportOneCashOutRegExp),
+  "expected_cash": zod.stringFormat('decimal', posShiftsCashCreateResponseReportOneExpectedCashRegExp),
+  "counted_cash": zod.stringFormat('decimal', posShiftsCashCreateResponseReportOneCountedCashRegExp).nullable(),
+  "variance": zod.stringFormat('decimal', posShiftsCashCreateResponseReportOneVarianceRegExp).nullable().describe('Counted minus expected.')
+})
+})
+
+
+export const PosShiftsCloseCreateParams = zod.object({
+  "shift_id": zod.uuid()
+})
+
+export const posShiftsCloseCreateBodyCountedCashMin = 1;
+
+
+
+export const PosShiftsCloseCreateBody = zod.object({
+  "counted_cash": zod.string().min(posShiftsCloseCreateBodyCountedCashMin),
+  "note": zod.string().optional()
+})
+
+export const posShiftsCloseCreateResponseOpeningFloatRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseExpectedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseCountedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseCashMovementsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseReportOneTendersItemSalesRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseReportOneTendersItemRefundsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseReportOneTendersItemNetRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseReportOneCashSalesRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseReportOneCashRefundsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseReportOneCashInRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseReportOneCashOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseReportOneExpectedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseReportOneCountedCashRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posShiftsCloseCreateResponseReportOneVarianceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const PosShiftsCloseCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "location": zod.uuid(),
+  "location_name": zod.string(),
+  "register": zod.string(),
+  "status": zod.string(),
+  "opening_float": zod.stringFormat('decimal', posShiftsCloseCreateResponseOpeningFloatRegExp),
+  "opened_at": zod.iso.datetime({"offset":true}),
+  "closed_at": zod.iso.datetime({"offset":true}).nullable(),
+  "expected_cash": zod.stringFormat('decimal', posShiftsCloseCreateResponseExpectedCashRegExp).nullable(),
+  "counted_cash": zod.stringFormat('decimal', posShiftsCloseCreateResponseCountedCashRegExp).nullable(),
+  "note": zod.string(),
+  "cash_movements": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.string(),
+  "amount": zod.stringFormat('decimal', posShiftsCloseCreateResponseCashMovementsItemAmountRegExp),
+  "reason": zod.string(),
+  "reason_label": zod.string(),
+  "note": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true})
+})),
+  "report": zod.object({
+  "sale_count": zod.int(),
+  "tenders": zod.array(zod.object({
+  "method": zod.string(),
+  "label": zod.string(),
+  "sales": zod.stringFormat('decimal', posShiftsCloseCreateResponseReportOneTendersItemSalesRegExp),
+  "refunds": zod.stringFormat('decimal', posShiftsCloseCreateResponseReportOneTendersItemRefundsRegExp),
+  "net": zod.stringFormat('decimal', posShiftsCloseCreateResponseReportOneTendersItemNetRegExp)
+})),
+  "cash_sales": zod.stringFormat('decimal', posShiftsCloseCreateResponseReportOneCashSalesRegExp),
+  "cash_refunds": zod.stringFormat('decimal', posShiftsCloseCreateResponseReportOneCashRefundsRegExp),
+  "cash_in": zod.stringFormat('decimal', posShiftsCloseCreateResponseReportOneCashInRegExp),
+  "cash_out": zod.stringFormat('decimal', posShiftsCloseCreateResponseReportOneCashOutRegExp),
+  "expected_cash": zod.stringFormat('decimal', posShiftsCloseCreateResponseReportOneExpectedCashRegExp),
+  "counted_cash": zod.stringFormat('decimal', posShiftsCloseCreateResponseReportOneCountedCashRegExp).nullable(),
+  "variance": zod.stringFormat('decimal', posShiftsCloseCreateResponseReportOneVarianceRegExp).nullable().describe('Counted minus expected.')
+})
+})
+
+
+export const PosTillFindRetrieveQueryParams = zod.object({
+  "q": zod.string().optional().describe('Order or receipt number')
+})
+
+export const posTillFindRetrieveResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posTillFindRetrieveResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const posTillFindRetrieveResponseLinesItemNetTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const PosTillFindRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "invoice_number": zod.string(),
+  "status": zod.string(),
+  "payment_method": zod.string(),
+  "total": zod.stringFormat('decimal', posTillFindRetrieveResponseTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', posTillFindRetrieveResponseRefundedTotalRegExp),
+  "location": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "net_total": zod.stringFormat('decimal', posTillFindRetrieveResponseLinesItemNetTotalRegExp),
+  "refundable_quantity": zod.int()
+}))
+})
 
 
 export const ReturnsListQueryParams = zod.object({

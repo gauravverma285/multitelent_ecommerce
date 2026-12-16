@@ -84,6 +84,10 @@ class Refund(TenantOwnedModel):
     provider_refund_id = models.CharField(max_length=64, blank=True)
     reason = models.CharField(max_length=255, blank=True)
     manual = models.BooleanField(default=False)  # COD / offline refunds recorded by staff
+    # A refund given at the till (Phase 12): cash paid out of this shift's drawer.
+    pos_shift = models.ForeignKey(
+        "pos.Shift", null=True, blank=True, on_delete=models.PROTECT, related_name="refunds"
+    )
     created_by_id = models.UUIDField(null=True, blank=True)
 
     class Meta:

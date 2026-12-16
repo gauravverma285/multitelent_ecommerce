@@ -4103,6 +4103,225 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/v1/admin/pos/sales/{order_id}/receipt-data:
+    get:
+      operationId: pos_sales_receipt_data_retrieve
+      parameters:
+      - in: query
+        name: change
+        schema:
+          type: string
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - pos
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosReceipt'
+          description: ''
+  /api/v1/admin/pos/sales/{order_id}/refund:
+    post:
+      operationId: pos_sales_refund_create
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TillRefundInRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TillRefund'
+          description: ''
+  /api/v1/admin/pos/settings:
+    get:
+      operationId: pos_settings_retrieve
+      tags:
+      - pos
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosSettings'
+          description: ''
+    patch:
+      operationId: pos_settings_partial_update
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPosSettingsRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosSettings'
+          description: ''
+  /api/v1/admin/pos/shifts:
+    get:
+      operationId: pos_shifts_list
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - pos
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShiftSummary'
+          description: ''
+    post:
+      operationId: pos_shifts_create
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShiftOpenRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shift'
+          description: ''
+  /api/v1/admin/pos/shifts/{shift_id}:
+    get:
+      operationId: pos_shifts_retrieve
+      parameters:
+      - in: path
+        name: shift_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - pos
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shift'
+          description: ''
+  /api/v1/admin/pos/shifts/{shift_id}/cash:
+    post:
+      operationId: pos_shifts_cash_create
+      parameters:
+      - in: path
+        name: shift_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashMovementInRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shift'
+          description: ''
+  /api/v1/admin/pos/shifts/{shift_id}/close:
+    post:
+      operationId: pos_shifts_close_create
+      parameters:
+      - in: path
+        name: shift_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShiftCloseRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shift'
+          description: ''
+  /api/v1/admin/pos/till/find:
+    get:
+      operationId: pos_till_find_retrieve
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Order or receipt number
+      tags:
+      - pos
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TillSale'
+          description: ''
   /api/v1/admin/returns:
     get:
       operationId: returns_list
@@ -5898,6 +6117,71 @@ components:
       required:
       - line
       - problem
+    CashMovement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        reason:
+          type: string
+        reason_label:
+          type: string
+        note:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - amount
+      - created_at
+      - id
+      - kind
+      - note
+      - reason
+      - reason_label
+    CashMovementInKindEnum:
+      enum:
+      - in
+      - out
+      type: string
+      description: |-
+        * `in` - in
+        * `out` - out
+    CashMovementInReasonEnum:
+      enum:
+      - bank_deposit
+      - petty_cash
+      - float_top_up
+      - other
+      type: string
+      description: |-
+        * `bank_deposit` - bank_deposit
+        * `petty_cash` - petty_cash
+        * `float_top_up` - float_top_up
+        * `other` - other
+    CashMovementInRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/CashMovementInKindEnum'
+        amount:
+          type: string
+          minLength: 1
+        reason:
+          $ref: '#/components/schemas/CashMovementInReasonEnum'
+        note:
+          type: string
+      required:
+      - amount
+      - kind
+      - reason
     Category:
       type: object
       properties:
@@ -9049,6 +9333,11 @@ components:
         cod_max_amount:
           type: string
           nullable: true
+    PatchedPosSettingsRequest:
+      type: object
+      properties:
+        require_shift:
+          type: boolean
     PatchedReviewStatusRequest:
       type: object
       properties:
@@ -9518,9 +9807,18 @@ components:
           type: array
           items:
             type: string
+        require_shift:
+          type: boolean
+          description: Sales need an open shift.
+        open_shifts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShiftSummary'
       required:
       - locations
+      - open_shifts
       - payment_methods
+      - require_shift
     PosItem:
       type: object
       properties:
@@ -9669,6 +9967,153 @@ components:
       - sku
       - unit_price
       - variant
+    PosReceipt:
+      type: object
+      properties:
+        store_name:
+          type: string
+        address:
+          type: array
+          items:
+            type: string
+        gstin:
+          type: string
+        number:
+          type: string
+        invoice_number:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        location:
+          type: string
+        register:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosReceiptLine'
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        coupon_code:
+          type: string
+        tax_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cgst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        sgst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        igst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosReceiptPayment'
+        change_due:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        refunded_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        order_url:
+          type: string
+          nullable: true
+        qr_svg:
+          type: string
+          nullable: true
+      required:
+      - address
+      - cgst
+      - change_due
+      - coupon_code
+      - created_at
+      - currency
+      - discount_total
+      - gstin
+      - igst
+      - invoice_number
+      - lines
+      - location
+      - number
+      - order_url
+      - payments
+      - qr_svg
+      - refunded_total
+      - register
+      - sgst
+      - store_name
+      - subtotal
+      - tax_total
+      - total
+    PosReceiptLine:
+      type: object
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        quantity:
+          type: integer
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - discount
+      - gst_rate
+      - label
+      - line_total
+      - name
+      - quantity
+      - unit_price
+    PosReceiptPayment:
+      type: object
+      properties:
+        label:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - amount
+      - label
     PosSale:
       type: object
       properties:
@@ -9725,6 +10170,10 @@ components:
           type: string
         coupon_code:
           type: string
+        shift:
+          type: string
+          format: uuid
+          nullable: true
         payment_method:
           $ref: '#/components/schemas/PosSaleInPaymentMethodEnum'
         cash_tendered:
@@ -9737,6 +10186,13 @@ components:
       - lines
       - location
       - payment_method
+    PosSettings:
+      type: object
+      properties:
+        require_shift:
+          type: boolean
+      required:
+      - require_shift
     PrincipalTypeEnum:
       enum:
       - platform_staff
@@ -11010,6 +11466,193 @@ components:
         * `info` - Information
         * `warning` - Warning
         * `critical` - Critical
+    Shift:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        location:
+          type: string
+          format: uuid
+        location_name:
+          type: string
+        register:
+          type: string
+        status:
+          type: string
+        opening_float:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        opened_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        expected_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        counted_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        note:
+          type: string
+        cash_movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashMovement'
+        report:
+          allOf:
+          - $ref: '#/components/schemas/ShiftReport'
+          readOnly: true
+      required:
+      - cash_movements
+      - closed_at
+      - counted_cash
+      - expected_cash
+      - id
+      - location
+      - location_name
+      - note
+      - number
+      - opened_at
+      - opening_float
+      - register
+      - report
+      - status
+    ShiftCloseRequest:
+      type: object
+      properties:
+        counted_cash:
+          type: string
+          minLength: 1
+        note:
+          type: string
+      required:
+      - counted_cash
+    ShiftOpenRequest:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+        register:
+          type: string
+        opening_float:
+          type: string
+          minLength: 1
+      required:
+      - location
+      - opening_float
+    ShiftReport:
+      type: object
+      properties:
+        sale_count:
+          type: integer
+        tenders:
+          type: array
+          items:
+            $ref: '#/components/schemas/TenderTotal'
+        cash_sales:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cash_refunds:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cash_in:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cash_out:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        expected_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        counted_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        variance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          description: Counted minus expected.
+      required:
+      - cash_in
+      - cash_out
+      - cash_refunds
+      - cash_sales
+      - counted_cash
+      - expected_cash
+      - sale_count
+      - tenders
+      - variance
+    ShiftSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        location:
+          type: string
+          format: uuid
+        location_name:
+          type: string
+        register:
+          type: string
+        status:
+          type: string
+        opening_float:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        opened_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+        expected_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        counted_cash:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - closed_at
+      - counted_cash
+      - expected_cash
+      - id
+      - location
+      - location_name
+      - number
+      - opened_at
+      - opening_float
+      - register
+      - status
     Shipment:
       type: object
       properties:
@@ -11733,6 +12376,31 @@ components:
       - id
       - name
       - slug
+    TenderTotal:
+      type: object
+      properties:
+        method:
+          type: string
+        label:
+          type: string
+        sales:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        refunds:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - label
+      - method
+      - net
+      - refunds
+      - sales
     Theme:
       type: object
       properties:
@@ -11872,6 +12540,129 @@ components:
         * `pending` - Waiting on store
         * `resolved` - Resolved
         * `closed` - Closed
+    TillLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        variant_label:
+          type: string
+        sku:
+          type: string
+        quantity:
+          type: integer
+        returned_quantity:
+          type: integer
+        net_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        refundable_quantity:
+          type: integer
+      required:
+      - id
+      - net_total
+      - product_name
+      - quantity
+      - refundable_quantity
+      - returned_quantity
+      - sku
+      - variant_label
+    TillRefund:
+      type: object
+      properties:
+        sale:
+          $ref: '#/components/schemas/TillSale'
+        return_number:
+          type: string
+        refund_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - refund_amount
+      - return_number
+      - sale
+    TillRefundInReasonEnum:
+      enum:
+      - changed_mind
+      - damaged
+      - not_as_described
+      - other
+      - size_fit
+      - wrong_item
+      type: string
+      description: |-
+        * `changed_mind` - changed_mind
+        * `damaged` - damaged
+        * `not_as_described` - not_as_described
+        * `other` - other
+        * `size_fit` - size_fit
+        * `wrong_item` - wrong_item
+    TillRefundInRequest:
+      type: object
+      properties:
+        lines:
+          type: object
+          additionalProperties:
+            type: integer
+          description: '{order line id: quantity}'
+        restock:
+          type: boolean
+          default: true
+        shift:
+          type: string
+          format: uuid
+          nullable: true
+        reason:
+          $ref: '#/components/schemas/TillRefundInReasonEnum'
+      required:
+      - lines
+    TillSale:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        invoice_number:
+          type: string
+        status:
+          type: string
+        payment_method:
+          type: string
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        refunded_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        location:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TillLine'
+      required:
+      - created_at
+      - id
+      - invoice_number
+      - lines
+      - location
+      - number
+      - payment_method
+      - refunded_total
+      - status
+      - total
     TokenResponse:
       type: object
       properties:
