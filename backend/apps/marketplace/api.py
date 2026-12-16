@@ -22,7 +22,13 @@ from apps.accounts.api.base import (
     TenantAdminAPIView,
     TenantAdminModelViewSet,
 )
-from apps.catalog.api import ProductDetailSerializer, visible_categories
+from apps.catalog import services as catalog
+from apps.catalog.api import (
+    MatrixSerializer,
+    ProductDetailSerializer,
+    VariantWriteSerializer,
+    visible_categories,
+)
 from apps.catalog.models import Product, ProductMedia, ProductVariant
 from apps.inventory.models import StockLevel
 from apps.marketplace import services
@@ -367,6 +373,51 @@ class SellerCategoriesView(_Seller):
         return Response(CategoryOptionSerializer(visible_categories(), many=True).data)
 
 
+class SellerAttributeOptionSerializer(serializers.Serializer):
+    value = serializers.CharField()
+    label = serializers.CharField()
+
+
+class SellerCategoryAttributeSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+    type = serializers.CharField()
+    is_variant = serializers.BooleanField()
+    is_required = serializers.BooleanField()
+    options = SellerAttributeOptionSerializer(many=True)
+
+
+def _variant_attributes(category_ids: list[str]) -> list[Any]:
+    return [a for a in catalog.applicable_attributes(category_ids) if a.is_variant]
+
+
+class SellerCategoryAttributesView(_Seller):
+    """What a product in this category can vary by (Size, Colour...) and must describe."""
+
+    @extend_schema(
+        parameters=[OpenApiParameter("category", OpenApiTypes.UUID, required=True)],
+        responses={200: SellerCategoryAttributeSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        self.seller(request)
+        raw = request.query_params.get("category") or ""
+        if raw not in {str(c.pk) for c in visible_categories()}:
+            raise ApiError("Choose a category.", "invalid", 400)
+        out = [
+            {
+                "code": a.code,
+                "name": a.name,
+                "type": a.type,
+                "is_variant": a.is_variant,
+                "is_required": a.is_required,
+                "options": [{"value": o.value, "label": o.label} for o in a._opts],
+            }
+            for a in catalog.applicable_attributes([raw])
+            if a.is_variant or a.is_required
+        ]
+        return Response(SellerCategoryAttributeSerializer(out, many=True).data)
+
+
 class SellerMediaView(_Seller):
     parser_classes: ClassVar[list] = [parsers.MultiPartParser]
 
@@ -438,6 +489,30 @@ class SellerProductViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Sel
         except services.MarketplaceError as exc:
             _raise(exc)
         return self._out(p)
+
+    @extend_schema(request=MatrixSerializer, responses={200: VariantWriteSerializer(many=True)})
+    @action(detail=False, methods=["post"], url_path="variant-matrix", pagination_class=None)
+    def variant_matrix(self, request: Request) -> Response:
+        """Variant rows for every combination of the chosen options (same rules as the admin).
+        Nothing is saved."""
+        data = MatrixSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        attrs = _variant_attributes([str(c) for c in v.get("categories", [])])
+        specs = {a.code: catalog.spec_of(a, a._opts) for a in attrs}
+        try:
+            rows = catalog.variant_matrix(
+                v.get("name", ""),
+                v.get("base_sku", ""),
+                v["options"],
+                specs,
+                v.get("price") or None,
+            )
+        except catalog.CatalogError as exc:
+            if exc.fields and exc.status == 400:
+                raise serializers.ValidationError({k: [m] for k, m in exc.fields.items()}) from exc
+            raise ApiError(exc.detail, exc.code, exc.status) from exc
+        return Response(rows)
 
 
 class SellerStockView(_Seller):

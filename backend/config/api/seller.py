@@ -50,6 +50,11 @@ urlpatterns = [
     path("api/v1/seller/profile", marketplace.SellerProfileView.as_view(), name="profile"),
     path("api/v1/seller/dashboard", marketplace.SellerDashboardView.as_view(), name="dashboard"),
     path("api/v1/seller/categories", marketplace.SellerCategoriesView.as_view(), name="categories"),
+    path(
+        "api/v1/seller/category-attributes",
+        marketplace.SellerCategoryAttributesView.as_view(),
+        name="category-attributes",
+    ),
     path("api/v1/seller/media", marketplace.SellerMediaView.as_view(), name="media"),
     path("api/v1/seller/stock", marketplace.SellerStockView.as_view(), name="stock"),
     path("api/v1/seller/earnings", marketplace.SellerEarningsView.as_view(), name="earnings"),

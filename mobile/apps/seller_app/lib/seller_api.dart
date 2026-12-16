@@ -63,6 +63,69 @@ class Dashboard {
   final List<Map<String, dynamic>> topProducts;
 }
 
+/// One sellable variant. Fields the app does not edit (barcode, weight, variant photos...) are
+/// kept in [extra] and sent back unchanged.
+class VariantRow {
+  const VariantRow({
+    this.id,
+    required this.sku,
+    required this.price,
+    this.compareAtPrice = '',
+    this.options = const {},
+    this.isActive = true,
+    this.extra = const {},
+  });
+
+  factory VariantRow.fromJson(Map<String, dynamic> j) => VariantRow(
+    id: j['id'] as String?,
+    sku: j['sku'] as String? ?? '',
+    price: j['price'] as String? ?? '',
+    compareAtPrice: j['compare_at_price'] as String? ?? '',
+    options: ((j['options'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', '$v')),
+    isActive: j['is_active'] as bool? ?? true,
+    extra: {
+      for (final e in j.entries)
+        if (!_edited.contains(e.key)) e.key: e.value,
+    },
+  );
+
+  static const _edited = {'id', 'sku', 'price', 'compare_at_price', 'options', 'is_active'};
+
+  final String? id;
+  final String sku;
+  final String price;
+  final String compareAtPrice;
+  final Map<String, String> options;
+  final bool isActive;
+  final Map<String, dynamic> extra;
+
+  /// Identifies the option combination, e.g. `color=red|size=m`.
+  String get optionKey => (options.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))
+      .map((e) => '${e.key}=${e.value}')
+      .join('|');
+
+  VariantRow copyWith({String? sku, String? price, String? compareAtPrice, bool? isActive}) =>
+      VariantRow(
+        id: id,
+        sku: sku ?? this.sku,
+        price: price ?? this.price,
+        compareAtPrice: compareAtPrice ?? this.compareAtPrice,
+        options: options,
+        isActive: isActive ?? this.isActive,
+        extra: extra,
+      );
+
+  Map<String, dynamic> toJson() => {
+    ...extra,
+    'id': ?id,
+    'sku': sku,
+    'price': price,
+    'compare_at_price': compareAtPrice.isEmpty ? null : compareAtPrice,
+    'options': options,
+    'is_active': isActive,
+  };
+}
+
 class SellerProduct {
   const SellerProduct({
     required this.id,
@@ -71,30 +134,32 @@ class SellerProduct {
     required this.approvalStatus,
     required this.rejectionReason,
     required this.description,
-    required this.variantId,
-    required this.sku,
-    required this.price,
     required this.media,
+    this.type = 'simple',
+    this.primaryCategory,
+    this.categories = const [],
+    this.attributes = const {},
+    this.variantAttributes = const [],
+    this.variants = const [],
   });
 
-  factory SellerProduct.fromJson(Map<String, dynamic> j) {
-    final variants = _list(j['variants']);
-    final v = variants.isEmpty ? const <String, dynamic>{} : variants.first;
-    return SellerProduct(
-      id: j['id'] as String,
-      name: j['name'] as String,
-      status: j['status'] as String,
-      approvalStatus: j['approval_status'] as String,
-      rejectionReason: j['rejection_reason'] as String? ?? '',
-      description: j['description'] as String? ?? '',
-      variantId: v['id'] as String?,
-      sku: v['sku'] as String? ?? '',
-      price: v['price'] as String? ?? '',
-      media: _list(j['media'])
-          .map((m) => MediaRef(id: m['asset'].toString(), url: m['url'] as String? ?? ''))
-          .toList(),
-    );
-  }
+  factory SellerProduct.fromJson(Map<String, dynamic> j) => SellerProduct(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    status: j['status'] as String,
+    approvalStatus: j['approval_status'] as String,
+    rejectionReason: j['rejection_reason'] as String? ?? '',
+    description: j['description'] as String? ?? '',
+    media: _list(j['media'])
+        .map((m) => MediaRef(id: m['asset'].toString(), url: m['url'] as String? ?? ''))
+        .toList(),
+    type: j['type'] as String? ?? 'simple',
+    primaryCategory: j['primary_category'] as String?,
+    categories: [for (final c in (j['categories'] as List?) ?? const []) '$c'],
+    attributes: (j['attributes'] as Map?)?.cast<String, dynamic>() ?? const {},
+    variantAttributes: [for (final c in (j['variant_attributes'] as List?) ?? const []) '$c'],
+    variants: _list(j['variants']).map(VariantRow.fromJson).toList(),
+  );
 
   final String id;
   final String name;
@@ -102,10 +167,73 @@ class SellerProduct {
   final String approvalStatus;
   final String rejectionReason;
   final String description;
-  final String? variantId;
-  final String sku;
-  final String price;
   final List<MediaRef> media;
+  final String type;
+  final String? primaryCategory;
+  final List<String> categories;
+  final Map<String, dynamic> attributes;
+  final List<String> variantAttributes;
+  final List<VariantRow> variants;
+
+  bool get hasVariants => type == 'variable';
+  VariantRow? get _first => variants.isEmpty ? null : variants.first;
+  String? get variantId => _first?.id;
+  String get sku => _first?.sku ?? '';
+
+  /// The lowest active price ("from" price for products with variants).
+  String get price {
+    final prices = [
+      for (final v in variants)
+        if (v.isActive) double.tryParse(v.price),
+    ].whereType<double>().toList()..sort();
+    return prices.isEmpty ? (_first?.price ?? '') : prices.first.toStringAsFixed(2);
+  }
+}
+
+class CategoryOption {
+  const CategoryOption({required this.id, required this.name, required this.depth});
+
+  factory CategoryOption.fromJson(Map<String, dynamic> j) =>
+      CategoryOption(id: j['id'] as String, name: j['name'] as String, depth: j['depth'] as int);
+
+  final String id;
+  final String name;
+  final int depth;
+}
+
+/// A store attribute that applies to a category: an option products can vary by (Size,
+/// Colour) when [isVariant], or a detail every product in the category must give.
+class CategoryAttribute {
+  const CategoryAttribute({
+    required this.code,
+    required this.name,
+    required this.type,
+    required this.isVariant,
+    required this.isRequired,
+    required this.options,
+  });
+
+  factory CategoryAttribute.fromJson(Map<String, dynamic> j) => CategoryAttribute(
+    code: j['code'] as String,
+    name: j['name'] as String,
+    type: j['type'] as String,
+    isVariant: j['is_variant'] as bool,
+    isRequired: j['is_required'] as bool,
+    options: [
+      for (final o in _list(j['options']))
+        (value: o['value'] as String, label: o['label'] as String),
+    ],
+  );
+
+  final String code;
+  final String name;
+  final String type;
+  final bool isVariant;
+  final bool isRequired;
+  final List<({String value, String label})> options;
+
+  String labelOf(String value) =>
+      options.where((o) => o.value == value).firstOrNull?.label ?? value;
 }
 
 class MediaRef {
@@ -194,6 +322,17 @@ class Earnings {
 /// Courier names with known tracking pages (the server builds the tracking link).
 const carriers = ['Delhivery', 'Blue Dart', 'DTDC', 'India Post', 'Ekart', 'Other'];
 
+/// Rows kept from before and freshly generated rows may both say they are the default.
+List<Map<String, dynamic>> _oneDefault(List<Map<String, dynamic>> rows) {
+  var seen = false;
+  for (final r in rows) {
+    final isDefault = r['is_default'] == true && !seen;
+    seen = seen || isDefault;
+    r['is_default'] = isDefault;
+  }
+  return rows;
+}
+
 class SellerApi {
   SellerApi(this._client);
 
@@ -218,26 +357,69 @@ class SellerApi {
     return _list(res.data!['results']).map(SellerProduct.fromJson).toList();
   });
 
-  /// Creates (no [id]) or replaces a simple physical product with one variant.
+  Future<List<CategoryOption>> categories() => _guard(() async {
+    final res = await _dio.get<List<dynamic>>(_p('/categories'));
+    return _list(res.data).map(CategoryOption.fromJson).toList();
+  });
+
+  Future<List<CategoryAttribute>> categoryAttributes(String category) => _guard(() async {
+    final res = await _dio.get<List<dynamic>>(
+      _p('/category-attributes'),
+      queryParameters: {'category': category},
+    );
+    return _list(res.data).map(CategoryAttribute.fromJson).toList();
+  });
+
+  /// Rows for every combination of the chosen option values (nothing is saved).
+  Future<List<VariantRow>> variantMatrix({
+    required String name,
+    required String price,
+    required String category,
+    required Map<String, List<String>> options,
+  }) => _guard(() async {
+    final res = await _dio.post<List<dynamic>>(
+      _p('/products/variant-matrix'),
+      data: {
+        'name': name,
+        'price': price,
+        'categories': [category],
+        'options': options,
+      },
+    );
+    return _list(res.data).map(VariantRow.fromJson).toList();
+  });
+
+  /// Creates (no [id]) or replaces a physical product. With [variantAttributes] it is a product
+  /// with variants (one row per option combination); otherwise [variants] holds its one row.
   Future<SellerProduct> saveProduct({
     String? id,
-    String? variantId,
     required String name,
-    required String sku,
-    required String price,
     required String description,
     required bool active,
     required List<String> mediaIds,
+    required List<VariantRow> variants,
+    String? primaryCategory,
+    List<String> categories = const [],
+    Map<String, dynamic> attributes = const {},
+    List<String> variantAttributes = const [],
   }) => _guard(() async {
     final body = {
       'name': name,
-      'type': 'simple',
+      'type': variantAttributes.isEmpty ? 'simple' : 'variable',
       'fulfilment': 'physical',
       'status': active ? 'active' : 'draft',
       'description': description,
-      'variants': [
-        {'id': ?variantId, 'sku': sku, 'price': price},
+      'primary_category': primaryCategory,
+      'categories': [
+        for (final c in categories)
+          if (c != primaryCategory) c,
       ],
+      'attributes': attributes,
+      'variant_attributes': variantAttributes,
+      'variants': _oneDefault([
+        for (final v in variants)
+          variantAttributes.isEmpty ? (v.toJson()..remove('options')) : v.toJson(),
+      ]),
       'media': [
         for (final m in mediaIds) {'asset': m, 'alt': name},
       ],

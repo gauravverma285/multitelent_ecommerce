@@ -239,6 +239,21 @@ This uses the existing product API, which already supports options and variants.
 are shown per field. There are widget tests for adding an option, generating variants and editing a
 row.
 
+**As built:**
+- Options are not free text: they are the store's own dropdown attributes marked "variant"
+  (Size, Colour…), linked to the product's category, exactly as in the admin. The seller picks a
+  category, then up to 3 of its options and the values to sell.
+- Two small seller endpoints were needed:
+  - `GET /seller/category-attributes?category=` returns the category's variant attributes, plus
+    the required product attributes, so the app can ask for those too (text, number, dropdown,
+    yes/no; other types show a note to ask the store);
+  - `POST /seller/products/variant-matrix` uses the same rules and SKUs as the admin's.
+- Regenerating after adding a value keeps existing rows (id, SKU, price, stock); only new
+  combinations are added.
+- Each row has SKU, price, compare-at price, stock (opening stock or a change) and an on-sale
+  switch. Fields the app does not edit (barcode, weight, variant photos) are sent back unchanged.
+- A product saved with variants stays a product with variants.
+
 ## 9. Recently viewed
 
 **Storefront:**
