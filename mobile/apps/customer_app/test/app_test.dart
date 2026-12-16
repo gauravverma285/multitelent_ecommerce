@@ -48,7 +48,7 @@ const _bootstrap = {
   'modules': ['core'],
 };
 
-Widget _app(Map<String, (int, Object)> routes) {
+Widget _app(Map<String, (int, Object)> routes, {RecentViewStore? recent}) {
   final config = TenantConfig(tenantHost: 'demo.localhost');
   final store = InMemoryTokenStore();
   return ProviderScope(
@@ -56,6 +56,7 @@ Widget _app(Map<String, (int, Object)> routes) {
       tenantConfigProvider.overrideWithValue(config),
       appRealmProvider.overrideWithValue(AppRealm.customer),
       tokenStoreProvider.overrideWithValue(store),
+      recentViewStoreProvider.overrideWithValue(recent ?? InMemoryRecentViewStore()),
       apiClientProvider.overrideWith(
         (ref) => ApiClient(
           config: config,
@@ -328,6 +329,44 @@ void catalogTests() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Mesh'), findsOneWidget);
+  });
+
+  testWidgets('a guest\'s viewed products are listed and can be cleared', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final recent = InMemoryRecentViewStore();
+    await tester.pumpWidget(
+      _app({
+        'GET /api/v1/store/bootstrap': (200, _bootstrap),
+        'GET /api/v1/store/pages/home': (404, {'code': 'not_found'}),
+        'GET /api/v1/store/catalog/products': (
+          200,
+          {
+            'count': 1,
+            'next': null,
+            'previous': null,
+            'results': [_card],
+          },
+        ),
+        'GET /api/v1/store/catalog/products/runner': (200, _product),
+      }, recent: recent),
+    );
+    await tester.pumpAndSettle();
+    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    router.push('/p/runner');
+    await tester.pumpAndSettle();
+    expect(recent.ids, ['p1']);
+    // The product being looked at is not repeated in its own strip.
+    expect(find.byKey(const Key('recently-viewed')), findsNothing);
+
+    router.push('/account/recently-viewed');
+    await tester.pumpAndSettle();
+    expect(find.text('Runner'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('recent-clear')));
+    await tester.pumpAndSettle();
+    expect(find.text('Products you look at will appear here.'), findsOneWidget);
+    expect(recent.ids, isEmpty);
   });
 }
 

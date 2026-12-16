@@ -1062,6 +1062,16 @@ export const ReasonEnum = {
   wrong_item: 'wrong_item',
 } as const;
 
+export interface RecentlyViewedAddRequest {
+  /** @maxItems 20 */
+  products: string[];
+}
+
+export interface RecentlyViewedItem {
+  viewed_at: string;
+  product: PublicProductCard;
+}
+
 export interface RefreshRequest {
   /**
      * Mobile clients send the refresh token here; browsers rely on the cookie.
@@ -3062,6 +3072,308 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getAccountOrdersVerifyPaymentCreateMutationOptions(options), queryClient);
+    }
+
+export type accountRecentlyViewedListResponse200 = {
+  data: RecentlyViewedItem[]
+  status: 200
+}
+
+export type accountRecentlyViewedListResponseSuccess = (accountRecentlyViewedListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountRecentlyViewedListResponse = (accountRecentlyViewedListResponseSuccess)
+
+export const getAccountRecentlyViewedListUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/recently-viewed`
+}
+
+/**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export const accountRecentlyViewedList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<accountRecentlyViewedListResponse> => {
+
+  return apiFetch<accountRecentlyViewedListResponse>(getAccountRecentlyViewedListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountRecentlyViewedListQueryKey = () => {
+    return [
+    `/api/v1/store/account/recently-viewed`
+    ] as const;
+    }
+
+
+export const getAccountRecentlyViewedListQueryOptions = <TData = Awaited<ReturnType<typeof accountRecentlyViewedList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountRecentlyViewedList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountRecentlyViewedListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountRecentlyViewedList>>> = ({ signal }) => accountRecentlyViewedList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountRecentlyViewedList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountRecentlyViewedListQueryResult = NonNullable<Awaited<ReturnType<typeof accountRecentlyViewedList>>>
+export type AccountRecentlyViewedListQueryError = ErrorType<unknown>
+
+
+/**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export function useAccountRecentlyViewedList<TData = Awaited<ReturnType<typeof accountRecentlyViewedList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountRecentlyViewedList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountRecentlyViewedList>>,
+          TError,
+          Awaited<ReturnType<typeof accountRecentlyViewedList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export function useAccountRecentlyViewedList<TData = Awaited<ReturnType<typeof accountRecentlyViewedList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountRecentlyViewedList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountRecentlyViewedList>>,
+          TError,
+          Awaited<ReturnType<typeof accountRecentlyViewedList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export function useAccountRecentlyViewedList<TData = Awaited<ReturnType<typeof accountRecentlyViewedList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountRecentlyViewedList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export function useAccountRecentlyViewedList<TData = Awaited<ReturnType<typeof accountRecentlyViewedList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountRecentlyViewedList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountRecentlyViewedListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountRecentlyViewedCreateResponse200 = {
+  data: RecentlyViewedItem[]
+  status: 200
+}
+
+export type accountRecentlyViewedCreateResponseSuccess = (accountRecentlyViewedCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountRecentlyViewedCreateResponse = (accountRecentlyViewedCreateResponseSuccess)
+
+export const getAccountRecentlyViewedCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/recently-viewed`
+}
+
+/**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export const accountRecentlyViewedCreate = async (recentlyViewedAddRequest: RecentlyViewedAddRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountRecentlyViewedCreateResponse> => {
+
+  return apiFetch<accountRecentlyViewedCreateResponse>(getAccountRecentlyViewedCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(recentlyViewedAddRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountRecentlyViewedCreateMutationKey = () => ['accountRecentlyViewedCreate'] as const;
+
+export const getAccountRecentlyViewedCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountRecentlyViewedCreate>>, TError,AccountRecentlyViewedCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountRecentlyViewedCreate>>, TError,AccountRecentlyViewedCreateMutationVariables, TContext> => {
+
+const mutationKey = getAccountRecentlyViewedCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountRecentlyViewedCreate>>, AccountRecentlyViewedCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountRecentlyViewedCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountRecentlyViewedCreateMutationResult = NonNullable<Awaited<ReturnType<typeof accountRecentlyViewedCreate>>>
+    export type AccountRecentlyViewedCreateMutationBody = RecentlyViewedAddRequest
+    export type AccountRecentlyViewedCreateMutationError = ErrorType<unknown>
+    export type AccountRecentlyViewedCreateMutationVariables = {data: RecentlyViewedAddRequest}
+
+    /**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export const useAccountRecentlyViewedCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountRecentlyViewedCreate>>, TError,AccountRecentlyViewedCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountRecentlyViewedCreate>>,
+        TError,
+        AccountRecentlyViewedCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountRecentlyViewedCreateMutationOptions(options), queryClient);
+    }
+
+export type accountRecentlyViewedClearResponse204 = {
+  data: void
+  status: 204
+}
+
+export type accountRecentlyViewedClearResponseSuccess = (accountRecentlyViewedClearResponse204) & {
+  headers: Headers;
+};
+;
+
+export type accountRecentlyViewedClearResponse = (accountRecentlyViewedClearResponseSuccess)
+
+export const getAccountRecentlyViewedClearUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/recently-viewed`
+}
+
+/**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export const accountRecentlyViewedClear = async ( options?: Parameters<typeof apiFetch>[1]): Promise<accountRecentlyViewedClearResponse> => {
+
+  return apiFetch<accountRecentlyViewedClearResponse>(getAccountRecentlyViewedClearUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountRecentlyViewedClearMutationKey = () => ['accountRecentlyViewedClear'] as const;
+
+export const getAccountRecentlyViewedClearMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountRecentlyViewedClear>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountRecentlyViewedClear>>, TError,void, TContext> => {
+
+const mutationKey = getAccountRecentlyViewedClearMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountRecentlyViewedClear>>, void> = () => {
+
+
+          return  accountRecentlyViewedClear(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountRecentlyViewedClearMutationResult = NonNullable<Awaited<ReturnType<typeof accountRecentlyViewedClear>>>
+
+    export type AccountRecentlyViewedClearMutationError = ErrorType<unknown>
+
+
+    /**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export const useAccountRecentlyViewedClear = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountRecentlyViewedClear>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountRecentlyViewedClear>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAccountRecentlyViewedClearMutationOptions(options), queryClient);
     }
 
 export type accountSellerReviewsCreateResponse201 = {

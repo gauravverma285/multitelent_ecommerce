@@ -12,6 +12,9 @@
  *
  * Count sheets: a frozen count of one item; adjustments are refused while it is open; scan and
  * enter the count, review the difference and apply it to stock.
+ *
+ * Recently viewed: a guest's views show on product pages and the cart, are kept after signing
+ * up, and can be cleared from the account.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -258,4 +261,56 @@ test("a frozen count sheet: counted, reviewed and applied", async ({ page }) => 
   const stock = await admin(page, "GET", `/inventory/stock/${p.variants[0].id}`);
   const level = stock.levels.find((l: { location: string }) => l.location === loc.id);
   expect(level.on_hand).toBe(8);
+});
+
+test("recently viewed follows a guest into their new account and can be cleared", async ({ page, browser }) => {
+  await adminSignIn(page);
+  const names = [`Brass Bell ${run}`, `Jute Mat ${run}`];
+  for (const [i, name] of names.entries()) {
+    await admin(page, "POST", "/catalog/products", {
+      name, slug: `rv-${i}-${run}`, type: "simple", fulfilment: "physical", status: "active",
+      variants: [{ sku: `RV${i}-${run}`, price: "150" }],
+    });
+  }
+  const ctx = await browser.newContext();
+  const shop = await ctx.newPage();
+  const strip = shop.getByRole("list", { name: "Recently viewed products" });
+
+  await shop.goto(storeUrl("demo", `/p/rv-0-${run}`));
+  await expect(shop.getByRole("heading", { level: 1, name: names[0] })).toBeVisible();
+  await expect(strip).toHaveCount(0); // nothing else viewed yet
+  await shop.goto(storeUrl("demo", `/p/rv-1-${run}`));
+  // The product being looked at is not repeated in its own strip.
+  await expect(strip.getByText(names[0])).toBeVisible();
+  await expect(strip.getByText(names[1])).toHaveCount(0);
+  await shop.goto(storeUrl("demo", "/cart"));
+  await expect(strip.getByRole("link")).toHaveCount(2);
+  await expect(strip.getByRole("listitem").first()).toContainText(names[1]); // newest first
+
+  // Signing up keeps the list (now stored with the account).
+  const email = uniqueEmail("recent");
+  await shop.goto(storeUrl("demo", "/register"));
+  await shop.getByLabel("First name").fill("Kavya");
+  await shop.getByLabel("Email").fill(email);
+  await shop.getByLabel("Password").fill(PASSWORD);
+  await shop.getByRole("button", { name: "Create account" }).click();
+  await expect(shop.getByText(`We sent a verification link to ${email}`)).toBeVisible();
+  await shop.getByRole("link", { name: "Recently viewed" }).click();
+  await expect(shop.getByRole("heading", { level: 1, name: "Recently viewed" })).toBeVisible();
+  await expect(strip.getByRole("listitem")).toHaveCount(2);
+  expect(await shop.evaluate(() => localStorage.getItem("cp-recently-viewed"))).toBeNull();
+
+  // Another device (fresh browser) signed in to the same account sees the same list.
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(storeUrl("demo", "/login?next=/account/recently-viewed"));
+  await other.getByLabel("Email").fill(email);
+  await other.getByLabel("Password").fill(PASSWORD);
+  await other.getByRole("button", { name: "Sign in" }).click();
+  await expect(other.getByRole("list", { name: "Recently viewed products" }).getByRole("listitem")).toHaveCount(2);
+
+  await shop.getByRole("button", { name: "Clear history" }).click();
+  await expect(shop.getByText("Products you look at will appear here.")).toBeVisible();
+  await other.reload();
+  await expect(other.getByText("Products you look at will appear here.")).toBeVisible();
+  await ctx.close();
 });

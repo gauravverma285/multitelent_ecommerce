@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { StoreShell } from "@/components/store-shell";
 import { JsonLd } from "@/features/catalog/listing";
 import { ProductView } from "@/features/catalog/product-view";
+import { RecentlyViewedStrip, RecentlyViewedTracker } from "@/features/catalog/recently-viewed";
 import { Reviews } from "@/features/catalog/reviews";
 import { getBootstrap, getProduct } from "@/lib/server-api";
 
@@ -90,6 +91,7 @@ export default async function ProductPage({ params }: Props) {
         </ol>
       </nav>
       <ProductView product={product} currency={currency} />
+      <RecentlyViewedTracker productId={product.id} />
       <div className="mt-12 grid gap-10 md:grid-cols-2">
         {product.description ? (
           <section>
@@ -124,6 +126,7 @@ export default async function ProductPage({ params }: Props) {
         ) : null}
       </div>
       <Reviews slug={product.slug} />
+      <RecentlyViewedStrip exclude={product.id} />
     </StoreShell>
   );
 }

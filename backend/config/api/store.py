@@ -24,6 +24,11 @@ app_name = "store"
 
 urlpatterns = [
     path(
+        "api/v1/store/account/recently-viewed",
+        customers.RecentlyViewedView.as_view(),
+        name="recently-viewed",
+    ),
+    path(
         "api/v1/store/account/devices", notifications.CustomerDevicesView.as_view(), name="devices"
     ),
     path(

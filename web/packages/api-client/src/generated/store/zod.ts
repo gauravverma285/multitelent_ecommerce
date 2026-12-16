@@ -1061,6 +1061,83 @@ export const AccountOrdersVerifyPaymentCreateResponse = zod.object({
 })
 
 
+/**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export const accountRecentlyViewedListResponseProductPriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountRecentlyViewedListResponseProductPriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const AccountRecentlyViewedListResponseItem = zod.object({
+  "viewed_at": zod.iso.datetime({"offset":true}),
+  "product": zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "brand": zod.string(),
+  "type": zod.string(),
+  "price_min": zod.stringFormat('decimal', accountRecentlyViewedListResponseProductPriceMinRegExp).nullable(),
+  "price_max": zod.stringFormat('decimal', accountRecentlyViewedListResponseProductPriceMaxRegExp).nullable(),
+  "compare_at_price": zod.string().nullable(),
+  "image_url": zod.string().nullable(),
+  "image_srcset": zod.string(),
+  "availability": zod.string(),
+  "promotion": zod.union([zod.object({
+  "label": zod.string(),
+  "ends_at": zod.iso.datetime({"offset":true}).nullable()
+}),zod.null()])
+})
+})
+export const AccountRecentlyViewedListResponse = zod.array(AccountRecentlyViewedListResponseItem)
+
+
+/**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export const accountRecentlyViewedCreateBodyProductsMax = 20;
+
+
+
+export const AccountRecentlyViewedCreateBody = zod.object({
+  "products": zod.array(zod.uuid()).max(accountRecentlyViewedCreateBodyProductsMax)
+})
+
+export const accountRecentlyViewedCreateResponseProductPriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountRecentlyViewedCreateResponseProductPriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const AccountRecentlyViewedCreateResponseItem = zod.object({
+  "viewed_at": zod.iso.datetime({"offset":true}),
+  "product": zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "brand": zod.string(),
+  "type": zod.string(),
+  "price_min": zod.stringFormat('decimal', accountRecentlyViewedCreateResponseProductPriceMinRegExp).nullable(),
+  "price_max": zod.stringFormat('decimal', accountRecentlyViewedCreateResponseProductPriceMaxRegExp).nullable(),
+  "compare_at_price": zod.string().nullable(),
+  "image_url": zod.string().nullable(),
+  "image_srcset": zod.string(),
+  "availability": zod.string(),
+  "promotion": zod.union([zod.object({
+  "label": zod.string(),
+  "ends_at": zod.iso.datetime({"offset":true}).nullable()
+}),zod.null()])
+})
+})
+export const AccountRecentlyViewedCreateResponse = zod.array(AccountRecentlyViewedCreateResponseItem)
+
+
+/**
+ * Products the signed-in customer looked at, newest first (live products of this store
+ * only). Guests keep the list in their browser or app and send it here after signing in.
+ */
+export const AccountRecentlyViewedClearResponse = zod.void()
+
+
 export const AccountSellerReviewsCreateBody = zod.object({
   "seller_order": zod.uuid(),
   "rating": zod.int(),

@@ -12,6 +12,7 @@ export 'src/orders.dart';
 export 'src/policies.dart';
 export 'src/providers.dart';
 export 'src/push.dart';
+export 'src/recently_viewed.dart';
 export 'src/repositories.dart';
 export 'src/theme/tenant_theme.dart';
 export 'src/ui/bootstrap_gate.dart';

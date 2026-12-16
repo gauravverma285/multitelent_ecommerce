@@ -7,7 +7,8 @@ belongs to the person goes:
 - name, email and phone on the account (the email becomes an unusable placeholder, so the person
   can sign up again later with the same address);
 - password, MFA secrets, sessions and one-time tokens (every token is revoked);
-- address book, wishlist, cart, device push tokens, notification and marketing preferences;
+- address book, wishlist, recently viewed, cart, device push tokens, notification and
+  marketing preferences;
 - product and seller reviews they wrote.
 """
 
@@ -48,7 +49,7 @@ def delete_customer_account(user: User, password: str, request: HttpRequest | No
     if not user.check_password(password):
         raise AccountDeletionError("invalid_credentials", "Password is incorrect.")
 
-    from apps.customers.models import Address, WishlistItem
+    from apps.customers.models import Address, RecentlyViewed, WishlistItem
     from apps.marketplace.models import SellerReview
     from apps.notifications.models import DeviceToken, NotificationPreference
     from apps.orders.models import Cart, Review
@@ -63,6 +64,7 @@ def delete_customer_account(user: User, password: str, request: HttpRequest | No
 
     Address.objects.filter(customer=user).delete()
     WishlistItem.objects.filter(customer=user).delete()
+    RecentlyViewed.objects.filter(customer=user).delete()
     Cart.objects.filter(customer=user).delete()
     DeviceToken.objects.filter(user=user).delete()
     NotificationPreference.objects.filter(user=user).delete()

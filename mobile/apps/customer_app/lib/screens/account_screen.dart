@@ -36,6 +36,13 @@ class AccountScreen extends ConsumerWidget {
             onTap: () => context.push('/wishlist'),
           ),
           ListTile(
+            key: const Key('account-recent'),
+            leading: const Icon(Icons.history),
+            title: const Text('Recently viewed'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/account/recently-viewed'),
+          ),
+          ListTile(
             leading: const Icon(Icons.receipt_long_outlined),
             title: const Text('Orders'),
             trailing: const Icon(Icons.chevron_right),

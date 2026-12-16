@@ -1,4 +1,4 @@
-"""Address book and wishlist rules (always scoped to one customer of one store)."""
+"""Address book, wishlist and recently viewed (always scoped to one customer of one store)."""
 
 from __future__ import annotations
 
@@ -9,10 +9,12 @@ from django.db import transaction
 
 from apps.accounts.models import User
 from apps.catalog.attributes import AttributeValueError, clean_text
-from apps.customers.models import Address, WishlistItem
+from apps.customers.models import Address, RecentlyViewed, WishlistItem
 
 MAX_ADDRESSES = 20
 MAX_WISHLIST = 200
+MAX_RECENT = 50  # kept per customer
+MAX_RECENT_BATCH = 20  # views sent at once (a guest list merged on sign-in)
 
 #: States and union territories (postal names), for Indian addresses.
 INDIAN_STATES = frozenset(
@@ -216,3 +218,37 @@ def add_to_wishlist(customer: User, product: Any) -> WishlistItem:
         ignore_conflicts=True,
     )
     return WishlistItem.objects.get(customer=customer, product=product)
+
+
+def record_views(customer: User, products: list[Any]) -> None:
+    """Record views, newest first; repeats move to the top. Keeps the newest MAX_RECENT."""
+    from django.utils import timezone
+
+    now = timezone.now()
+    seen: set[Any] = set()
+    rows = []
+    for i, product in enumerate(products[:MAX_RECENT_BATCH]):
+        if product.pk in seen:
+            continue
+        seen.add(product.pk)
+        rows.append(
+            RecentlyViewed(
+                customer=customer,
+                product=product,
+                tenant_id=customer.tenant_id,
+                viewed_at=now - timezone.timedelta(microseconds=i),
+            )
+        )
+    with transaction.atomic():
+        RecentlyViewed.objects.bulk_create(
+            rows,
+            update_conflicts=True,
+            unique_fields=["customer", "product"],
+            update_fields=["viewed_at"],
+        )
+        keep = RecentlyViewed.objects.filter(customer=customer).values("pk")[:MAX_RECENT]
+        RecentlyViewed.objects.filter(customer=customer).exclude(pk__in=keep).delete()
+
+
+def clear_recently_viewed(customer: User) -> None:
+    RecentlyViewed.objects.filter(customer=customer).delete()

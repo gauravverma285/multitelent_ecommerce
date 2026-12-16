@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../payment.dart';
+import 'catalog_widgets.dart';
 
 String _money(WidgetRef ref, String amount) =>
     formatPrice(amount, ref.watch(storeBootstrapProvider).value?.currency ?? 'INR');
@@ -24,7 +25,16 @@ class CartScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Cart')),
       body: _loading(ref.watch(cartProvider), (cart) {
-        if (cart.lines.isEmpty) return const Center(child: Text('Your cart is empty.'));
+        if (cart.lines.isEmpty) {
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: const [
+              SizedBox(height: 48),
+              Center(child: Text('Your cart is empty.')),
+              RecentlyViewedStrip(),
+            ],
+          );
+        }
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -86,6 +96,7 @@ class CartScreen extends ConsumerWidget {
               onPressed: cart.hasProblems ? null : () => context.push('/checkout'),
               child: const Text('Checkout'),
             ),
+            const RecentlyViewedStrip(),
           ],
         );
       }),

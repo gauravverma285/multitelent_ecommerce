@@ -266,6 +266,19 @@ row.
 
 **Customer app:** the same, using local storage for guests and the API when signed in.
 
+**As built:**
+- API: `GET/POST/DELETE /account/recently-viewed`. A POST takes up to 20 product ids, newest
+  first. Unknown, hidden or other stores' ids are skipped, and repeats move to the top. The list
+  shows only live products. It is erased with the account.
+- Guests' cards come from the public product API (`?ids=`), shown in viewing order.
+- After sign-in, the device list is sent once to the account and then emptied, so another device
+  signed in to the same account sees the same list.
+- Storefront: a strip on product pages (without the product being viewed) and on the cart (empty
+  or not), plus an account page "Recently viewed" with "Clear history".
+- Customer app: the device list is kept in secure storage (the existing dependency; no new
+  package). The app has the same strips on the product and cart screens, and a "Recently viewed"
+  screen in the account with "Clear".
+
 ## 10. Customer app: section coverage
 
 Render these natively:

@@ -49,6 +49,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
       GoRoute(path: '/account/addresses', builder: (_, _) => const AddressesScreen()),
+      GoRoute(path: '/account/recently-viewed', builder: (_, _) => const RecentlyViewedScreen()),
       GoRoute(
         path: '/account/notifications',
         builder: (_, _) => const NotificationSettingsScreen(),

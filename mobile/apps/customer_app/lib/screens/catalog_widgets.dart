@@ -109,6 +109,41 @@ class ProductGrid extends StatelessWidget {
   }
 }
 
+/// "Recently viewed" products in a horizontal strip (product pages and the cart); hidden when
+/// there is nothing to show.
+class RecentlyViewedStrip extends ConsumerWidget {
+  const RecentlyViewedStrip({super.key, this.exclude});
+
+  final String? exclude;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = (ref.watch(recentlyViewedProvider).value ?? const <ProductCard>[])
+        .where((p) => p.id != exclude)
+        .take(10)
+        .toList();
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const Key('recently-viewed'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        Text('Recently viewed', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 260,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (_, i) => SizedBox(width: 150, child: ProductTile(product: items[i])),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Native rendering of a published builder section. Unknown types are skipped safely.
 class SectionWidget extends ConsumerWidget {
   const SectionWidget({super.key, required this.section});

@@ -54,6 +54,7 @@ export function AccountView() {
             <Link className="underline" href="/account/addresses">Addresses</Link>
             <Link className="underline" href="/wishlist">Wishlist</Link>
             <Link className="underline" href="/account/orders">Orders</Link>
+            <Link className="underline" href="/account/recently-viewed">Recently viewed</Link>
           </nav>
           <div className="flex items-center gap-4 pt-2">
             <Button variant="outline" onClick={signOut} disabled={logout.isPending}>

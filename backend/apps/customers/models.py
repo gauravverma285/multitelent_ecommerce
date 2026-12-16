@@ -56,3 +56,21 @@ class WishlistItem(TenantOwnedModel):
         constraints = [
             models.UniqueConstraint(fields=["customer", "product"], name="uniq_wishlist_product")
         ]
+
+
+class RecentlyViewed(TenantOwnedModel):
+    """Products a signed-in customer looked at, newest first (capped per customer)."""
+
+    customer = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="recently_viewed"
+    )
+    product = models.ForeignKey("catalog.Product", on_delete=models.CASCADE, related_name="+")
+    viewed_at = models.DateTimeField()
+
+    class Meta:
+        db_table = "customers_recently_viewed"
+        ordering = ["-viewed_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["customer", "product"], name="uniq_recently_viewed")
+        ]
+        indexes = [models.Index(fields=["customer", "-viewed_at"], name="recent_by_customer")]

@@ -21,7 +21,7 @@ from apps.catalog.api import (
 )
 from apps.catalog.models import ProductMedia
 from apps.customers import services
-from apps.customers.models import Address, WishlistItem
+from apps.customers.models import Address, RecentlyViewed, WishlistItem
 from core.api.exceptions import ApiError
 
 
@@ -185,6 +185,70 @@ class WishlistViewSet(StoreViewSet):
     def destroy(self, request: Request, pk: str | None = None) -> Response:
         """Remove by product id (idempotent)."""
         self.get_queryset().filter(product_id=pk).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class RecentlyViewedAddSerializer(serializers.Serializer):
+    products = serializers.ListField(
+        child=serializers.UUIDField(), max_length=services.MAX_RECENT_BATCH, allow_empty=False
+    )
+
+
+class RecentlyViewedItemSerializer(serializers.Serializer):
+    viewed_at = serializers.DateTimeField()
+    product = PublicProductCardSerializer()
+
+
+class RecentlyViewedView(StoreAPIView):
+    """Products the signed-in customer looked at, newest first (live products of this store
+    only). Guests keep the list in their browser or app and send it here after signing in."""
+
+    def _list(self, request: Request) -> list[dict[str, Any]]:
+        items = list(RecentlyViewed.objects.filter(customer=request.user))
+        visible = {
+            p.pk: p
+            for p in visible_products(visible_categories())
+            .filter(pk__in=[i.product_id for i in items])
+            .prefetch_related(
+                Prefetch("media", queryset=ProductMedia.objects.select_related("asset")),
+                "variants",
+                "bundle_items__variant",
+            )
+        }
+        ctx = {"availability": product_availability(list(visible.values()))}
+        return [
+            {
+                "viewed_at": i.viewed_at,
+                "product": PublicProductCardSerializer(visible[i.product_id], context=ctx).data,
+            }
+            for i in items
+            if i.product_id in visible
+        ]
+
+    @extend_schema(
+        operation_id="account_recently_viewed_list",
+        responses={200: RecentlyViewedItemSerializer(many=True)},
+    )
+    def get(self, request: Request) -> Response:
+        return Response(self._list(request))
+
+    @extend_schema(
+        operation_id="account_recently_viewed_create",
+        request=RecentlyViewedAddSerializer,
+        responses={200: RecentlyViewedItemSerializer(many=True)},
+    )
+    def post(self, request: Request) -> Response:
+        data = RecentlyViewedAddSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        ids = data.validated_data["products"]
+        # Unknown, hidden or other stores' products are skipped, not errors.
+        found = {p.pk: p for p in visible_products(visible_categories()).filter(pk__in=ids)}
+        services.record_views(request.user, [found[i] for i in ids if i in found])
+        return Response(self._list(request))
+
+    @extend_schema(operation_id="account_recently_viewed_clear", responses={204: None})
+    def delete(self, request: Request) -> Response:
+        services.clear_recently_viewed(request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

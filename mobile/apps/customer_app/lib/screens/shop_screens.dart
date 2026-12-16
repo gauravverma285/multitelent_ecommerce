@@ -229,6 +229,7 @@ class ProductScreen extends ConsumerStatefulWidget {
 
 class _ProductScreenState extends ConsumerState<ProductScreen> {
   Map<String, String>? _selection;
+  String? _recorded;
   bool _busy = false;
   final _custom = <String, TextEditingController>{};
   Map<String, String> _customErrors = {};
@@ -284,6 +285,12 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     return Scaffold(
       appBar: AppBar(actions: shopActions(context, ref)),
       body: _async(ref.watch(productProvider(widget.slug)), (p) {
+        if (_recorded != p.id) {
+          _recorded = p.id;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) recordProductView(ref, p.id);
+          });
+        }
         final sel = _selection ??= p.initialSelection();
         final variant = p.variantFor(sel) ?? p.variants.firstOrNull;
         final images = [...?variant?.imageUrls, ...p.media];
@@ -460,9 +467,49 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                   trailing: Text(value),
                 ),
             ],
+            RecentlyViewedStrip(exclude: p.id),
           ],
         );
       }),
+    );
+  }
+}
+
+class RecentlyViewedScreen extends ConsumerWidget {
+  const RecentlyViewedScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(recentlyViewedProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Recently viewed'),
+        actions: [
+          if (items.value?.isNotEmpty ?? false)
+            TextButton(
+              key: const Key('recent-clear'),
+              onPressed: () async {
+                try {
+                  await ref
+                      .read(recentlyViewedRepositoryProvider)
+                      .clear(signedIn: ref.read(sessionProvider).value != null);
+                } on ApiException catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+                  }
+                }
+                ref.invalidate(recentlyViewedProvider);
+              },
+              child: const Text('Clear'),
+            ),
+        ],
+      ),
+      body: _async(
+        items,
+        (list) => list.isEmpty
+            ? const Center(child: Text('Products you look at will appear here.'))
+            : ProductGrid(products: list),
+      ),
     );
   }
 }
