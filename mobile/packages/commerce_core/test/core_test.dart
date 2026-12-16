@@ -281,12 +281,82 @@ void catalogUnitTests() {
         'category': 'kitchen',
         'sort': 'newest',
       });
-      expect(s('best_sellers', {}).productQuery(), isNull);
-      expect(s('product_carousel', {'source': 'best_sellers'}).productQuery(), isNull);
+      // Best sellers: ranked by units sold (Phase 12), the same query as the web.
+      expect(s('best_sellers', {}).productQuery(), {'page_size': '8', 'sort': 'best_selling'});
+      expect(s('product_carousel', {'source': 'best_sellers'}).productQuery(), {
+        'page_size': '10',
+        'sort': 'best_selling',
+      });
       expect(s('product_carousel', {'limit': 30}).productQuery(), {
         'page_size': '24',
         'sort': 'newest',
       });
+      expect(s('image_slider', {}).productQuery(), isNull);
+    });
+
+    test('sections read nested blocks and repeated items defensively', () {
+      final s = PageSection.fromJson({
+        'id': 's1',
+        'type': 'columns',
+        'settings': {
+          'count': '3',
+          'autoplay': false,
+          'slides': [
+            {'heading': 'A', 'rating': 4},
+            'junk',
+            {'heading': 'B'},
+          ],
+        },
+        'blocks': [
+          {
+            'id': 'b1',
+            'type': 'text',
+            'settings': {'heading': 'Hi'},
+          },
+          {'id': 'b2'}, // no type: skipped
+          'junk',
+        ],
+      });
+      expect(s.number('count', 2), 3);
+      expect(s.number('missing', 2), 2);
+      expect(s.flag('autoplay', fallback: true), isFalse);
+      expect(s.flag('missing', fallback: true), isTrue);
+      expect([for (final i in s.items('slides')) i.text('heading')], ['A', 'B']);
+      expect(s.items('slides').first.number('rating', 5), 4);
+      expect(s.items('nothing'), isEmpty);
+      expect([for (final b in s.blocks) '${b.type}:${b.text('heading')}'], ['text:Hi']);
+    });
+
+    test('video links are parsed like the web and anything else is refused', () {
+      String? watch(String v) => VideoLink.parse(v)?.watchUrl.toString();
+      expect(watch('youtube:dQw4w9WgXcQ'), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+      expect(watch('https://youtu.be/dQw4w9WgXcQ'), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+      expect(
+        watch('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3'),
+        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      );
+      expect(
+        watch('https://www.youtube.com/shorts/dQw4w9WgXcQ'),
+        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      );
+      expect(watch('https://vimeo.com/76979871'), 'https://vimeo.com/76979871');
+      expect(watch('mp4:https://cdn.example.com/a.mp4'), 'https://cdn.example.com/a.mp4');
+      expect(
+        VideoLink.parse('youtube:dQw4w9WgXcQ')!.thumbnailUrl,
+        'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+      );
+      expect(VideoLink.parse('vimeo:76979871')!.thumbnailUrl, isNull);
+      for (final bad in [
+        '',
+        'youtube:short',
+        'vimeo:abc',
+        'mp4:http://insecure.example.com/a.mp4',
+        'http://example.com/a.mp4',
+        'javascript:alert(1)',
+        'https://example.com/page',
+      ]) {
+        expect(VideoLink.parse(bad), isNull, reason: bad);
+      }
     });
 
     test('prices use Indian digit grouping', () {

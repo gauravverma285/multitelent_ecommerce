@@ -299,19 +299,52 @@ class ProductDetail {
 
 /// A published builder section (rendered natively where supported, otherwise skipped).
 class PageSection {
-  const PageSection({required this.id, required this.type, required this.settings});
+  const PageSection({
+    required this.id,
+    required this.type,
+    required this.settings,
+    this.blocks = const [],
+  });
 
   factory PageSection.fromJson(Map<String, dynamic> j) => PageSection(
     id: j['id'] as String,
     type: j['type'] as String,
     settings: (j['settings'] as Map? ?? {}).cast<String, dynamic>(),
+    blocks: [
+      for (final b in (j['blocks'] as List?) ?? const [])
+        if (b is Map && b['type'] is String)
+          PageSection(
+            id: '${b['id'] ?? ''}',
+            type: b['type'] as String,
+            settings: (b['settings'] as Map? ?? {}).cast<String, dynamic>(),
+          ),
+    ],
   );
 
   final String id;
   final String type;
   final Map<String, dynamic> settings;
 
+  /// Nested blocks (columns, bento tiles), each with its own type and settings.
+  final List<PageSection> blocks;
+
   String text(String key) => _s(settings[key]);
+
+  int number(String key, int fallback) {
+    final v = settings[key];
+    return v is num ? v.toInt() : (int.tryParse('$v') ?? fallback);
+  }
+
+  bool flag(String key, {required bool fallback}) {
+    final v = settings[key];
+    return v is bool ? v : fallback;
+  }
+
+  /// A repeated field (slides, testimonials, logos) as a list of maps; anything else is skipped.
+  List<PageItem> items(String key) => [
+    for (final i in (settings[key] as List?) ?? const [])
+      if (i is Map) PageItem(i.cast<String, dynamic>()),
+  ];
 
   /// Same rules as the web renderer (packages/sections/src/catalog-queries.ts).
   Map<String, String>? productQuery() {
@@ -319,8 +352,12 @@ class PageSection {
     final mode = switch (type) {
       'featured_products' => 'featured',
       'new_arrivals' => 'new_arrivals',
-      'product_carousel' =>
-        source == 'new_arrivals' ? 'new_arrivals' : (source == 'best_sellers' ? null : 'featured'),
+      'best_sellers' => 'best_sellers',
+      'product_carousel' => switch (source) {
+        'new_arrivals' => 'new_arrivals',
+        'best_sellers' => 'best_sellers',
+        _ => 'featured',
+      },
       _ => null,
     };
     if (mode == null) return null;
@@ -340,8 +377,73 @@ class PageSection {
     if (picked.isNotEmpty) return query..['slugs'] = picked.join(',');
     final category = text('category').trim().toLowerCase();
     if (slug.hasMatch(category)) query['category'] = category;
-    return query..['sort'] = 'newest';
+    // Best sellers: most units sold in the last 90 days (unsold products are left out).
+    return query..['sort'] = mode == 'best_sellers' ? 'best_selling' : 'newest';
   }
+}
+
+class PageItem {
+  const PageItem(this.values);
+
+  final Map<String, dynamic> values;
+
+  String text(String key) => _s(values[key]);
+
+  int number(String key, int fallback) {
+    final v = values[key];
+    return v is num ? v.toInt() : fallback;
+  }
+}
+
+/// A builder video value. Stored values are normalised by the backend (`youtube:<id>`,
+/// `vimeo:<id>`, `mp4:<https url>`); plain links are parsed the same way as on the web.
+class VideoLink {
+  const VideoLink._(this.provider, this.id);
+
+  static VideoLink? parse(String raw) {
+    var value = raw.trim();
+    if (!RegExp(r'^(youtube|vimeo|mp4):').hasMatch(value)) {
+      final url = Uri.tryParse(value);
+      if (url == null || !url.hasScheme) return null;
+      final host = url.host.toLowerCase();
+      if (const {'youtube.com', 'www.youtube.com', 'm.youtube.com'}.contains(host)) {
+        final m = RegExp(r'^/(?:embed|shorts)/([^/]+)').firstMatch(url.path);
+        value = 'youtube:${url.queryParameters['v'] ?? m?.group(1) ?? ''}';
+      } else if (host == 'youtu.be') {
+        value = 'youtube:${url.path.replaceFirst('/', '')}';
+      } else if (const {'vimeo.com', 'www.vimeo.com', 'player.vimeo.com'}.contains(host)) {
+        value = 'vimeo:${url.pathSegments.where((p) => p.isNotEmpty).lastOrNull ?? ''}';
+      } else if (url.scheme == 'https' && url.path.toLowerCase().endsWith('.mp4')) {
+        value = 'mp4:$url';
+      } else {
+        return null;
+      }
+    }
+    final i = value.indexOf(':');
+    final provider = value.substring(0, i);
+    final id = value.substring(i + 1);
+    final ok = switch (provider) {
+      'youtube' => RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(id),
+      'vimeo' => RegExp(r'^\d{6,12}$').hasMatch(id),
+      'mp4' => id.startsWith('https://'),
+      _ => false,
+    };
+    return ok ? VideoLink._(provider, id) : null;
+  }
+
+  final String provider;
+  final String id;
+
+  /// Where the video plays (opened outside the app).
+  Uri get watchUrl => switch (provider) {
+    'youtube' => Uri.parse('https://www.youtube.com/watch?v=$id'),
+    'vimeo' => Uri.parse('https://vimeo.com/$id'),
+    _ => Uri.parse(id),
+  };
+
+  /// YouTube's own preview image; other providers show a plain play tile.
+  String? get thumbnailUrl =>
+      provider == 'youtube' ? 'https://i.ytimg.com/vi/$id/hqdefault.jpg' : null;
 }
 
 class Address {
@@ -406,6 +508,10 @@ class CatalogRepository {
   });
 
   /// Sections of the published home page, or null when none is published.
+  /// Newsletter sign-up (the same endpoint as the web section).
+  Future<void> subscribe(String email) =>
+      _guard(() => _client.dio.post<void>('$_p/newsletter', data: {'email': email}));
+
   Future<List<PageSection>?> homeSections() async {
     try {
       final res = await _client.dio.get<Map<String, dynamic>>('$_p/pages/home');

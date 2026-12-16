@@ -294,6 +294,25 @@ Render these natively:
 `header`, `navigation` and `footer` stay skipped: the app has its own navigation. Widget tests
 check each type renders from sample data and that unknown types are skipped.
 
+**As built:**
+- **Best sellers were empty everywhere, the web included.** The web renderer never fetched them
+  ("needs order history"). The public product API now has `sort=best_selling`: units sold in the
+  last 90 days, from orders confirmed or further along and not cancelled, returned or refunded,
+  net of cancelled items. Products with no sales are left out. The web storefront and the app both
+  use it, for `best_sellers` and for carousels with the best-sellers source.
+- Links in sections: store paths the app has (products, categories, cart, search, wishlist,
+  orders, account) open app screens. Other store pages and https links open in the browser
+  through `url_launcher`, a new dependency of the customer app, with a matching Android
+  `<queries>` entry. Any other link is ignored.
+- Video: a 16:9 tile with a play icon that opens the video. YouTube shows its own preview image;
+  Vimeo and mp4 show a plain dark tile. Links are parsed by the same rules as the web.
+- Image slider: a swipeable slider with dots; autoplay follows the section setting and interval.
+- Newsletter: posts to the existing `/newsletter` endpoint and shows the same thanks message as
+  the web.
+- Columns: phones get fewer, wider columns than the section asks for (at least 160 px each).
+- Bento grid: two columns; wide and large tiles span both, tall and large tiles are taller. The
+  tile colours are used only when they are valid hex colours.
+
 ## Out of scope (listed as gaps in the report)
 
 - Offline POS (queued sales and sync).

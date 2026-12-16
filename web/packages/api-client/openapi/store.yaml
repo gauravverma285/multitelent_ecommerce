@@ -951,11 +951,14 @@ paths:
         schema:
           type: string
           enum:
+          - best_selling
           - name
           - newest
           - price_asc
           - price_desc
           - relevance
+        description: 'best_selling: most units sold in the last 90 days; unsold products
+          are left out'
       tags:
       - catalog
       security:

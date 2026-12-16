@@ -32,7 +32,6 @@ export function pickedSlugs(v: unknown): string[] {
 
 function productQuery(section: Section, mode: "featured" | "new_arrivals" | "best_sellers"): string | null {
   const s = section.settings ?? {};
-  if (mode === "best_sellers") return null; // needs order history (Phase 8)
   const params = new URLSearchParams();
   const fallback = section.type === "product_carousel" ? 10 : 8;
   params.set("page_size", String(limit(s.limit, fallback)));
@@ -43,7 +42,8 @@ function productQuery(section: Section, mode: "featured" | "new_arrivals" | "bes
   }
   const category = text(s.category).toLowerCase();
   if (SLUG.test(category)) params.set("category", category);
-  params.set("sort", "newest");
+  // Best sellers: most units sold in the last 90 days (unsold products are left out).
+  params.set("sort", mode === "best_sellers" ? "best_selling" : "newest");
   return params.toString();
 }
 

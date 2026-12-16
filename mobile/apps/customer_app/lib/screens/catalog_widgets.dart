@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'sections.dart';
+
 /// Product card used by every product list.
 class ProductTile extends ConsumerWidget {
   const ProductTile({super.key, required this.product});
@@ -159,6 +161,14 @@ class SectionWidget extends ConsumerWidget {
     'new_arrivals',
     'product_carousel',
     'category_grid',
+    'best_sellers',
+    'image_slider',
+    'video',
+    'testimonials',
+    'brand_logos',
+    'newsletter',
+    'columns',
+    'bento_grid',
   };
 
   @override
@@ -166,6 +176,20 @@ class SectionWidget extends ConsumerWidget {
     final s = section;
     final text = Theme.of(context).textTheme;
     switch (s.type) {
+      case 'image_slider':
+        return ImageSliderSection(section: s);
+      case 'video':
+        return VideoSection(section: s);
+      case 'testimonials':
+        return TestimonialsSection(section: s);
+      case 'brand_logos':
+        return BrandLogosSection(section: s);
+      case 'newsletter':
+        return NewsletterSection(section: s);
+      case 'columns':
+        return ColumnsSection(section: s);
+      case 'bento_grid':
+        return BentoGridSection(section: s);
       case 'announcement_bar':
         return Container(
           color: Theme.of(context).colorScheme.primary,

@@ -1901,7 +1901,7 @@ export const CatalogProductsListQueryParams = zod.object({
   "q": zod.string().optional(),
   "seller": zod.string().optional().describe('Marketplace seller address'),
   "slugs": zod.string().optional().describe('Comma-separated product addresses (max 50), kept in this order'),
-  "sort": zod.enum(['name', 'newest', 'price_asc', 'price_desc', 'relevance']).optional()
+  "sort": zod.enum(['best_selling', 'name', 'newest', 'price_asc', 'price_desc', 'relevance']).optional().describe('best_selling: most units sold in the last 90 days; unsold products are left out')
 })
 
 export const catalogProductsListResponseResultsItemPriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');

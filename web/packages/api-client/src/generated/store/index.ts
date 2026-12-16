@@ -1256,6 +1256,7 @@ export type CatalogProductsListParams = {
   seller?: string;
   /** Comma-separated product addresses (max 50), kept in this order */
   slugs?: string;
+  /** best_selling: most units sold in the last 90 days; unsold products are left out */
   sort?: CatalogProductsListSort;
 };
 
@@ -1263,6 +1264,7 @@ export type CatalogProductsListSort = typeof CatalogProductsListSort[keyof typeo
 
 
 export const CatalogProductsListSort = {
+  best_selling: 'best_selling',
   name: 'name',
   newest: 'newest',
   price_asc: 'price_asc',

@@ -1133,6 +1133,42 @@ SORTS: dict[str, tuple[Any, ...]] = {
 }
 
 
+BEST_SELLER_DAYS = 90
+
+
+def _units_sold() -> Any:
+    """Units of the product in orders of the last BEST_SELLER_DAYS that went ahead (confirmed or
+    further, not cancelled, returned or refunded), net of cancelled items."""
+    from datetime import timedelta
+
+    from django.db.models import OuterRef, Subquery, Sum
+    from django.db.models.functions import Coalesce
+    from django.utils import timezone
+
+    from apps.orders.models import Order, OrderLine
+
+    sold = [
+        Order.Status.CONFIRMED,
+        Order.Status.PROCESSING,
+        Order.Status.PACKED,
+        Order.Status.PARTIALLY_FULFILLED,
+        Order.Status.SHIPPED,
+        Order.Status.OUT_FOR_DELIVERY,
+        Order.Status.DELIVERED,
+    ]
+    units = (
+        OrderLine.objects.filter(
+            product_id=OuterRef("pk"),
+            order__status__in=sold,
+            order__created_at__gte=timezone.now() - timedelta(days=BEST_SELLER_DAYS),
+        )
+        .values("product_id")
+        .annotate(n=Sum(F("quantity") - F("cancelled_quantity")))
+        .values("n")
+    )
+    return Coalesce(Subquery(units, output_field=IntegerField()), 0)
+
+
 def _decimal(value: str | None) -> Decimal | None:
     if not value:
         return None
@@ -1198,7 +1234,9 @@ class PublicProductsView(_Public):
             OpenApiParameter(
                 "sort",
                 OpenApiTypes.STR,
-                enum=["newest", "price_asc", "price_desc", "name", "relevance"],
+                enum=["newest", "price_asc", "price_desc", "name", "relevance", "best_selling"],
+                description="best_selling: most units sold in the last 90 days; unsold products "
+                "are left out",
             ),
             OpenApiParameter("min_price", OpenApiTypes.NUMBER),
             OpenApiParameter("max_price", OpenApiTypes.NUMBER),
@@ -1271,6 +1309,12 @@ class PublicProductsView(_Public):
                 *[When(slug=sl, then=i) for i, sl in enumerate(picked)], output_field=IntegerField()
             )
             qs = qs.order_by(order)
+        elif sort == "best_selling":
+            qs = (
+                qs.annotate(units_sold=_units_sold())
+                .filter(units_sold__gt=0)
+                .order_by("-units_sold", "name")
+            )
         elif q and sort == "relevance":
             qs = qs.annotate(rank=SearchRank(F("search_vector"), query)).order_by("-rank", "name")
         else:

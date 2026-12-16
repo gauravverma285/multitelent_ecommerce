@@ -101,6 +101,7 @@ describe("sections renderer", () => {
     expect(q.products).toEqual([
       { sectionId: "s_featured_products", query: "page_size=4&slugs=mug%2Ctea-set" },
       { sectionId: "s_new_arrivals", query: "page_size=6&category=kitchen&sort=newest" },
+      { sectionId: "s_best_sellers", query: "page_size=8&sort=best_selling" },
       { sectionId: "s_product_carousel", query: "page_size=24&sort=newest" },
     ]);
     expect(q.needsCategories).toBe(true);
