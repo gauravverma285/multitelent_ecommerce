@@ -122,6 +122,10 @@ class CustomerPreferencesSerializer(serializers.Serializer):
 class SellerPreferencesSerializer(serializers.Serializer):
     seller_orders = serializers.BooleanField(required=False)
     payouts = serializers.BooleanField(required=False)
+    products = serializers.BooleanField(required=False)
+    email_seller_orders = serializers.BooleanField(required=False)
+    email_payouts = serializers.BooleanField(required=False)
+    email_products = serializers.BooleanField(required=False)
 
 
 class _Devices(APIView):

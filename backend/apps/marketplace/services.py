@@ -31,7 +31,7 @@ from apps.marketplace.models import (
     SellerReview,
     ShippingZone,
 )
-from apps.notifications import push
+from apps.notifications import sellers as seller_notify
 from core.tenant_context import require_tenant_id
 
 GSTIN = re.compile(r"^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
@@ -293,6 +293,7 @@ def set_seller_status(actor: User, seller: Seller, status: str, reason: str = ""
         from apps.accounts.sessions import revoke_all_for_user
 
         revoke_all_for_user(seller.user, "seller_suspended")
+    seller_notify.account_status(seller, status, reason[:300])
     audit.record(
         f"marketplace.seller_{status}", actor=actor, target=seller, changes={"reason": reason[:100]}
     )
@@ -369,6 +370,7 @@ def review_product(actor: User, product: Product, approve: bool, reason: str = "
     product.approval_status = "approved" if approve else "rejected"
     product.rejection_reason = "" if approve else reason[:300]
     product.save(update_fields=["approval_status", "rejection_reason", "updated_at"])
+    seller_notify.product_reviewed(product)
     audit.record(
         "marketplace.product_" + ("approved" if approve else "rejected"),
         actor=actor,
@@ -462,7 +464,7 @@ def split_order(order: Any) -> list[SellerOrder]:
         )
     for so in out:
         if so.status == SellerOrder.Status.PENDING:
-            push.on_seller_order(so)
+            seller_notify.new_order(so)
     return out
 
 
@@ -476,13 +478,23 @@ def on_order_confirmed(order: Any) -> None:
         status=SellerOrder.Status.PENDING
     )
     for so in waiting:
-        push.on_seller_order(so)
+        seller_notify.new_order(so)
 
 
 def on_order_cancelled(order: Any) -> None:
-    SellerOrder.objects.filter(order=order).exclude(
-        status__in=[SellerOrder.Status.DELIVERED, SellerOrder.Status.REJECTED]
-    ).update(status=SellerOrder.Status.CANCELLED)
+    open_orders = SellerOrder.objects.filter(order=order).exclude(
+        status__in=[
+            SellerOrder.Status.DELIVERED,
+            SellerOrder.Status.REJECTED,
+            SellerOrder.Status.CANCELLED,
+        ]
+    )
+    # Tell the sellers who were asked to act (not those still waiting for payment).
+    for so in open_orders.exclude(status=SellerOrder.Status.AWAITING_PAYMENT).select_related(
+        "seller"
+    ):
+        seller_notify.order_cancelled(so)
+    open_orders.update(status=SellerOrder.Status.CANCELLED)
 
 
 def on_shipment_delivered(shipment: Any) -> None:
@@ -682,7 +694,7 @@ def create_payout(actor: User, seller: Seller, data: dict[str, Any]) -> Payout:
         target=seller,
         changes={"amount": str(amount), "reference": reference},
     )
-    push.on_payout(payout)
+    seller_notify.payout(payout)
     return payout
 
 

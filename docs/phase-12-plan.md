@@ -217,6 +217,17 @@ New pushes and emails to sellers:
 
 **Tests:** each trigger sends once (idempotent keys), preferences are respected, and isolation.
 
+**As built:**
+- The approval email is the existing invitation to set a password (the seller has no app or
+  device before that), so no second email is sent.
+- Account rejected, suspended or reinstated are always emailed (not switchable) and not pushed:
+  a rejected applicant has no account, and a suspended seller is signed out.
+- New preference keys: `products` (push), `email_seller_orders`, `email_payouts`,
+  `email_products`. The seller app lists all six switches.
+- Cancellation notices go only to sellers who were asked to act (not those still waiting for
+  payment, already rejected or delivered).
+- Code: `apps/notifications/sellers.py` and the `send_seller_email` task.
+
 ## 8. Seller app: multi-variant editor
 
 In the Flutter seller app's product editor:

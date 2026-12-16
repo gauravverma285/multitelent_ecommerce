@@ -149,6 +149,10 @@ const pushCategoryLabels = {
   AppRealm.seller: {
     'seller_orders': ('New orders', 'Orders waiting for you to accept'),
     'payouts': ('Payouts', 'When the store records a payout'),
+    'products': ('Product reviews', 'When a product is approved or rejected'),
+    'email_seller_orders': ('Order emails', 'New and cancelled orders by email'),
+    'email_payouts': ('Payout emails', 'Payouts by email'),
+    'email_products': ('Product review emails', 'Approvals and rejections by email'),
   },
 };
 

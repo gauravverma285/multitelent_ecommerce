@@ -145,3 +145,43 @@ def send_push(  # type: ignore[no-untyped-def]
         raise self.retry()
     PushLog.objects.filter(pk=entry.pk).update(sent=sent)
     return sent
+
+
+@shared_task(base=TenantTask, bind=True, max_retries=3, default_retry_delay=60)
+def send_seller_email(  # type: ignore[no-untyped-def]
+    self,
+    *,
+    tenant_id: str,
+    seller_id: str,
+    category: str,
+    key: str,
+    subject: str,
+    body: str,
+) -> bool:
+    """Email one seller once per event (``category`` empty = always sent, e.g. account status)."""
+    from django.db import IntegrityError, transaction
+
+    from apps.marketplace.models import Seller
+    from apps.notifications import push
+    from apps.notifications.models import PushLog
+
+    seller = Seller.objects.select_related("user").filter(pk=seller_id).first()
+    if seller is None:
+        return False
+    if category and seller.user_id and not push.wants(seller.user_id, f"email_{category}"):
+        return False
+    to = seller.user.email if seller.user_id else seller.email
+    if not to:
+        return False
+    try:
+        with transaction.atomic():
+            entry = PushLog.objects.create(key=key, user_id_ref=seller.pk)
+    except IntegrityError:
+        return False  # already sent
+    try:
+        send_store_mail(subject, body, [to])
+    except Exception as exc:
+        entry.delete()  # not delivered: let the retry send it
+        raise self.retry(exc=exc) from exc
+    PushLog.objects.filter(pk=entry.pk).update(sent=1)
+    return True

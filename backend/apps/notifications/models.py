@@ -61,7 +61,7 @@ class DeviceToken(TenantOwnedModel):
 
 
 class NotificationPreference(TenantOwnedModel):
-    """Which pushes a person wants. Missing row = everything on."""
+    """Which pushes (and, for sellers, emails) a person wants. Missing row = everything on."""
 
     user = models.ForeignKey(
         "accounts.User", on_delete=models.CASCADE, related_name="notification_preferences"
@@ -71,6 +71,11 @@ class NotificationPreference(TenantOwnedModel):
     returns = models.BooleanField(default=True)
     seller_orders = models.BooleanField(default=True)
     payouts = models.BooleanField(default=True)
+    products = models.BooleanField(default=True)
+    # Seller emails (account status emails always go out).
+    email_seller_orders = models.BooleanField(default=True)
+    email_payouts = models.BooleanField(default=True)
+    email_products = models.BooleanField(default=True)
 
     class Meta:
         db_table = "notifications_preference"

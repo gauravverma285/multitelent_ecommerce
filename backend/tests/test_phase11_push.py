@@ -209,7 +209,7 @@ def test_seller_gets_new_order_and_payout_pushes(
         client, "post", "/account/devices", seller["token"], {"token": "x", "platform": "android"}
     ).status_code in (401, 403)
     prefs = seller_call(client, "get", "/notifications", seller["token"]).json()
-    assert prefs == {"seller_orders": True, "payouts": True}
+    assert prefs["seller_orders"] is True and prefs["payouts"] is True
 
     product = seller_product(client, seller["token"])
     call(client, "post", f"/marketplace/product-approvals/{product['id']}/approve", staff)

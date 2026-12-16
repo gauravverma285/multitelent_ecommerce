@@ -1,9 +1,9 @@
 """Push notifications through Firebase Cloud Messaging (HTTP v1).
 
 * Devices register their FCM token after sign-in (``register_device``) and remove it on sign-out.
-* Triggers (order events, seller orders, payouts) call ``notify``; the push itself is sent by a
-  Celery task after the transaction commits. ``PushLog`` makes each event go out at most once
-  per person, so retries and duplicate triggers are harmless.
+* Triggers (order events here, seller events in ``notifications.sellers``) call ``notify``; the
+  push itself is sent by a Celery task after the transaction commits. ``PushLog`` makes each
+  event go out at most once per person, so retries and duplicate triggers are harmless.
 * Without ``FCM_CREDENTIALS_FILE`` nothing is sent: the apps keep working without push.
 """
 
@@ -35,7 +35,14 @@ log = logging.getLogger(__name__)
 MAX_DEVICES_PER_USER = 10
 CATEGORIES = {
     DeviceToken.App.CUSTOMER: ("order_updates", "delivery", "returns"),
-    DeviceToken.App.SELLER: ("seller_orders", "payouts"),
+    DeviceToken.App.SELLER: (
+        "seller_orders",
+        "payouts",
+        "products",
+        "email_seller_orders",
+        "email_payouts",
+        "email_products",
+    ),
 }
 
 
@@ -169,28 +176,6 @@ def on_order_event(order: Any, event: Any, category: str | None = None) -> None:
         key=key,
         body=body,
         data={"type": "order", "number": order.number},
-    )
-
-
-def on_seller_order(seller_order: Any) -> None:
-    notify(
-        user_id=seller_order.seller.user_id,
-        app=DeviceToken.App.SELLER,
-        category="seller_orders",
-        key=f"seller-order:{seller_order.pk}",
-        body=f"New order {seller_order.number} to accept.",
-        data={"type": "seller_order", "id": str(seller_order.pk)},
-    )
-
-
-def on_payout(payout: Any) -> None:
-    notify(
-        user_id=payout.seller.user_id,
-        app=DeviceToken.App.SELLER,
-        category="payouts",
-        key=f"payout:{payout.pk}",
-        body=f"Payout of {payout.amount} recorded (reference {payout.reference}).",
-        data={"type": "payout", "id": str(payout.pk)},
     )
 
 

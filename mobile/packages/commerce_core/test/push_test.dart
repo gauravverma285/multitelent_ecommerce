@@ -34,6 +34,14 @@ void main() {
 
   test('every app has labels for its notification settings', () {
     expect(pushCategoryLabels[AppRealm.customer]!.keys, ['order_updates', 'delivery', 'returns']);
-    expect(pushCategoryLabels[AppRealm.seller]!.keys, ['seller_orders', 'payouts']);
+    // Same keys, same order as the seller notifications API.
+    expect(pushCategoryLabels[AppRealm.seller]!.keys, [
+      'seller_orders',
+      'payouts',
+      'products',
+      'email_seller_orders',
+      'email_payouts',
+      'email_products',
+    ]);
   });
 }

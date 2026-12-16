@@ -1022,6 +1022,14 @@ components:
           type: boolean
         payouts:
           type: boolean
+        products:
+          type: boolean
+        email_seller_orders:
+          type: boolean
+        email_payouts:
+          type: boolean
+        email_products:
+          type: boolean
     Payout:
       type: object
       properties:
@@ -1346,6 +1354,14 @@ components:
         seller_orders:
           type: boolean
         payouts:
+          type: boolean
+        products:
+          type: boolean
+        email_seller_orders:
+          type: boolean
+        email_payouts:
+          type: boolean
+        email_products:
           type: boolean
     SellerProduct:
       type: object
