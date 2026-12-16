@@ -4,6 +4,7 @@ import { CategoryGrid, ProductCarousel, ProductList } from "./components/catalog
 import { ImageSlider, Newsletter } from "./components/interactive";
 import {
   AnnouncementBar,
+  BentoGrid,
   BrandLogos,
   Columns,
   Footer,
@@ -17,11 +18,11 @@ import {
   VideoSection,
 } from "./components/static-sections";
 import { sectionStyle } from "./style";
-import { themeVars } from "./theme";
+import { themeLook, themeVars } from "./theme";
 import type { PageContent, RenderContext, Section, Theme } from "./types";
 
 export * from "./types";
-export { DEFAULT_THEME, FONTS, contrastText, fontStylesheetUrl, safeColor, themeVars } from "./theme";
+export { DEFAULT_THEME, FONTS, contrastText, fontStylesheetUrl, safeColor, themeLook, themeVars, type Look } from "./theme";
 export { safeHref, safeImage, safeSrcset, sectionStyle } from "./style";
 export { ProductCard, formatPrice, priceLabel } from "./components/catalog";
 export { catalogQueries, pickedSlugs, type CatalogQuery } from "./catalog-queries";
@@ -47,6 +48,7 @@ export const RENDERERS: Record<string, ComponentType<SectionProps>> = {
   footer: Footer,
   rich_text: RichText,
   columns: Columns,
+  bento_grid: BentoGrid,
 };
 
 export function SectionView({ section, ctx }: { section: Section; ctx: RenderContext }) {
@@ -76,7 +78,7 @@ export function PageView({
   wrap?: (section: Section, node: ReactNode) => ReactNode;
 }) {
   return (
-    <div className="cp-page" style={themeVars(theme)}>
+    <div className="cp-page" style={themeVars(theme)} data-cp-look={themeLook(theme)}>
       {content.sections.map((section) => {
         const node = <SectionView key={section.id} section={section} ctx={ctx} />;
         return wrap ? <div key={section.id}>{wrap(section, node)}</div> : node;

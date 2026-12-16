@@ -135,10 +135,11 @@ export function CategoryGrid({ settings: s, ctx }: SectionProps) {
     ? cats.map((c) => ({ key: c.id, title: c.name, image: c.image_url ?? "", href: categoryHref(ctx, c.slug) }))
     : manual.map((m, i) => ({ key: String(i), title: str(m.title), image: str(m.image), href: str(m.url) }));
   if (!cards.length && !ctx.editing) return null;
+  const circles = str(s.style) === "circles";
   return (
     <Inner>
       <Heading text={s.heading} />
-      <div className="cp-grid" style={{ "--cols": str(s.columns) || "3" } as CSSProperties}>
+      <div className={circles ? "cp-cats-circles" : "cp-grid"} style={{ "--cols": str(s.columns) || "3" } as CSSProperties}>
         {(cards.length ? cards : [1, 2, 3].map((i) => ({ key: String(i), title: "Category", image: "", href: "" }))).map((c) => {
           const image = safeImage(c.image);
           const inner = (
@@ -146,6 +147,9 @@ export function CategoryGrid({ settings: s, ctx }: SectionProps) {
               {image ? (
                 // eslint-disable-next-line @next/next/no-img-element -- tenant media
                 <img src={image} alt="" loading="lazy" className="cp-media" />
+              ) : circles ? (
+                // No letter in the circle: an intentionally blank frame for the store's photo.
+                <div className="cp-media cp-blank-circle" aria-hidden />
               ) : (
                 <div className="cp-media cp-placeholder" aria-hidden>{c.title.slice(0, 1)}</div>
               )}

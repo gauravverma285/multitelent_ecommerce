@@ -1247,7 +1247,12 @@ export const BootstrapRetrieveResponse = zod.object({
   "store_name": zod.string(),
   "logo_url": zod.string().nullable(),
   "primary_color": zod.string(),
-  "secondary_color": zod.string()
+  "secondary_color": zod.string(),
+  "background_color": zod.string(),
+  "text_color": zod.string(),
+  "heading_font": zod.string(),
+  "body_font": zod.string(),
+  "look": zod.string()
 }),
   "modules": zod.array(zod.string()),
   "policies": zod.array(zod.object({

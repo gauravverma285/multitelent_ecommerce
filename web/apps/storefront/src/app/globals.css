@@ -3,3 +3,9 @@
 @import "@platform/sections/sections.css";
 
 @source "../../../../packages/ui/src";
+
+/* Template 9 (artisan look): shop, product, cart and account pages follow the theme's
+   background, text colour and fonts. Scoped, so the classic look is unchanged. */
+html[data-cp-look="artisan"] body { background: var(--cp-bg); color: var(--cp-fg); font-family: var(--cp-body-font); }
+html[data-cp-look="artisan"] main :is(h1, h2, h3) { font-family: var(--cp-heading-font); }
+html[data-cp-look="artisan"] main h1 { color: var(--cp-primary); }

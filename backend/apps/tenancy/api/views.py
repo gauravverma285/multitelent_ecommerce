@@ -17,6 +17,12 @@ class BrandingSerializer(serializers.Serializer):
     logo_url = serializers.CharField(allow_null=True)
     primary_color = serializers.CharField()
     secondary_color = serializers.CharField()
+    # Template 9: shop and account pages follow the theme's look, fonts and colours.
+    background_color = serializers.CharField()
+    text_color = serializers.CharField()
+    heading_font = serializers.CharField()
+    body_font = serializers.CharField()
+    look = serializers.CharField()
 
 
 class PublicTenantSerializer(serializers.Serializer):
@@ -41,7 +47,16 @@ class StoreBootstrapSerializer(serializers.Serializer):
 
 
 # Defaults until the store publishes a theme in the page builder.
-DEFAULT_BRANDING = {"logo_url": None, "primary_color": "#111827", "secondary_color": "#f59e0b"}
+DEFAULT_BRANDING = {
+    "logo_url": None,
+    "primary_color": "#111827",
+    "secondary_color": "#f59e0b",
+    "background_color": "#ffffff",
+    "text_color": "#0a0a0a",
+    "heading_font": "inter",
+    "body_font": "inter",
+    "look": "classic",
+}
 
 
 def _branding() -> dict[str, object]:
@@ -52,10 +67,16 @@ def _branding() -> dict[str, object]:
     if theme is None or theme.published_at is None:
         return dict(DEFAULT_BRANDING)
     t = theme.published
+    d = DEFAULT_BRANDING
     return {
         "logo_url": t.get("logo") or None,
-        "primary_color": t.get("primary") or DEFAULT_BRANDING["primary_color"],
-        "secondary_color": t.get("secondary") or DEFAULT_BRANDING["secondary_color"],
+        "primary_color": t.get("primary") or d["primary_color"],
+        "secondary_color": t.get("secondary") or d["secondary_color"],
+        "background_color": t.get("background") or d["background_color"],
+        "text_color": t.get("text") or d["text_color"],
+        "heading_font": t.get("heading_font") or d["heading_font"],
+        "body_font": t.get("body_font") or d["body_font"],
+        "look": t.get("look") or d["look"],
     }
 
 

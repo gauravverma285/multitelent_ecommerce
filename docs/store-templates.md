@@ -1,6 +1,6 @@
 # Built-in store templates
 
-Eight ready-made designs a store can start from, then edit freely in the page builder.
+Nine ready-made designs a store can start from, then edit freely in the page builder.
 
 | Code | Name | For | Style |
 | --- | --- | --- | --- |
@@ -12,12 +12,15 @@ Eight ready-made designs a store can start from, then edit freely in the page bu
 | `jewellery` | Aurum | Jewellery | Black and gold, Playfair and Lora, outline buttons |
 | `bakery` | Crumb & Co | Bakery & Food | Cream and caramel, Lora, rounded, pill buttons |
 | `minimal` | Essentials | Any business | White, black and one blue accent, Inter |
+| `cozy-artisan` | Cozy Artisan | Handmade, Artisan & Boutique | Cream, brown and rose, Playfair and Nunito Sans, "artisan" look. Ships **no artwork**: image slots show as blank frames until the owner uploads photos |
 
 Each template has a theme and four pages:
 - **Home:** announcement bar, header, hero or slider, category tiles, featured products, a promotion, brand values, new arrivals, testimonials, newsletter and footer.
 - **About.**
 - **Contact.**
 - **Shipping & FAQ.**
+
+Cozy Artisan's home page is different: a split hero, category circles, a maker story, a bento grid, best sellers, a values band, testimonials, newsletter and an (off by default) photo gallery. It also turns on opt-in options that the other templates leave off: the theme's **Look** (artisan), header icons with search, wishlist and cart count, a drawer menu on phones, and the **Bento grid** section. See `docs/TEMPLATE_9_COMPONENTS.md`.
 
 Product sections fill from the store's own catalog. On the live site they stay hidden until the store has products.
 
@@ -48,6 +51,6 @@ Template artwork is served by the storefront at `/templates/...` on every store 
 ## Adding a template
 
 1. Add a spec to `SPECS` in `library.py`. Most fields are copy and colours; `_content()` builds the pages.
-2. Add a painter for its code in the artwork generator. Run the generator and then the rasterizer.
-3. Run `manage.py sync_store_templates` locally, then the screenshot script for `preview.jpg`.
+2. Add a painter for its code in the artwork generator. Run the generator and then the rasterizer. (Or ship no artwork and leave image values empty, as Cozy Artisan does.)
+3. Run `manage.py sync_store_templates` locally, then the screenshot script for `preview.jpg` (`node scripts/shoot-template-previews.mjs <code>`).
 4. `tests/test_store_templates.py` checks every template is valid and complete.

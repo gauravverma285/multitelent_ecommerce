@@ -158,7 +158,7 @@ def test_text_and_color_and_images() -> None:
 def test_new_sections_are_valid_for_every_type() -> None:
     content = {"sections": [new_section(t) for t in SECTION_TYPES]}
     cleaned = clean_page_content(content)
-    assert len(cleaned["sections"]) == len(SECTION_TYPES) == 18
+    assert len(cleaned["sections"]) == len(SECTION_TYPES) == 19  # Template 9 added bento_grid
 
 
 def test_content_rejects_bad_structure() -> None:
@@ -560,7 +560,7 @@ def test_section_type_can_be_disabled_platform_wide(client, tenant_a, platform_a
 
 def test_schema_describes_every_field(client, tenant_a) -> None:
     schema = call(client, "get", "/schema", owner(client)).json()
-    assert len(schema["types"]) == 18
+    assert len(schema["types"]) == 19  # Template 9 added bento_grid
     columns = next(t for t in schema["types"] if t["type"] == "columns")
     assert {b["type"] for b in columns["blocks"]} == {"text", "image", "button"}
     assert {f["name"] for f in schema["style_fields"]} >= {

@@ -1,3 +1,5 @@
+import { FONTS, type Theme, fontStylesheetUrl, themeVars } from "@platform/sections";
+
 /** Tenant branding -> CSS custom properties. Only well-formed hex colours are accepted. */
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
@@ -23,12 +25,49 @@ export function contrastText(hex: string): "#000000" | "#ffffff" {
   return luminance > 0.179 ? "#000000" : "#ffffff";
 }
 
-export function brandStyle(branding: { primary_color?: unknown; secondary_color?: unknown }) {
+interface Branding {
+  primary_color?: unknown;
+  secondary_color?: unknown;
+  background_color?: unknown;
+  text_color?: unknown;
+  heading_font?: unknown;
+  body_font?: unknown;
+  look?: unknown;
+}
+
+/** The section theme the branding describes (only the fields that style whole pages). */
+function brandingTheme(branding: Branding): Partial<Theme> {
+  const font = (v: unknown) => (typeof v === "string" && v in FONTS ? v : "inter");
+  return {
+    primary: safeColor(branding.primary_color, "#111827"),
+    secondary: safeColor(branding.secondary_color, "#f59e0b"),
+    background: safeColor(branding.background_color, "#ffffff"),
+    text: safeColor(branding.text_color, "#0a0a0a"),
+    heading_font: font(branding.heading_font),
+    body_font: font(branding.body_font),
+    look: branding.look === "artisan" ? "artisan" : "classic",
+  };
+}
+
+/**
+ * Template 9: under the artisan look, shop, product, cart and account pages take the theme's
+ * background, text colour and fonts too. The classic look leaves those pages as they were.
+ */
+export function lookOf(branding: Branding): { name: "classic" | "artisan"; fonts: string | null } {
+  const theme = brandingTheme(branding);
+  return theme.look === "artisan"
+    ? { name: "artisan", fonts: fontStylesheetUrl(theme) }
+    : { name: "classic", fonts: null };
+}
+
+export function brandStyle(branding: Branding) {
   const brand = safeColor(branding.primary_color, "#111827");
   const accent = safeColor(branding.secondary_color, "#f59e0b");
-  return {
+  const base = {
     "--brand": brand,
     "--brand-foreground": contrastText(brand),
     "--accent": accent,
   } as Record<string, string>;
+  if (branding.look !== "artisan") return base;
+  return { ...(themeVars(brandingTheme(branding)) as Record<string, string>), ...base };
 }

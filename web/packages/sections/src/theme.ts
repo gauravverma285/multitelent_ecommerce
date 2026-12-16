@@ -13,7 +13,14 @@ export const FONTS: Record<string, { family: string; google?: string }> = {
   montserrat: { family: "Montserrat, ui-sans-serif, system-ui, sans-serif", google: "Montserrat:wght@400;600;700" },
   lora: { family: "Lora, ui-serif, Georgia, serif", google: "Lora:wght@400;600;700" },
   playfair: { family: "'Playfair Display', ui-serif, Georgia, serif", google: "Playfair+Display:wght@400;600;700" },
+  nunito_sans: { family: "'Nunito Sans', ui-sans-serif, system-ui, sans-serif", google: "Nunito+Sans:wght@400;600;700" },
 };
+
+/** Theme looks (Template 9). "classic" is how every section rendered before looks existed. */
+export type Look = "classic" | "artisan";
+export function themeLook(theme: Partial<Theme> | undefined): Look {
+  return theme?.look === "artisan" ? "artisan" : "classic";
+}
 
 export const DEFAULT_THEME: Theme = {
   primary: "#111827",

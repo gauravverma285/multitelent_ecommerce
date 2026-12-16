@@ -36,10 +36,10 @@ export function Link({
   );
 }
 
-export function Button({ label, url, ctx }: { label: unknown; url: unknown; ctx: RenderContext }) {
+export function Button({ label, url, ctx, secondary = false }: { label: unknown; url: unknown; ctx: RenderContext; secondary?: boolean }) {
   if (!str(label)) return null;
   return (
-    <Link href={url} ctx={ctx} className="cp-btn">
+    <Link href={url} ctx={ctx} className={secondary ? "cp-btn cp-btn-secondary" : "cp-btn"}>
       {str(label)}
     </Link>
   );
@@ -51,16 +51,23 @@ export function Img({
   className = "cp-media",
   ctx,
   placeholder = "Image",
+  frame = false,
 }: {
   src: unknown;
   alt: string;
   className?: string;
   ctx: RenderContext;
   placeholder?: string;
+  /**
+   * Keep an empty frame on the live site when there is no image. It is only visible under the
+   * artisan look (sections.css); the classic look renders nothing, as before.
+   */
+  frame?: boolean;
 }) {
   const url = safeImage(src);
   if (!url) {
-    return ctx.editing ? <div className={`${className} cp-placeholder`}>{placeholder}</div> : null;
+    if (ctx.editing) return <div className={`${className} cp-placeholder`}>{placeholder}</div>;
+    return frame ? <div className={`${className} cp-blank`} aria-hidden /> : null;
   }
   return <img src={url} alt={alt} className={className} loading="lazy" decoding="async" />;
 }

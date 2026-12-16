@@ -1,4 +1,4 @@
-"""Built-in store templates (8 business styles), published to the platform template list by
+"""Built-in store templates (9 business styles), published to the platform template list by
 ``manage.py sync_store_templates``.
 
 Every template = theme + Home, About, Contact and FAQ pages, built from the regular section
@@ -91,7 +91,7 @@ def _header(spec: dict[str, Any]) -> list[dict[str, Any]]:
         ),
         _s(
             "header",
-            {"menu": MENU, "sticky": True},
+            {"menu": spec.get("menu", MENU), "sticky": True, **spec.get("header", {})},
             {"background_color": spec["header_bg"], "text_color": spec["header_text"]},
         ),
     ]
@@ -225,7 +225,143 @@ def _home(spec: dict[str, Any]) -> list[dict[str, Any]]:
     return [*_header(spec), *body, _footer(spec)]
 
 
+def _artisan_home(spec: dict[str, Any]) -> list[dict[str, Any]]:
+    """Template 9 (Cozy Artisan): editorial split hero, category circles, maker story, bento
+    tiles. Every image slot is left blank for the store's own photos (no artwork ships)."""
+    soft = spec["soft_bg"]
+    hero = _s(
+        "hero_banner",
+        {
+            "eyebrow": spec["hero_eyebrow"],
+            "heading": spec["hero_heading"],
+            "subheading": spec["hero_text"],
+            "image": "",
+            "overlay": 0,
+            "text_style": "dark",
+            "button_label": spec["hero_button"],
+            "button_url": "/search",
+            "button2_label": "Our story",
+            "button2_url": "/pages/about",
+            "height": "lg",
+            "layout": "split",
+        },
+        {
+            "background_color": soft,
+            "padding_top": "none",
+            "padding_bottom": "none",
+            "width": "full",
+        },
+    )
+    categories = _s(
+        "category_grid",
+        {
+            "heading": spec["categories_heading"],
+            "source": "top_level",
+            "items": [],
+            "columns": "4",
+            "style": "circles",
+        },
+        {"align": "center", "padding_top": "xl", "padding_bottom": "lg"},
+    )
+    featured = _s(
+        "featured_products",
+        {"heading": spec["featured_heading"], "limit": 8, "columns": "4"},
+        {"padding_top": "lg", "padding_bottom": "lg"},
+    )
+    story = _s(
+        "promotional_banner",
+        {
+            "heading": spec["promo_heading"],
+            "text": spec["promo_text"],
+            "image": "",
+            "button_label": spec["promo_button"],
+            "button_url": "/pages/about",
+            "layout": "left",
+        },
+        {"background_color": soft, "padding_top": "xl", "padding_bottom": "xl"},
+    )
+    bento = _s(
+        "bento_grid",
+        {"eyebrow": "Explore by craft", "heading": spec["bento_heading"], "text": ""},
+        {"align": "center", "padding_top": "xl", "padding_bottom": "lg"},
+        [
+            {
+                "type": "tile",
+                "settings": {
+                    "image": "",
+                    "heading": h,
+                    "text": t,
+                    "label": "Browse",
+                    "url": f"/search?q={q}",
+                    "size": size,
+                    "background_color": "",
+                    "text_color": "",
+                },
+            }
+            for size, h, t, q in spec["bento"]
+        ],
+    )
+    best = _s(
+        "best_sellers",
+        {"heading": "Most loved", "limit": 4, "columns": "4"},
+        {"padding_top": "lg", "padding_bottom": "lg"},
+    )
+    values = _s(
+        "columns",
+        {"heading": spec["values_heading"], "count": "4"},
+        {
+            "background_color": spec["values_bg"],
+            "text_color": spec["values_text"],
+            "align": "center",
+            "padding_top": "xl",
+            "padding_bottom": "xl",
+        },
+        [_text_block(h, b) for h, b in spec["values"]],
+    )
+    reviews = _s(
+        "testimonials",
+        {
+            "heading": "Notes from happy homes",
+            "items": [
+                {"quote": q, "author": a, "role": r, "avatar": "", "rating": 5}
+                for q, a, r in spec["reviews"]
+            ],
+        },
+        {"align": "center", "padding_top": "xl", "padding_bottom": "lg"},
+    )
+    newsletter = _s(
+        "newsletter",
+        {
+            "heading": spec["newsletter_heading"],
+            "text": spec["newsletter_text"],
+            "placeholder": "Your email address",
+            "button_label": "Join",
+        },
+        {
+            "background_color": soft,
+            "align": "center",
+            "padding_top": "xl",
+            "padding_bottom": "xl",
+            "width": "narrow",
+            "radius": "lg",
+            "border_width": 1,
+            "border_color": spec["border"],
+        },
+    )
+    # Optional: hidden on every device until the owner adds photos and turns it on.
+    gallery = _s(
+        "columns",
+        {"heading": "From our studio", "count": "4"},
+        {"align": "center", "padding_top": "lg", "hide_on": ["desktop", "tablet", "mobile"]},
+        [{"type": "image", "settings": {"image": "", "alt": "", "url": ""}} for _ in range(4)],
+    )
+    body = [hero, categories, featured, story, bento, best, values, reviews, newsletter, gallery]
+    return [*_header(spec), *body, _footer(spec)]
+
+
 def _about(spec: dict[str, Any]) -> list[dict[str, Any]]:
+    if spec.get("layout") == "artisan":
+        return _artisan_about(spec)
     return [
         *_header(spec),
         _s(
@@ -267,6 +403,74 @@ def _about(spec: dict[str, Any]) -> list[dict[str, Any]]:
                 "button_url": "/pages/contact",
             },
             {"align": "center", "width": "narrow", "padding_bottom": "xl"},
+        ),
+        _footer(spec),
+    ]
+
+
+def _artisan_about(spec: dict[str, Any]) -> list[dict[str, Any]]:
+    soft = spec["soft_bg"]
+    return [
+        *_header(spec),
+        _s(
+            "hero_banner",
+            {
+                "eyebrow": "Our story",
+                "heading": f"About {spec['name']}",
+                "subheading": spec["tagline"],
+                "image": "",
+                "overlay": 0,
+                "text_style": "dark",
+                "button_label": "",
+                "button_url": "",
+                "height": "md",
+                "layout": "split",
+            },
+            {
+                "background_color": soft,
+                "padding_top": "none",
+                "padding_bottom": "none",
+                "width": "full",
+            },
+        ),
+        _s(
+            "rich_text",
+            {"heading": "How it started", "body": spec["story"]},
+            {"width": "narrow", "padding_top": "xl"},
+        ),
+        _s(
+            "promotional_banner",
+            {
+                "heading": "Inside the studio",
+                "text": spec["studio_text"],
+                "image": "",
+                "button_label": "",
+                "button_url": "",
+                "layout": "right",
+            },
+            {"padding_top": "lg", "padding_bottom": "lg"},
+        ),
+        _s(
+            "columns",
+            {"heading": "What we stand for", "count": "4"},
+            {
+                "background_color": spec["values_bg"],
+                "text_color": spec["values_text"],
+                "align": "center",
+                "padding_top": "xl",
+                "padding_bottom": "xl",
+            },
+            [_text_block(h, b) for h, b in spec["values"]],
+        ),
+        _s(
+            "rich_text",
+            {
+                "heading": "Have something special in mind?",
+                "body": "We take a few custom orders every month. Tell us what you would like.",
+                "button_label": "Contact us",
+                "button_url": "/pages/contact",
+            },
+            {"align": "center", "width": "narrow", "padding_top": "xl", "padding_bottom": "xl"},
         ),
         _footer(spec),
     ]
@@ -362,7 +566,12 @@ def _content(spec: dict[str, Any]) -> dict[str, Any]:
     return {
         "theme": {**spec["theme"], "logo": "", "favicon": ""},
         "pages": [
-            {"slug": "home", "title": "Home", "is_home": True, "sections": _home(spec)},
+            {
+                "slug": "home",
+                "title": "Home",
+                "is_home": True,
+                "sections": _artisan_home(spec) if spec.get("layout") == "artisan" else _home(spec),
+            },
             {"slug": "about", "title": "About us", "is_home": False, "sections": _about(spec)},
             {"slug": "contact", "title": "Contact", "is_home": False, "sections": _contact(spec)},
             {"slug": "faq", "title": "Shipping & FAQ", "is_home": False, "sections": _faq(spec)},
@@ -371,7 +580,7 @@ def _content(spec: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# The 8 templates
+# The 9 templates
 # ---------------------------------------------------------------------------
 SPECS: list[dict[str, Any]] = [
     {
@@ -848,6 +1057,91 @@ SPECS: list[dict[str, Any]] = [
         "tagline": "Less, but better.",
         "story": "We keep our range small on purpose: every product is chosen because it is "
         "useful, well made and fairly priced.",
+    },
+    {
+        # Template 9. No artwork ships with it: every image slot stays blank for the store's
+        # own photos (see docs/TEMPLATE_9_ANALYSIS.md).
+        "code": "cozy-artisan",
+        "name": "Cozy Artisan",
+        "label": "Handmade & Artisan",
+        "layout": "artisan",
+        "description": "Warm, editorial boutique for handmade goods: crochet and knitting, "
+        "ceramics, handmade jewellery and gifts. Cream and clay tones, Playfair headings, "
+        "category circles and a bento grid.",
+        "theme": {
+            "primary": "#6b2d16",
+            "secondary": "#e07a86",
+            "background": "#fbf7f2",
+            "text": "#2b1a12",
+            "heading_font": "playfair",
+            "body_font": "nunito_sans",
+            "radius": "md",
+            "button_style": "solid",
+            "look": "artisan",
+        },
+        "menu": [
+            {"label": "Shop", "url": "/search"},
+            {"label": "New in", "url": "/search?sort=newest"},
+            {"label": "Our story", "url": "/pages/about"},
+            {"label": "FAQ", "url": "/pages/faq"},
+            {"label": "Contact", "url": "/pages/contact"},
+        ],
+        "header": {
+            "show_search": True,
+            "show_wishlist": True,
+            "link_style": "icons",
+            "mobile_menu": "drawer",
+        },
+        "announcement": "Every piece is made by hand · Free shipping on orders over ₹999",
+        "bar_bg": "#6b2d16",
+        "bar_text": "#fbf7f2",
+        "header_bg": "#ffffff",
+        "header_text": "#6b2d16",
+        "hero_eyebrow": "Made by hand",
+        "hero_heading": "Slow-made pieces for a warmer home",
+        "hero_text": "Small batches, natural materials and a lot of patience. Every piece is "
+        "one of a kind.",
+        "hero_button": "Shop the collection",
+        "categories_heading": "Shop by craft",
+        "categories": [],
+        "featured_heading": "Fresh from the studio",
+        "promo_heading": "Meet the hands behind every piece",
+        "promo_text": "We are a small studio of makers. Each piece is planned, made and "
+        "finished by one person, so no two are exactly alike.",
+        "promo_button": "Read our story",
+        "bento_heading": "What would you like to bring home?",
+        "bento": [
+            ("large", "Gifts made by hand", "Thoughtful pieces, wrapped and ready.", "gift"),
+            ("wide", "Home & living", "Throws, coasters, baskets and more.", "home"),
+            ("small", "Little ones", "Soft toys and baby wear.", "baby"),
+            ("small", "Custom orders", "Your colours, your idea.", "custom"),
+        ],
+        "soft_bg": "#f4ece2",
+        "border": "#e8d9c8",
+        "values_heading": "Our craft promise",
+        "values_bg": "#6b2d16",
+        "values_text": "#fbf7f2",
+        "values": [
+            ("Handmade with care", "Made start to finish by one maker, never on a line."),
+            ("Natural materials", "Cotton, wool, wood and clay, chosen to last."),
+            ("One of a kind", "Small differences that make each piece yours."),
+            ("Supporting makers", "Fair pay for every artisan we work with."),
+        ],
+        "reviews": [
+            ("Even more beautiful in person, and wrapped like a gift.", "Meera", "Pune"),
+            ("You can feel the care in every stitch. Ordering again.", "Arjun", "Bengaluru"),
+            ("The custom piece was exactly what I asked for.", "Fatima", "Hyderabad"),
+        ],
+        "newsletter_heading": "Join the studio letter",
+        "newsletter_text": "New pieces, small-batch drops and care tips. A few emails a month.",
+        "footer_bg": "#f4ece2",
+        "footer_text": "#4a2a1a",
+        "tagline": "Slow-made pieces, made by hand with care.",
+        "story": "It started at a kitchen table with one ball of yarn and an idea. Today we are a "
+        "small studio of makers, but every piece is still made the slow way: by hand, in small "
+        "batches, with materials we trust. Replace this with your own story in the page editor.",
+        "studio_text": "Show your workspace, your tools and the people behind your brand. Upload "
+        "a photo of your studio here.",
     },
 ]
 

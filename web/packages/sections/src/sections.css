@@ -125,3 +125,101 @@ a.cp-product:hover .cp-product-name { text-decoration: underline; }
 .cp-policy ul { list-style: disc; padding-left: 1.4rem; margin: 0 0 0.9rem; }
 .cp-policy li { margin: 0.2rem 0; }
 .cp-policy a { text-decoration: underline; }
+
+/* ---------------------------------------------------------------------------------------------
+ * Template 9 (Cozy Artisan). New, opt-in pieces: split hero, eyebrow, second button, category
+ * circles, bento grid, header icons and phone drawer. Then the artisan look, scoped to
+ * [data-cp-look="artisan"] so the classic look (every other template) is untouched.
+ * ------------------------------------------------------------------------------------------- */
+.cp-store-name { font-size: 1.25rem; }
+.cp-eyebrow { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.85; }
+.cp-btn-secondary { background: transparent; color: inherit; border-color: currentColor; }
+.cp-blank { display: none; }
+
+.cp-hero-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: var(--hero-h, 420px); align-items: stretch; }
+.cp-hero-split-body { display: grid; gap: 1rem; align-content: center; padding: 3rem clamp(1.25rem, 5cqw, 4.5rem); max-width: 40rem; justify-self: end; width: 100%; box-sizing: border-box; }
+.cp-hero-split-body .cp-heading { font-size: clamp(2rem, 4.2cqw, 3.5rem); line-height: 1.1; }
+.cp-hero-split .cp-hero-split-media { aspect-ratio: auto; height: 100%; min-height: var(--hero-h, 420px); border-radius: 0; }
+
+.cp-cats-circles { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem 2rem; }
+.cp-cats-circles > * { width: clamp(104px, 14cqw, 168px); text-align: center; color: inherit; text-decoration: none; }
+.cp-cats-circles .cp-media { aspect-ratio: 1 / 1; border-radius: 999px; }
+.cp-blank-circle { background: color-mix(in srgb, var(--cp-primary) 7%, var(--cp-bg)); }
+.cp-cats-circles a:hover .cp-media { transform: scale(1.03); }
+.cp-cats-circles .cp-media { transition: transform 0.25s ease; }
+
+.cp-bento { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 220px; grid-auto-flow: dense; text-align: left; }
+.cp-bento-tile { position: relative; overflow: hidden; border-radius: var(--cp-radius); display: grid; align-content: end; color: inherit; text-decoration: none; background: color-mix(in srgb, var(--cp-primary) 6%, var(--cp-bg)); }
+.cp-bento-wide { grid-column: span 2; }
+.cp-bento-tall { grid-row: span 2; }
+.cp-bento-large { grid-column: span 2; grid-row: span 2; }
+.cp-bento-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cp-bento-tile .cp-blank { position: absolute; inset: 0; }
+.cp-bento-body { position: relative; display: grid; gap: 0.35rem; padding: 1.25rem; }
+.cp-bento-tile:has(> img) .cp-bento-body { color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, 0.55)); padding-top: 3rem; }
+.cp-bento-link { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+a.cp-bento-tile .cp-bento-media { transition: transform 0.4s ease; }
+a.cp-bento-tile:hover .cp-bento-media { transform: scale(1.04); }
+
+.cp-header { position: relative; }
+.cp-header-icons { align-items: center; gap: 0.9rem !important; }
+.cp-icon-link { position: relative; display: inline-flex; }
+.cp-icon { display: block; }
+.cp-count { position: absolute; top: -0.45rem; right: -0.6rem; min-width: 1.1rem; height: 1.1rem; padding: 0 0.25rem; border-radius: 999px; background: var(--cp-accent); color: var(--cp-accent-fg); font-size: 0.7rem; font-weight: 700; line-height: 1.1rem; text-align: center; }
+.cp-count:empty, .cp-count-inline:empty { display: none; }
+.cp-count-inline::before { content: " ("; }
+.cp-count-inline::after { content: ")"; }
+.cp-drawer { display: none; }
+.cp-drawer > summary { list-style: none; cursor: pointer; display: inline-flex; }
+.cp-drawer > summary::-webkit-details-marker { display: none; }
+.cp-drawer-panel { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; display: grid; gap: 0.25rem; padding: 0.75rem 1.25rem 1rem; background: var(--cp-bg); color: var(--cp-fg); border-bottom: 1px solid color-mix(in srgb, var(--cp-fg) 12%, transparent); box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08); }
+.cp-drawer-panel a { padding: 0.6rem 0; font-size: 1.05rem; border-bottom: 1px solid color-mix(in srgb, var(--cp-fg) 8%, transparent); }
+
+@container page (max-width: 1023px) {
+  .cp-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cp-hero-split-body { padding: 2.5rem 1.5rem; }
+}
+@container page (max-width: 639px) {
+  .cp-hero-split { grid-template-columns: 1fr; min-height: 0; }
+  .cp-hero-split .cp-hero-split-media { min-height: 0; aspect-ratio: 4 / 3; order: -1; }
+  .cp-hero-split-body { justify-self: stretch; max-width: none; padding: 1.75rem 1.25rem 2.25rem; }
+  .cp-bento { grid-template-columns: 1fr; grid-auto-rows: 200px; }
+  .cp-bento-wide, .cp-bento-tall, .cp-bento-large { grid-column: auto; grid-row: auto; }
+  .cp-header-drawer { flex-wrap: nowrap; }
+  .cp-header-drawer .cp-drawer { display: block; }
+  .cp-header-drawer .cp-header-menu { display: none; }
+  .cp-header-drawer .cp-store-name { font-size: 1.05rem; }
+  .cp-cats-circles { gap: 1rem; }
+  .cp-cats-circles > * { width: calc(33.333% - 0.7rem); }
+}
+
+/* --- Artisan look ------------------------------------------------------------------------- */
+[data-cp-look="artisan"] { --cp-line: color-mix(in srgb, var(--cp-primary) 16%, transparent); --cp-soft: color-mix(in srgb, var(--cp-primary) 7%, var(--cp-bg)); }
+[data-cp-look="artisan"] .cp-heading { font-weight: 600; letter-spacing: -0.01em; }
+[data-cp-look="artisan"] h1.cp-heading { color: var(--cp-primary); }
+[data-cp-look="artisan"] .cp-eyebrow { color: var(--cp-primary); }
+[data-cp-look="artisan"] .cp-eyebrow::before, [data-cp-look="artisan"] .cp-eyebrow::after { content: "—"; color: var(--cp-accent); margin: 0 0.5em; }
+[data-cp-look="artisan"] .cp-btn { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.82rem; padding: 0.85rem 1.5rem; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+[data-cp-look="artisan"] .cp-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px color-mix(in srgb, var(--cp-primary) 25%, transparent); }
+[data-cp-look="artisan"] .cp-btn-secondary { background: var(--cp-accent); color: var(--cp-accent-fg); border-color: var(--cp-accent); }
+[data-cp-look="artisan"] .cp-blank { display: block; background: var(--cp-soft); }
+[data-cp-look="artisan"] .cp-hero-split .cp-blank { background: color-mix(in srgb, var(--cp-primary) 11%, var(--cp-bg)); }
+[data-cp-look="artisan"] .cp-promo .cp-media { aspect-ratio: 5 / 4; }
+
+[data-cp-look="artisan"] .cp-product { background: #fff; border: 1px solid var(--cp-line); border-radius: calc(var(--cp-radius) * 1.5); padding-bottom: 0.9rem; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+[data-cp-look="artisan"] .cp-product .cp-media { border-radius: 0; }
+[data-cp-look="artisan"] .cp-product > p { padding: 0 0.9rem; }
+[data-cp-look="artisan"] .cp-product-name { font-weight: 700; margin-top: 0.45rem; }
+[data-cp-look="artisan"] .cp-price { color: var(--cp-primary); font-weight: 700; }
+[data-cp-look="artisan"] a.cp-product:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix(in srgb, var(--cp-primary) 14%, transparent); }
+[data-cp-look="artisan"] a.cp-product:hover .cp-product-name { text-decoration: none; }
+[data-cp-look="artisan"] .cp-badge { background: var(--cp-accent); color: var(--cp-accent-fg); font-weight: 700; }
+[data-cp-look="artisan"] .cp-badge-sale { background: var(--cp-primary); color: var(--cp-primary-fg); }
+[data-cp-look="artisan"] .cp-product .cp-placeholder { color: transparent; background: var(--cp-soft); }
+
+[data-cp-look="artisan"] .cp-quote { background: #fff; border: 1px solid var(--cp-line); }
+[data-cp-look="artisan"] .cp-stars { color: #d9930d; }
+[data-cp-look="artisan"] .cp-form input { border-color: var(--cp-line); background: #fff; }
+[data-cp-look="artisan"] .cp-header a { font-weight: 600; letter-spacing: 0.04em; }
+[data-cp-look="artisan"] .cp-header-menu a { text-transform: uppercase; font-size: 0.85rem; }
+[data-cp-look="artisan"] .cp-footer strong { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.85rem; }

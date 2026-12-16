@@ -6,7 +6,7 @@ import { PageView, RENDERERS, type Section, catalogQueries, pickedSlugs, safeHre
 const ALL_TYPES = [
   "announcement_bar", "header", "navigation", "hero_banner", "image_slider", "category_grid",
   "featured_products", "best_sellers", "new_arrivals", "promotional_banner", "product_carousel",
-  "video", "testimonials", "brand_logos", "newsletter", "footer", "rich_text", "columns",
+  "video", "testimonials", "brand_logos", "newsletter", "footer", "rich_text", "columns", "bento_grid",
 ];
 
 const section = (type: string, settings: Record<string, unknown> = {}, extra: Partial<Section> = {}): Section => ({

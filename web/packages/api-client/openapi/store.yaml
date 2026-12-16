@@ -1580,11 +1580,26 @@ components:
           type: string
         secondary_color:
           type: string
+        background_color:
+          type: string
+        text_color:
+          type: string
+        heading_font:
+          type: string
+        body_font:
+          type: string
+        look:
+          type: string
       required:
+      - background_color
+      - body_font
+      - heading_font
       - logo_url
+      - look
       - primary_color
       - secondary_color
       - store_name
+      - text_color
     CancelRequest:
       type: object
       properties:

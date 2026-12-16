@@ -185,6 +185,7 @@ FONTS = (
     ("montserrat", "Montserrat"),
     ("lora", "Lora"),
     ("playfair", "Playfair Display"),
+    ("nunito_sans", "Nunito Sans"),
 )
 
 THEME_FIELDS: tuple[Field, ...] = (
@@ -205,6 +206,14 @@ THEME_FIELDS: tuple[Field, ...] = (
         "Buttons",
         default="solid",
         options=(("solid", "Solid"), ("outline", "Outline"), ("pill", "Pill")),
+    ),
+    # Template 9: "artisan" adds soft bordered cards, small caps eyebrows, circular-friendly
+    # media and blank image frames, and carries the theme's fonts onto shop and account pages.
+    Select(
+        "look",
+        "Look",
+        default="classic",
+        options=(("classic", "Classic"), ("artisan", "Artisan (soft, editorial)")),
     ),
     Image("logo", "Logo"),
     Image("favicon", "Favicon"),

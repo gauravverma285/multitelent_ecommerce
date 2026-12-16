@@ -55,6 +55,8 @@ export interface Theme {
   body_font: string;
   radius: "none" | "sm" | "md" | "lg";
   button_style: "solid" | "outline" | "pill";
+  /** Template 9: "artisan" switches on the soft editorial styles (sections.css). */
+  look?: "classic" | "artisan";
   logo?: string;
   favicon?: string;
 }
@@ -106,4 +108,6 @@ export interface RenderContext {
   categoryHref?: (slug: string) => string;
   /** Published store policies (terms, privacy, ...), linked from the footer. */
   policies?: { kind: string; title: string }[];
+  /** Live cart item count, shown by the header's cart link (storefront only; a client node). */
+  cartCount?: import("react").ReactNode;
 }

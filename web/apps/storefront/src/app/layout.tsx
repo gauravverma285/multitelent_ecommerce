@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { StoreProvider } from "@/features/store/store-context";
-import { brandStyle } from "@/lib/branding";
+import { brandStyle, lookOf } from "@/lib/branding";
 import { getBootstrap } from "@/lib/server-api";
 
 import { Providers } from "./providers";
@@ -39,9 +39,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     );
   }
 
+  const look = lookOf(data.branding);
   return (
-    <html lang={data.tenant.locale ?? "en"} style={brandStyle(data.branding)}>
+    <html lang={data.tenant.locale ?? "en"} style={brandStyle(data.branding)} data-cp-look={look.name}>
       <body className="min-h-screen antialiased">
+        {look.fonts ? <link rel="stylesheet" href={look.fonts} precedence="default" /> : null}
         <Providers>
           <StoreProvider value={data}>{children}</StoreProvider>
         </Providers>

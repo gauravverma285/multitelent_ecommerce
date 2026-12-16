@@ -25,7 +25,7 @@ def sync(*args: str) -> str:
 
 
 def test_every_library_template_is_valid_and_complete() -> None:
-    assert len(library_templates()) == 8
+    assert len(library_templates()) == 9
     for t in library_templates():
         content = validate_template_content(t["content"])  # raises on any invalid section
         slugs = [p["slug"] for p in content["pages"]]
@@ -41,12 +41,15 @@ def test_every_library_template_is_valid_and_complete() -> None:
             for s in p["sections"]
             if s["settings"].get("image")
         ]
-        assert images and all(i.startswith(f"/templates/{t['code']}/") for i in images)
+        # Artwork, when a template ships any, lives in its own folder. Cozy Artisan ships none:
+        # its image slots stay blank for the store's own photos.
+        assert all(i.startswith(f"/templates/{t['code']}/") for i in images)
+        assert bool(images) == (t["code"] != "cozy-artisan")
 
 
 def test_sync_adds_once_and_update_refreshes() -> None:
-    assert "8 added" in sync()
-    assert "0 added, 0 updated, 8 kept" in sync()  # never overwrites edits by default
+    assert "9 added" in sync()
+    assert "0 added, 0 updated, 9 kept" in sync()  # never overwrites edits by default
     with platform_context():
         t = Template.objects.get(code="fashion")
         t.description = "Edited in the console"
@@ -54,7 +57,7 @@ def test_sync_adds_once_and_update_refreshes() -> None:
     sync()
     with platform_context():
         assert Template.objects.get(code="fashion").description == "Edited in the console"
-    assert "8 updated" in sync("--update")
+    assert "9 updated" in sync("--update")
     with platform_context():
         t = Template.objects.get(code="fashion")
         assert t.version == 2 and t.is_published and t.description.startswith("Bold")
@@ -71,7 +74,7 @@ def test_gallery_lists_built_ins_first_previews_and_applies(client, tenant_a) ->
             is_published=True,
         )
     listed = call(client, "get", "/templates", staff).json()
-    assert [t["code"] for t in listed][:8] == CODES and listed[8]["code"] == "aaa-custom"
+    assert [t["code"] for t in listed][:9] == CODES and listed[9]["code"] == "aaa-custom"
 
     detail = call(client, "get", "/templates/beauty", staff).json()
     assert detail["content"]["theme"]["heading_font"] == "playfair"

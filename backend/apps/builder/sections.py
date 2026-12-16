@@ -194,6 +194,21 @@ _TYPES: tuple[SectionType, ...] = (
             Boolean("show_account", "Show account link", default=True),
             Boolean("show_cart", "Show cart", default=True),
             Boolean("sticky", "Stick to the top when scrolling", default=False),
+            # Template 9 (all optional; the defaults render the header as before).
+            Boolean("show_search", "Show search", default=False),
+            Boolean("show_wishlist", "Show wishlist link", default=False),
+            Select(
+                "link_style",
+                "Account, cart and search links",
+                default="text",
+                options=(("text", "Words"), ("icons", "Icons")),
+            ),
+            Select(
+                "mobile_menu",
+                "Menu on phones",
+                default="wrap",
+                options=(("wrap", "Show all links"), ("drawer", "Menu button")),
+            ),
         ),
     ),
     SectionType(
@@ -223,6 +238,7 @@ _TYPES: tuple[SectionType, ...] = (
         "Banners",
         1,
         (
+            Text("eyebrow", "Small line above the heading", max_length=60),
             Text("heading", "Heading", max_length=120, default="Welcome to our store"),
             Text(
                 "subheading",
@@ -243,11 +259,19 @@ _TYPES: tuple[SectionType, ...] = (
                 ),
             ),
             *BUTTON,
+            Text("button2_label", "Second button label", max_length=60),
+            Url("button2_url", "Second button link"),
             Select(
                 "height",
                 "Height",
                 default="md",
                 options=(("sm", "Small"), ("md", "Medium"), ("lg", "Large")),
+            ),
+            Select(
+                "layout",
+                "Layout",
+                default="overlay",
+                options=(("overlay", "Text over the image"), ("split", "Text beside the image")),
             ),
         ),
     ),
@@ -305,6 +329,12 @@ _TYPES: tuple[SectionType, ...] = (
                 ),
             ),
             Select("columns", "Columns", default="3", options=(("2", "2"), ("3", "3"), ("4", "4"))),
+            Select(
+                "style",
+                "Card style",
+                default="tiles",
+                options=(("tiles", "Tiles"), ("circles", "Circles")),
+            ),
         ),
         description="Shows your top-level categories, or the ones you choose.",
         upgraders={1: _category_grid_v2},
@@ -523,6 +553,45 @@ _TYPES: tuple[SectionType, ...] = (
         ),
         max_blocks=12,
         description="A row of columns holding text, images and buttons (nested blocks).",
+    ),
+    SectionType(
+        "bento_grid",
+        "Bento grid",
+        "Layout",
+        1,
+        (
+            Text("eyebrow", "Small line above the heading", max_length=60),
+            Text("heading", "Heading", max_length=120),
+            Text("text", "Text", max_length=300, multiline=True),
+        ),
+        blocks=(
+            BlockType(
+                "tile",
+                "Tile",
+                (
+                    Image("image", "Image"),
+                    Text("heading", "Heading", max_length=120),
+                    Text("text", "Text", max_length=300, multiline=True),
+                    Text("label", "Link label", max_length=60),
+                    Url("url", "Link"),
+                    Select(
+                        "size",
+                        "Size",
+                        default="small",
+                        options=(
+                            ("small", "Small"),
+                            ("wide", "Wide"),
+                            ("tall", "Tall"),
+                            ("large", "Large"),
+                        ),
+                    ),
+                    Color("background_color", "Background color"),
+                    Color("text_color", "Text color"),
+                ),
+            ),
+        ),
+        max_blocks=6,
+        description="Tiles of different sizes with an image, text and a link.",
     ),
 )
 

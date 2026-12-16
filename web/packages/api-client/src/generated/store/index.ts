@@ -132,6 +132,11 @@ export interface Branding {
   logo_url: string | null;
   primary_color: string;
   secondary_color: string;
+  background_color: string;
+  text_color: string;
+  heading_font: string;
+  body_font: string;
+  look: string;
 }
 
 export interface CancelRequest {
