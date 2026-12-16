@@ -142,6 +142,8 @@ def update_checkout_settings(actor: User, data: dict[str, Any]) -> CheckoutSetti
             s.return_window_days = days
     if "allow_guest_checkout" in data:
         s.allow_guest_checkout = bool(data["allow_guest_checkout"])
+    if "allow_exchanges" in data:
+        s.allow_exchanges = bool(data["allow_exchanges"])
     if "balance_due" in data:
         if data["balance_due"] not in CheckoutSettings.BalanceDue.values:
             errors["balance_due"] = "Choose before dispatch or on delivery."
@@ -1320,9 +1322,9 @@ def set_status(actor: User, order: Order, to_status: str, note: str = "") -> Ord
 
 def _check_balance_before_dispatch(order: Order) -> None:
     inst = balance_due(order)
-    if (
-        inst is not None
-        and checkout_settings().balance_due == CheckoutSettings.BalanceDue.BEFORE_DISPATCH
+    if inst is not None and (
+        order.channel == Order.Channel.EXCHANGE  # an exchange difference is always paid first
+        or checkout_settings().balance_due == CheckoutSettings.BalanceDue.BEFORE_DISPATCH
     ):
         raise OrderError(
             "balance_due",
@@ -1401,6 +1403,8 @@ def cancel_order(
         raise OrderError(
             "not_cancellable", "This order is already being prepared. Contact the store.", 409
         )
+    if by_customer and order.channel == Order.Channel.EXCHANGE:
+        raise OrderError("not_cancellable", "To change an exchange, contact the store.", 409)
     previous = order.status
     inventory.release_reservation(order.number)  # unpaid holds
     from apps.marketplace.services import on_order_cancelled
@@ -1434,6 +1438,10 @@ def cancel_order(
         None,
     )
     order.save()
+    if order.channel == Order.Channel.EXCHANGE:
+        from apps.orders.exchanges import on_replacement_cancelled
+
+        on_replacement_cancelled(actor, order)
     who = "customer" if by_customer else ("store" if actor else "system")
     _event(
         order,
@@ -1682,6 +1690,7 @@ def _refund(
     manual = (
         payment.method != Payment.Method.RAZORPAY
     )  # COD and in-store tenders: paid back by hand
+    credit = payment.method == Payment.Method.CREDIT  # exchange credit: goes back to its order
     provider_id = ""
     if not manual:
         try:
@@ -1709,7 +1718,7 @@ def _refund(
         provider_refund_id=provider_id,
         status=Refund.Status.PROCESSED if (manual or payment.simulated) else Refund.Status.PENDING,
         reason=reason[:255],
-        manual=manual,
+        manual=manual and not credit,
         created_by_id=actor.pk if actor else None,
     )
     payment.refunded_amount += amount
@@ -1726,25 +1735,73 @@ def _refund(
         else Order.PaymentStatus.PARTIALLY_REFUNDED
     )
     order.save(update_fields=["refunded_total", "payment_status", "updated_at"])
-    how = (
-        "recorded (paid back outside the gateway)"
-        if manual
-        else "sent to the original payment method"
-    )
-    _event(
-        order,
-        OrderEvent.Kind.PAYMENT,
-        f"Refund of {order.currency} {amount} {how}.",
-        actor=actor,
-        push="returns",
-    )
+    if credit:
+        _return_credit(order, amount, reason, actor)
+    else:
+        how = (
+            "recorded (paid back outside the gateway)"
+            if manual
+            else "sent to the original payment method"
+        )
+        _event(
+            order,
+            OrderEvent.Kind.PAYMENT,
+            f"Refund of {order.currency} {amount} {how}.",
+            actor=actor,
+            push="returns",
+        )
     audit.record("orders.refund", actor=actor, target=order, changes={"amount": str(amount)})
     return refund
 
 
+def _return_credit(repl: Order, amount: Decimal, reason: str, actor: User | None) -> None:
+    """Exchange credit given back by a replacement order. Before the returned items arrive the
+    exchange is simply off (the customer kept them): the credit goes back to the original order
+    with nothing refunded. Once they are back, the credit is refunded to the original payment."""
+    original = repl.exchange_for
+    rr = ReturnRequest.objects.filter(replacement_order=repl).first()
+    if (
+        original is None
+        or rr is None
+        or rr.status
+        in (
+            ReturnRequest.Status.REQUESTED,
+            ReturnRequest.Status.APPROVED,
+            ReturnRequest.Status.CANCELLED,
+        )
+    ):
+        _event(
+            repl,
+            OrderEvent.Kind.PAYMENT,
+            f"Exchange credit of {repl.currency} {amount} given back to order "
+            f"{original.number if original else ''}.",
+            actor=actor,
+        )
+        return
+    _event(
+        repl,
+        OrderEvent.Kind.PAYMENT,
+        f"Refund of {repl.currency} {amount} (exchange credit) sent to the payment of order "
+        f"{original.number}.",
+        actor=actor,
+        push="returns",
+    )
+    refund_paid(original, amount, f"{reason} (replacement {repl.number})", actor)
+
+
 def refundable(order: Order) -> Decimal:
-    """What can still be refunded: everything paid, less what was already refunded."""
-    return max(Decimal("0.00"), paid_total(order) - order.refunded_total)
+    """What can still be refunded: everything paid, less what was already refunded, less what
+    is in use as exchange credit on a replacement order (Phase 12)."""
+    in_use = sum(
+        (
+            p.amount - p.refunded_amount
+            for p in Payment.objects.filter(
+                order__exchange_for=order, method=Payment.Method.CREDIT, status__in=PAID_STATUSES
+            )
+        ),
+        Decimal("0.00"),
+    )
+    return max(Decimal("0.00"), paid_total(order) - order.refunded_total - in_use)
 
 
 def refund_paid(order: Order, amount: Decimal, reason: str, actor: User | None) -> Decimal:
@@ -1831,16 +1888,30 @@ def request_return(customer: User, order: Order, data: dict[str, Any]) -> Return
         errors["lines"] = "Choose what to return."
     if errors:
         raise OrderError("invalid", "Please fix the return.", 400, errors)
+    resolution = data.get("resolution") or ReturnRequest.Resolution.REFUND
+    if resolution not in ReturnRequest.Resolution.values:
+        raise OrderError("invalid", "Choose a refund or an exchange.", 400, {"resolution": "?"})
+    items: list[dict[str, Any]] = []
+    if resolution == ReturnRequest.Resolution.EXCHANGE:
+        if not s.allow_exchanges:
+            raise OrderError("exchanges_off", "This store does not offer exchanges.", 409)
+        from apps.orders.exchanges import clean_items
+
+        items = clean_items(order, data.get("exchange_items"))
     rr = ReturnRequest.objects.create(
         order=order,
         number=f"{order.number}-R{order.returns.count() + 1}",
         reason=reason,
+        resolution=resolution,
+        exchange_items=items,
         customer_note=_text(data.get("note"), "note", max_length=500, multiline=True),
     )
     for k, q in lines.items():
         ReturnLine.objects.create(return_request=rr, order_line_id=k, quantity=q)
     _event(
-        order, OrderEvent.Kind.RETURN, f"Return {rr.number} requested: {RETURN_REASONS[reason]}."
+        order,
+        OrderEvent.Kind.RETURN,
+        f"{'Exchange' if items else 'Return'} {rr.number} requested: {RETURN_REASONS[reason]}.",
     )
     audit.record(
         "orders.return_requested", actor=customer, target=order, changes={"return": rr.number}
@@ -1849,12 +1920,38 @@ def request_return(customer: User, order: Order, data: dict[str, Any]) -> Return
 
 
 @transaction.atomic
-def decide_return(actor: User, rr: ReturnRequest, approve: bool, note: str = "") -> ReturnRequest:
+def decide_return(
+    actor: User,
+    rr: ReturnRequest,
+    approve: bool,
+    note: str = "",
+    *,
+    resolution: str | None = None,
+    exchange_items: Any = None,
+) -> ReturnRequest:
+    """Approve or reject. On approval staff may settle it as a refund or an exchange (and change
+    the replacement items); an exchange reserves and creates the replacement first."""
     rr = ReturnRequest.objects.select_for_update().get(pk=rr.pk)
     if rr.status != ReturnRequest.Status.REQUESTED:
         raise OrderError("bad_status", "This return has already been decided.", 409)
-    rr.status = ReturnRequest.Status.APPROVED if approve else ReturnRequest.Status.REJECTED
     rr.staff_note = _text(note, "note", max_length=500, multiline=True)
+    if approve:
+        if resolution is not None:
+            if resolution not in ReturnRequest.Resolution.values:
+                raise OrderError(
+                    "invalid", "Choose a refund or an exchange.", 400, {"resolution": "?"}
+                )
+            rr.resolution = resolution
+        if rr.resolution == ReturnRequest.Resolution.EXCHANGE:
+            from apps.orders.exchanges import clean_items, create_replacement
+
+            order = Order.objects.select_for_update().get(pk=rr.order_id)
+            if exchange_items is not None:
+                rr.exchange_items = clean_items(order, exchange_items)
+            create_replacement(actor, rr, order)
+        else:
+            rr.exchange_items = []
+    rr.status = ReturnRequest.Status.APPROVED if approve else ReturnRequest.Status.REJECTED
     rr.save()
     verdict = "approved" if approve else "rejected"
     _event(
@@ -1890,6 +1987,11 @@ def receive_return(actor: User, rr: ReturnRequest, restock: bool = True) -> Retu
     from apps.marketplace.services import on_return_received
 
     on_return_received(rr)
+    if rr.resolution == ReturnRequest.Resolution.EXCHANGE:
+        from apps.orders.exchanges import settle_on_receipt
+
+        settle_on_receipt(actor, rr, order)
+        rr.save(update_fields=["status", "refund_amount", "updated_at"])
     if not order.lines.filter(
         requires_shipping=True, returned_quantity__lt=F("quantity") - F("cancelled_quantity")
     ).exists():

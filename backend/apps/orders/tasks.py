@@ -147,7 +147,8 @@ def send_balance_reminder_email(self, *, tenant_id: str, order_id: str) -> None:
     context = {"store": tenant.name, "order": order, "balance": inst.amount, "link": link}
     try:
         send_store_mail(
-            f"Balance due for your order {order.number} at {tenant.name}",
+            f"{'Price difference' if order.exchange_for_id else 'Balance'} due for your order "
+            f"{order.number} at {tenant.name}",
             render_to_string("orders/balance_reminder.txt", context),
             [order.email],
         )

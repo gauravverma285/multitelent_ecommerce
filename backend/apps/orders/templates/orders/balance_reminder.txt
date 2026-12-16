@@ -1,8 +1,10 @@
 {% autoescape off %}Hello{% if order.shipping_address.full_name %} {{ order.shipping_address.full_name }}{% endif %},
 
-Thank you for the deposit on your order {{ order.number }} at {{ store }}.
+{% if order.exchange_for %}Your exchange at {{ store }} is approved: order {{ order.number }} replaces items from order {{ order.exchange_for.number }}.
 
-The balance of {{ order.currency }} {{ balance }} is now due. Pay it here:
+The price difference of {{ order.currency }} {{ balance }} is due before we send it. Pay it here:{% else %}Thank you for the deposit on your order {{ order.number }} at {{ store }}.
+
+The balance of {{ order.currency }} {{ balance }} is now due. Pay it here:{% endif %}
 {{ link }}
 
 {{ store }}{% endautoescape %}

@@ -6,6 +6,9 @@
  *
  * Partial payments: a made-to-order product takes a 40% deposit. The customer pays the deposit,
  * the store cannot ship until the balance is paid, then the customer pays the balance.
+ *
+ * Exchanges: a customer asks for the same item instead of a refund; the store approves (the
+ * replacement order is created and confirmed), receives the item, and the exchange is done.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -129,4 +132,74 @@ test("a made-to-order item is paid as a deposit, then the balance before dispatc
   await ctx.close();
   await page.reload();
   await expect(page.getByRole("list", { name: "Payment schedule" })).not.toContainText("due");
+});
+
+test("a customer swaps a damaged item through an exchange", async ({ page, browser }) => {
+  await adminSignIn(page);
+  const name = `Tea Cup ${run}`;
+  const p = await admin(page, "POST", "/catalog/products", {
+    name, slug: `tea-cup-${run}`, type: "simple", fulfilment: "physical", status: "active",
+    variants: [{ sku: `CUP-${run}`, price: "300" }],
+  });
+  const loc = await admin(page, "POST", "/inventory/locations", { name: `Cup WH ${run}` });
+  await admin(page, "POST", "/inventory/stock/adjust", { variant: p.variants[0].id, location: loc.id, quantity_change: 4, reason: "found" });
+  await admin(page, "PATCH", "/settings/checkout", { allow_exchanges: true });
+
+  // The customer signs up and orders one cup, cash on delivery.
+  const buyer = uniqueEmail("exchange");
+  const ctx = await browser.newContext();
+  const shop = await ctx.newPage();
+  await shop.goto(storeUrl("demo", "/register"));
+  await shop.getByLabel("First name").fill("Meera");
+  await shop.getByLabel("Email").fill(buyer);
+  await shop.getByLabel("Password").fill(PASSWORD);
+  await shop.getByRole("button", { name: "Create account" }).click();
+  await expect(shop.getByText(`We sent a verification link to ${buyer}`)).toBeVisible();
+  await shop.goto(storeUrl("demo", `/p/tea-cup-${run}`));
+  await shop.getByRole("button", { name: "Add to cart" }).click();
+  await expect(shop.getByText("Added to your cart.")).toBeVisible();
+  await shop.goto(storeUrl("demo", "/checkout"));
+  await shop.getByLabel("Full name").fill("Meera Iyer");
+  await shop.getByLabel("Mobile number").fill("9123456781");
+  await shop.getByLabel("House / flat, street").fill("12 Lake View");
+  await shop.getByLabel("City").fill("Chennai");
+  await shop.getByLabel("State").selectOption("Tamil Nadu");
+  await shop.getByLabel("PIN code").fill("600001");
+  await shop.getByRole("radio", { name: /Cash on delivery/ }).check();
+  await shop.getByRole("button", { name: "Place order" }).click();
+  await expect(shop.getByTestId("order-status")).toHaveText("Confirmed");
+  const number = (await shop.getByRole("heading", { level: 1 }).textContent())!.replace("Order ", "").trim();
+
+  // The store ships and delivers it (cash collected).
+  const found = await admin(page, "GET", `/orders?q=${number}`);
+  const orderId = found.results[0].id;
+  await admin(page, "POST", `/orders/${orderId}/shipments`, {});
+  await admin(page, "POST", `/orders/${orderId}/status`, { status: "delivered" });
+
+  // The cup arrived chipped: the customer asks for the same cup instead of a refund.
+  await shop.reload();
+  await shop.getByRole("button", { name: "Return items" }).click();
+  await shop.getByLabel(`Return quantity of ${name}`).selectOption("1");
+  await shop.getByRole("radio", { name: /An exchange/ }).check();
+  await shop.getByLabel("Exchange for").selectOption(p.variants[0].id);
+  await shop.getByRole("button", { name: "Request exchange" }).click();
+  await expect(shop.getByRole("list", { name: "Returns" })).toContainText("Requested");
+  await expect(shop.getByRole("list", { name: "Returns" })).toContainText(`Exchange for 1 × ${name}`);
+
+  // The store approves: the replacement is reserved and confirmed at once (same price).
+  await page.goto(adminUrl("demo", "/orders/returns"));
+  await page.getByRole("button", { name: `Approve ${number}-R1` }).click();
+  await expect(page.getByText(/is now approved\. Replacement order ORD-\d+/)).toBeVisible();
+  await page.getByLabel("Return status").selectOption("approved");
+  await page.getByRole("button", { name: `Receive ${number}-R1` }).click();
+  await expect(page.getByText(`Return ${number}-R1 is now exchanged.`)).toBeVisible();
+
+  // The customer follows the link to the replacement order.
+  await shop.reload();
+  await expect(shop.getByRole("list", { name: "Returns" })).toContainText("Exchanged");
+  await shop.getByRole("list", { name: "Returns" }).getByRole("link", { name: /^ORD-/ }).click();
+  await expect(shop.getByText(`Exchange for items you returned from order ${number}.`)).toBeVisible();
+  await expect(shop.getByTestId("order-status")).toHaveText("Confirmed");
+  await ctx.close();
+  await admin(page, "PATCH", "/settings/checkout", { allow_exchanges: false });
 });

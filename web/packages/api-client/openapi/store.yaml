@@ -268,6 +268,29 @@ paths:
                 type: string
                 format: binary
           description: ''
+  /api/v1/store/account/orders/{number}/exchange-options:
+    get:
+      operationId: account_orders_exchange_options_list
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[A-Z]+-[0-9]{4,}$
+        required: true
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExchangeOption'
+          description: ''
   /api/v1/store/account/orders/{number}/invoice:
     get:
       operationId: account_orders_invoice_retrieve
@@ -1812,9 +1835,13 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        exchanges_available:
+          type: boolean
+          description: Customers may ask for an exchange instead of a refund.
       required:
       - cod_available
       - cod_max_amount
+      - exchanges_available
       - free_shipping_threshold
       - gst_enabled
       - guest_checkout
@@ -1980,6 +2007,69 @@ components:
           maxLength: 254
       required:
       - email
+    ExchangeItem:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        product:
+          type: string
+        label:
+          type: string
+        sku:
+          type: string
+      required:
+      - label
+      - product
+      - quantity
+      - sku
+      - variant
+    ExchangeItemWriteRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+      required:
+      - quantity
+      - variant
+    ExchangeOption:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product:
+          type: string
+        label:
+          type: string
+        sku:
+          type: string
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        available:
+          type: integer
+          nullable: true
+          description: Sellable online; null when stock is not tracked.
+      required:
+      - available
+      - label
+      - price
+      - product
+      - product_id
+      - sku
+      - variant
     Filter:
       type: object
       properties:
@@ -2199,6 +2289,10 @@ components:
           readOnly: true
         payment_status_label:
           type: string
+        exchange_for:
+          type: string
+          nullable: true
+          description: 'For a replacement order: the order whose items it replaces.'
         subtotal:
           type: string
           format: decimal
@@ -2630,6 +2724,7 @@ components:
       - upi
       - card
       - offline
+      - credit
       type: string
       description: |-
         * `razorpay` - Online (Razorpay)
@@ -2638,6 +2733,7 @@ components:
         * `upi` - UPI (in store)
         * `card` - Card (in store)
         * `offline` - Paid offline
+        * `credit` - Exchange credit
     PaymentParams:
       type: object
       properties:
@@ -3210,6 +3306,14 @@ components:
       required:
       - email
       - password
+    ResolutionEnum:
+      enum:
+      - refund
+      - exchange
+      type: string
+      description: |-
+        * `refund` - Refund
+        * `exchange` - Exchange
     Return:
       type: object
       properties:
@@ -3222,6 +3326,22 @@ components:
           type: string
         reason:
           type: string
+        resolution:
+          type: string
+          description: refund or exchange
+        exchange_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExchangeItem'
+          readOnly: true
+        exchange_credit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        replacement_order:
+          type: string
+          nullable: true
         customer_note:
           type: string
         staff_note:
@@ -3243,12 +3363,15 @@ components:
       required:
       - created_at
       - customer_note
+      - exchange_credit
+      - exchange_items
       - id
       - lines
       - number
       - order_number
       - reason
       - refund_amount
+      - resolution
       - staff_note
       - status
     ReturnLine:
@@ -3277,6 +3400,15 @@ components:
           description: '{order line id: quantity}'
         note:
           type: string
+        resolution:
+          allOf:
+          - $ref: '#/components/schemas/ResolutionEnum'
+          default: refund
+        exchange_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExchangeItemWriteRequest'
+          description: 'For an exchange: the replacement items.'
       required:
       - lines
       - reason

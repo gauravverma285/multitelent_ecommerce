@@ -254,6 +254,8 @@ export interface CheckoutOptions {
   guest_checkout: boolean;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   guest_cod_limit: string;
+  /** Customers may ask for an exchange instead of a refund. */
+  exchanges_available: boolean;
 }
 
 /**
@@ -263,6 +265,7 @@ export interface CheckoutOptions {
  * * `upi` - UPI (in store)
  * * `card` - Card (in store)
  * * `offline` - Paid offline
+ * * `credit` - Exchange credit
  */
 export type PaymentMethodEnum = typeof PaymentMethodEnum[keyof typeof PaymentMethodEnum];
 
@@ -274,6 +277,7 @@ export const PaymentMethodEnum = {
   upi: 'upi',
   card: 'card',
   offline: 'offline',
+  credit: 'credit',
 } as const;
 
 export interface CheckoutRequest {
@@ -384,6 +388,14 @@ export interface Shipment {
   lines: ShipmentLine[];
 }
 
+export interface ExchangeItem {
+  variant: string;
+  quantity: number;
+  product: string;
+  label: string;
+  sku: string;
+}
+
 export interface ReturnLine {
   order_line: string;
   product_name: string;
@@ -395,6 +407,16 @@ export interface Return {
   number: string;
   status: string;
   reason: string;
+  /** refund or exchange */
+  resolution: string;
+  readonly exchange_items: readonly ExchangeItem[];
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  exchange_credit: string | null;
+  /** @nullable */
+  replacement_order?: string | null;
   customer_note: string;
   staff_note: string;
   /**
@@ -443,6 +465,11 @@ export interface OrderDetail {
   readonly customer_name: string;
   readonly is_guest: boolean;
   payment_status_label: string;
+  /**
+     * For a replacement order: the order whose items it replaces.
+     * @nullable
+     */
+  exchange_for?: string | null;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   subtotal: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
@@ -590,6 +617,27 @@ export interface EmailRequest {
      * @maxLength 254
      */
   email: string;
+}
+
+export interface ExchangeItemWriteRequest {
+  variant: string;
+  /** @minimum 1 */
+  quantity: number;
+}
+
+export interface ExchangeOption {
+  variant: string;
+  product_id: string;
+  product: string;
+  label: string;
+  sku: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  price: string;
+  /**
+     * Sellable online; null when stock is not tracked.
+     * @nullable
+     */
+  available: number | null;
 }
 
 export interface Option {
@@ -1048,6 +1096,18 @@ export interface RegisterRequest {
 }
 
 /**
+ * * `refund` - Refund
+ * * `exchange` - Exchange
+ */
+export type ResolutionEnum = typeof ResolutionEnum[keyof typeof ResolutionEnum];
+
+
+export const ResolutionEnum = {
+  refund: 'refund',
+  exchange: 'exchange',
+} as const;
+
+/**
  * {order line id: quantity}
  */
 export type ReturnRequestWriteRequestLines = {[key: string]: number};
@@ -1057,6 +1117,9 @@ export interface ReturnRequestWriteRequest {
   /** {order line id: quantity} */
   lines: ReturnRequestWriteRequestLines;
   note?: string;
+  resolution?: ResolutionEnum;
+  /** For an exchange: the replacement items. */
+  exchange_items?: ExchangeItemWriteRequest[];
 }
 
 export interface Review {
@@ -2447,6 +2510,112 @@ export function useAccountOrdersDownloadsRetrieve<TData = Awaited<ReturnType<typ
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getAccountOrdersDownloadsRetrieveQueryOptions(number,fileId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountOrdersExchangeOptionsListResponse200 = {
+  data: ExchangeOption[]
+  status: 200
+}
+
+export type accountOrdersExchangeOptionsListResponseSuccess = (accountOrdersExchangeOptionsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountOrdersExchangeOptionsListResponse = (accountOrdersExchangeOptionsListResponseSuccess)
+
+export const getAccountOrdersExchangeOptionsListUrl = (number: string,) => {
+
+
+
+
+  return `/api/v1/store/account/orders/${number}/exchange-options`
+}
+
+export const accountOrdersExchangeOptionsList = async (number: string, options?: Parameters<typeof apiFetch>[1]): Promise<accountOrdersExchangeOptionsListResponse> => {
+
+  return apiFetch<accountOrdersExchangeOptionsListResponse>(getAccountOrdersExchangeOptionsListUrl(number),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountOrdersExchangeOptionsListQueryKey = (number: string,) => {
+    return [
+    `/api/v1/store/account/orders/${number}/exchange-options`
+    ] as const;
+    }
+
+
+export const getAccountOrdersExchangeOptionsListQueryOptions = <TData = Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>, TError = ErrorType<unknown>>(number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountOrdersExchangeOptionsListQueryKey(number);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>> = ({ signal }) => accountOrdersExchangeOptionsList(number, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: number !== null && number !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountOrdersExchangeOptionsListQueryResult = NonNullable<Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>>
+export type AccountOrdersExchangeOptionsListQueryError = ErrorType<unknown>
+
+
+export function useAccountOrdersExchangeOptionsList<TData = Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>, TError = ErrorType<unknown>>(
+ number: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>,
+          TError,
+          Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersExchangeOptionsList<TData = Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>, TError = ErrorType<unknown>>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>,
+          TError,
+          Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersExchangeOptionsList<TData = Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>, TError = ErrorType<unknown>>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountOrdersExchangeOptionsList<TData = Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>, TError = ErrorType<unknown>>(
+ number: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountOrdersExchangeOptionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountOrdersExchangeOptionsListQueryOptions(number,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

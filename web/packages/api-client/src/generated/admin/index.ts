@@ -145,6 +145,14 @@ export interface Shipment {
   lines: ShipmentLine[];
 }
 
+export interface ExchangeItem {
+  variant: string;
+  quantity: number;
+  product: string;
+  label: string;
+  sku: string;
+}
+
 export interface ReturnLine {
   order_line: string;
   product_name: string;
@@ -156,6 +164,16 @@ export interface Return {
   number: string;
   status: string;
   reason: string;
+  /** refund or exchange */
+  resolution: string;
+  readonly exchange_items: readonly ExchangeItem[];
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  exchange_credit: string | null;
+  /** @nullable */
+  replacement_order?: string | null;
   customer_note: string;
   staff_note: string;
   /**
@@ -210,6 +228,11 @@ export interface AdminOrderDetail {
   readonly customer_name: string;
   readonly is_guest: boolean;
   payment_status_label: string;
+  /**
+     * For a replacement order: the order whose items it replaces.
+     * @nullable
+     */
+  exchange_for?: string | null;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   subtotal: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
@@ -560,6 +583,10 @@ export interface BundleItemWriteRequest {
   quantity: number;
 }
 
+export interface CancelExchangeRequest {
+  reason?: string;
+}
+
 export interface CancelRequest {
   reason?: string;
 }
@@ -749,6 +776,7 @@ export interface CheckoutSettings {
   free_shipping_threshold: string | null;
   return_window_days: number;
   allow_guest_checkout: boolean;
+  allow_exchanges: boolean;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   guest_cod_limit: string;
   payment_link_hours: number;
@@ -1137,6 +1165,27 @@ export interface EmailSettings {
   /** @nullable */
   last_error_at: string | null;
   platform_sender: string;
+}
+
+export interface ExchangeItemWriteRequest {
+  variant: string;
+  /** @minimum 1 */
+  quantity: number;
+}
+
+export interface ExchangeOption {
+  variant: string;
+  product_id: string;
+  product: string;
+  label: string;
+  sku: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  price: string;
+  /**
+     * Sellable online; null when stock is not tracked.
+     * @nullable
+     */
+  available: number | null;
 }
 
 export interface FileUploadRequest {
@@ -2452,6 +2501,7 @@ export interface PatchedCheckoutSettingsWriteRequest {
   free_shipping_threshold?: string | null;
   return_window_days?: number;
   allow_guest_checkout?: boolean;
+  allow_exchanges?: boolean;
   /** @minLength 1 */
   guest_cod_limit?: string;
   payment_link_hours?: number;
@@ -3245,6 +3295,31 @@ export interface ReplyRequest {
      * @maxLength 10000
      */
   body: string;
+}
+
+/**
+ * * `refund` - Refund
+ * * `exchange` - Exchange
+ */
+export type ResolutionEnum = typeof ResolutionEnum[keyof typeof ResolutionEnum];
+
+
+export const ResolutionEnum = {
+  refund: 'refund',
+  exchange: 'exchange',
+} as const;
+
+export interface ReturnApproveRequest {
+  note?: string;
+  /**
+     * Settle as a refund or an exchange (default: what the customer asked for).
+     *
+     * * `refund` - Refund
+     * * `exchange` - Exchange
+     */
+  resolution?: ResolutionEnum;
+  /** Change the replacement items. */
+  exchange_items?: ExchangeItemWriteRequest[];
 }
 
 export interface ReturnDecisionRequest {
@@ -19946,14 +20021,14 @@ export const getReturnsApproveCreateUrl = (id: string,) => {
 }
 
 export const returnsApproveCreate = async (id: string,
-    returnDecisionRequest?: ReturnDecisionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<returnsApproveCreateResponse> => {
+    returnApproveRequest?: ReturnApproveRequest, options?: Parameters<typeof apiFetch>[1]): Promise<returnsApproveCreateResponse> => {
 
   return apiFetch<returnsApproveCreateResponse>(getReturnsApproveCreateUrl(id),
   {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(returnDecisionRequest)
+    body: JSON.stringify(returnApproveRequest)
   }
 );}
 
@@ -19991,9 +20066,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type ReturnsApproveCreateMutationResult = NonNullable<Awaited<ReturnType<typeof returnsApproveCreate>>>
-    export type ReturnsApproveCreateMutationBody = ReturnDecisionRequest | undefined
+    export type ReturnsApproveCreateMutationBody = ReturnApproveRequest | undefined
     export type ReturnsApproveCreateMutationError = ErrorType<unknown>
-    export type ReturnsApproveCreateMutationVariables = {id: string;data?: ReturnDecisionRequest}
+    export type ReturnsApproveCreateMutationVariables = {id: string;data?: ReturnApproveRequest}
 
     export const useReturnsApproveCreate = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof returnsApproveCreate>>, TError,ReturnsApproveCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -20005,6 +20080,193 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getReturnsApproveCreateMutationOptions(options), queryClient);
     }
+
+export type returnsCancelExchangeCreateResponse200 = {
+  data: Return
+  status: 200
+}
+
+export type returnsCancelExchangeCreateResponseSuccess = (returnsCancelExchangeCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type returnsCancelExchangeCreateResponse = (returnsCancelExchangeCreateResponseSuccess)
+
+export const getReturnsCancelExchangeCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/returns/${id}/cancel-exchange`
+}
+
+export const returnsCancelExchangeCreate = async (id: string,
+    cancelExchangeRequest?: CancelExchangeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<returnsCancelExchangeCreateResponse> => {
+
+  return apiFetch<returnsCancelExchangeCreateResponse>(getReturnsCancelExchangeCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(cancelExchangeRequest)
+  }
+);}
+
+
+
+
+
+export const getReturnsCancelExchangeCreateMutationKey = () => ['returnsCancelExchangeCreate'] as const;
+
+export const getReturnsCancelExchangeCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof returnsCancelExchangeCreate>>, TError,ReturnsCancelExchangeCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof returnsCancelExchangeCreate>>, TError,ReturnsCancelExchangeCreateMutationVariables, TContext> => {
+
+const mutationKey = getReturnsCancelExchangeCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof returnsCancelExchangeCreate>>, ReturnsCancelExchangeCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  returnsCancelExchangeCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReturnsCancelExchangeCreateMutationResult = NonNullable<Awaited<ReturnType<typeof returnsCancelExchangeCreate>>>
+    export type ReturnsCancelExchangeCreateMutationBody = CancelExchangeRequest | undefined
+    export type ReturnsCancelExchangeCreateMutationError = ErrorType<unknown>
+    export type ReturnsCancelExchangeCreateMutationVariables = {id: string;data?: CancelExchangeRequest}
+
+    export const useReturnsCancelExchangeCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof returnsCancelExchangeCreate>>, TError,ReturnsCancelExchangeCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof returnsCancelExchangeCreate>>,
+        TError,
+        ReturnsCancelExchangeCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReturnsCancelExchangeCreateMutationOptions(options), queryClient);
+    }
+
+export type returnsExchangeOptionsListResponse200 = {
+  data: ExchangeOption[]
+  status: 200
+}
+
+export type returnsExchangeOptionsListResponseSuccess = (returnsExchangeOptionsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type returnsExchangeOptionsListResponse = (returnsExchangeOptionsListResponseSuccess)
+
+export const getReturnsExchangeOptionsListUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/returns/${id}/exchange-options`
+}
+
+export const returnsExchangeOptionsList = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<returnsExchangeOptionsListResponse> => {
+
+  return apiFetch<returnsExchangeOptionsListResponse>(getReturnsExchangeOptionsListUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReturnsExchangeOptionsListQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/returns/${id}/exchange-options`
+    ] as const;
+    }
+
+
+export const getReturnsExchangeOptionsListQueryOptions = <TData = Awaited<ReturnType<typeof returnsExchangeOptionsList>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof returnsExchangeOptionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReturnsExchangeOptionsListQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof returnsExchangeOptionsList>>> = ({ signal }) => returnsExchangeOptionsList(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof returnsExchangeOptionsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReturnsExchangeOptionsListQueryResult = NonNullable<Awaited<ReturnType<typeof returnsExchangeOptionsList>>>
+export type ReturnsExchangeOptionsListQueryError = ErrorType<unknown>
+
+
+export function useReturnsExchangeOptionsList<TData = Awaited<ReturnType<typeof returnsExchangeOptionsList>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof returnsExchangeOptionsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof returnsExchangeOptionsList>>,
+          TError,
+          Awaited<ReturnType<typeof returnsExchangeOptionsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReturnsExchangeOptionsList<TData = Awaited<ReturnType<typeof returnsExchangeOptionsList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof returnsExchangeOptionsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof returnsExchangeOptionsList>>,
+          TError,
+          Awaited<ReturnType<typeof returnsExchangeOptionsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReturnsExchangeOptionsList<TData = Awaited<ReturnType<typeof returnsExchangeOptionsList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof returnsExchangeOptionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReturnsExchangeOptionsList<TData = Awaited<ReturnType<typeof returnsExchangeOptionsList>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof returnsExchangeOptionsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReturnsExchangeOptionsListQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type returnsReceiveCreateResponse200 = {
   data: Return

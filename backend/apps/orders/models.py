@@ -24,6 +24,9 @@ class CheckoutSettings(TenantOwnedModel):
     guest_cod_limit = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     # Manual orders sent with a payment link (Phase 12): how long the stock is held unpaid.
     payment_link_hours = models.PositiveSmallIntegerField(default=48)
+    # Exchanges (Phase 12): customers may ask for an exchange instead of a refund. Staff can
+    # always turn an approved return into an exchange.
+    allow_exchanges = models.BooleanField(default=False)
 
     class BalanceDue(models.TextChoices):
         BEFORE_DISPATCH = "before_dispatch", "Before dispatch"
@@ -100,11 +103,13 @@ class Order(TenantOwnedModel):
         CARD = "card", "Card (in store)"
         # Manual orders (Phase 12): bank transfer, UPI to the shop, cash at the counter...
         OFFLINE = "offline", "Paid offline"
+        CREDIT = "credit", "Exchange credit"
 
     class Channel(models.TextChoices):
         ONLINE = "online", "Online store"
         POS = "pos", "Point of sale"
         MANUAL = "manual", "Created by staff"
+        EXCHANGE = "exchange", "Exchange replacement"
 
     class PaymentStatus(models.TextChoices):
         UNPAID = "unpaid", "Unpaid"
@@ -145,6 +150,10 @@ class Order(TenantOwnedModel):
     shipping_address = models.JSONField()
     billing_address = models.JSONField()
     customer_note = models.CharField(max_length=500, blank=True)
+    # Exchanges (Phase 12): a replacement order points at the order whose items it replaces.
+    exchange_for = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="replacements"
+    )
     # Guest orders (Phase 11): SHA-256 hashes of the secret keys that open the order: one for
     # the browser that placed it, one for the emailed link (created inside the email task, so
     # no raw key travels through the message broker).
@@ -368,8 +377,24 @@ class ReturnRequest(TenantOwnedModel):
         REJECTED = "rejected", "Rejected"
         RECEIVED = "received", "Received"
         REFUNDED = "refunded", "Refunded"
+        EXCHANGED = "exchanged", "Exchanged"
+        CANCELLED = "cancelled", "Cancelled"
+
+    class Resolution(models.TextChoices):
+        REFUND = "refund", "Refund"
+        EXCHANGE = "exchange", "Exchange"
 
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="returns")
+    resolution = models.CharField(
+        max_length=10, choices=Resolution.choices, default=Resolution.REFUND
+    )
+    # The replacement items asked for: [{"variant": id, "quantity": n}] (exchanges only).
+    exchange_items = models.JSONField(default=list, blank=True)
+    replacement_order = models.OneToOneField(
+        Order, null=True, blank=True, on_delete=models.PROTECT, related_name="exchange_return"
+    )
+    # Value of the returned items credited to the replacement (net of discounts, tax included).
+    exchange_credit = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     number = models.CharField(max_length=24)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.REQUESTED)
     reason = models.CharField(max_length=60)

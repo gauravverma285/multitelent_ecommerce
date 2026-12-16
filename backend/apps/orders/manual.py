@@ -61,12 +61,10 @@ def _build_cart(data: dict[str, Any]) -> Cart:
 def search_items(q: str) -> list[dict[str, Any]]:
     """Variants staff can add to a manual order: the products the online store sells, with the
     stock available to sell online (always shown to staff, whatever the storefront shows)."""
-    from django.db.models import Q, Sum
+    from django.db.models import Q
 
     from apps.catalog.api import visible_categories, visible_products
     from apps.catalog.models import ProductVariant
-    from apps.inventory.models import StockLevel
-    from apps.inventory.services import _sellable_batch
 
     q = (q or "").strip()[:64]
     if not q:
@@ -80,16 +78,7 @@ def search_items(q: str) -> list[dict[str, Any]]:
         )
         .order_by("product__name", "sku")[:20]
     )
-    tracked = [v.pk for v in rows if v.track_inventory]
-    sums = {
-        r["variant_id"]: max(0, (r["on_hand"] or 0) - (r["reserved"] or 0))
-        for r in StockLevel.objects.filter(
-            variant_id__in=tracked, location__is_active=True, location__fulfils_online=True
-        )
-        .filter(_sellable_batch())
-        .values("variant_id")
-        .annotate(on_hand=Sum("on_hand"), reserved=Sum("reserved"))
-    }
+    sums = available_online(rows)
     return [
         {
             "variant": v.pk,
@@ -101,6 +90,25 @@ def search_items(q: str) -> list[dict[str, Any]]:
         }
         for v in rows
     ]
+
+
+def available_online(variants: list[Any]) -> dict[Any, int]:
+    """Stock each tracked variant can still sell online: {variant id: units}."""
+    from django.db.models import Sum
+
+    from apps.inventory.models import StockLevel
+    from apps.inventory.services import _sellable_batch
+
+    tracked = [v.pk for v in variants if v.track_inventory]
+    return {
+        r["variant_id"]: max(0, (r["on_hand"] or 0) - (r["reserved"] or 0))
+        for r in StockLevel.objects.filter(
+            variant_id__in=tracked, location__is_active=True, location__fulfils_online=True
+        )
+        .filter(_sellable_batch())
+        .values("variant_id")
+        .annotate(on_hand=Sum("on_hand"), reserved=Sum("reserved"))
+    }
 
 
 def quote(data: dict[str, Any]) -> dict[str, Any]:

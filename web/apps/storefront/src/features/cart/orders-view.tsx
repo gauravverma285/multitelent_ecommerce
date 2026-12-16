@@ -1,7 +1,7 @@
 "use client";
 
 import * as storeApi from "@platform/api-client/store";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useCustomer } from "@/features/auth/hooks";
 import { useStore } from "@/features/store/store-context";
 
-import { ORDERS_KEY, STATUS_LABEL, apiErrorText, formatMoney, useOrder, useOrders } from "./hooks";
+import { ORDERS_KEY, STATUS_LABEL, apiErrorText, formatMoney, useCheckoutOptions, useOrder, useOrders } from "./hooks";
 import { paySimulated, payWithRazorpay } from "./payment";
 
 const date = (v: string) => new Date(v).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
@@ -96,6 +96,12 @@ export function OrderView({ number, guestKey }: { number: string; guestKey?: str
         {guest ? null : <Link href="/account/orders" className="text-sm text-muted-foreground underline">← Orders</Link>}
         <h1 className="mt-2 text-3xl font-bold tracking-tight">Order {o.number}</h1>
         <p className="text-sm text-muted-foreground">Placed {date(o.created_at)}</p>
+        {o.exchange_for ? (
+          <p className="text-sm">
+            Exchange for items you returned from order{" "}
+            {guest ? o.exchange_for : <Link className="underline" href={`/account/orders/${o.exchange_for}`}>{o.exchange_for}</Link>}.
+          </p>
+        ) : null}
       </div>
       {params.get("placed") && o.status !== "pending_payment" ? <p role="status" className="rounded-md bg-green-50 p-3 text-green-800">Thank you! Your order is confirmed.</p> : null}
       {guest ? (
@@ -123,6 +129,29 @@ export function OrderView({ number, guestKey }: { number: string; guestKey?: str
       </div>
       {pay.error || cancel.error ? <p role="alert" className="text-sm text-red-700">{apiErrorText(pay.error ?? cancel.error)}</p> : null}
       {returning ? <ReturnForm order={o} onDone={(d) => { setReturning(false); if (d) refresh(d); }} /> : null}
+      {o.returns.length ? (
+        <section className="grid gap-2">
+          <h2 className="text-lg font-semibold">Returns</h2>
+          <ul className="grid gap-2 text-sm" aria-label="Returns">
+            {o.returns.map((r) => (
+              <li key={r.id} className="grid gap-1 rounded-md border border-border p-3">
+                <span className="font-medium">{r.number} · {RETURN_STATUS[r.status] ?? r.status}</span>
+                <span>{r.lines.map((l) => `${l.quantity} × ${l.product_name}`).join(", ")}</span>
+                {r.resolution === "exchange" ? (
+                  <span>
+                    Exchange for {r.exchange_items.map((i) => `${i.quantity} × ${i.product}${i.label ? ` (${i.label})` : ""}`).join(", ")}
+                    {r.replacement_order ? (
+                      <> · replacement order {guest ? r.replacement_order : <Link className="underline" href={`/account/orders/${r.replacement_order}`}>{r.replacement_order}</Link>}</>
+                    ) : null}
+                  </span>
+                ) : null}
+                {r.refund_amount ? <span>Refunded {formatMoney(r.refund_amount, currency)}</span> : null}
+                {r.staff_note ? <span className="text-muted-foreground">{r.staff_note}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section className="grid gap-2">
         <h2 className="text-lg font-semibold">Items</h2>
         <ul className="grid gap-2 text-sm" aria-label="Order items">
@@ -190,16 +219,35 @@ export function OrderView({ number, guestKey }: { number: string; guestKey?: str
   );
 }
 
+const RETURN_STATUS: Record<string, string> = {
+  requested: "Requested",
+  approved: "Approved: send the items back",
+  rejected: "Not accepted",
+  received: "Items received",
+  refunded: "Refunded",
+  exchanged: "Exchanged",
+  cancelled: "Cancelled",
+};
+
 function ReturnForm({ order, onDone }: { order: storeApi.OrderDetail; onDone: (o: storeApi.OrderDetail | null) => void }) {
   const returnable = (l: storeApi.OrderDetail["lines"][number]) => l.quantity - l.cancelled_quantity - l.returned_quantity;
   const shippable = order.lines.filter((l) => l.requires_shipping && returnable(l) > 0);
   const [qty, setQty] = useState<Record<string, number>>({});
   const [reason, setReason] = useState("damaged");
   const [note, setNote] = useState("");
+  const exchangesOk = Boolean(useCheckoutOptions().data?.exchanges_available);
+  const [resolution, setResolution] = useState<"refund" | "exchange">("refund");
+  const [swap, setSwap] = useState("");
+  const options = useQuery({
+    queryKey: ["exchange-options", order.number],
+    queryFn: async ({ signal }) => (await storeApi.accountOrdersExchangeOptionsList(order.number, { signal })).data,
+    enabled: exchangesOk && resolution === "exchange",
+  });
   const submit = useMutation({
     mutationFn: async () => (await storeApi.accountOrdersReturnsCreate(order.number, {
       reason: reason as storeApi.ReturnRequestWriteRequest["reason"], note,
       lines: Object.fromEntries(Object.entries(qty).filter(([, q]) => q > 0)),
+      ...(resolution === "exchange" ? { resolution, exchange_items: [{ variant: swap, quantity: Math.max(1, Object.values(qty).reduce((a, b) => a + b, 0)) }] } : {}),
     })).data,
     onSuccess: (o) => onDone(o),
   });
@@ -220,10 +268,31 @@ function ReturnForm({ order, onDone }: { order: storeApi.OrderDetail; onDone: (o
           {REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
       </label>
+      {exchangesOk ? (
+        <fieldset className="grid gap-2">
+          <legend className="mb-1">What would you like?</legend>
+          <label className="flex items-center gap-2"><input type="radio" name="resolution" checked={resolution === "refund"} onChange={() => setResolution("refund")} /> A refund</label>
+          <label className="flex items-center gap-2"><input type="radio" name="resolution" checked={resolution === "exchange"} onChange={() => setResolution("exchange")} /> An exchange (another size or colour)</label>
+          {resolution === "exchange" ? (
+            <label className="grid gap-1">
+              <span>Send me instead</span>
+              <select aria-label="Exchange for" required value={swap} onChange={(e) => setSwap(e.target.value)} className="rounded-md border border-border px-2 py-2">
+                <option value="">Choose…</option>
+                {(options.data ?? []).map((x) => (
+                  <option key={String(x.variant)} value={String(x.variant)} disabled={x.available === 0}>
+                    {x.product}{x.label ? ` (${x.label})` : ""} · {formatMoney(x.price, order.currency)}{x.available === 0 ? " · sold out" : ""}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs text-muted-foreground">Your returned items pay for it. If it costs more you pay the difference before we send it; if less, we refund the rest once your items arrive.</span>
+            </label>
+          ) : null}
+        </fieldset>
+      ) : null}
       <label className="grid gap-1"><span>Details (optional)</span><textarea maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className="rounded-md border border-border px-3 py-2" /></label>
       {submit.error ? <p role="alert" className="text-red-700">{apiErrorText(submit.error)}</p> : null}
       <div className="flex gap-3">
-        <button type="submit" disabled={submit.isPending} className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground">Request return</button>
+        <button type="submit" disabled={submit.isPending || (resolution === "exchange" && !swap)} className="rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground">{resolution === "exchange" ? "Request exchange" : "Request return"}</button>
         <button type="button" className="underline" onClick={() => onDone(null)}>Cancel</button>
       </div>
     </form>

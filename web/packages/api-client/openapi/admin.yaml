@@ -3875,7 +3875,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReturnDecisionRequest'
+              $ref: '#/components/schemas/ReturnApproveRequest'
       security:
       - bearerAuth: []
       responses:
@@ -3884,6 +3884,57 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Return'
+          description: ''
+  /api/v1/admin/returns/{id}/cancel-exchange:
+    post:
+      operationId: returns_cancel_exchange_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - returns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelExchangeRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Return'
+          description: ''
+  /api/v1/admin/returns/{id}/exchange-options:
+    get:
+      operationId: returns_exchange_options_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this return request.
+        required: true
+      tags:
+      - returns
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ExchangeOption'
           description: ''
   /api/v1/admin/returns/{id}/receive:
     post:
@@ -4826,6 +4877,10 @@ components:
           readOnly: true
         payment_status_label:
           type: string
+        exchange_for:
+          type: string
+          nullable: true
+          description: 'For a replacement order: the order whose items it replaces.'
         subtotal:
           type: string
           format: decimal
@@ -5408,6 +5463,11 @@ components:
       required:
       - quantity
       - variant
+    CancelExchangeRequest:
+      type: object
+      properties:
+        reason:
+          type: string
     CancelRequest:
       type: object
       properties:
@@ -5740,6 +5800,8 @@ components:
           type: integer
         allow_guest_checkout:
           type: boolean
+        allow_exchanges:
+          type: boolean
         guest_cod_limit:
           type: string
           format: decimal
@@ -5749,6 +5811,7 @@ components:
         balance_due:
           $ref: '#/components/schemas/BalanceDueEnum'
       required:
+      - allow_exchanges
       - allow_guest_checkout
       - balance_due
       - free_shipping_threshold
@@ -6370,6 +6433,69 @@ components:
       - reply_to
       - security
       - username
+    ExchangeItem:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        product:
+          type: string
+        label:
+          type: string
+        sku:
+          type: string
+      required:
+      - label
+      - product
+      - quantity
+      - sku
+      - variant
+    ExchangeItemWriteRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+      required:
+      - quantity
+      - variant
+    ExchangeOption:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product:
+          type: string
+        label:
+          type: string
+        sku:
+          type: string
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        available:
+          type: integer
+          nullable: true
+          description: Sellable online; null when stock is not tracked.
+      required:
+      - available
+      - label
+      - price
+      - product
+      - product_id
+      - sku
+      - variant
     FileUploadRequest:
       type: object
       properties:
@@ -8203,6 +8329,8 @@ components:
           type: integer
         allow_guest_checkout:
           type: boolean
+        allow_exchanges:
+          type: boolean
         guest_cod_limit:
           type: string
           minLength: 1
@@ -9783,6 +9911,14 @@ components:
           maxLength: 10000
       required:
       - body
+    ResolutionEnum:
+      enum:
+      - refund
+      - exchange
+      type: string
+      description: |-
+        * `refund` - Refund
+        * `exchange` - Exchange
     Return:
       type: object
       properties:
@@ -9795,6 +9931,22 @@ components:
           type: string
         reason:
           type: string
+        resolution:
+          type: string
+          description: refund or exchange
+        exchange_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExchangeItem'
+          readOnly: true
+        exchange_credit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        replacement_order:
+          type: string
+          nullable: true
         customer_note:
           type: string
         staff_note:
@@ -9816,14 +9968,35 @@ components:
       required:
       - created_at
       - customer_note
+      - exchange_credit
+      - exchange_items
       - id
       - lines
       - number
       - order_number
       - reason
       - refund_amount
+      - resolution
       - staff_note
       - status
+    ReturnApproveRequest:
+      type: object
+      properties:
+        note:
+          type: string
+        resolution:
+          allOf:
+          - $ref: '#/components/schemas/ResolutionEnum'
+          description: |-
+            Settle as a refund or an exchange (default: what the customer asked for).
+
+            * `refund` - Refund
+            * `exchange` - Exchange
+        exchange_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExchangeItemWriteRequest'
+          description: Change the replacement items.
     ReturnDecisionRequest:
       type: object
       properties:

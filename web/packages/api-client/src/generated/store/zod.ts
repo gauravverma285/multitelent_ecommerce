@@ -290,6 +290,7 @@ export const accountOrdersRetrieveResponseLinesItemTaxableValueRegExp = new RegE
 export const accountOrdersRetrieveResponseLinesItemCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseLinesItemSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseLinesItemIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersRetrieveResponseReturnsItemExchangeCreditRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
@@ -309,6 +310,7 @@ export const AccountOrdersRetrieveResponse = zod.object({
   "customer_name": zod.string(),
   "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
+  "exchange_for": zod.string().nullish().describe('For a replacement order: the order whose items it replaces.'),
   "subtotal": zod.stringFormat('decimal', accountOrdersRetrieveResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', accountOrdersRetrieveResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', accountOrdersRetrieveResponseShippingDiscountRegExp),
@@ -392,6 +394,16 @@ export const AccountOrdersRetrieveResponse = zod.object({
   "number": zod.string(),
   "status": zod.string(),
   "reason": zod.string(),
+  "resolution": zod.string().describe('refund or exchange'),
+  "exchange_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "product": zod.string(),
+  "label": zod.string(),
+  "sku": zod.string()
+})),
+  "exchange_credit": zod.stringFormat('decimal', accountOrdersRetrieveResponseReturnsItemExchangeCreditRegExp).nullable(),
+  "replacement_order": zod.string().nullish(),
   "customer_note": zod.string(),
   "staff_note": zod.string(),
   "refund_amount": zod.stringFormat('decimal', accountOrdersRetrieveResponseReturnsItemRefundAmountRegExp).nullable(),
@@ -453,6 +465,7 @@ export const accountOrdersCancelCreateResponseLinesItemTaxableValueRegExp = new 
 export const accountOrdersCancelCreateResponseLinesItemCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseLinesItemSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseLinesItemIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersCancelCreateResponseReturnsItemExchangeCreditRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
@@ -472,6 +485,7 @@ export const AccountOrdersCancelCreateResponse = zod.object({
   "customer_name": zod.string(),
   "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
+  "exchange_for": zod.string().nullish().describe('For a replacement order: the order whose items it replaces.'),
   "subtotal": zod.stringFormat('decimal', accountOrdersCancelCreateResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', accountOrdersCancelCreateResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', accountOrdersCancelCreateResponseShippingDiscountRegExp),
@@ -555,6 +569,16 @@ export const AccountOrdersCancelCreateResponse = zod.object({
   "number": zod.string(),
   "status": zod.string(),
   "reason": zod.string(),
+  "resolution": zod.string().describe('refund or exchange'),
+  "exchange_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "product": zod.string(),
+  "label": zod.string(),
+  "sku": zod.string()
+})),
+  "exchange_credit": zod.stringFormat('decimal', accountOrdersCancelCreateResponseReturnsItemExchangeCreditRegExp).nullable(),
+  "replacement_order": zod.string().nullish(),
   "customer_note": zod.string(),
   "staff_note": zod.string(),
   "refund_amount": zod.stringFormat('decimal', accountOrdersCancelCreateResponseReturnsItemRefundAmountRegExp).nullable(),
@@ -596,6 +620,28 @@ export const AccountOrdersDownloadsRetrieveParams = zod.object({
 export const AccountOrdersDownloadsRetrieveResponse = zod.unknown()
 
 
+export const accountOrdersExchangeOptionsListPathNumberRegExp = new RegExp('^[A-Z]+-[0-9]{4,}$');
+
+
+export const AccountOrdersExchangeOptionsListParams = zod.object({
+  "number": zod.string().regex(accountOrdersExchangeOptionsListPathNumberRegExp)
+})
+
+export const accountOrdersExchangeOptionsListResponsePriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const AccountOrdersExchangeOptionsListResponseItem = zod.object({
+  "variant": zod.uuid(),
+  "product_id": zod.uuid(),
+  "product": zod.string(),
+  "label": zod.string(),
+  "sku": zod.string(),
+  "price": zod.stringFormat('decimal', accountOrdersExchangeOptionsListResponsePriceRegExp),
+  "available": zod.int().nullable().describe('Sellable online; null when stock is not tracked.')
+})
+export const AccountOrdersExchangeOptionsListResponse = zod.array(AccountOrdersExchangeOptionsListResponseItem)
+
+
 export const accountOrdersInvoiceRetrievePathNumberRegExp = new RegExp('^[A-Z]+-[0-9]{4,}$');
 
 
@@ -633,10 +679,20 @@ export const AccountOrdersReturnsCreateParams = zod.object({
   "number": zod.string().regex(accountOrdersReturnsCreatePathNumberRegExp)
 })
 
+export const accountOrdersReturnsCreateBodyResolutionDefault = `refund`;
+export const accountOrdersReturnsCreateBodyExchangeItemsItemQuantityMin = 1;
+
+
+
 export const AccountOrdersReturnsCreateBody = zod.object({
   "reason": zod.enum(['changed_mind', 'damaged', 'not_as_described', 'other', 'size_fit', 'wrong_item']).describe('* `changed_mind` - changed_mind\n* `damaged` - damaged\n* `not_as_described` - not_as_described\n* `other` - other\n* `size_fit` - size_fit\n* `wrong_item` - wrong_item'),
   "lines": zod.record(zod.string(), zod.int()).describe('{order line id: quantity}'),
-  "note": zod.string().optional()
+  "note": zod.string().optional(),
+  "resolution": zod.enum(['refund', 'exchange']).describe('* `refund` - Refund\n* `exchange` - Exchange').default(accountOrdersReturnsCreateBodyResolutionDefault),
+  "exchange_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int().min(accountOrdersReturnsCreateBodyExchangeItemsItemQuantityMin)
+})).optional().describe('For an exchange: the replacement items.')
 })
 
 export const accountOrdersReturnsCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -660,6 +716,7 @@ export const accountOrdersReturnsCreateResponseLinesItemTaxableValueRegExp = new
 export const accountOrdersReturnsCreateResponseLinesItemCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseLinesItemSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseLinesItemIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersReturnsCreateResponseReturnsItemExchangeCreditRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
@@ -679,6 +736,7 @@ export const AccountOrdersReturnsCreateResponse = zod.object({
   "customer_name": zod.string(),
   "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
+  "exchange_for": zod.string().nullish().describe('For a replacement order: the order whose items it replaces.'),
   "subtotal": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseShippingDiscountRegExp),
@@ -762,6 +820,16 @@ export const AccountOrdersReturnsCreateResponse = zod.object({
   "number": zod.string(),
   "status": zod.string(),
   "reason": zod.string(),
+  "resolution": zod.string().describe('refund or exchange'),
+  "exchange_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "product": zod.string(),
+  "label": zod.string(),
+  "sku": zod.string()
+})),
+  "exchange_credit": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseReturnsItemExchangeCreditRegExp).nullable(),
+  "replacement_order": zod.string().nullish(),
   "customer_note": zod.string(),
   "staff_note": zod.string(),
   "refund_amount": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseReturnsItemRefundAmountRegExp).nullable(),
@@ -850,6 +918,7 @@ export const accountOrdersVerifyPaymentCreateResponseLinesItemTaxableValueRegExp
 export const accountOrdersVerifyPaymentCreateResponseLinesItemCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseLinesItemSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseLinesItemIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersVerifyPaymentCreateResponseReturnsItemExchangeCreditRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
@@ -869,6 +938,7 @@ export const AccountOrdersVerifyPaymentCreateResponse = zod.object({
   "customer_name": zod.string(),
   "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
+  "exchange_for": zod.string().nullish().describe('For a replacement order: the order whose items it replaces.'),
   "subtotal": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseShippingDiscountRegExp),
@@ -952,6 +1022,16 @@ export const AccountOrdersVerifyPaymentCreateResponse = zod.object({
   "number": zod.string(),
   "status": zod.string(),
   "reason": zod.string(),
+  "resolution": zod.string().describe('refund or exchange'),
+  "exchange_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "product": zod.string(),
+  "label": zod.string(),
+  "sku": zod.string()
+})),
+  "exchange_credit": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseReturnsItemExchangeCreditRegExp).nullable(),
+  "replacement_order": zod.string().nullish(),
   "customer_note": zod.string(),
   "staff_note": zod.string(),
   "refund_amount": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseReturnsItemRefundAmountRegExp).nullable(),
@@ -1919,7 +1999,7 @@ export const checkoutCreateBodyBuyerGstinMax = 20;
 
 
 export const CheckoutCreateBody = zod.object({
-  "payment_method": zod.enum(['razorpay', 'cod', 'cash', 'upi', 'card', 'offline']).describe('* `razorpay` - Online (Razorpay)\n* `cod` - Cash on delivery\n* `cash` - Cash (in store)\n* `upi` - UPI (in store)\n* `card` - Card (in store)\n* `offline` - Paid offline'),
+  "payment_method": zod.enum(['razorpay', 'cod', 'cash', 'upi', 'card', 'offline', 'credit']).describe('* `razorpay` - Online (Razorpay)\n* `cod` - Cash on delivery\n* `cash` - Cash (in store)\n* `upi` - UPI (in store)\n* `card` - Card (in store)\n* `offline` - Paid offline\n* `credit` - Exchange credit'),
   "address_id": zod.uuid().nullish(),
   "address": zod.object({
   "full_name": zod.string().optional(),
@@ -1958,6 +2038,7 @@ export const checkoutCreateResponseOrderLinesItemTaxableValueRegExp = new RegExp
 export const checkoutCreateResponseOrderLinesItemCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderLinesItemSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderLinesItemIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const checkoutCreateResponseOrderReturnsItemExchangeCreditRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
@@ -1978,6 +2059,7 @@ export const CheckoutCreateResponse = zod.object({
   "customer_name": zod.string(),
   "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
+  "exchange_for": zod.string().nullish().describe('For a replacement order: the order whose items it replaces.'),
   "subtotal": zod.stringFormat('decimal', checkoutCreateResponseOrderSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', checkoutCreateResponseOrderDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', checkoutCreateResponseOrderShippingDiscountRegExp),
@@ -2061,6 +2143,16 @@ export const CheckoutCreateResponse = zod.object({
   "number": zod.string(),
   "status": zod.string(),
   "reason": zod.string(),
+  "resolution": zod.string().describe('refund or exchange'),
+  "exchange_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "product": zod.string(),
+  "label": zod.string(),
+  "sku": zod.string()
+})),
+  "exchange_credit": zod.stringFormat('decimal', checkoutCreateResponseOrderReturnsItemExchangeCreditRegExp).nullable(),
+  "replacement_order": zod.string().nullish(),
   "customer_note": zod.string(),
   "staff_note": zod.string(),
   "refund_amount": zod.stringFormat('decimal', checkoutCreateResponseOrderReturnsItemRefundAmountRegExp).nullable(),
@@ -2110,7 +2202,7 @@ export const checkoutGuestCreateBodyEmailMax = 254;
 
 
 export const CheckoutGuestCreateBody = zod.object({
-  "payment_method": zod.enum(['razorpay', 'cod', 'cash', 'upi', 'card', 'offline']).describe('* `razorpay` - Online (Razorpay)\n* `cod` - Cash on delivery\n* `cash` - Cash (in store)\n* `upi` - UPI (in store)\n* `card` - Card (in store)\n* `offline` - Paid offline'),
+  "payment_method": zod.enum(['razorpay', 'cod', 'cash', 'upi', 'card', 'offline', 'credit']).describe('* `razorpay` - Online (Razorpay)\n* `cod` - Cash on delivery\n* `cash` - Cash (in store)\n* `upi` - UPI (in store)\n* `card` - Card (in store)\n* `offline` - Paid offline\n* `credit` - Exchange credit'),
   "address_id": zod.uuid().nullish(),
   "address": zod.object({
   "full_name": zod.string().optional(),
@@ -2150,6 +2242,7 @@ export const checkoutGuestCreateResponseOrderLinesItemTaxableValueRegExp = new R
 export const checkoutGuestCreateResponseOrderLinesItemCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderLinesItemSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderLinesItemIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const checkoutGuestCreateResponseOrderReturnsItemExchangeCreditRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
@@ -2170,6 +2263,7 @@ export const CheckoutGuestCreateResponse = zod.object({
   "customer_name": zod.string(),
   "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
+  "exchange_for": zod.string().nullish().describe('For a replacement order: the order whose items it replaces.'),
   "subtotal": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderShippingDiscountRegExp),
@@ -2253,6 +2347,16 @@ export const CheckoutGuestCreateResponse = zod.object({
   "number": zod.string(),
   "status": zod.string(),
   "reason": zod.string(),
+  "resolution": zod.string().describe('refund or exchange'),
+  "exchange_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "product": zod.string(),
+  "label": zod.string(),
+  "sku": zod.string()
+})),
+  "exchange_credit": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderReturnsItemExchangeCreditRegExp).nullable(),
+  "replacement_order": zod.string().nullish(),
   "customer_note": zod.string(),
   "staff_note": zod.string(),
   "refund_amount": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderReturnsItemRefundAmountRegExp).nullable(),
@@ -2311,7 +2415,8 @@ export const CheckoutOptionsRetrieveResponse = zod.object({
   "return_window_days": zod.int(),
   "gst_enabled": zod.boolean().describe('Ask business buyers for their GSTIN.'),
   "guest_checkout": zod.boolean().describe('Shoppers may order without an account.'),
-  "guest_cod_limit": zod.stringFormat('decimal', checkoutOptionsRetrieveResponseGuestCodLimitRegExp)
+  "guest_cod_limit": zod.stringFormat('decimal', checkoutOptionsRetrieveResponseGuestCodLimitRegExp),
+  "exchanges_available": zod.boolean().describe('Customers may ask for an exchange instead of a refund.')
 })
 
 
@@ -2358,6 +2463,7 @@ export const guestOrdersRetrieveResponseLinesItemTaxableValueRegExp = new RegExp
 export const guestOrdersRetrieveResponseLinesItemCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseLinesItemSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseLinesItemIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const guestOrdersRetrieveResponseReturnsItemExchangeCreditRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
@@ -2377,6 +2483,7 @@ export const GuestOrdersRetrieveResponse = zod.object({
   "customer_name": zod.string(),
   "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
+  "exchange_for": zod.string().nullish().describe('For a replacement order: the order whose items it replaces.'),
   "subtotal": zod.stringFormat('decimal', guestOrdersRetrieveResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', guestOrdersRetrieveResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', guestOrdersRetrieveResponseShippingDiscountRegExp),
@@ -2460,6 +2567,16 @@ export const GuestOrdersRetrieveResponse = zod.object({
   "number": zod.string(),
   "status": zod.string(),
   "reason": zod.string(),
+  "resolution": zod.string().describe('refund or exchange'),
+  "exchange_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "product": zod.string(),
+  "label": zod.string(),
+  "sku": zod.string()
+})),
+  "exchange_credit": zod.stringFormat('decimal', guestOrdersRetrieveResponseReturnsItemExchangeCreditRegExp).nullable(),
+  "replacement_order": zod.string().nullish(),
   "customer_note": zod.string(),
   "staff_note": zod.string(),
   "refund_amount": zod.stringFormat('decimal', guestOrdersRetrieveResponseReturnsItemRefundAmountRegExp).nullable(),
@@ -2631,6 +2748,7 @@ export const guestOrdersVerifyPaymentCreateResponseLinesItemTaxableValueRegExp =
 export const guestOrdersVerifyPaymentCreateResponseLinesItemCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseLinesItemSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseLinesItemIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const guestOrdersVerifyPaymentCreateResponseReturnsItemExchangeCreditRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
@@ -2650,6 +2768,7 @@ export const GuestOrdersVerifyPaymentCreateResponse = zod.object({
   "customer_name": zod.string(),
   "is_guest": zod.boolean(),
   "payment_status_label": zod.string(),
+  "exchange_for": zod.string().nullish().describe('For a replacement order: the order whose items it replaces.'),
   "subtotal": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseSubtotalRegExp),
   "discount_total": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseShippingDiscountRegExp),
@@ -2733,6 +2852,16 @@ export const GuestOrdersVerifyPaymentCreateResponse = zod.object({
   "number": zod.string(),
   "status": zod.string(),
   "reason": zod.string(),
+  "resolution": zod.string().describe('refund or exchange'),
+  "exchange_items": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int(),
+  "product": zod.string(),
+  "label": zod.string(),
+  "sku": zod.string()
+})),
+  "exchange_credit": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseReturnsItemExchangeCreditRegExp).nullable(),
+  "replacement_order": zod.string().nullish(),
   "customer_note": zod.string(),
   "staff_note": zod.string(),
   "refund_amount": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseReturnsItemRefundAmountRegExp).nullable(),

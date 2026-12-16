@@ -125,7 +125,7 @@ export function OrdersScreen() {
                 <TD className="whitespace-nowrap text-xs">{formatDateTime(o.created_at)}</TD>
                 <TD>{o.customer_name}{o.is_guest ? <Badge tone="neutral" className="ml-2">Guest</Badge> : null}<span className="block text-xs text-muted-foreground">{o.email}</span></TD>
                 <TD><Badge tone={STATUS[o.status]?.tone ?? "neutral"}>{STATUS[o.status]?.label ?? o.status}</Badge></TD>
-                <TD className="text-xs">{o.channel === "pos" ? `In store (${o.payment_method.toUpperCase()})` : o.payment_method === "cod" ? "COD" : o.payment_method === "offline" ? "Paid offline" : "Online"}{o.channel === "manual" ? " · by staff" : ""} · {o.payment_status.replace(/_/g, " ")}</TD>
+                <TD className="text-xs">{o.channel === "pos" ? `In store (${o.payment_method.toUpperCase()})` : o.payment_method === "cod" ? "COD" : o.payment_method === "offline" ? "Paid offline" : o.payment_method === "credit" ? "Exchange credit" : "Online"}{o.channel === "manual" ? " · by staff" : o.channel === "exchange" ? " · exchange" : ""} · {o.payment_status.replace(/_/g, " ")}</TD>
                 <TD className="text-right">{money(o.total, o.currency)}</TD>
               </tr>
             ))}
@@ -173,6 +173,7 @@ export function OrderScreen({ id }: { id: string }) {
           </>}
         />
       </div>
+      {o.exchange_for ? <Alert>Replacement for items returned from order {o.exchange_for}. Its exchange credit came from that order&apos;s payment.</Alert> : null}
       {err ? <Alert variant="destructive">{errText(err)}</Alert> : null}
       {edit ? (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Order actions">
@@ -261,7 +262,7 @@ export function OrderScreen({ id }: { id: string }) {
             <CardHeader><CardTitle className="text-base">Payments</CardTitle></CardHeader>
             <CardContent className="grid gap-2 text-sm">
               {o.payments.map((p, i) => (
-                <p key={i}>{p.method === "cod" ? "Cash on delivery" : p.method === "offline" ? "Paid offline" : "Online"} · {p.status.replace(/_/g, " ")} · {money(p.amount, o.currency)}
+                <p key={i}>{p.method === "cod" ? "Cash on delivery" : p.method === "offline" ? "Paid offline" : p.method === "credit" ? "Exchange credit" : "Online"} · {p.status.replace(/_/g, " ")} · {money(p.amount, o.currency)}
                   {p.simulated ? <Badge className="ml-2" tone="warning">simulated</Badge> : null}
                   {p.provider_payment_id ? <span className="block text-xs text-muted-foreground">{p.provider_payment_id}</span> : null}</p>
               ))}
@@ -376,30 +377,69 @@ function InstallmentsCard({ order, canEdit, onDone }: { order: adminApi.AdminOrd
   );
 }
 
+function ExchangeChooser({ ret, onDone }: { ret: adminApi.Return; onDone: (r: adminApi.Return) => void }) {
+  const options = useQuery({ queryKey: ["/api/v1/admin/returns", ret.id, "exchange-options"], queryFn: async ({ signal }) => (await adminApi.returnsExchangeOptionsList(ret.id, { signal })).data });
+  const first = ret.exchange_items[0];
+  const [variant, setVariant] = useState(first ? String(first.variant) : "");
+  const [quantity, setQuantity] = useState(first?.quantity ?? 1);
+  const save = useMutation({
+    mutationFn: async () => (await adminApi.returnsApproveCreate(ret.id, { resolution: "exchange", exchange_items: [{ variant, quantity }] })).data,
+    onSuccess: onDone,
+  });
+  return (
+    <form className="grid gap-2 rounded-md border p-3 text-sm" aria-label={`Exchange for ${ret.number}`} onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      {save.error ? <Alert variant="destructive">{errText(save.error)}</Alert> : null}
+      <label className="grid gap-1">
+        <span className="font-medium">Replacement item</span>
+        <Select aria-label="Replacement item" value={variant} onChange={(e) => setVariant(e.target.value)} required>
+          <option value="">Choose…</option>
+          {(options.data ?? []).map((o) => (
+            <option key={String(o.variant)} value={String(o.variant)} disabled={o.available === 0}>
+              {o.product}{o.label ? ` (${o.label})` : ""} · {o.price}{o.available === null ? "" : o.available === 0 ? " · out of stock" : ` · ${o.available} in stock`}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <FormField label="Quantity" name={`exchange-qty-${ret.id}`} type="number" min={1} max={99} value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} />
+      <p className="text-xs text-muted-foreground">The item is reserved now and priced at today&apos;s price. The returned items&apos; value pays for it; the customer pays any difference before it ships, or gets the rest refunded when the items come back.</p>
+      <div><Button type="submit" size="sm" disabled={!variant || save.isPending}>Approve as exchange</Button></div>
+    </form>
+  );
+}
+
 export function ReturnsScreen() {
   const { me } = useSession();
   const qc = useQueryClient();
   const [status, setStatus] = useState("requested");
+  const [choosing, setChoosing] = useState<string | null>(null);
+  const [done, setDone] = useState<adminApi.Return | null>(null);
   const list = useQuery({ queryKey: ["/api/v1/admin/returns", status], queryFn: async ({ signal }) => (await adminApi.returnsList({ status: status || undefined }, { signal })).data });
   const act = useMutation({
-    mutationFn: async (v: { id: string; action: "approve" | "reject" | "receive" | "refund" }) => {
+    mutationFn: async (v: { id: string; action: "approve" | "reject" | "receive" | "refund" | "cancel_exchange" }) => {
       if (v.action === "approve") return (await adminApi.returnsApproveCreate(v.id, {})).data;
       if (v.action === "reject") return (await adminApi.returnsRejectCreate(v.id, { note: window.prompt("Why? (shown to the customer)") ?? "" })).data;
       if (v.action === "receive") return (await adminApi.returnsReceiveCreate(v.id, { restock: true })).data;
+      if (v.action === "cancel_exchange") return (await adminApi.returnsCancelExchangeCreate(v.id, { reason: window.prompt("Why? (shown to the customer)") ?? "" })).data;
       return (await adminApi.returnsRefundCreate(v.id, {})).data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["/api/v1/admin/returns"] }),
+    onSuccess: (r) => { setDone(r); qc.invalidateQueries({ queryKey: ["/api/v1/admin/returns"] }); },
   });
   const approve = can(me.permissions, "orders.return.approve");
   return (
     <div className="grid gap-6">
       <OrdersNav />
-      <PageHeader title="Returns" description="Approve a request, receive the items (they go back into stock), then refund." />
+      <PageHeader title="Returns" description="Approve a request, receive the items (they go back into stock), then refund. Or settle it as an exchange for another size or colour." />
       <Select aria-label="Return status" className="w-48" value={status} onChange={(e) => setStatus(e.target.value)}>
-        {["requested", "approved", "received", "refunded", "rejected", ""].map((s) => <option key={s} value={s}>{s || "All"}</option>)}
+        {["requested", "approved", "received", "refunded", "exchanged", "rejected", "cancelled", ""].map((s) => <option key={s} value={s}>{s || "All"}</option>)}
       </Select>
       {act.error ? <Alert variant="destructive">{errText(act.error)}</Alert> : null}
-      {act.isSuccess ? <Alert variant="success">Return {act.data.number} is now {act.data.status}.</Alert> : null}
+      {done ? (
+        <Alert variant="success">
+          Return {done.number} is now {done.status}.
+          {done.replacement_order ? ` Replacement order ${done.replacement_order}.` : ""}
+          {done.refund_amount ? ` Refunded ${done.refund_amount}.` : ""}
+        </Alert>
+      ) : null}
       {list.data && list.data.results.length === 0 ? <EmptyState>No returns here.</EmptyState> : null}
       {list.data?.results.length ? (
         <Table>
@@ -409,12 +449,30 @@ export function ReturnsScreen() {
               <tr key={r.id}>
                 <TD className="font-medium">{r.number}</TD>
                 <TD>{r.order_number}</TD>
-                <TD className="text-xs">{r.lines.map((l) => `${l.quantity} × ${l.product_name}`).join(", ")}{r.customer_note ? <span className="block">“{r.customer_note}”</span> : null}</TD>
+                <TD className="text-xs">
+                  {r.lines.map((l) => `${l.quantity} × ${l.product_name}`).join(", ")}
+                  {r.resolution === "exchange" ? (
+                    <span className="block font-medium">
+                      Exchange for {r.exchange_items.map((i) => `${i.quantity} × ${i.product}${i.label ? ` (${i.label})` : ""}`).join(", ") || "…"}
+                      {r.replacement_order ? ` · replacement ${r.replacement_order}` : ""}
+                      {r.exchange_credit ? ` · credit ${r.exchange_credit}` : ""}
+                    </span>
+                  ) : null}
+                  {r.customer_note ? <span className="block">“{r.customer_note}”</span> : null}
+                  {approve && choosing === r.id ? <ExchangeChooser ret={r} onDone={(x) => { setChoosing(null); setDone(x); qc.invalidateQueries({ queryKey: ["/api/v1/admin/returns"] }); }} /> : null}
+                </TD>
                 <TD>{r.reason.replace(/_/g, " ")}</TD>
                 <TD><Badge>{r.status}</Badge></TD>
                 <TD className="flex flex-wrap gap-1">
-                  {approve && r.status === "requested" ? <><Button size="sm" variant="outline" onClick={() => act.mutate({ id: r.id, action: "approve" })}>Approve {r.number}</Button><Button size="sm" variant="ghost" onClick={() => act.mutate({ id: r.id, action: "reject" })}>Reject</Button></> : null}
+                  {approve && r.status === "requested" ? (
+                    <>
+                      <Button size="sm" variant="outline" onClick={() => act.mutate({ id: r.id, action: "approve" })}>Approve {r.number}</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setChoosing(choosing === r.id ? null : r.id)}>{r.resolution === "exchange" ? "Change item" : "Offer an exchange"}</Button>
+                      <Button size="sm" variant="ghost" onClick={() => act.mutate({ id: r.id, action: "reject" })}>Reject</Button>
+                    </>
+                  ) : null}
                   {approve && r.status === "approved" ? <Button size="sm" variant="outline" onClick={() => act.mutate({ id: r.id, action: "receive" })}>Receive {r.number}</Button> : null}
+                  {approve && r.status === "approved" && r.resolution === "exchange" ? <Button size="sm" variant="ghost" onClick={() => act.mutate({ id: r.id, action: "cancel_exchange" })}>Cancel exchange</Button> : null}
                   {can(me.permissions, "orders.order.refund") && r.status === "received" ? <Button size="sm" variant="outline" onClick={() => act.mutate({ id: r.id, action: "refund" })}>Refund {r.number}</Button> : null}
                 </TD>
               </tr>
@@ -513,6 +571,7 @@ function ShippingForm({ initial }: { initial: adminApi.CheckoutSettings }) {
     guest_cod_limit: String(initial.guest_cod_limit),
     payment_link_hours: initial.payment_link_hours,
     balance_due: initial.balance_due,
+    allow_exchanges: initial.allow_exchanges,
   });
   const save = useMutation({ mutationFn: async () => (await adminApi.settingsCheckoutPartialUpdate({ ...v, free_shipping_threshold: v.free_shipping_threshold === "" ? null : String(v.free_shipping_threshold) })).data });
   return (
@@ -535,6 +594,10 @@ function ShippingForm({ initial }: { initial: adminApi.CheckoutSettings }) {
               <option value="on_delivery">Collected on delivery</option>
             </Select>
             <span className="text-muted-foreground">For made-to-order items with a deposit.</span>
+          </label>
+          <label className="flex items-center gap-2 text-sm md:col-span-3">
+            <input type="checkbox" checked={v.allow_exchanges} onChange={(e) => setV((s) => ({ ...s, allow_exchanges: e.target.checked }))} />
+            Customers can ask for an exchange (another size or colour) instead of a refund
           </label>
           <fieldset className="grid gap-3 md:col-span-3">
             <legend className="mb-1 text-sm font-medium">Guest checkout</legend>

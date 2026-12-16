@@ -19,7 +19,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from apps.accounts.api.base import StoreAPIView, TenantAdminAPIView, TenantAdminModelViewSet
 from apps.catalog.models import Product
 from apps.customers.api import StoreViewSet
-from apps.orders import manual, services
+from apps.orders import exchanges, manual, services
 from apps.orders.documents import invoice_pdf, packing_slip_pdf
 from apps.orders.models import Order, ReturnRequest, Review, Shipment
 from apps.payments import services as payments
@@ -141,6 +141,9 @@ class CheckoutOptionsSerializer(serializers.Serializer):
     gst_enabled = serializers.BooleanField(help_text="Ask business buyers for their GSTIN.")
     guest_checkout = serializers.BooleanField(help_text="Shoppers may order without an account.")
     guest_cod_limit = serializers.DecimalField(max_digits=12, decimal_places=2)
+    exchanges_available = serializers.BooleanField(
+        help_text="Customers may ask for an exchange instead of a refund."
+    )
 
 
 class CheckoutAddressSerializer(serializers.Serializer):
@@ -236,17 +239,70 @@ class ReturnLineSerializer(serializers.Serializer):
     quantity = serializers.IntegerField()
 
 
+class ExchangeItemSerializer(serializers.Serializer):
+    variant = serializers.UUIDField()
+    quantity = serializers.IntegerField()
+    product = serializers.CharField()
+    label = serializers.CharField()
+    sku = serializers.CharField()
+
+
+class ExchangeOptionSerializer(serializers.Serializer):
+    variant = serializers.UUIDField()
+    product_id = serializers.UUIDField()
+    product = serializers.CharField()
+    label = serializers.CharField()
+    sku = serializers.CharField()
+    price = serializers.DecimalField(max_digits=12, decimal_places=2)
+    available = serializers.IntegerField(
+        allow_null=True, help_text="Sellable online; null when stock is not tracked."
+    )
+
+
 class ReturnSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     number = serializers.CharField()
     status = serializers.CharField()
     reason = serializers.CharField()
+    resolution = serializers.CharField(help_text="refund or exchange")
+    exchange_items = serializers.SerializerMethodField()
+    exchange_credit = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
+    replacement_order = serializers.CharField(
+        source="replacement_order.number", allow_null=True, default=None
+    )
     customer_note = serializers.CharField()
     staff_note = serializers.CharField()
     refund_amount = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
     created_at = serializers.DateTimeField()
     lines = ReturnLineSerializer(many=True)
     order_number = serializers.CharField(source="order.number")
+
+    @extend_schema_field(ExchangeItemSerializer(many=True))
+    def get_exchange_items(self, obj: ReturnRequest) -> list[dict[str, Any]]:
+        from apps.catalog.models import ProductVariant
+
+        items = obj.exchange_items or []
+        if not items:
+            return []
+        variants = {
+            str(v.pk): v
+            for v in ProductVariant.objects.select_related("product").filter(
+                pk__in=[i["variant"] for i in items]
+            )
+        }
+        out = []
+        for i in items:
+            v = variants.get(str(i["variant"]))
+            out.append(
+                {
+                    "variant": i["variant"],
+                    "quantity": i["quantity"],
+                    "product": v.product.name if v else "",
+                    "label": services._variant_label(v) if v else "",
+                    "sku": v.sku if v else "",
+                }
+            )
+        return out
 
 
 class DownloadSerializer(serializers.Serializer):
@@ -292,6 +348,12 @@ class OrderSummarySerializer(serializers.Serializer):
 
 class OrderDetailSerializer(OrderSummarySerializer):
     payment_status_label = serializers.CharField(source="get_payment_status_display")
+    exchange_for = serializers.CharField(
+        source="exchange_for.number",
+        allow_null=True,
+        default=None,
+        help_text="For a replacement order: the order whose items it replaces.",
+    )
     subtotal = serializers.DecimalField(max_digits=12, decimal_places=2)
     discount_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     shipping_discount = serializers.DecimalField(max_digits=12, decimal_places=2)
@@ -381,7 +443,10 @@ class OrderDetailSerializer(OrderSummarySerializer):
         ]
 
     def get_can_cancel(self, obj: Order) -> bool:
-        return obj.status in (Order.Status.PENDING_PAYMENT, Order.Status.CONFIRMED)
+        return obj.channel != Order.Channel.EXCHANGE and obj.status in (
+            Order.Status.PENDING_PAYMENT,
+            Order.Status.CONFIRMED,
+        )
 
     def get_can_return(self, obj: Order) -> bool:
         if obj.status != Order.Status.DELIVERED or obj.delivered_at is None:
@@ -434,12 +499,23 @@ class SimulatedPaymentSerializer(serializers.Serializer):
     razorpay_signature = serializers.CharField()
 
 
+class ExchangeItemWriteSerializer(serializers.Serializer):
+    variant = serializers.UUIDField()
+    quantity = serializers.IntegerField(min_value=1)
+
+
 class ReturnRequestWriteSerializer(serializers.Serializer):
     reason = serializers.ChoiceField(choices=sorted(services.RETURN_REASONS))
     lines = serializers.DictField(
         child=serializers.IntegerField(), help_text="{order line id: quantity}"
     )
     note = serializers.CharField(required=False, allow_blank=True)
+    resolution = serializers.ChoiceField(
+        choices=ReturnRequest.Resolution.choices, required=False, default="refund"
+    )
+    exchange_items = ExchangeItemWriteSerializer(
+        many=True, required=False, help_text="For an exchange: the replacement items."
+    )
 
 
 class CancelSerializer(serializers.Serializer):
@@ -631,6 +707,7 @@ class CheckoutOptionsView(_PublicOrCustomer):
                     "gst_enabled": tax.settings_for_tenant().gst_enabled,
                     "guest_checkout": s.allow_guest_checkout,
                     "guest_cod_limit": s.guest_cod_limit,
+                    "exchanges_available": s.allow_exchanges,
                 }
             ).data
         )
@@ -883,6 +960,12 @@ class CustomerOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Sto
         except services.OrderError as exc:
             _raise(exc)
         return self._detail(order, 201)
+
+    @extend_schema(responses={200: ExchangeOptionSerializer(many=True)})
+    @action(detail=True, methods=["get"], url_path="exchange-options", pagination_class=None)
+    def exchange_options(self, request: Request, number: str | None = None) -> Response:
+        rows = exchanges.exchange_options(self.get_object())
+        return Response(ExchangeOptionSerializer(rows, many=True).data)
 
     @extend_schema(responses={(200, "application/octet-stream"): OpenApiTypes.BINARY})
     @action(detail=True, methods=["get"], url_path=r"downloads/(?P<file_id>[0-9a-f-]{36})")
@@ -1339,6 +1422,22 @@ class ReturnDecisionSerializer(serializers.Serializer):
     note = serializers.CharField(required=False, allow_blank=True)
 
 
+class ReturnApproveSerializer(serializers.Serializer):
+    note = serializers.CharField(required=False, allow_blank=True)
+    resolution = serializers.ChoiceField(
+        choices=ReturnRequest.Resolution.choices,
+        required=False,
+        help_text="Settle as a refund or an exchange (default: what the customer asked for).",
+    )
+    exchange_items = ExchangeItemWriteSerializer(
+        many=True, required=False, help_text="Change the replacement items."
+    )
+
+
+class CancelExchangeSerializer(serializers.Serializer):
+    reason = serializers.CharField(required=False, allow_blank=True)
+
+
 class ReceiveReturnSerializer(serializers.Serializer):
     restock = serializers.BooleanField(default=True)
 
@@ -1356,6 +1455,8 @@ class AdminReturnViewSet(mixins.ListModelMixin, TenantAdminModelViewSet):
         "reject": "orders.return.approve",
         "receive": "orders.return.approve",
         "refund": "orders.order.refund",
+        "exchange_options": "orders.return.approve",
+        "cancel_exchange": "orders.return.approve",
     }
 
     @extend_schema(
@@ -1369,7 +1470,9 @@ class AdminReturnViewSet(mixins.ListModelMixin, TenantAdminModelViewSet):
         return super().list(request)
 
     def get_queryset(self):  # type: ignore[no-untyped-def]
-        qs = ReturnRequest.objects.select_related("order").prefetch_related("lines__order_line")
+        qs = ReturnRequest.objects.select_related("order", "replacement_order").prefetch_related(
+            "lines__order_line"
+        )
         st = self.request.query_params.get("status")
         return qs.filter(status=st) if st in ReturnRequest.Status.values else qs
 
@@ -1380,10 +1483,44 @@ class AdminReturnViewSet(mixins.ListModelMixin, TenantAdminModelViewSet):
             _raise(exc)
         return Response(ReturnSerializer(self.get_queryset().get(pk=rr.pk)).data)
 
-    @extend_schema(request=ReturnDecisionSerializer, responses={200: ReturnSerializer})
+    @extend_schema(request=ReturnApproveSerializer, responses={200: ReturnSerializer})
     @action(detail=True, methods=["post"])
     def approve(self, request: Request, pk: str | None = None) -> Response:
-        return self._do(services.decide_return, True, str(request.data.get("note") or ""))
+        data = ReturnApproveSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        items = request.data.get("exchange_items")
+        if isinstance(items, list):
+            items = [
+                {"variant": str(i.get("variant") or ""), "quantity": i.get("quantity")}
+                if isinstance(i, dict)
+                else {}
+                for i in items
+            ]
+        else:
+            items = None
+
+        def approve(actor: Any, rr: ReturnRequest) -> ReturnRequest:
+            return services.decide_return(
+                actor,
+                rr,
+                True,
+                str(request.data.get("note") or ""),
+                resolution=data.validated_data.get("resolution"),
+                exchange_items=items,
+            )
+
+        return self._do(approve)
+
+    @extend_schema(responses={200: ExchangeOptionSerializer(many=True)})
+    @action(detail=True, methods=["get"], url_path="exchange-options", pagination_class=None)
+    def exchange_options(self, request: Request, pk: str | None = None) -> Response:
+        rows = exchanges.exchange_options(self.get_object().order)
+        return Response(ExchangeOptionSerializer(rows, many=True).data)
+
+    @extend_schema(request=CancelExchangeSerializer, responses={200: ReturnSerializer})
+    @action(detail=True, methods=["post"], url_path="cancel-exchange")
+    def cancel_exchange(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(exchanges.cancel_exchange, str(request.data.get("reason") or ""))
 
     @extend_schema(request=ReturnDecisionSerializer, responses={200: ReturnSerializer})
     @action(detail=True, methods=["post"])
@@ -1483,6 +1620,7 @@ class CheckoutSettingsSerializer(serializers.Serializer):
     )
     return_window_days = serializers.IntegerField()
     allow_guest_checkout = serializers.BooleanField()
+    allow_exchanges = serializers.BooleanField()
     guest_cod_limit = serializers.DecimalField(max_digits=12, decimal_places=2)
     payment_link_hours = serializers.IntegerField()
     balance_due = serializers.ChoiceField(choices=["before_dispatch", "on_delivery"])
@@ -1495,6 +1633,7 @@ class CheckoutSettingsWriteSerializer(serializers.Serializer):
     )
     return_window_days = serializers.IntegerField(required=False)
     allow_guest_checkout = serializers.BooleanField(required=False)
+    allow_exchanges = serializers.BooleanField(required=False)
     guest_cod_limit = serializers.CharField(required=False)
     payment_link_hours = serializers.IntegerField(required=False)
     balance_due = serializers.ChoiceField(
