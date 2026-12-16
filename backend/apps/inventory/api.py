@@ -1220,10 +1220,14 @@ class CountSheetViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Tenant
     def get_queryset(self):  # type: ignore[no-untyped-def]
         from django.db.models import Count, Q
 
-        qs = CountSheet.objects.select_related("location", "category", "applied_count").annotate(
-            line_count=Count("lines"),
-            counted_count=Count("lines", filter=Q(lines__counted__isnull=False)),
-        ).order_by("-created_at")
+        qs = (
+            CountSheet.objects.select_related("location", "category", "applied_count")
+            .annotate(
+                line_count=Count("lines"),
+                counted_count=Count("lines", filter=Q(lines__counted__isnull=False)),
+            )
+            .order_by("-created_at")
+        )
         st = self.request.query_params.get("status")
         return qs.filter(status=st) if st in CountSheet.Status.values else qs
 
