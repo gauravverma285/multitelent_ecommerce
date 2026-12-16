@@ -275,6 +275,8 @@ export const accountOrdersRetrieveResponseDiscountTotalRegExp = new RegExp('^-?\
 export const accountOrdersRetrieveResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersRetrieveResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersRetrieveResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -311,6 +313,8 @@ export const AccountOrdersRetrieveResponse = zod.object({
   "coupon_code": zod.string(),
   "shipping_total": zod.stringFormat('decimal', accountOrdersRetrieveResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', accountOrdersRetrieveResponseRefundedTotalRegExp),
+  "cancelled_total": zod.stringFormat('decimal', accountOrdersRetrieveResponseCancelledTotalRegExp),
+  "amount_due": zod.stringFormat('decimal', accountOrdersRetrieveResponseAmountDueRegExp),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -338,6 +342,7 @@ export const AccountOrdersRetrieveResponse = zod.object({
   "discount_amount": zod.stringFormat('decimal', accountOrdersRetrieveResponseLinesItemDiscountAmountRegExp),
   "shipped_quantity": zod.int(),
   "returned_quantity": zod.int(),
+  "cancelled_quantity": zod.int(),
   "customization": zod.array(zod.object({
   "label": zod.string(),
   "value": zod.string()
@@ -423,6 +428,8 @@ export const accountOrdersCancelCreateResponseDiscountTotalRegExp = new RegExp('
 export const accountOrdersCancelCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersCancelCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersCancelCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -459,6 +466,8 @@ export const AccountOrdersCancelCreateResponse = zod.object({
   "coupon_code": zod.string(),
   "shipping_total": zod.stringFormat('decimal', accountOrdersCancelCreateResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', accountOrdersCancelCreateResponseRefundedTotalRegExp),
+  "cancelled_total": zod.stringFormat('decimal', accountOrdersCancelCreateResponseCancelledTotalRegExp),
+  "amount_due": zod.stringFormat('decimal', accountOrdersCancelCreateResponseAmountDueRegExp),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -486,6 +495,7 @@ export const AccountOrdersCancelCreateResponse = zod.object({
   "discount_amount": zod.stringFormat('decimal', accountOrdersCancelCreateResponseLinesItemDiscountAmountRegExp),
   "shipped_quantity": zod.int(),
   "returned_quantity": zod.int(),
+  "cancelled_quantity": zod.int(),
   "customization": zod.array(zod.object({
   "label": zod.string(),
   "value": zod.string()
@@ -615,6 +625,8 @@ export const accountOrdersReturnsCreateResponseDiscountTotalRegExp = new RegExp(
 export const accountOrdersReturnsCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersReturnsCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersReturnsCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -651,6 +663,8 @@ export const AccountOrdersReturnsCreateResponse = zod.object({
   "coupon_code": zod.string(),
   "shipping_total": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseRefundedTotalRegExp),
+  "cancelled_total": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseCancelledTotalRegExp),
+  "amount_due": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseAmountDueRegExp),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -678,6 +692,7 @@ export const AccountOrdersReturnsCreateResponse = zod.object({
   "discount_amount": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseLinesItemDiscountAmountRegExp),
   "shipped_quantity": zod.int(),
   "returned_quantity": zod.int(),
+  "cancelled_quantity": zod.int(),
   "customization": zod.array(zod.object({
   "label": zod.string(),
   "value": zod.string()
@@ -790,6 +805,8 @@ export const accountOrdersVerifyPaymentCreateResponseDiscountTotalRegExp = new R
 export const accountOrdersVerifyPaymentCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersVerifyPaymentCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersVerifyPaymentCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -826,6 +843,8 @@ export const AccountOrdersVerifyPaymentCreateResponse = zod.object({
   "coupon_code": zod.string(),
   "shipping_total": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseRefundedTotalRegExp),
+  "cancelled_total": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseCancelledTotalRegExp),
+  "amount_due": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseAmountDueRegExp),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -853,6 +872,7 @@ export const AccountOrdersVerifyPaymentCreateResponse = zod.object({
   "discount_amount": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseLinesItemDiscountAmountRegExp),
   "shipped_quantity": zod.int(),
   "returned_quantity": zod.int(),
+  "cancelled_quantity": zod.int(),
   "customization": zod.array(zod.object({
   "label": zod.string(),
   "value": zod.string()
@@ -1871,6 +1891,8 @@ export const checkoutCreateResponseOrderDiscountTotalRegExp = new RegExp('^-?\\d
 export const checkoutCreateResponseOrderShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const checkoutCreateResponseOrderCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const checkoutCreateResponseOrderAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -1908,6 +1930,8 @@ export const CheckoutCreateResponse = zod.object({
   "coupon_code": zod.string(),
   "shipping_total": zod.stringFormat('decimal', checkoutCreateResponseOrderShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', checkoutCreateResponseOrderRefundedTotalRegExp),
+  "cancelled_total": zod.stringFormat('decimal', checkoutCreateResponseOrderCancelledTotalRegExp),
+  "amount_due": zod.stringFormat('decimal', checkoutCreateResponseOrderAmountDueRegExp),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -1935,6 +1959,7 @@ export const CheckoutCreateResponse = zod.object({
   "discount_amount": zod.stringFormat('decimal', checkoutCreateResponseOrderLinesItemDiscountAmountRegExp),
   "shipped_quantity": zod.int(),
   "returned_quantity": zod.int(),
+  "cancelled_quantity": zod.int(),
   "customization": zod.array(zod.object({
   "label": zod.string(),
   "value": zod.string()
@@ -2048,6 +2073,8 @@ export const checkoutGuestCreateResponseOrderDiscountTotalRegExp = new RegExp('^
 export const checkoutGuestCreateResponseOrderShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const checkoutGuestCreateResponseOrderCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const checkoutGuestCreateResponseOrderAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -2085,6 +2112,8 @@ export const CheckoutGuestCreateResponse = zod.object({
   "coupon_code": zod.string(),
   "shipping_total": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderRefundedTotalRegExp),
+  "cancelled_total": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderCancelledTotalRegExp),
+  "amount_due": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderAmountDueRegExp),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -2112,6 +2141,7 @@ export const CheckoutGuestCreateResponse = zod.object({
   "discount_amount": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderLinesItemDiscountAmountRegExp),
   "shipped_quantity": zod.int(),
   "returned_quantity": zod.int(),
+  "cancelled_quantity": zod.int(),
   "customization": zod.array(zod.object({
   "label": zod.string(),
   "value": zod.string()
@@ -2241,6 +2271,8 @@ export const guestOrdersRetrieveResponseDiscountTotalRegExp = new RegExp('^-?\\d
 export const guestOrdersRetrieveResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const guestOrdersRetrieveResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const guestOrdersRetrieveResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -2277,6 +2309,8 @@ export const GuestOrdersRetrieveResponse = zod.object({
   "coupon_code": zod.string(),
   "shipping_total": zod.stringFormat('decimal', guestOrdersRetrieveResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', guestOrdersRetrieveResponseRefundedTotalRegExp),
+  "cancelled_total": zod.stringFormat('decimal', guestOrdersRetrieveResponseCancelledTotalRegExp),
+  "amount_due": zod.stringFormat('decimal', guestOrdersRetrieveResponseAmountDueRegExp),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -2304,6 +2338,7 @@ export const GuestOrdersRetrieveResponse = zod.object({
   "discount_amount": zod.stringFormat('decimal', guestOrdersRetrieveResponseLinesItemDiscountAmountRegExp),
   "shipped_quantity": zod.int(),
   "returned_quantity": zod.int(),
+  "cancelled_quantity": zod.int(),
   "customization": zod.array(zod.object({
   "label": zod.string(),
   "value": zod.string()
@@ -2499,6 +2534,8 @@ export const guestOrdersVerifyPaymentCreateResponseDiscountTotalRegExp = new Reg
 export const guestOrdersVerifyPaymentCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const guestOrdersVerifyPaymentCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const guestOrdersVerifyPaymentCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -2535,6 +2572,8 @@ export const GuestOrdersVerifyPaymentCreateResponse = zod.object({
   "coupon_code": zod.string(),
   "shipping_total": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseRefundedTotalRegExp),
+  "cancelled_total": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseCancelledTotalRegExp),
+  "amount_due": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseAmountDueRegExp),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -2562,6 +2601,7 @@ export const GuestOrdersVerifyPaymentCreateResponse = zod.object({
   "discount_amount": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseLinesItemDiscountAmountRegExp),
   "shipped_quantity": zod.int(),
   "returned_quantity": zod.int(),
+  "cancelled_quantity": zod.int(),
   "customization": zod.array(zod.object({
   "label": zod.string(),
   "value": zod.string()

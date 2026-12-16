@@ -1149,8 +1149,9 @@ def cancel_order(
     on_order_cancelled(order)
     if not release_only:
         for ln in order.lines.select_related("variant__product"):
-            if ln.variant is not None:
-                for variant, qty in _stock_items([(ln.variant, ln.quantity)]):
+            open_qty = ln.quantity - ln.cancelled_quantity  # cancelled units went back already
+            if ln.variant is not None and open_qty > 0:
+                for variant, qty in _stock_items([(ln.variant, open_qty)]):
                     inventory.restock(
                         order.number, variant.pk, qty, actor=actor, reason="cancelled"
                     )
@@ -1181,6 +1182,87 @@ def cancel_order(
     return order
 
 
+def cancel_seller_lines(actor: User | None, order: Order, seller_id: Any, who: str) -> Decimal:
+    """Cancel one marketplace seller's unshipped units and settle the money (Phase 12).
+
+    The stock goes back, the units are marked cancelled (never shipped, returned or paid out),
+    and their value (net of discounts, tax included: prices are tax-inclusive) is refunded to
+    the original payment, or taken off what is still to be collected on delivery. Shipping is
+    kept: the rest of the order still ships. Returns the amount. Runs inside the caller's
+    transaction.
+    """
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    amount = Decimal("0.00")
+    for ln in (
+        order.lines.select_for_update(of=("self",))
+        .select_related("variant__product")
+        .filter(seller_id=seller_id)
+    ):
+        qty = ln.to_ship if ln.requires_shipping else ln.quantity - ln.cancelled_quantity
+        if qty <= 0:
+            continue
+        share = (ln.net_total * qty / ln.quantity).quantize(Decimal("0.01"))
+        amount += share
+        if ln.variant is not None:
+            for variant, units in _stock_items([(ln.variant, qty)]):
+                inventory.restock(order.number, variant.pk, units, actor=actor, reason="cancelled")
+        ln.cancelled_quantity += qty
+        ln.save(update_fields=["cancelled_quantity", "updated_at"])
+    if amount <= 0:
+        return amount
+    amount = min(amount, order.amount_due)
+    order.cancelled_total += amount
+    order.save(update_fields=["cancelled_total", "updated_at"])
+    paid = order.payments.filter(
+        status__in=[
+            Payment.Status.PAID,
+            Payment.Status.PARTIALLY_REFUNDED,
+            Payment.Status.COLLECTED,
+        ]
+    ).first()
+    cod = order.payments.filter(status=Payment.Status.PENDING_COD).first()
+    if paid is not None:
+        _refund(order, paid, amount, f"Items cancelled: {who} could not fulfil them.", actor)
+        how = "refunded to your original payment"
+    elif cod is not None:
+        cod.amount = max(Decimal("0.00"), cod.amount - amount)
+        cod.save(update_fields=["amount", "updated_at"])
+        how = f"taken off the amount to pay on delivery (now {order.currency} {cod.amount})"
+    else:
+        how = "not charged"
+    _event(
+        order,
+        OrderEvent.Kind.STATUS,
+        f"Items from {who} were cancelled: {order.currency} {amount} {how}.",
+        actor=actor,
+    )
+    audit.record(
+        "orders.seller_lines_cancelled",
+        actor=actor,
+        target=order,
+        changes={"seller": str(seller_id), "amount": str(amount)},
+    )
+    left = order.lines.filter(
+        requires_shipping=True, shipped_quantity__lt=F("quantity") - F("cancelled_quantity")
+    ).exists()
+    if order.status == S.PARTIALLY_FULFILLED and not left:
+        # The other sellers already shipped everything that is left.
+        if order.shipments.exclude(status=Shipment.Status.DELIVERED).exists():
+            order.status = S.SHIPPED
+            order.save(update_fields=["status", "updated_at"])
+            _event(
+                order,
+                OrderEvent.Kind.STATUS,
+                "Everything left in the order has shipped.",
+                actor=actor,
+                from_status=S.PARTIALLY_FULFILLED,
+                to_status=S.SHIPPED,
+            )
+        else:
+            _deliver(actor, order, all_shipments=False)
+    return amount
+
+
 @transaction.atomic
 def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment:
     order = Order.objects.select_for_update().get(pk=order.pk)
@@ -1191,11 +1273,7 @@ def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment
     }
     raw = data.get("lines")
     todo: dict[str, int] = (
-        {
-            k: ln.quantity - ln.shipped_quantity
-            for k, ln in lines.items()
-            if ln.quantity > ln.shipped_quantity
-        }
+        {k: ln.to_ship for k, ln in lines.items() if ln.to_ship > 0}
         if not raw
         else raw
         if isinstance(raw, dict)
@@ -1206,8 +1284,8 @@ def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment
         ln = lines.get(str(k))
         if ln is None:
             errors[f"lines.{k}"] = "Not a shippable line of this order."
-        elif not isinstance(q, int) or not 0 <= q <= ln.quantity - ln.shipped_quantity:
-            errors[f"lines.{k}"] = f"Between 0 and {ln.quantity - ln.shipped_quantity}."
+        elif not isinstance(q, int) or not 0 <= q <= ln.to_ship:
+            errors[f"lines.{k}"] = f"Between 0 and {ln.to_ship}."
     todo = {k: q for k, q in todo.items() if isinstance(q, int) and q > 0}
     if not errors and not todo:
         errors["lines"] = "Nothing left to ship."
@@ -1237,7 +1315,7 @@ def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment
         ShipmentLine.objects.create(shipment=shipment, order_line=ln, quantity=q)
         ln.shipped_quantity += q
         ln.save(update_fields=["shipped_quantity", "updated_at"])
-    complete = all(ln.shipped_quantity == ln.quantity for ln in lines.values())
+    complete = all(ln.to_ship == 0 for ln in lines.values())
     previous = order.status
     order.status = S.SHIPPED if complete else S.PARTIALLY_FULFILLED
     order.save(update_fields=["status", "updated_at"])
@@ -1277,7 +1355,7 @@ def update_shipment(actor: User, shipment: Shipment, status: str) -> Shipment:
         actor=actor,
     )
     fully_shipped = not order.lines.filter(
-        requires_shipping=True, shipped_quantity__lt=F("quantity")
+        requires_shipping=True, shipped_quantity__lt=F("quantity") - F("cancelled_quantity")
     ).exists()
     if (
         status == Shipment.Status.DELIVERED
@@ -1426,7 +1504,7 @@ def _returnable(order: Order) -> dict[str, int]:
     ):
         pending[str(rl.order_line_id)] += rl.quantity
     return {
-        str(ln.pk): ln.quantity - ln.returned_quantity - pending[str(ln.pk)]
+        str(ln.pk): ln.quantity - ln.cancelled_quantity - ln.returned_quantity - pending[str(ln.pk)]
         for ln in order.lines.filter(requires_shipping=True)
     }
 
@@ -1517,7 +1595,9 @@ def receive_return(actor: User, rr: ReturnRequest, restock: bool = True) -> Retu
     from apps.marketplace.services import on_return_received
 
     on_return_received(rr)
-    if not order.lines.filter(requires_shipping=True, returned_quantity__lt=F("quantity")).exists():
+    if not order.lines.filter(
+        requires_shipping=True, returned_quantity__lt=F("quantity") - F("cancelled_quantity")
+    ).exists():
         previous = order.status
         order.status = S.RETURNED
         order.save(update_fields=["status", "updated_at"])

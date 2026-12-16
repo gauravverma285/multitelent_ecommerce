@@ -124,6 +124,9 @@ class Order(TenantOwnedModel):
     coupon_code = models.CharField(max_length=40, blank=True)
     total = models.DecimalField(max_digits=12, decimal_places=2)
     refunded_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    # Value of lines cancelled after the order was placed (Phase 12: a marketplace seller
+    # rejected their items). ``total`` stays as placed; ``amount_due`` is what is still owed.
+    cancelled_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     shipping_address = models.JSONField()
     billing_address = models.JSONField()
     customer_note = models.CharField(max_length=500, blank=True)
@@ -165,6 +168,10 @@ class Order(TenantOwnedModel):
                 condition=Q(refunded_total__gte=0) & Q(refunded_total__lte=F("total")),
                 name="order_refund_within_total",
             ),
+            models.CheckConstraint(
+                condition=Q(cancelled_total__gte=0) & Q(cancelled_total__lte=F("total")),
+                name="order_cancelled_within_total",
+            ),
         ]
         indexes = [
             models.Index(fields=["tenant", "status", "-created_at"]),
@@ -174,6 +181,11 @@ class Order(TenantOwnedModel):
 
     def __str__(self) -> str:
         return self.number
+
+    @property
+    def amount_due(self):  # type: ignore[no-untyped-def]
+        """The order's value after cancelled lines (what is charged or collected)."""
+        return self.total - self.cancelled_total
 
 
 class OrderLine(TenantOwnedModel):
@@ -193,6 +205,8 @@ class OrderLine(TenantOwnedModel):
     discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # Phase 10
     shipped_quantity = models.PositiveSmallIntegerField(default=0)
     returned_quantity = models.PositiveSmallIntegerField(default=0)
+    # Units cancelled after placing (Phase 12: the seller rejected them); never shipped.
+    cancelled_quantity = models.PositiveSmallIntegerField(default=0)
     customization = models.JSONField(default=list, blank=True)  # [{"label":..., "value":...}]
     is_downloadable = models.BooleanField(default=False)
     requires_shipping = models.BooleanField(default=True)  # physical goods only
@@ -216,6 +230,10 @@ class OrderLine(TenantOwnedModel):
         """What the customer paid for this line (after its share of the discount)."""
         return self.line_total - self.discount_amount
 
+    @property
+    def to_ship(self) -> int:
+        return self.quantity - self.cancelled_quantity - self.shipped_quantity
+
     class Meta:
         db_table = "orders_order_line"
         ordering = ["position"]
@@ -224,7 +242,8 @@ class OrderLine(TenantOwnedModel):
                 condition=Q(quantity__gte=1), name="order_line_quantity_positive"
             ),
             models.CheckConstraint(
-                condition=Q(shipped_quantity__lte=F("quantity")), name="order_line_not_over_shipped"
+                condition=Q(shipped_quantity__lte=F("quantity") - F("cancelled_quantity")),
+                name="order_line_not_over_shipped",
             ),
             models.CheckConstraint(
                 condition=Q(returned_quantity__lte=F("quantity")),

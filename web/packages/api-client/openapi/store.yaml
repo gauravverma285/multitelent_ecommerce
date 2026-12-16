@@ -2161,6 +2161,14 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cancelled_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        amount_due:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
         phone:
           type: string
         shipping_address:
@@ -2242,10 +2250,12 @@ components:
             $ref: '#/components/schemas/CustomerSellerOrder'
           readOnly: true
       required:
+      - amount_due
       - billing_address
       - buyer_gstin
       - can_cancel
       - can_return
+      - cancelled_total
       - channel
       - coupon_code
       - created_at
@@ -2338,6 +2348,8 @@ components:
           type: integer
         returned_quantity:
           type: integer
+        cancelled_quantity:
+          type: integer
         customization:
           type: array
           items:
@@ -2370,6 +2382,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
       required:
+      - cancelled_quantity
       - cgst
       - customization
       - discount_amount

@@ -157,7 +157,7 @@ export function OrderScreen({ id }: { id: string }) {
   const edit = can(me.permissions, "orders.order.edit");
   const a = o.shipping_address as Record<string, string>;
   const err = status.error ?? cancel.error ?? shipStatus.error;
-  const shippable = o.lines.filter((l) => l.requires_shipping && l.shipped_quantity < l.quantity);
+  const shippable = o.lines.filter((l) => l.requires_shipping && l.shipped_quantity < l.quantity - l.cancelled_quantity);
   return (
     <div className="grid gap-6">
       <OrdersNav />
@@ -189,13 +189,13 @@ export function OrderScreen({ id }: { id: string }) {
             <CardHeader><CardTitle className="text-base">Items</CardTitle></CardHeader>
             <CardContent>
               <Table aria-label="Order items">
-                <THead><tr><TH>Item</TH><TH className="text-right">Qty</TH><TH className="text-right">Shipped</TH><TH className="text-right">Returned</TH><TH className="text-right">Total</TH></tr></THead>
+                <THead><tr><TH>Item</TH><TH className="text-right">Qty</TH><TH className="text-right">Shipped</TH><TH className="text-right">Returned</TH><TH className="text-right">Cancelled</TH><TH className="text-right">Total</TH></tr></THead>
                 <tbody>
                   {o.lines.map((l) => (
                     <tr key={l.id}>
                       <TD>{l.product_name}{l.variant_label ? ` (${l.variant_label})` : ""}<span className="block text-xs text-muted-foreground">{l.sku}{l.requires_shipping ? "" : " · no shipping"}</span>
                         {l.customization.map((c) => <span key={c.label} className="block text-xs">{c.label}: {c.value}</span>)}</TD>
-                      <TD className="text-right">{l.quantity}</TD><TD className="text-right">{l.shipped_quantity}</TD><TD className="text-right">{l.returned_quantity}</TD>
+                      <TD className="text-right">{l.quantity}</TD><TD className="text-right">{l.shipped_quantity}</TD><TD className="text-right">{l.returned_quantity}</TD><TD className="text-right">{l.cancelled_quantity}</TD>
                       <TD className="text-right">{money(l.line_total, o.currency)}</TD>
                     </tr>
                   ))}
@@ -206,6 +206,8 @@ export function OrderScreen({ id }: { id: string }) {
                 <div className="flex justify-between"><span>Shipping</span><span>{money(o.shipping_total, o.currency)}</span></div>
                 <div className="flex justify-between font-semibold"><span>Total</span><span>{money(o.total, o.currency)}</span></div>
                 {o.seller_gstin ? <div className="flex justify-between text-muted-foreground"><span>Includes GST</span><span>{money(o.tax_total, o.currency)}</span></div> : null}
+                {Number(o.cancelled_total) ? <div className="flex justify-between"><span>Cancelled items</span><span>−{money(o.cancelled_total, o.currency)}</span></div> : null}
+                {Number(o.cancelled_total) ? <div className="flex justify-between font-semibold"><span>Amount due</span><span>{money(o.amount_due, o.currency)}</span></div> : null}
                 {Number(o.refunded_total) ? <div className="flex justify-between"><span>Refunded</span><span>{money(o.refunded_total, o.currency)}</span></div> : null}
               </div>
               {o.seller_gstin ? (
@@ -272,8 +274,9 @@ export function OrderScreen({ id }: { id: string }) {
 }
 
 function ShipForm({ order, onDone }: { order: adminApi.AdminOrderDetail; onDone: (o: adminApi.AdminOrderDetail) => void }) {
-  const open = order.lines.filter((l) => l.requires_shipping && l.shipped_quantity < l.quantity);
-  const [qty, setQty] = useState<Record<string, number>>(Object.fromEntries(open.map((l) => [l.id, l.quantity - l.shipped_quantity])));
+  const left = (l: (typeof order.lines)[number]) => l.quantity - l.cancelled_quantity - l.shipped_quantity;
+  const open = order.lines.filter((l) => l.requires_shipping && left(l) > 0);
+  const [qty, setQty] = useState<Record<string, number>>(Object.fromEntries(open.map((l) => [l.id, left(l)])));
   const [carrier, setCarrier] = useState("");
   const [tracking, setTracking] = useState("");
   const [url, setUrl] = useState("");
@@ -290,7 +293,7 @@ function ShipForm({ order, onDone }: { order: adminApi.AdminOrderDetail; onDone:
           {open.map((l) => (
             <label key={l.id} className="flex items-center justify-between gap-3 text-sm">
               <span>{l.product_name}{l.variant_label ? ` (${l.variant_label})` : ""}</span>
-              <Input type="number" min={0} max={l.quantity - l.shipped_quantity} className="w-24" aria-label={`Ship quantity of ${l.sku}`}
+              <Input type="number" min={0} max={left(l)} className="w-24" aria-label={`Ship quantity of ${l.sku}`}
                 value={qty[l.id] ?? 0} onChange={(e) => setQty((s) => ({ ...s, [l.id]: Number(e.target.value) }))} />
             </label>
           ))}

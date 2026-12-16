@@ -133,6 +133,7 @@ export function OrderView({ number, guestKey }: { number: string; guestKey?: str
                 {ln.variant_label ? ` (${ln.variant_label})` : ""}
                 {ln.customization.map((c) => <span key={c.label} className="block text-xs">{c.label}: {c.value}</span>)}
                 {ln.returned_quantity ? <span className="block text-xs">Returned: {ln.returned_quantity}</span> : null}
+                {ln.cancelled_quantity ? <span className="block text-xs">Cancelled: {ln.cancelled_quantity}</span> : null}
               </span>
               <span>{formatMoney(ln.line_total, currency)}</span>
             </li>
@@ -144,6 +145,7 @@ export function OrderView({ number, guestKey }: { number: string; guestKey?: str
           <div className="flex justify-between"><span>Shipping</span><span>{Number(o.shipping_total) ? formatMoney(o.shipping_total, currency) : "Free"}</span></div>
           <div className="flex justify-between font-semibold"><span>Total</span><span>{formatMoney(o.total, currency)}</span></div>
           {o.seller_gstin ? <div className="flex justify-between text-muted-foreground"><span>Includes GST</span><span>{formatMoney(o.tax_total, currency)}</span></div> : null}
+          {Number(o.cancelled_total) ? <div className="flex justify-between"><span>Cancelled items</span><span>−{formatMoney(o.cancelled_total, currency)}</span></div> : null}
           {Number(o.refunded_total) ? <div className="flex justify-between text-green-700"><span>Refunded</span><span>{formatMoney(o.refunded_total, currency)}</span></div> : null}
         </div>
       </section>
@@ -183,7 +185,8 @@ export function OrderView({ number, guestKey }: { number: string; guestKey?: str
 }
 
 function ReturnForm({ order, onDone }: { order: storeApi.OrderDetail; onDone: (o: storeApi.OrderDetail | null) => void }) {
-  const shippable = order.lines.filter((l) => l.requires_shipping && l.quantity > l.returned_quantity);
+  const returnable = (l: storeApi.OrderDetail["lines"][number]) => l.quantity - l.cancelled_quantity - l.returned_quantity;
+  const shippable = order.lines.filter((l) => l.requires_shipping && returnable(l) > 0);
   const [qty, setQty] = useState<Record<string, number>>({});
   const [reason, setReason] = useState("damaged");
   const [note, setNote] = useState("");
@@ -201,7 +204,7 @@ function ReturnForm({ order, onDone }: { order: storeApi.OrderDetail; onDone: (o
         <label key={l.id} className="flex items-center justify-between gap-3">
           <span>{l.product_name}{l.variant_label ? ` (${l.variant_label})` : ""}</span>
           <select aria-label={`Return quantity of ${l.product_name}`} value={qty[l.id] ?? 0} onChange={(e) => setQty((s) => ({ ...s, [l.id]: Number(e.target.value) }))} className="rounded-md border border-border px-2 py-1">
-            {Array.from({ length: l.quantity - l.returned_quantity + 1 }, (_, i) => <option key={i} value={i}>{i}</option>)}
+            {Array.from({ length: returnable(l) + 1 }, (_, i) => <option key={i} value={i}>{i}</option>)}
           </select>
         </label>
       ))}

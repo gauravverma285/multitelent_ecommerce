@@ -561,16 +561,15 @@ def reject(seller: Seller, so: SellerOrder, reason: str) -> SellerOrder:
 
     so.status, so.reject_reason = SellerOrder.Status.REJECTED, reason[:300]
     so.save(update_fields=["status", "reject_reason", "updated_at"])
-    if not order.lines.exclude(seller=seller).exists():
-        # The whole order belongs to this seller: cancel it (restock + refund if paid).
+    others_open = any(
+        ln.quantity > ln.cancelled_quantity for ln in order.lines.exclude(seller=seller)
+    )
+    if not others_open:
+        # Nothing else left in the order: cancel it (restock + refund if paid).
         orders.cancel_order(seller.user, order, f"The seller could not fulfil it: {reason}"[:200])
     else:
-        orders._event(
-            order,
-            "status",
-            f"{seller.display_name} could not fulfil their items. The store will "
-            "contact you about a refund for them.",
-        )
+        # Phase 12: refund this seller's items automatically; the rest of the order goes on.
+        orders.cancel_seller_lines(seller.user, order, seller.pk, seller.display_name)
         orders._event(
             order,
             "note",

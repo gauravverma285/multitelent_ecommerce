@@ -63,6 +63,7 @@ export interface OrderLine {
   discount_amount: string;
   shipped_quantity: number;
   returned_quantity: number;
+  cancelled_quantity: number;
   customization: CartCustomization[];
   is_downloadable: boolean;
   requires_shipping: boolean;
@@ -184,6 +185,10 @@ export interface AdminOrderDetail {
   shipping_total: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   refunded_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  cancelled_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  amount_due: string;
   phone: string;
   shipping_address: AdminOrderDetailShippingAddress;
   billing_address: AdminOrderDetailBillingAddress;
