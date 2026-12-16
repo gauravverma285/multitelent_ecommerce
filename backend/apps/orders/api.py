@@ -19,7 +19,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from apps.accounts.api.base import StoreAPIView, TenantAdminAPIView, TenantAdminModelViewSet
 from apps.catalog.models import Product
 from apps.customers.api import StoreViewSet
-from apps.orders import services
+from apps.orders import manual, services
 from apps.orders.documents import invoice_pdf, packing_slip_pdf
 from apps.orders.models import Order, ReturnRequest, Review, Shipment
 from apps.payments import services as payments
@@ -1011,6 +1011,46 @@ class BulkStatusResultSerializer(serializers.Serializer):
     skipped = serializers.ListField(child=serializers.DictField())
 
 
+class ManualOrderLineSerializer(serializers.Serializer):
+    variant = serializers.UUIDField()
+    quantity = serializers.IntegerField(min_value=1)
+    customization = serializers.DictField(child=serializers.CharField(), required=False)
+
+
+class ManualItemSerializer(serializers.Serializer):
+    variant = serializers.UUIDField()
+    product = serializers.CharField()
+    label = serializers.CharField()
+    sku = serializers.CharField()
+    price = serializers.DecimalField(max_digits=12, decimal_places=2)
+    available = serializers.IntegerField(
+        allow_null=True, help_text="Sellable online; null when stock is not tracked."
+    )
+
+
+class ManualQuoteSerializer(serializers.Serializer):
+    lines = ManualOrderLineSerializer(many=True)
+    coupon_code = serializers.CharField(required=False, allow_blank=True)
+    address = CheckoutAddressSerializer(required=False)
+
+
+class ManualOrderSerializer(ManualQuoteSerializer):
+    email = serializers.EmailField(
+        help_text="The customer's email. Their account is used if they have one in this store."
+    )
+    payment_method = serializers.ChoiceField(
+        choices=[
+            ("cod", "Cash on delivery"),
+            ("razorpay", "Payment link (online)"),
+            ("offline", "Paid offline"),
+        ]
+    )
+    offline_method = serializers.CharField(required=False, allow_blank=True, max_length=40)
+    offline_reference = serializers.CharField(required=False, allow_blank=True, max_length=64)
+    note = serializers.CharField(required=False, allow_blank=True)
+    buyer_gstin = serializers.CharField(required=False, allow_blank=True, max_length=20)
+
+
 class AdminOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, TenantAdminModelViewSet):
     pagination_class = SmallPagePagination
     action_permissions: ClassVar[dict[str, str]] = {
@@ -1025,6 +1065,9 @@ class AdminOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Tenant
         "note": "orders.order.edit",
         "bulk_status": "orders.order.edit",
         "refund": "orders.order.refund",
+        "create_manual": "orders.order.create",
+        "quote_manual": "orders.order.create",
+        "manual_items": "orders.order.create",
     }
 
     def get_queryset(self):  # type: ignore[no-untyped-def]
@@ -1061,7 +1104,7 @@ class AdminOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Tenant
         parameters=[
             OpenApiParameter("status", OpenApiTypes.STR),
             OpenApiParameter("payment_status", OpenApiTypes.STR),
-            OpenApiParameter("channel", OpenApiTypes.STR, description="online or pos"),
+            OpenApiParameter("channel", OpenApiTypes.STR, description="online, pos or manual"),
             OpenApiParameter("q", OpenApiTypes.STR),
             OpenApiParameter("page", OpenApiTypes.INT),
         ],
@@ -1144,6 +1187,39 @@ class AdminOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Tenant
         resp = self._detail(order)
         resp.status_code = 201
         return resp
+
+    @extend_schema(request=ManualOrderSerializer, responses={201: AdminOrderDetailSerializer})
+    @action(detail=False, methods=["post"], url_path="manual")
+    def create_manual(self, request: Request) -> Response:
+        """Phase 12: create an order for a customer (COD, payment link or paid offline)."""
+        ManualOrderSerializer(data=request.data).is_valid(raise_exception=True)
+        try:
+            order = manual.create(request.user, _body(request))
+        except (services.OrderError, payments.PaymentError) as exc:
+            _raise(exc)
+        resp = self._detail(order)
+        resp.status_code = 201
+        return resp
+
+    @extend_schema(
+        parameters=[OpenApiParameter("q", OpenApiTypes.STR, description="Name, SKU or barcode")],
+        responses={200: ManualItemSerializer(many=True)},
+    )
+    @action(detail=False, methods=["get"], url_path="manual/items", pagination_class=None)
+    def manual_items(self, request: Request) -> Response:
+        rows = manual.search_items(str(request.query_params.get("q") or ""))
+        return Response(ManualItemSerializer(rows, many=True).data)
+
+    @extend_schema(request=ManualQuoteSerializer, responses={200: CartSerializer})
+    @action(detail=False, methods=["post"], url_path="manual/quote")
+    def quote_manual(self, request: Request) -> Response:
+        """Live prices, discounts, shipping and stock problems for the new-order form."""
+        ManualQuoteSerializer(data=request.data).is_valid(raise_exception=True)
+        try:
+            body = manual.quote(_body(request))
+        except services.OrderError as exc:
+            _raise(exc)
+        return Response(CartSerializer(body).data)
 
     @extend_schema(request=RefundWriteSerializer, responses={200: AdminOrderDetailSerializer})
     @action(detail=True, methods=["post"])
@@ -1333,6 +1409,7 @@ class CheckoutSettingsSerializer(serializers.Serializer):
     return_window_days = serializers.IntegerField()
     allow_guest_checkout = serializers.BooleanField()
     guest_cod_limit = serializers.DecimalField(max_digits=12, decimal_places=2)
+    payment_link_hours = serializers.IntegerField()
 
 
 class CheckoutSettingsWriteSerializer(serializers.Serializer):
@@ -1343,6 +1420,7 @@ class CheckoutSettingsWriteSerializer(serializers.Serializer):
     return_window_days = serializers.IntegerField(required=False)
     allow_guest_checkout = serializers.BooleanField(required=False)
     guest_cod_limit = serializers.CharField(required=False)
+    payment_link_hours = serializers.IntegerField(required=False)
 
 
 class CheckoutSettingsView(TenantAdminAPIView):

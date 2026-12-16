@@ -5478,7 +5478,7 @@ export const ModulesPartialUpdateResponse = zod.array(ModulesPartialUpdateRespon
 
 
 export const OrdersListQueryParams = zod.object({
-  "channel": zod.string().optional().describe('online or pos'),
+  "channel": zod.string().optional().describe('online, pos or manual'),
   "page": zod.int().optional(),
   "page_size": zod.int().optional().describe('Number of results to return per page.'),
   "payment_status": zod.string().optional(),
@@ -6677,6 +6677,298 @@ export const OrdersBulkStatusCreateResponse = zod.object({
 })
 
 
+/**
+ * Phase 12: create an order for a customer (COD, payment link or paid offline).
+ */
+export const ordersManualCreateBodyLinesItemQuantityMin = 1;
+
+export const ordersManualCreateBodyLinesItemCustomizationMinOne = 1;
+
+export const ordersManualCreateBodyEmailMin = 1;
+
+export const ordersManualCreateBodyOfflineMethodMax = 40;
+
+export const ordersManualCreateBodyOfflineReferenceMax = 64;
+
+export const ordersManualCreateBodyBuyerGstinMax = 20;
+
+
+
+export const OrdersManualCreateBody = zod.object({
+  "lines": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int().min(ordersManualCreateBodyLinesItemQuantityMin),
+  "customization": zod.record(zod.string(), zod.string().min(ordersManualCreateBodyLinesItemCustomizationMinOne)).optional()
+})),
+  "coupon_code": zod.string().optional(),
+  "address": zod.object({
+  "full_name": zod.string().optional(),
+  "phone": zod.string().optional(),
+  "line1": zod.string().optional(),
+  "line2": zod.string().optional(),
+  "landmark": zod.string().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "postal_code": zod.string().optional(),
+  "country": zod.string().optional()
+}).optional(),
+  "email": zod.email().min(ordersManualCreateBodyEmailMin).describe('The customer\'s email. Their account is used if they have one in this store.'),
+  "payment_method": zod.enum(['cod', 'razorpay', 'offline']).describe('* `cod` - Cash on delivery\n* `razorpay` - Payment link (online)\n* `offline` - Paid offline'),
+  "offline_method": zod.string().max(ordersManualCreateBodyOfflineMethodMax).optional(),
+  "offline_reference": zod.string().max(ordersManualCreateBodyOfflineReferenceMax).optional(),
+  "note": zod.string().optional(),
+  "buyer_gstin": zod.string().max(ordersManualCreateBodyBuyerGstinMax).optional()
+})
+
+export const ordersManualCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseLinesItemDiscountAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseLinesItemGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseLinesItemTaxableValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseLinesItemCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseLinesItemSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseLinesItemIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersManualCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "channel": zod.string(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "payment_method": zod.string(),
+  "payment_status": zod.string(),
+  "total": zod.stringFormat('decimal', ordersManualCreateResponseTotalRegExp),
+  "currency": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "item_count": zod.int(),
+  "email": zod.string(),
+  "customer_name": zod.string(),
+  "is_guest": zod.boolean(),
+  "payment_status_label": zod.string(),
+  "subtotal": zod.stringFormat('decimal', ordersManualCreateResponseSubtotalRegExp),
+  "discount_total": zod.stringFormat('decimal', ordersManualCreateResponseDiscountTotalRegExp),
+  "shipping_discount": zod.stringFormat('decimal', ordersManualCreateResponseShippingDiscountRegExp),
+  "coupon_code": zod.string(),
+  "shipping_total": zod.stringFormat('decimal', ordersManualCreateResponseShippingTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', ordersManualCreateResponseRefundedTotalRegExp),
+  "cancelled_total": zod.stringFormat('decimal', ordersManualCreateResponseCancelledTotalRegExp),
+  "amount_due": zod.stringFormat('decimal', ordersManualCreateResponseAmountDueRegExp),
+  "phone": zod.string(),
+  "shipping_address": zod.record(zod.string(), zod.unknown()),
+  "billing_address": zod.record(zod.string(), zod.unknown()),
+  "customer_note": zod.string(),
+  "reservation_expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "tax_total": zod.stringFormat('decimal', ordersManualCreateResponseTaxTotalRegExp),
+  "shipping_gst_rate": zod.stringFormat('decimal', ordersManualCreateResponseShippingGstRateRegExp).nullable(),
+  "shipping_tax": zod.stringFormat('decimal', ordersManualCreateResponseShippingTaxRegExp),
+  "place_of_supply": zod.string(),
+  "seller_gstin": zod.string(),
+  "buyer_gstin": zod.string(),
+  "invoice_number": zod.string(),
+  "invoice_date": zod.iso.date().nullable(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "product_slug": zod.string().optional(),
+  "unit_price": zod.stringFormat('decimal', ordersManualCreateResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', ordersManualCreateResponseLinesItemLineTotalRegExp),
+  "discount_amount": zod.stringFormat('decimal', ordersManualCreateResponseLinesItemDiscountAmountRegExp),
+  "shipped_quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "cancelled_quantity": zod.int(),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "is_downloadable": zod.boolean(),
+  "requires_shipping": zod.boolean(),
+  "hsn_code": zod.string(),
+  "gst_rate": zod.stringFormat('decimal', ordersManualCreateResponseLinesItemGstRateRegExp).nullable(),
+  "taxable_value": zod.stringFormat('decimal', ordersManualCreateResponseLinesItemTaxableValueRegExp),
+  "cgst": zod.stringFormat('decimal', ordersManualCreateResponseLinesItemCgstRegExp),
+  "sgst": zod.stringFormat('decimal', ordersManualCreateResponseLinesItemSgstRegExp),
+  "igst": zod.stringFormat('decimal', ordersManualCreateResponseLinesItemIgstRegExp)
+})),
+  "events": zod.array(zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.string(),
+  "message": zod.string(),
+  "is_internal": zod.boolean(),
+  "to_status": zod.string()
+})),
+  "shipments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "carrier": zod.string(),
+  "tracking_number": zod.string(),
+  "tracking_url": zod.string(),
+  "status": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "quantity": zod.int()
+}))
+})),
+  "returns": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', ordersManualCreateResponseReturnsItemRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})),
+  "downloads": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.int()
+})),
+  "can_cancel": zod.boolean(),
+  "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+})),
+  "payments": zod.array(zod.object({
+  "method": zod.string(),
+  "status": zod.string(),
+  "amount": zod.string(),
+  "refunded_amount": zod.string(),
+  "provider_payment_id": zod.string(),
+  "simulated": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const OrdersManualItemsListQueryParams = zod.object({
+  "q": zod.string().optional().describe('Name, SKU or barcode')
+})
+
+export const ordersManualItemsListResponsePriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersManualItemsListResponseItem = zod.object({
+  "variant": zod.uuid(),
+  "product": zod.string(),
+  "label": zod.string(),
+  "sku": zod.string(),
+  "price": zod.stringFormat('decimal', ordersManualItemsListResponsePriceRegExp),
+  "available": zod.int().nullable().describe('Sellable online; null when stock is not tracked.')
+})
+export const OrdersManualItemsListResponse = zod.array(OrdersManualItemsListResponseItem)
+
+
+/**
+ * Live prices, discounts, shipping and stock problems for the new-order form.
+ */
+export const ordersManualQuoteCreateBodyLinesItemQuantityMin = 1;
+
+export const ordersManualQuoteCreateBodyLinesItemCustomizationMinOne = 1;
+
+
+
+export const OrdersManualQuoteCreateBody = zod.object({
+  "lines": zod.array(zod.object({
+  "variant": zod.uuid(),
+  "quantity": zod.int().min(ordersManualQuoteCreateBodyLinesItemQuantityMin),
+  "customization": zod.record(zod.string(), zod.string().min(ordersManualQuoteCreateBodyLinesItemCustomizationMinOne)).optional()
+})),
+  "coupon_code": zod.string().optional(),
+  "address": zod.object({
+  "full_name": zod.string().optional(),
+  "phone": zod.string().optional(),
+  "line1": zod.string().optional(),
+  "line2": zod.string().optional(),
+  "landmark": zod.string().optional(),
+  "city": zod.string().optional(),
+  "state": zod.string().optional(),
+  "postal_code": zod.string().optional(),
+  "country": zod.string().optional()
+}).optional()
+})
+
+export const ordersManualQuoteCreateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualQuoteCreateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualQuoteCreateResponseLinesItemDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualQuoteCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualQuoteCreateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualQuoteCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualQuoteCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualQuoteCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersManualQuoteCreateResponse = zod.object({
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.uuid(),
+  "product_slug": zod.string(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "unit_price": zod.stringFormat('decimal', ordersManualQuoteCreateResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', ordersManualQuoteCreateResponseLinesItemLineTotalRegExp),
+  "discount": zod.stringFormat('decimal', ordersManualQuoteCreateResponseLinesItemDiscountRegExp),
+  "status": zod.enum(['ok', 'unavailable', 'out_of_stock']).describe('* `ok` - ok\n* `unavailable` - unavailable\n* `out_of_stock` - out_of_stock'),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "image_url": zod.string().nullable()
+})),
+  "subtotal": zod.stringFormat('decimal', ordersManualQuoteCreateResponseSubtotalRegExp),
+  "discount_total": zod.stringFormat('decimal', ordersManualQuoteCreateResponseDiscountTotalRegExp),
+  "shipping_discount": zod.stringFormat('decimal', ordersManualQuoteCreateResponseShippingDiscountRegExp),
+  "shipping_total": zod.stringFormat('decimal', ordersManualQuoteCreateResponseShippingTotalRegExp).describe('After any free-shipping offer.'),
+  "coupon": zod.union([zod.object({
+  "code": zod.string().describe('Empty for an automatic promotion.'),
+  "name": zod.string(),
+  "description": zod.string(),
+  "automatic": zod.boolean()
+}),zod.null()]),
+  "coupon_code": zod.string().describe('The code the shopper entered, if any.'),
+  "coupon_problem": zod.string().describe('Why the entered code does not apply.'),
+  "total": zod.stringFormat('decimal', ordersManualQuoteCreateResponseTotalRegExp),
+  "problems": zod.array(zod.object({
+  "line": zod.string(),
+  "problem": zod.string()
+})),
+  "item_count": zod.int(),
+  "cart_token": zod.string().optional().describe('Mobile clients only (X-Cart-Client: mobile).')
+})
+
+
 export const PermissionsListResponseItem = zod.object({
   "code": zod.string(),
   "module_code": zod.string(),
@@ -7243,7 +7535,8 @@ export const SettingsCheckoutRetrieveResponse = zod.object({
   "free_shipping_threshold": zod.stringFormat('decimal', settingsCheckoutRetrieveResponseFreeShippingThresholdRegExp).nullable(),
   "return_window_days": zod.int(),
   "allow_guest_checkout": zod.boolean(),
-  "guest_cod_limit": zod.stringFormat('decimal', settingsCheckoutRetrieveResponseGuestCodLimitRegExp)
+  "guest_cod_limit": zod.stringFormat('decimal', settingsCheckoutRetrieveResponseGuestCodLimitRegExp),
+  "payment_link_hours": zod.int()
 })
 
 
@@ -7258,7 +7551,8 @@ export const SettingsCheckoutPartialUpdateBody = zod.object({
   "free_shipping_threshold": zod.string().nullish(),
   "return_window_days": zod.int().optional(),
   "allow_guest_checkout": zod.boolean().optional(),
-  "guest_cod_limit": zod.string().min(settingsCheckoutPartialUpdateBodyGuestCodLimitMin).optional()
+  "guest_cod_limit": zod.string().min(settingsCheckoutPartialUpdateBodyGuestCodLimitMin).optional(),
+  "payment_link_hours": zod.int().optional()
 })
 
 export const settingsCheckoutPartialUpdateResponseShippingFeeRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
@@ -7271,7 +7565,8 @@ export const SettingsCheckoutPartialUpdateResponse = zod.object({
   "free_shipping_threshold": zod.stringFormat('decimal', settingsCheckoutPartialUpdateResponseFreeShippingThresholdRegExp).nullable(),
   "return_window_days": zod.int(),
   "allow_guest_checkout": zod.boolean(),
-  "guest_cod_limit": zod.stringFormat('decimal', settingsCheckoutPartialUpdateResponseGuestCodLimitRegExp)
+  "guest_cod_limit": zod.stringFormat('decimal', settingsCheckoutPartialUpdateResponseGuestCodLimitRegExp),
+  "payment_link_hours": zod.int()
 })
 
 

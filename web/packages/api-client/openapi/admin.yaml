@@ -3143,7 +3143,7 @@ paths:
         name: channel
         schema:
           type: string
-        description: online or pos
+        description: online, pos or manual
       - in: query
         name: page
         schema:
@@ -3463,6 +3463,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BulkStatusResult'
+          description: ''
+  /api/v1/admin/orders/manual:
+    post:
+      operationId: orders_manual_create
+      description: 'Phase 12: create an order for a customer (COD, payment link or
+        paid offline).'
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualOrderRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/manual/items:
+    get:
+      operationId: orders_manual_items_list
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Name, SKU or barcode
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ManualItem'
+          description: ''
+  /api/v1/admin/orders/manual/quote:
+    post:
+      operationId: orders_manual_quote_create
+      description: Live prices, discounts, shipping and stock problems for the new-order
+        form.
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualQuoteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
           description: ''
   /api/v1/admin/permissions:
     get:
@@ -4916,6 +4982,23 @@ components:
       - daily_limit
       - enabled
       - used_today
+    AppliedCoupon:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Empty for an automatic promotion.
+        name:
+          type: string
+        description:
+          type: string
+        automatic:
+          type: boolean
+      required:
+      - automatic
+      - code
+      - description
+      - name
     ApplyTemplateRequest:
       type: object
       properties:
@@ -5241,6 +5324,65 @@ components:
       properties:
         reason:
           type: string
+    Cart:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLine'
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: After any free-shipping offer.
+        coupon:
+          allOf:
+          - $ref: '#/components/schemas/AppliedCoupon'
+          nullable: true
+        coupon_code:
+          type: string
+          description: The code the shopper entered, if any.
+        coupon_problem:
+          type: string
+          description: Why the entered code does not apply.
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartProblem'
+        item_count:
+          type: integer
+        cart_token:
+          type: string
+          description: 'Mobile clients only (X-Cart-Client: mobile).'
+      required:
+      - coupon
+      - coupon_code
+      - coupon_problem
+      - discount_total
+      - item_count
+      - lines
+      - problems
+      - shipping_discount
+      - shipping_total
+      - subtotal
+      - total
     CartCustomization:
       type: object
       properties:
@@ -5251,6 +5393,80 @@ components:
       required:
       - label
       - value
+    CartLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        variant:
+          type: string
+          format: uuid
+        product_slug:
+          type: string
+        product_name:
+          type: string
+        variant_label:
+          type: string
+        sku:
+          type: string
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        quantity:
+          type: integer
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        status:
+          $ref: '#/components/schemas/CartLineStatusEnum'
+        customization:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartCustomization'
+        image_url:
+          type: string
+          nullable: true
+      required:
+      - customization
+      - discount
+      - id
+      - image_url
+      - line_total
+      - product_name
+      - product_slug
+      - quantity
+      - sku
+      - status
+      - unit_price
+      - variant
+      - variant_label
+    CartLineStatusEnum:
+      enum:
+      - ok
+      - unavailable
+      - out_of_stock
+      type: string
+      description: |-
+        * `ok` - ok
+        * `unavailable` - unavailable
+        * `out_of_stock` - out_of_stock
+    CartProblem:
+      type: object
+      properties:
+        line:
+          type: string
+        problem:
+          type: string
+      required:
+      - line
+      - problem
     Category:
       type: object
       properties:
@@ -5390,6 +5606,27 @@ components:
       - channel
       - net
       - orders
+    CheckoutAddressRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+        phone:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: string
+        landmark:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        postal_code:
+          type: string
+        country:
+          type: string
     CheckoutSettings:
       type: object
       properties:
@@ -5410,10 +5647,13 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        payment_link_hours:
+          type: integer
       required:
       - allow_guest_checkout
       - free_shipping_threshold
       - guest_cod_limit
+      - payment_link_hours
       - return_window_days
       - shipping_fee
     CommissionRule:
@@ -6400,6 +6640,107 @@ components:
       - reorder_point
       - suggested_quantity
       - variant
+    ManualItem:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        product:
+          type: string
+        label:
+          type: string
+        sku:
+          type: string
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        available:
+          type: integer
+          nullable: true
+          description: Sellable online; null when stock is not tracked.
+      required:
+      - available
+      - label
+      - price
+      - product
+      - sku
+      - variant
+    ManualOrderLineRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+        customization:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+      required:
+      - quantity
+      - variant
+    ManualOrderPaymentMethodEnum:
+      enum:
+      - cod
+      - razorpay
+      - offline
+      type: string
+      description: |-
+        * `cod` - Cash on delivery
+        * `razorpay` - Payment link (online)
+        * `offline` - Paid offline
+    ManualOrderRequest:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualOrderLineRequest'
+        coupon_code:
+          type: string
+        address:
+          $ref: '#/components/schemas/CheckoutAddressRequest'
+        email:
+          type: string
+          format: email
+          minLength: 1
+          description: The customer's email. Their account is used if they have one
+            in this store.
+        payment_method:
+          $ref: '#/components/schemas/ManualOrderPaymentMethodEnum'
+        offline_method:
+          type: string
+          maxLength: 40
+        offline_reference:
+          type: string
+          maxLength: 64
+        note:
+          type: string
+        buyer_gstin:
+          type: string
+          maxLength: 20
+      required:
+      - email
+      - lines
+      - payment_method
+    ManualQuoteRequest:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualOrderLineRequest'
+        coupon_code:
+          type: string
+        address:
+          $ref: '#/components/schemas/CheckoutAddressRequest'
+      required:
+      - lines
     MarketingSettings:
       type: object
       properties:
@@ -7723,6 +8064,8 @@ components:
         guest_cod_limit:
           type: string
           minLength: 1
+        payment_link_hours:
+          type: integer
     PatchedCouponWriteRequest:
       type: object
       description: Documentation of the write body; validation happens in ``services.save_coupon``.
@@ -8078,16 +8421,6 @@ components:
       - net
       - orders
       - payment_method
-    PaymentMethodEnum:
-      enum:
-      - cash
-      - upi
-      - card
-      type: string
-      description: |-
-        * `cash` - cash
-        * `upi` - upi
-        * `card` - card
     PaymentRecord:
       type: object
       properties:
@@ -8570,6 +8903,16 @@ components:
       - number
       - payment_method
       - total
+    PosSaleInPaymentMethodEnum:
+      enum:
+      - cash
+      - upi
+      - card
+      type: string
+      description: |-
+        * `cash` - cash
+        * `upi` - upi
+        * `card` - card
     PosSaleInRequest:
       type: object
       properties:
@@ -8585,7 +8928,7 @@ components:
         coupon_code:
           type: string
         payment_method:
-          $ref: '#/components/schemas/PaymentMethodEnum'
+          $ref: '#/components/schemas/PosSaleInPaymentMethodEnum'
         cash_tendered:
           type: string
           nullable: true

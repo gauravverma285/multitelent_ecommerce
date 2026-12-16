@@ -1,0 +1,14 @@
+{% autoescape off %}Hello{% if order.shipping_address.full_name %} {{ order.shipping_address.full_name }}{% endif %},
+
+{{ store }} has created order {{ order.number }} for you.
+{% for ln in lines %}
+- {{ ln.quantity }} x {{ ln.product_name }}{% if ln.variant_label %} ({{ ln.variant_label }}){% endif %}{% endfor %}
+
+Total: {{ order.currency }} {{ order.total }}
+{% if awaiting_payment %}
+The order is waiting for payment. Sign in and pay here:
+{% else %}
+See your order, its status and your invoice here (sign in first):
+{% endif %}{{ link }}
+
+{{ store }}{% endautoescape %}

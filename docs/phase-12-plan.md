@@ -85,7 +85,7 @@ then choose a payment:
 - Pricing comes from a cart built server-side (`Cart` with a new `staff_owned` flag, never shown
   to the shopper). Coupons are allowed, and GST and shipping are the same as checkout.
 - New `Order.channel = "manual"` and `created_by_id`. A new RBAC permission
-  `orders.order.create` (owner and manager by default).
+  `orders.order.create`. The owner role has it; other roles get it in Access → Roles.
 - Audit-logged. The customer gets the normal confirmation email.
 
 ## 3. Partial payments (deposit plus balance)

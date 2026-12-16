@@ -93,7 +93,8 @@ export function OrdersScreen() {
   return (
     <div className="grid gap-6">
       <OrdersNav />
-      <PageHeader title="Orders" description="Every order placed in your store. Open one to ship, cancel or refund it." />
+      <PageHeader title="Orders" description="Every order placed in your store. Open one to ship, cancel or refund it."
+        actions={can(me.permissions, "orders.order.create") ? <Button asChild><Link href="/orders/new">New order</Link></Button> : undefined} />
       <div className="flex flex-wrap gap-2">
         <form role="search" className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); setPage(1); }}>
           <Input aria-label="Search orders" placeholder="Order number, email, name or SKU" className="w-72" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -124,7 +125,7 @@ export function OrdersScreen() {
                 <TD className="whitespace-nowrap text-xs">{formatDateTime(o.created_at)}</TD>
                 <TD>{o.customer_name}{o.is_guest ? <Badge tone="neutral" className="ml-2">Guest</Badge> : null}<span className="block text-xs text-muted-foreground">{o.email}</span></TD>
                 <TD><Badge tone={STATUS[o.status]?.tone ?? "neutral"}>{STATUS[o.status]?.label ?? o.status}</Badge></TD>
-                <TD className="text-xs">{o.channel === "pos" ? `In store (${o.payment_method.toUpperCase()})` : o.payment_method === "cod" ? "COD" : "Online"} · {o.payment_status.replace(/_/g, " ")}</TD>
+                <TD className="text-xs">{o.channel === "pos" ? `In store (${o.payment_method.toUpperCase()})` : o.payment_method === "cod" ? "COD" : o.payment_method === "offline" ? "Paid offline" : "Online"}{o.channel === "manual" ? " · by staff" : ""} · {o.payment_status.replace(/_/g, " ")}</TD>
                 <TD className="text-right">{money(o.total, o.currency)}</TD>
               </tr>
             ))}
@@ -473,6 +474,7 @@ function ShippingForm({ initial }: { initial: adminApi.CheckoutSettings }) {
     return_window_days: initial.return_window_days,
     allow_guest_checkout: initial.allow_guest_checkout,
     guest_cod_limit: String(initial.guest_cod_limit),
+    payment_link_hours: initial.payment_link_hours,
   });
   const save = useMutation({ mutationFn: async () => (await adminApi.settingsCheckoutPartialUpdate({ ...v, free_shipping_threshold: v.free_shipping_threshold === "" ? null : String(v.free_shipping_threshold) })).data });
   return (
@@ -485,6 +487,9 @@ function ShippingForm({ initial }: { initial: adminApi.CheckoutSettings }) {
           <FormField label="Shipping fee" name="ship-fee" inputMode="decimal" value={v.shipping_fee} onChange={(e) => setV((s) => ({ ...s, shipping_fee: e.target.value }))} />
           <FormField label="Free shipping from (optional)" name="ship-free" inputMode="decimal" value={String(v.free_shipping_threshold)} onChange={(e) => setV((s) => ({ ...s, free_shipping_threshold: e.target.value }))} />
           <FormField label="Return window (days)" name="return-days" type="number" min={0} max={90} value={v.return_window_days} onChange={(e) => setV((s) => ({ ...s, return_window_days: Number(e.target.value) }))} />
+          <FormField label="Payment link hold (hours)" name="payment-link-hours" type="number" min={1} max={720} value={v.payment_link_hours}
+            hint="Orders you create with a payment link keep their items this long before they are cancelled unpaid."
+            onChange={(e) => setV((s) => ({ ...s, payment_link_hours: Number(e.target.value) }))} />
           <fieldset className="grid gap-3 md:col-span-3">
             <legend className="mb-1 text-sm font-medium">Guest checkout</legend>
             <label className="flex items-center gap-2 text-sm">

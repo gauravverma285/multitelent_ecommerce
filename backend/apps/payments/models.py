@@ -30,6 +30,7 @@ class Payment(TenantOwnedModel):
         CASH = "cash", "Cash (in store)"
         UPI = "upi", "UPI (in store)"
         CARD = "card", "Card (in store)"
+        OFFLINE = "offline", "Paid offline"  # recorded by staff (manual orders, Phase 12)
 
     class Status(models.TextChoices):
         CREATED = "created", "Awaiting payment"

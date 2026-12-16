@@ -1867,7 +1867,7 @@ export const checkoutCreateBodyBuyerGstinMax = 20;
 
 
 export const CheckoutCreateBody = zod.object({
-  "payment_method": zod.enum(['razorpay', 'cod', 'cash', 'upi', 'card']).describe('* `razorpay` - Online (Razorpay)\n* `cod` - Cash on delivery\n* `cash` - Cash (in store)\n* `upi` - UPI (in store)\n* `card` - Card (in store)'),
+  "payment_method": zod.enum(['razorpay', 'cod', 'cash', 'upi', 'card', 'offline']).describe('* `razorpay` - Online (Razorpay)\n* `cod` - Cash on delivery\n* `cash` - Cash (in store)\n* `upi` - UPI (in store)\n* `card` - Card (in store)\n* `offline` - Paid offline'),
   "address_id": zod.uuid().nullish(),
   "address": zod.object({
   "full_name": zod.string().optional(),
@@ -2048,7 +2048,7 @@ export const checkoutGuestCreateBodyEmailMax = 254;
 
 
 export const CheckoutGuestCreateBody = zod.object({
-  "payment_method": zod.enum(['razorpay', 'cod', 'cash', 'upi', 'card']).describe('* `razorpay` - Online (Razorpay)\n* `cod` - Cash on delivery\n* `cash` - Cash (in store)\n* `upi` - UPI (in store)\n* `card` - Card (in store)'),
+  "payment_method": zod.enum(['razorpay', 'cod', 'cash', 'upi', 'card', 'offline']).describe('* `razorpay` - Online (Razorpay)\n* `cod` - Cash on delivery\n* `cash` - Cash (in store)\n* `upi` - UPI (in store)\n* `card` - Card (in store)\n* `offline` - Paid offline'),
   "address_id": zod.uuid().nullish(),
   "address": zod.object({
   "full_name": zod.string().optional(),

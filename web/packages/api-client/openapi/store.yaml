@@ -2554,6 +2554,7 @@ components:
       - cash
       - upi
       - card
+      - offline
       type: string
       description: |-
         * `razorpay` - Online (Razorpay)
@@ -2561,6 +2562,7 @@ components:
         * `cash` - Cash (in store)
         * `upi` - UPI (in store)
         * `card` - Card (in store)
+        * `offline` - Paid offline
     PaymentParams:
       type: object
       properties:

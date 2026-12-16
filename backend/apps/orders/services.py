@@ -141,6 +141,12 @@ def update_checkout_settings(actor: User, data: dict[str, Any]) -> CheckoutSetti
             s.return_window_days = days
     if "allow_guest_checkout" in data:
         s.allow_guest_checkout = bool(data["allow_guest_checkout"])
+    if "payment_link_hours" in data:
+        hours = data["payment_link_hours"]
+        if not isinstance(hours, int) or not 1 <= hours <= 720:
+            errors["payment_link_hours"] = "Between 1 and 720 hours."
+        else:
+            s.payment_link_hours = hours
     if "guest_cod_limit" in data:
         try:
             limit = Decimal(str(data["guest_cod_limit"]))
@@ -576,7 +582,11 @@ def _guest_email(raw: Any) -> str:
 
 
 def checkout(
-    customer: User | None, cart: Cart, data: dict[str, Any]
+    customer: User | None,
+    cart: Cart,
+    data: dict[str, Any],
+    *,
+    staff: User | None = None,
 ) -> tuple[Order, dict[str, Any] | None]:
     """Place an order from the cart. Returns the order and, for online payment, checkout params.
 
@@ -586,7 +596,9 @@ def checkout(
     """
     cfg = checkout_settings()
     guest_email = ""
-    if customer is None:
+    if customer is None and staff is not None:
+        guest_email = _guest_email(data.get("email"))  # a manual order for someone new
+    elif customer is None:
         if not cfg.allow_guest_checkout:
             raise OrderError("sign_in_required", "Sign in to place your order.", 403)
         guest_email = _guest_email(data.get("email"))
@@ -602,10 +614,27 @@ def checkout(
                 429,
             )
     method = data.get("payment_method")
-    if method not in Order.PaymentMethod.values:
+    allowed = (
+        (Order.PaymentMethod.COD, Order.PaymentMethod.RAZORPAY, Order.PaymentMethod.OFFLINE)
+        if staff is not None
+        else (Order.PaymentMethod.COD, Order.PaymentMethod.RAZORPAY)
+    )
+    if method not in allowed:
         raise OrderError(
             "invalid", "Choose a payment method.", 400, {"payment_method": "Required."}
         )
+    offline_note = ""
+    if method == Order.PaymentMethod.OFFLINE:
+        how = _text(data.get("offline_method"), "offline_method", max_length=40)
+        ref = _text(data.get("offline_reference"), "offline_reference", max_length=64)
+        if not how:
+            raise OrderError(
+                "invalid",
+                "Say how the customer paid.",
+                400,
+                {"offline_method": "For example bank transfer, UPI or cash."},
+            )
+        offline_note = f"{how}, reference {ref}" if ref else how
     pay = payments.settings_for_tenant()
     note = _text(data.get("note"), "note", max_length=500, multiline=True)
     try:
@@ -643,7 +672,7 @@ def checkout(
                 "Some items in your cart cannot be ordered right now. Please contact the store.",
                 409,
             )
-        if method == Order.PaymentMethod.COD:
+        if method == Order.PaymentMethod.COD and staff is None:
             if not pay.cod_enabled:
                 raise OrderError("cod_unavailable", "Cash on delivery is not available.", 409)
             if customer is None and total > cfg.guest_cod_limit:
@@ -659,11 +688,13 @@ def checkout(
                 raise OrderError(
                     "cod_limit", f"Cash on delivery is available up to {pay.cod_max_amount}.", 409
                 )
-        elif not payments.online_payments_available(pay):
+        elif method == Order.PaymentMethod.RAZORPAY and not payments.online_payments_available(pay):
             raise OrderError("online_unavailable", "Online payment is not available.", 409)
         guest_key = secrets.token_urlsafe(32) if customer is None else ""
         order = Order.objects.create(
             number=inventory.next_number("ORD"),
+            channel=Order.Channel.MANUAL if staff is not None else Order.Channel.ONLINE,
+            created_by_id=staff.pk if staff is not None else None,
             customer=customer,
             email=customer.email if customer is not None else guest_email,
             guest_token_hash=hash_token(guest_key) if guest_key else "",
@@ -718,7 +749,11 @@ def checkout(
         from apps.marketplace.services import split_order
 
         split_order(order)  # marketplace: seller sub-orders + commission (no-op when off)
-        ttl = timedelta(minutes=inventory.settings_for_tenant().reservation_minutes)
+        ttl = (
+            timedelta(hours=cfg.payment_link_hours)
+            if staff is not None
+            else timedelta(minutes=inventory.settings_for_tenant().reservation_minutes)
+        )
         try:
             inventory.reserve_many(
                 _stock_items([(ln.variant, ln.quantity) for ln in cart_lines]),
@@ -727,7 +762,32 @@ def checkout(
             )
         except inventory.InventoryError as exc:
             raise OrderError("out_of_stock", f"Not enough stock: {exc.detail}", 409) from exc
-        _event(order, OrderEvent.Kind.STATUS, "Order placed.", to_status=order.status)
+        placed = "Order created by the store." if staff is not None else "Order placed."
+        _event(order, OrderEvent.Kind.STATUS, placed, actor=staff, to_status=order.status)
+        if method == Order.PaymentMethod.OFFLINE:
+            inventory.commit_reservation(order.number)
+            now = timezone.now()
+            Payment.objects.create(
+                order=order,
+                method=Payment.Method.OFFLINE,
+                status=Payment.Status.PAID,
+                amount=total,
+                currency=order.currency,
+                provider_payment_id=str(data.get("offline_reference") or "")[:64],
+                paid_at=now,
+            )
+            order.payment_status, order.paid_at = Order.PaymentStatus.PAID, now
+            _event(order, OrderEvent.Kind.PAYMENT, f"Paid offline ({offline_note}).", actor=staff)
+            _confirm(order, "Order confirmed (paid offline).")
+            cart.lines.all().delete()
+            audit.record(
+                "orders.order_placed",
+                actor=staff,
+                target=order,
+                changes={"number": order.number, "channel": "manual"},
+            )
+            _email_order(order, guest_key)
+            return order, None
         if method == Order.PaymentMethod.COD:
             inventory.commit_reservation(order.number)
             Payment.objects.create(
@@ -745,14 +805,24 @@ def checkout(
                 cart.save(update_fields=["coupon_code", "updated_at"])
             audit.record(
                 "orders.order_placed",
-                actor=customer,
+                actor=staff or customer,
                 target=order,
                 changes={"number": order.number},
             )
-            _email_guest(order, guest_key)
+            _email_order(order, guest_key)
             return order, None
         order.reservation_expires_at = timezone.now() + ttl
         order.save(update_fields=["reservation_expires_at", "updated_at"])
+        if staff is not None:
+            # Payment link: the customer pays later from their order page (existing checkout).
+            audit.record(
+                "orders.order_placed",
+                actor=staff,
+                target=order,
+                changes={"number": order.number, "channel": "manual"},
+            )
+            _email_order(order, guest_key)
+            return order, None
     # Gateway call outside the stock-locking transaction; failure cancels the order cleanly.
     try:
         params = start_online_payment(order)
@@ -766,20 +836,24 @@ def checkout(
     audit.record(
         "orders.order_placed", actor=customer, target=order, changes={"number": order.number}
     )
-    _email_guest(order, guest_key)
+    _email_order(order, guest_key)
     return order, params
 
 
-def _email_guest(order: Order, key: str) -> None:
-    """Send a guest their order link once the order is committed."""
-    if not key:
-        return
-    from apps.orders.tasks import send_guest_order_email
+def _email_order(order: Order, key: str) -> None:
+    """Once the order is committed, email the order link: to a guest (private link), or to a
+    signed-up customer an order the store created for them (Phase 12)."""
+    from apps.orders.tasks import send_guest_order_email, send_manual_order_email
 
     tenant_id, order_id = str(order.tenant_id), str(order.pk)
-    transaction.on_commit(
-        lambda: send_guest_order_email.delay(tenant_id=tenant_id, order_id=order_id)
-    )
+    if key:
+        transaction.on_commit(
+            lambda: send_guest_order_email.delay(tenant_id=tenant_id, order_id=order_id)
+        )
+    elif order.channel == Order.Channel.MANUAL and order.customer_id:
+        transaction.on_commit(
+            lambda: send_manual_order_email.delay(tenant_id=tenant_id, order_id=order_id)
+        )
 
 
 def guest_order(number: str, key: str) -> Order | None:
@@ -944,7 +1018,8 @@ def mark_paid(payment: Payment, provider_payment_id: str, *, source: str) -> Ord
                 )
                 return order
         _confirm(order, "Order confirmed (paid online).")
-        if order.customer_id:
+        if order.customer_id and order.channel == Order.Channel.ONLINE:
+            # Their cart became this order. (A store-created order never touches their cart.)
             Cart.objects.filter(customer_id=order.customer_id).delete()
     audit.record(
         "orders.order_paid", target=order, changes={"number": order.number, "source": source}

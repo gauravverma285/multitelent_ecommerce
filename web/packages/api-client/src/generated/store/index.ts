@@ -256,6 +256,7 @@ export interface CheckoutOptions {
  * * `cash` - Cash (in store)
  * * `upi` - UPI (in store)
  * * `card` - Card (in store)
+ * * `offline` - Paid offline
  */
 export type PaymentMethodEnum = typeof PaymentMethodEnum[keyof typeof PaymentMethodEnum];
 
@@ -266,6 +267,7 @@ export const PaymentMethodEnum = {
   cash: 'cash',
   upi: 'upi',
   card: 'card',
+  offline: 'offline',
 } as const;
 
 export interface CheckoutRequest {

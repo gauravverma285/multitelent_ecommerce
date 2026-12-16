@@ -243,6 +243,14 @@ export interface AiStatus {
   used_today: number;
 }
 
+export interface AppliedCoupon {
+  /** Empty for an automatic promotion. */
+  code: string;
+  name: string;
+  description: string;
+  automatic: boolean;
+}
+
 export interface ApplyTemplateRequest {
   /**
      * @minLength 1
@@ -490,6 +498,71 @@ export interface CancelRequest {
   reason?: string;
 }
 
+/**
+ * * `ok` - ok
+ * * `unavailable` - unavailable
+ * * `out_of_stock` - out_of_stock
+ */
+export type CartLineStatusEnum = typeof CartLineStatusEnum[keyof typeof CartLineStatusEnum];
+
+
+export const CartLineStatusEnum = {
+  ok: 'ok',
+  unavailable: 'unavailable',
+  out_of_stock: 'out_of_stock',
+} as const;
+
+export interface CartLine {
+  id: string;
+  variant: string;
+  product_slug: string;
+  product_name: string;
+  variant_label: string;
+  sku: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  unit_price: string;
+  quantity: number;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  line_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount: string;
+  status: CartLineStatusEnum;
+  customization: CartCustomization[];
+  /** @nullable */
+  image_url: string | null;
+}
+
+export interface CartProblem {
+  line: string;
+  problem: string;
+}
+
+export interface Cart {
+  lines: CartLine[];
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  subtotal: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  discount_total: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  shipping_discount: string;
+  /**
+     * After any free-shipping offer.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  shipping_total: string;
+  coupon: AppliedCoupon | null;
+  /** The code the shopper entered, if any. */
+  coupon_code: string;
+  /** Why the entered code does not apply. */
+  coupon_problem: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  total: string;
+  problems: CartProblem[];
+  item_count: number;
+  /** Mobile clients only (X-Cart-Client: mobile). */
+  cart_token?: string;
+}
+
 export interface Category {
   readonly id: string;
   /** @nullable */
@@ -582,6 +655,18 @@ export interface Channel {
   net: string;
 }
 
+export interface CheckoutAddressRequest {
+  full_name?: string;
+  phone?: string;
+  line1?: string;
+  line2?: string;
+  landmark?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+}
+
 export interface CheckoutSettings {
   /** @pattern ^-?\d{0,8}(?:\.\d{0,2})?$ */
   shipping_fee: string;
@@ -594,6 +679,7 @@ export interface CheckoutSettings {
   allow_guest_checkout: boolean;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   guest_cod_limit: string;
+  payment_link_hours: number;
 }
 
 /**
@@ -1233,6 +1319,68 @@ export interface LowStockRow {
   available: number;
   reorder_point: number;
   suggested_quantity: number;
+}
+
+export interface ManualItem {
+  variant: string;
+  product: string;
+  label: string;
+  sku: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  price: string;
+  /**
+     * Sellable online; null when stock is not tracked.
+     * @nullable
+     */
+  available: number | null;
+}
+
+export type ManualOrderLineRequestCustomization = {[key: string]: string};
+
+export interface ManualOrderLineRequest {
+  variant: string;
+  /** @minimum 1 */
+  quantity: number;
+  customization?: ManualOrderLineRequestCustomization;
+}
+
+/**
+ * * `cod` - Cash on delivery
+ * * `razorpay` - Payment link (online)
+ * * `offline` - Paid offline
+ */
+export type ManualOrderPaymentMethodEnum = typeof ManualOrderPaymentMethodEnum[keyof typeof ManualOrderPaymentMethodEnum];
+
+
+export const ManualOrderPaymentMethodEnum = {
+  cod: 'cod',
+  razorpay: 'razorpay',
+  offline: 'offline',
+} as const;
+
+export interface ManualOrderRequest {
+  lines: ManualOrderLineRequest[];
+  coupon_code?: string;
+  address?: CheckoutAddressRequest;
+  /**
+     * The customer's email. Their account is used if they have one in this store.
+     * @minLength 1
+     */
+  email: string;
+  payment_method: ManualOrderPaymentMethodEnum;
+  /** @maxLength 40 */
+  offline_method?: string;
+  /** @maxLength 64 */
+  offline_reference?: string;
+  note?: string;
+  /** @maxLength 20 */
+  buyer_gstin?: string;
+}
+
+export interface ManualQuoteRequest {
+  lines: ManualOrderLineRequest[];
+  coupon_code?: string;
+  address?: CheckoutAddressRequest;
 }
 
 export interface MarketingSettings {
@@ -2233,6 +2381,7 @@ export interface PatchedCheckoutSettingsWriteRequest {
   allow_guest_checkout?: boolean;
   /** @minLength 1 */
   guest_cod_limit?: string;
+  payment_link_hours?: number;
 }
 
 /**
@@ -2501,20 +2650,6 @@ export interface PaymentMethod {
   net: string;
 }
 
-/**
- * * `cash` - cash
- * * `upi` - upi
- * * `card` - card
- */
-export type PaymentMethodEnum = typeof PaymentMethodEnum[keyof typeof PaymentMethodEnum];
-
-
-export const PaymentMethodEnum = {
-  cash: 'cash',
-  upi: 'upi',
-  card: 'card',
-} as const;
-
 export interface PaymentSettings {
   razorpay_enabled: boolean;
   razorpay_key_id: string;
@@ -2685,12 +2820,26 @@ export interface PosSale {
   created_at: string;
 }
 
+/**
+ * * `cash` - cash
+ * * `upi` - upi
+ * * `card` - card
+ */
+export type PosSaleInPaymentMethodEnum = typeof PosSaleInPaymentMethodEnum[keyof typeof PosSaleInPaymentMethodEnum];
+
+
+export const PosSaleInPaymentMethodEnum = {
+  cash: 'cash',
+  upi: 'upi',
+  card: 'card',
+} as const;
+
 export interface PosSaleInRequest {
   location: string;
   lines: PosLineInRequest[];
   customer_email?: string;
   coupon_code?: string;
-  payment_method: PaymentMethodEnum;
+  payment_method: PosSaleInPaymentMethodEnum;
   /** @nullable */
   cash_tendered?: string | null;
   /** UPI / terminal reference (no card data). */
@@ -3715,7 +3864,7 @@ export type MarketplaceSellersListParams = {
 };
 
 export type OrdersListParams = {
-  /** online or pos */
+  /** online, pos or manual */
   channel?: string;
   page?: number;
   /** Number of results to return per page. */
@@ -3723,6 +3872,11 @@ export type OrdersListParams = {
   payment_status?: string;
   q?: string;
   status?: string;
+};
+
+export type OrdersManualItemsListParams = {
+  /** Name, SKU or barcode */
+  q?: string;
 };
 
 export type PosLookupListParams = {
@@ -17933,6 +18087,287 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getOrdersBulkStatusCreateMutationOptions(options), queryClient);
+    }
+
+export type ordersManualCreateResponse201 = {
+  data: AdminOrderDetail
+  status: 201
+}
+
+export type ordersManualCreateResponseSuccess = (ordersManualCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type ordersManualCreateResponse = (ordersManualCreateResponseSuccess)
+
+export const getOrdersManualCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/orders/manual`
+}
+
+/**
+ * Phase 12: create an order for a customer (COD, payment link or paid offline).
+ */
+export const ordersManualCreate = async (manualOrderRequest: ManualOrderRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ordersManualCreateResponse> => {
+
+  return apiFetch<ordersManualCreateResponse>(getOrdersManualCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(manualOrderRequest)
+  }
+);}
+
+
+
+
+
+export const getOrdersManualCreateMutationKey = () => ['ordersManualCreate'] as const;
+
+export const getOrdersManualCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersManualCreate>>, TError,OrdersManualCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersManualCreate>>, TError,OrdersManualCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersManualCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersManualCreate>>, OrdersManualCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  ordersManualCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersManualCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersManualCreate>>>
+    export type OrdersManualCreateMutationBody = ManualOrderRequest
+    export type OrdersManualCreateMutationError = ErrorType<unknown>
+    export type OrdersManualCreateMutationVariables = {data: ManualOrderRequest}
+
+    /** Phase 12: create an order for a customer (COD, payment link or paid offline). */
+export const useOrdersManualCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersManualCreate>>, TError,OrdersManualCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersManualCreate>>,
+        TError,
+        OrdersManualCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersManualCreateMutationOptions(options), queryClient);
+    }
+
+export type ordersManualItemsListResponse200 = {
+  data: ManualItem[]
+  status: 200
+}
+
+export type ordersManualItemsListResponseSuccess = (ordersManualItemsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersManualItemsListResponse = (ordersManualItemsListResponseSuccess)
+
+export const getOrdersManualItemsListUrl = (params?: OrdersManualItemsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/orders/manual/items?${stringifiedParams}` : `/api/v1/admin/orders/manual/items`
+}
+
+export const ordersManualItemsList = async (params?: OrdersManualItemsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<ordersManualItemsListResponse> => {
+
+  return apiFetch<ordersManualItemsListResponse>(getOrdersManualItemsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getOrdersManualItemsListQueryKey = (params?: OrdersManualItemsListParams,) => {
+    return [
+    `/api/v1/admin/orders/manual/items`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getOrdersManualItemsListQueryOptions = <TData = Awaited<ReturnType<typeof ordersManualItemsList>>, TError = ErrorType<unknown>>(params?: OrdersManualItemsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersManualItemsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrdersManualItemsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof ordersManualItemsList>>> = ({ signal }) => ordersManualItemsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof ordersManualItemsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrdersManualItemsListQueryResult = NonNullable<Awaited<ReturnType<typeof ordersManualItemsList>>>
+export type OrdersManualItemsListQueryError = ErrorType<unknown>
+
+
+export function useOrdersManualItemsList<TData = Awaited<ReturnType<typeof ordersManualItemsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  OrdersManualItemsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersManualItemsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersManualItemsList>>,
+          TError,
+          Awaited<ReturnType<typeof ordersManualItemsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrdersManualItemsList<TData = Awaited<ReturnType<typeof ordersManualItemsList>>, TError = ErrorType<unknown>>(
+ params?: OrdersManualItemsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersManualItemsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersManualItemsList>>,
+          TError,
+          Awaited<ReturnType<typeof ordersManualItemsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrdersManualItemsList<TData = Awaited<ReturnType<typeof ordersManualItemsList>>, TError = ErrorType<unknown>>(
+ params?: OrdersManualItemsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersManualItemsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrdersManualItemsList<TData = Awaited<ReturnType<typeof ordersManualItemsList>>, TError = ErrorType<unknown>>(
+ params?: OrdersManualItemsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersManualItemsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrdersManualItemsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type ordersManualQuoteCreateResponse200 = {
+  data: Cart
+  status: 200
+}
+
+export type ordersManualQuoteCreateResponseSuccess = (ordersManualQuoteCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersManualQuoteCreateResponse = (ordersManualQuoteCreateResponseSuccess)
+
+export const getOrdersManualQuoteCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/orders/manual/quote`
+}
+
+/**
+ * Live prices, discounts, shipping and stock problems for the new-order form.
+ */
+export const ordersManualQuoteCreate = async (manualQuoteRequest: ManualQuoteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ordersManualQuoteCreateResponse> => {
+
+  return apiFetch<ordersManualQuoteCreateResponse>(getOrdersManualQuoteCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(manualQuoteRequest)
+  }
+);}
+
+
+
+
+
+export const getOrdersManualQuoteCreateMutationKey = () => ['ordersManualQuoteCreate'] as const;
+
+export const getOrdersManualQuoteCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersManualQuoteCreate>>, TError,OrdersManualQuoteCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersManualQuoteCreate>>, TError,OrdersManualQuoteCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersManualQuoteCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersManualQuoteCreate>>, OrdersManualQuoteCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  ordersManualQuoteCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersManualQuoteCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersManualQuoteCreate>>>
+    export type OrdersManualQuoteCreateMutationBody = ManualQuoteRequest
+    export type OrdersManualQuoteCreateMutationError = ErrorType<unknown>
+    export type OrdersManualQuoteCreateMutationVariables = {data: ManualQuoteRequest}
+
+    /** Live prices, discounts, shipping and stock problems for the new-order form. */
+export const useOrdersManualQuoteCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersManualQuoteCreate>>, TError,OrdersManualQuoteCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersManualQuoteCreate>>,
+        TError,
+        OrdersManualQuoteCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersManualQuoteCreateMutationOptions(options), queryClient);
     }
 
 export type permissionsListResponse200 = {

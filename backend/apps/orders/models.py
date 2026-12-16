@@ -22,6 +22,8 @@ class CheckoutSettings(TenantOwnedModel):
     allow_guest_checkout = models.BooleanField(default=False)
     # Largest cash-on-delivery total for guests; 0 means guests must pay online.
     guest_cod_limit = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    # Manual orders sent with a payment link (Phase 12): how long the stock is held unpaid.
+    payment_link_hours = models.PositiveSmallIntegerField(default=48)
 
     class Meta:
         db_table = "orders_checkout_settings"
@@ -87,10 +89,13 @@ class Order(TenantOwnedModel):
         CASH = "cash", "Cash (in store)"
         UPI = "upi", "UPI (in store)"
         CARD = "card", "Card (in store)"
+        # Manual orders (Phase 12): bank transfer, UPI to the shop, cash at the counter...
+        OFFLINE = "offline", "Paid offline"
 
     class Channel(models.TextChoices):
         ONLINE = "online", "Online store"
         POS = "pos", "Point of sale"
+        MANUAL = "manual", "Created by staff"
 
     class PaymentStatus(models.TextChoices):
         UNPAID = "unpaid", "Unpaid"

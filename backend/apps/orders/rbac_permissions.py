@@ -4,6 +4,9 @@ from apps.rbac.registry import tenant_permission
 
 tenant_permission("orders", "order", "view", "View orders, invoices and packing slips")
 tenant_permission("orders", "order", "edit", "Update order status, ship, add notes, cancel")
+tenant_permission(
+    "orders", "order", "create", "Create orders for customers (phone or email orders)"
+)
 tenant_permission("orders", "order", "refund", "Refund payments")
 tenant_permission("orders", "order", "export", "Export orders")
 tenant_permission("orders", "return", "view", "View return requests")

@@ -19,7 +19,7 @@ export const uniqueEmail = (prefix: string) =>
 const TOKEN_LINK = /https?:\/\/\S+token=[A-Za-z0-9_-]+/;
 
 /** Mailpit (docker compose): newest message to `recipient`, via its REST API. */
-async function linkFromMailpit(baseUrl: string, recipient: string): Promise<string | null> {
+async function linkFromMailpit(baseUrl: string, recipient: string, pattern: RegExp): Promise<string | null> {
   const search = await fetch(
     `${baseUrl}/api/v1/search?query=${encodeURIComponent(`to:"${recipient}"`)}&limit=1`,
   );
@@ -30,14 +30,14 @@ async function linkFromMailpit(baseUrl: string, recipient: string): Promise<stri
   const message = await fetch(`${baseUrl}/api/v1/message/${id}`);
   if (!message.ok) return null;
   const { Text } = (await message.json()) as { Text?: string };
-  return Text?.match(TOKEN_LINK)?.[0] ?? null;
+  return Text?.match(pattern)?.[0] ?? null;
 }
 
 /**
  * Returns the first token link in the newest email to `recipient`, read from
  * Mailpit (E2E_MAILPIT_URL, Docker) or Django's file backend (E2E_MAIL_DIR).
  */
-export async function latestLinkFor(recipient: string, timeoutMs = 15_000): Promise<string> {
+export async function latestLinkFor(recipient: string, timeoutMs = 15_000, pattern: RegExp = TOKEN_LINK): Promise<string> {
   const mailpit = process.env.E2E_MAILPIT_URL;
   const dir = process.env.E2E_MAIL_DIR;
   if (!mailpit && !dir) {
@@ -46,7 +46,7 @@ export async function latestLinkFor(recipient: string, timeoutMs = 15_000): Prom
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (mailpit) {
-      const link = await linkFromMailpit(mailpit, recipient).catch(() => null);
+      const link = await linkFromMailpit(mailpit, recipient, pattern).catch(() => null);
       if (link) return link;
       await new Promise((r) => setTimeout(r, 250));
       continue;
@@ -58,7 +58,7 @@ export async function latestLinkFor(recipient: string, timeoutMs = 15_000): Prom
     for (const file of files) {
       const body = readFileSync(file, "utf8");
       if (body.includes(`To: ${recipient}`)) {
-        const match = body.match(/https?:\/\/\S+token=[A-Za-z0-9_-]+/);
+        const match = body.match(pattern);
         if (match) return match[0];
       }
     }
