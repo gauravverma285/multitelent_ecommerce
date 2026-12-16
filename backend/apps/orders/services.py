@@ -37,6 +37,7 @@ from apps.orders.models import (
     CheckoutSettings,
     Order,
     OrderEvent,
+    OrderInstallment,
     OrderLine,
     ReturnLine,
     ReturnRequest,
@@ -141,6 +142,11 @@ def update_checkout_settings(actor: User, data: dict[str, Any]) -> CheckoutSetti
             s.return_window_days = days
     if "allow_guest_checkout" in data:
         s.allow_guest_checkout = bool(data["allow_guest_checkout"])
+    if "balance_due" in data:
+        if data["balance_due"] not in CheckoutSettings.BalanceDue.values:
+            errors["balance_due"] = "Choose before dispatch or on delivery."
+        else:
+            s.balance_due = data["balance_due"]
     if "payment_link_hours" in data:
         hours = data["payment_link_hours"]
         if not isinstance(hours, int) or not 1 <= hours <= 720:
@@ -434,7 +440,17 @@ def price_cart(cart: Cart, address: dict[str, Any] | None = None) -> dict[str, A
     for ln in out_lines:
         ln["discount"] = discounts.get(ln["id"], Decimal("0.00"))
     c = offer.coupon
+    total = subtotal - offer.discount + shipping - offer.shipping_discount
+    deposit = deposit_for(
+        [
+            (visible[ln.variant.product_id], o["line_total"] - o["discount"])
+            for ln, o in zip(lines, out_lines, strict=True)
+            if o["status"] == "ok"
+        ],
+        shipping - offer.shipping_discount,
+    )
     return {
+        "deposit_now": deposit if deposit is not None and 0 < deposit < total else None,
         "lines": out_lines,
         "subtotal": subtotal,
         "discount_total": offer.discount,
@@ -579,6 +595,124 @@ def _guest_email(raw: Any) -> str:
         ) from exc
     local, _, domain = email.rpartition("@")
     return f"{local}@{domain.lower()}"[:254]
+
+
+# ---------------------------------------------------------------------------
+# Partial payments (Phase 12): deposit now, balance later
+# ---------------------------------------------------------------------------
+PAID_STATUSES = (
+    Payment.Status.PAID,
+    Payment.Status.COLLECTED,
+    Payment.Status.PARTIALLY_REFUNDED,
+    Payment.Status.REFUNDED,
+)
+
+
+def deposit_for(lines: list[tuple[Product, Decimal]], shipping: Decimal) -> Decimal | None:
+    """What is paid upfront when some physical items take a deposit: their deposit share, plus
+    everything else in full, plus shipping. None when nothing takes a deposit."""
+    if not any(p.deposit_percent and p.fulfilment == Product.Fulfilment.PHYSICAL for p, _ in lines):
+        return None
+    now = shipping
+    for p, net in lines:
+        pct = p.deposit_percent if p.fulfilment == Product.Fulfilment.PHYSICAL else 0
+        now += (net * pct / 100).quantize(Decimal("0.01")) if pct else net
+    return now
+
+
+def _order_deposit(order: Order) -> Decimal | None:
+    lines = [
+        (ln.product, ln.net_total)
+        for ln in order.lines.select_related("product")
+        if ln.product is not None
+    ]
+    deposit = deposit_for(lines, order.shipping_total)
+    return deposit if deposit is not None and 0 < deposit < order.total else None
+
+
+def next_installment(order: Order) -> OrderInstallment | None:
+    return (
+        order.installments.filter(status=OrderInstallment.Status.DUE).order_by("created_at").first()
+    )
+
+
+def balance_due(order: Order) -> OrderInstallment | None:
+    return order.installments.filter(
+        kind=OrderInstallment.Kind.BALANCE, status=OrderInstallment.Status.DUE
+    ).first()
+
+
+def paid_total(order: Order) -> Decimal:
+    return sum((p.amount for p in order.payments.filter(status__in=PAID_STATUSES)), Decimal("0.00"))
+
+
+def _settle_installment(order: Order, payment: Payment, actor: User | None, how: str) -> None:
+    """Mark the installment this payment covers as paid and update the order's payment status."""
+    inst = (
+        order.installments.select_for_update()
+        .filter(status=OrderInstallment.Status.DUE, amount=payment.amount)
+        .order_by("created_at")
+        .first()
+    )
+    if inst is not None:
+        inst.status, inst.payment, inst.paid_at = (
+            OrderInstallment.Status.PAID,
+            payment,
+            payment.paid_at or timezone.now(),
+        )
+        inst.save(update_fields=["status", "payment", "paid_at", "updated_at"])
+        label = "Deposit" if inst.kind == OrderInstallment.Kind.DEPOSIT else "Balance"
+        _event(
+            order,
+            OrderEvent.Kind.PAYMENT,
+            f"{label} of {order.currency} {inst.amount} received ({how}).",
+            actor=actor,
+        )
+    if order.installments.filter(status=OrderInstallment.Status.DUE).exists():
+        order.payment_status = Order.PaymentStatus.PARTIALLY_PAID
+    else:
+        order.payment_status, order.paid_at = Order.PaymentStatus.PAID, payment.paid_at
+    order.save(update_fields=["payment_status", "paid_at", "updated_at"])
+
+
+@transaction.atomic
+def pay_balance_offline(actor: User, order: Order, method: Any, reference: Any) -> Order:
+    """Staff record that the customer paid the balance outside the store (UPI, bank, cash)."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    inst = balance_due(order)
+    if inst is None or order.payment_status != Order.PaymentStatus.PARTIALLY_PAID:
+        raise OrderError("nothing_due", "No balance is due on this order.", 409)
+    how = _text(method, "method", max_length=40)
+    if not how:
+        raise OrderError("invalid", "Say how they paid.", 400, {"method": "Required."})
+    ref = _text(reference, "reference", max_length=64)
+    payment = Payment.objects.create(
+        order=order,
+        method=Payment.Method.OFFLINE,
+        status=Payment.Status.PAID,
+        amount=inst.amount,
+        currency=order.currency,
+        provider_payment_id=ref,
+        paid_at=timezone.now(),
+    )
+    _settle_installment(order, payment, actor, f"paid offline: {how}" + (f", {ref}" if ref else ""))
+    audit.record("orders.balance_paid_offline", actor=actor, target=order)
+    return order
+
+
+def send_balance_reminder(actor: User, order: Order) -> None:
+    """Email the customer a reminder with the link to pay their balance."""
+    inst = balance_due(order)
+    if inst is None or order.payment_status != Order.PaymentStatus.PARTIALLY_PAID:
+        raise OrderError("nothing_due", "No balance is due on this order.", 409)
+    from apps.orders.tasks import send_balance_reminder_email
+
+    tenant_id, order_id = str(order.tenant_id), str(order.pk)
+    transaction.on_commit(
+        lambda: send_balance_reminder_email.delay(tenant_id=tenant_id, order_id=order_id)
+    )
+    _event(order, OrderEvent.Kind.NOTE, "Balance reminder emailed.", actor=actor, internal=True)
+    audit.record("orders.balance_reminder_sent", actor=actor, target=order)
 
 
 def checkout(
@@ -738,6 +872,21 @@ def checkout(
             tax.apply_to_order(order, buyer_gstin)
         except tax.TaxError as exc:
             raise OrderError(exc.code, exc.detail, exc.status) from exc
+        deposit = _order_deposit(order) if method != Order.PaymentMethod.OFFLINE else None
+        if deposit is not None:
+            if method == Order.PaymentMethod.COD:
+                raise OrderError(
+                    "deposit_needs_online",
+                    "Some items are made for you and need a deposit paid online. "
+                    "Choose to pay online.",
+                    409,
+                )
+            OrderInstallment.objects.create(
+                order=order, kind=OrderInstallment.Kind.DEPOSIT, amount=deposit
+            )
+            OrderInstallment.objects.create(
+                order=order, kind=OrderInstallment.Kind.BALANCE, amount=order.total - deposit
+            )
         offer = priced["_offer"]
         if offer.coupon is not None and offer.benefit > 0:
             from apps.promotions.services import PromotionError, redeem
@@ -898,16 +1047,24 @@ def attach_guest_orders(customer: User) -> int:
 
 def start_online_payment(order: Order) -> dict[str, Any]:
     """Create (or reuse) the gateway order and return the public Checkout parameters."""
-    if order.status != Order.Status.PENDING_PAYMENT:
+    due = next_installment(order)
+    paying_balance = (
+        due is not None
+        and due.kind == OrderInstallment.Kind.BALANCE
+        and order.payment_status == Order.PaymentStatus.PARTIALLY_PAID
+        and order.status not in (Order.Status.CANCELLED, Order.Status.REFUNDED)
+    )
+    if order.status != Order.Status.PENDING_PAYMENT and not paying_balance:
         raise OrderError("bad_status", "This order is not awaiting payment.", 409)
+    amount = due.amount if due is not None else order.total
     pay = payments.settings_for_tenant()
     payment = order.payments.filter(
-        method=Payment.Method.RAZORPAY, status=Payment.Status.CREATED
+        method=Payment.Method.RAZORPAY, status=Payment.Status.CREATED, amount=amount
     ).first()
     if payment is None:
         gateway = payments.gateway_for(pay)
         g = gateway.create_order(
-            amount=int(order.total * 100),
+            amount=int(amount * 100),
             currency=order.currency,
             receipt=order.number,
             notes={"order": order.number},
@@ -916,7 +1073,7 @@ def start_online_payment(order: Order) -> dict[str, Any]:
             order=order,
             method=Payment.Method.RAZORPAY,
             status=Payment.Status.CREATED,
-            amount=order.total,
+            amount=amount,
             currency=order.currency,
             provider_order_id=g.id,
             simulated=gateway.simulated,
@@ -981,9 +1138,12 @@ def mark_paid(payment: Payment, provider_payment_id: str, *, source: str) -> Ord
         timezone.now(),
     )
     payment.save(update_fields=["status", "provider_payment_id", "paid_at", "updated_at"])
-    order.payment_status, order.paid_at = Order.PaymentStatus.PAID, payment.paid_at
-    order.save(update_fields=["payment_status", "paid_at", "updated_at"])
-    _event(order, OrderEvent.Kind.PAYMENT, f"Payment received ({source}).")
+    if order.installments.exists():
+        _settle_installment(order, payment, None, source)
+    else:
+        order.payment_status, order.paid_at = Order.PaymentStatus.PAID, payment.paid_at
+        order.save(update_fields=["payment_status", "paid_at", "updated_at"])
+        _event(order, OrderEvent.Kind.PAYMENT, f"Payment received ({source}).")
     if order.status in (Order.Status.PENDING_PAYMENT, Order.Status.CANCELLED):
         if not inventory.commit_reservation(order.number):
             # The hold expired before payment: try to reserve again, otherwise refund.
@@ -1001,7 +1161,7 @@ def mark_paid(payment: Payment, provider_payment_id: str, *, source: str) -> Ord
                 _refund(
                     order,
                     payment,
-                    order.total,
+                    payment.amount,
                     "Paid after the stock hold expired and stock ran out.",
                     None,
                 )
@@ -1158,9 +1318,36 @@ def set_status(actor: User, order: Order, to_status: str, note: str = "") -> Ord
     return order
 
 
+def _check_balance_before_dispatch(order: Order) -> None:
+    inst = balance_due(order)
+    if (
+        inst is not None
+        and checkout_settings().balance_due == CheckoutSettings.BalanceDue.BEFORE_DISPATCH
+    ):
+        raise OrderError(
+            "balance_due",
+            f"The balance of {order.currency} {inst.amount} is not paid yet. Ask the customer to "
+            "pay it, or record it as paid offline, before dispatching.",
+            409,
+        )
+
+
 def _deliver(actor: User | None, order: Order, *, all_shipments: bool) -> Order:
+    _check_balance_before_dispatch(order)
     previous = order.status
     now = timezone.now()
+    inst = balance_due(order)
+    if inst is not None:
+        # Balance collected by the courier on delivery (store setting "on delivery").
+        payment = Payment.objects.create(
+            order=order,
+            method=Payment.Method.COD,
+            status=Payment.Status.COLLECTED,
+            amount=inst.amount,
+            currency=order.currency,
+            paid_at=now,
+        )
+        _settle_installment(order, payment, actor, "collected on delivery")
     if all_shipments:
         from apps.marketplace.services import on_shipment_delivered
 
@@ -1230,9 +1417,12 @@ def cancel_order(
                     inventory.restock(
                         order.number, variant.pk, qty, actor=actor, reason="cancelled"
                     )
-    payment = order.payments.filter(status=Payment.Status.PAID).first()
-    if payment is not None:
-        _refund(order, payment, order.total - order.refunded_total, "Order cancelled.", actor)
+    if refundable(order) > 0:
+        refund_paid(order, refundable(order), "Order cancelled.", actor)
+        order.refresh_from_db()
+    order.installments.filter(status=OrderInstallment.Status.DUE).update(
+        status=OrderInstallment.Status.CANCELLED
+    )
     order.payments.filter(status__in=[Payment.Status.CREATED, Payment.Status.PENDING_COD]).update(
         status=Payment.Status.CANCELLED
     )
@@ -1288,16 +1478,24 @@ def cancel_seller_lines(actor: User | None, order: Order, seller_id: Any, who: s
     amount = min(amount, order.amount_due)
     order.cancelled_total += amount
     order.save(update_fields=["cancelled_total", "updated_at"])
-    paid = order.payments.filter(
-        status__in=[
-            Payment.Status.PAID,
-            Payment.Status.PARTIALLY_REFUNDED,
-            Payment.Status.COLLECTED,
-        ]
-    ).first()
     cod = order.payments.filter(status=Payment.Status.PENDING_COD).first()
-    if paid is not None:
-        _refund(order, paid, amount, f"Items cancelled: {who} could not fulfil them.", actor)
+    inst = balance_due(order)
+    if inst is not None:
+        # A deposit order: take the cancelled value off the balance first, then refund.
+        off_balance = min(amount, inst.amount)
+        if off_balance >= inst.amount:
+            inst.status = OrderInstallment.Status.CANCELLED
+            order.payment_status, order.paid_at = Order.PaymentStatus.PAID, timezone.now()
+            order.save(update_fields=["payment_status", "paid_at", "updated_at"])
+        else:
+            inst.amount -= off_balance
+        inst.save(update_fields=["status", "amount", "updated_at"])
+        rest = amount - off_balance
+        if rest > 0:
+            refund_paid(order, rest, f"Items cancelled: {who} could not fulfil them.", actor)
+        how = "taken off your balance" + (" and the rest refunded" if rest > 0 else "")
+    elif refundable(order) > 0:
+        refund_paid(order, amount, f"Items cancelled: {who} could not fulfil them.", actor)
         how = "refunded to your original payment"
     elif cod is not None:
         cod.amount = max(Decimal("0.00"), cod.amount - amount)
@@ -1343,6 +1541,7 @@ def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status not in (S.CONFIRMED, S.PROCESSING, S.PACKED, S.PARTIALLY_FULFILLED):
         raise OrderError("bad_status", "This order cannot be shipped now.", 409)
+    _check_balance_before_dispatch(order)
     lines = {
         str(ln.pk): ln for ln in order.lines.select_for_update().filter(requires_shipping=True)
     }
@@ -1523,7 +1722,7 @@ def _refund(
     order.refunded_total += amount
     order.payment_status = (
         Order.PaymentStatus.REFUNDED
-        if order.refunded_total >= order.total
+        if order.refunded_total >= paid_total(order)
         else Order.PaymentStatus.PARTIALLY_REFUNDED
     )
     order.save(update_fields=["refunded_total", "payment_status", "updated_at"])
@@ -1543,6 +1742,35 @@ def _refund(
     return refund
 
 
+def refundable(order: Order) -> Decimal:
+    """What can still be refunded: everything paid, less what was already refunded."""
+    return max(Decimal("0.00"), paid_total(order) - order.refunded_total)
+
+
+def refund_paid(order: Order, amount: Decimal, reason: str, actor: User | None) -> Decimal:
+    """Refund ``amount`` across the order's payments, newest first (a deposit order has two).
+    Never more than was paid. Returns the amount refunded."""
+    left = min(amount, refundable(order))
+    done = Decimal("0.00")
+    for payment in order.payments.filter(
+        status__in=[
+            Payment.Status.PAID,
+            Payment.Status.COLLECTED,
+            Payment.Status.PARTIALLY_REFUNDED,
+        ]
+    ).order_by("-paid_at", "-created_at"):
+        if left <= 0:
+            break
+        take = min(left, payment.amount - payment.refunded_amount)
+        if take <= 0:
+            continue
+        _refund(order, payment, take, reason, actor)
+        order.refresh_from_db()
+        left -= take
+        done += take
+    return done
+
+
 @transaction.atomic
 def manual_refund(actor: User, order: Order, amount: Any, reason: str) -> Order:
     """Goodwill / partial refund outside a return (staff with orders.order.refund)."""
@@ -1551,23 +1779,15 @@ def manual_refund(actor: User, order: Order, amount: Any, reason: str) -> Order:
         value = Decimal(str(amount)).quantize(Decimal("0.01"))
     except ArithmeticError as exc:
         raise OrderError("invalid", "Use an amount.", 400, {"amount": "Invalid."}) from exc
-    if not value.is_finite() or value <= 0 or value > order.total - order.refunded_total:
-        raise OrderError(
-            "invalid",
-            f"Refund between 0.01 and {order.total - order.refunded_total}.",
-            400,
-            {"amount": "Out of range."},
-        )
-    payment = order.payments.filter(
-        status__in=[
-            Payment.Status.PAID,
-            Payment.Status.COLLECTED,
-            Payment.Status.PARTIALLY_REFUNDED,
-        ]
-    ).first()
-    if payment is None:
+    most = refundable(order)
+    if most <= 0:
         raise OrderError("not_paid", "This order has no payment to refund.", 409)
-    _refund(order, payment, value, _text(reason, "reason", max_length=200) or "Refund", actor)
+    if not value.is_finite() or value <= 0 or value > most:
+        raise OrderError(
+            "invalid", f"Refund between 0.01 and {most}.", 400, {"amount": "Out of range."}
+        )
+    refund_paid(order, value, _text(reason, "reason", max_length=200) or "Refund", actor)
+    order.refresh_from_db()
     return order
 
 
@@ -1713,23 +1933,14 @@ def refund_return(actor: User, rr: ReturnRequest, amount: Any = None) -> ReturnR
         value = Decimal(str(amount)) if amount not in (None, "") else default
     except ArithmeticError as exc:
         raise OrderError("invalid", "Use an amount.", 400, {"amount": "Invalid."}) from exc
-    if not value.is_finite() or value <= 0 or value > order.total - order.refunded_total:
-        raise OrderError(
-            "invalid",
-            f"Refund between 0.01 and {order.total - order.refunded_total}.",
-            400,
-            {"amount": "Out of range."},
-        )
-    payment = order.payments.filter(
-        status__in=[
-            Payment.Status.PAID,
-            Payment.Status.COLLECTED,
-            Payment.Status.PARTIALLY_REFUNDED,
-        ]
-    ).first()
-    if payment is None:
+    most = refundable(order)
+    if most <= 0:
         raise OrderError("not_paid", "This order has no payment to refund.", 409)
-    _refund(order, payment, value.quantize(Decimal("0.01")), f"Return {rr.number}", actor)
+    if not value.is_finite() or value <= 0 or value > most:
+        raise OrderError(
+            "invalid", f"Refund between 0.01 and {most}.", 400, {"amount": "Out of range."}
+        )
+    refund_paid(order, value.quantize(Decimal("0.01")), f"Return {rr.number}", actor)
     rr.status, rr.refund_amount = ReturnRequest.Status.REFUNDED, value
     rr.save(update_fields=["status", "refund_amount", "updated_at"])
     order.refresh_from_db()

@@ -63,6 +63,8 @@ export interface ProductForm {
   is_customizable: boolean;
   is_made_to_order: boolean;
   lead_time_days: string;
+  /** Phase 12: % paid upfront online for made-to-order items ("" or "0" = pay in full). */
+  deposit_percent: string;
   seo_title: string;
   seo_description: string;
   /** GST (Phase 11): empty / null means "use the category's". */
@@ -117,6 +119,7 @@ export function emptyProduct(): ProductForm {
     is_customizable: false,
     is_made_to_order: false,
     lead_time_days: "",
+    deposit_percent: "",
     seo_title: "",
     seo_description: "",
     hsn_code: "",
@@ -154,6 +157,7 @@ export function fromDetail(p: ProductDetail): ProductForm {
     is_customizable: Boolean(p.is_customizable),
     is_made_to_order: Boolean(p.is_made_to_order),
     lead_time_days: str(p.lead_time_days),
+    deposit_percent: p.deposit_percent ? String(p.deposit_percent) : "",
     seo_title: p.seo_title ?? "",
     seo_description: p.seo_description ?? "",
     hsn_code: p.hsn_code ?? "",
@@ -211,6 +215,7 @@ export function toPayload(f: ProductForm): adminApi.ProductWriteRequest {
     is_customizable: f.is_customizable,
     is_made_to_order: f.is_made_to_order,
     lead_time_days: f.is_made_to_order ? intOrNull(f.lead_time_days) : null,
+    deposit_percent: f.is_made_to_order && !f.is_downloadable ? intOrNull(f.deposit_percent) ?? 0 : 0,
     seo_title: f.seo_title,
     seo_description: f.seo_description,
     hsn_code: f.hsn_code,

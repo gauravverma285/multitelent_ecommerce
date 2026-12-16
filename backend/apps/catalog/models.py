@@ -225,6 +225,9 @@ class Product(TenantOwnedModel):
     is_customizable = models.BooleanField(default=False)
     is_made_to_order = models.BooleanField(default=False)
     lead_time_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Partial payments (Phase 12): share of the price paid upfront when bought online; the
+    # balance is paid later. 0 = pay in full (the default).
+    deposit_percent = models.PositiveSmallIntegerField(default=0)
 
     seo_title = models.CharField(max_length=70, blank=True)
     seo_description = models.CharField(max_length=160, blank=True)

@@ -99,6 +99,12 @@ class CartSerializer(serializers.Serializer):
     coupon_code = serializers.CharField(help_text="The code the shopper entered, if any.")
     coupon_problem = serializers.CharField(help_text="Why the entered code does not apply.")
     total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    deposit_now = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        allow_null=True,
+        help_text="Paid now when items take a deposit (online only); the rest is due later.",
+    )
     problems = CartProblemSerializer(many=True)
     item_count = serializers.IntegerField()
     cart_token = serializers.CharField(
@@ -165,6 +171,14 @@ class PaymentParamsSerializer(serializers.Serializer):
     currency = serializers.CharField()
     simulated = serializers.BooleanField()
     expires_at = serializers.DateTimeField(allow_null=True)
+
+
+class InstallmentSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    kind = serializers.ChoiceField(choices=["deposit", "balance"])
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    status = serializers.ChoiceField(choices=["due", "paid", "cancelled"])
+    paid_at = serializers.DateTimeField(allow_null=True)
 
 
 class OrderLineSerializer(serializers.Serializer):
@@ -286,6 +300,10 @@ class OrderDetailSerializer(OrderSummarySerializer):
     refunded_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     cancelled_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     amount_due = serializers.DecimalField(max_digits=12, decimal_places=2)
+    installments = serializers.SerializerMethodField()
+    amount_to_pay = serializers.SerializerMethodField(
+        help_text="What the customer can pay now online (awaiting payment, or a balance due)."
+    )
     phone = serializers.CharField()
     shipping_address = serializers.DictField()
     billing_address = serializers.DictField()
@@ -315,6 +333,19 @@ class OrderDetailSerializer(OrderSummarySerializer):
         staff = self.context.get("staff", False)
         events = [e for e in obj.events.all() if staff or not e.is_internal]
         return OrderEventSerializer(events, many=True).data
+
+    @extend_schema_field(InstallmentSerializer(many=True))
+    def get_installments(self, obj: Order) -> list[dict[str, Any]]:
+        return InstallmentSerializer(obj.installments.all(), many=True).data
+
+    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True))
+    def get_amount_to_pay(self, obj: Order) -> str | None:
+        due = services.next_installment(obj)
+        if obj.status == Order.Status.PENDING_PAYMENT:
+            return str(due.amount if due else obj.total)
+        if due is not None and obj.payment_status == Order.PaymentStatus.PARTIALLY_PAID:
+            return str(due.amount)
+        return None
 
     @extend_schema_field(DownloadSerializer(many=True))
     def get_downloads(self, obj: Order) -> list[dict[str, Any]]:
@@ -367,7 +398,12 @@ class OrderDetailSerializer(OrderSummarySerializer):
 
 def _order_qs():  # type: ignore[no-untyped-def]
     return Order.objects.prefetch_related(
-        "lines__product", "events", "shipments__lines", "returns__lines__order_line", "payments"
+        "lines__product",
+        "events",
+        "shipments__lines",
+        "returns__lines__order_line",
+        "payments",
+        "installments",
     )
 
 
@@ -779,7 +815,12 @@ class CustomerOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Sto
         if getattr(self, "swagger_fake_view", False):
             return Order.objects.none()
         return services.customer_orders(self.request.user).prefetch_related(
-            "lines__product", "events", "shipments__lines", "returns__lines__order_line", "payments"
+            "lines__product",
+            "events",
+            "shipments__lines",
+            "returns__lines__order_line",
+            "payments",
+            "installments",
         )
 
     def get_serializer_class(self):  # type: ignore[no-untyped-def]
@@ -1011,6 +1052,11 @@ class BulkStatusResultSerializer(serializers.Serializer):
     skipped = serializers.ListField(child=serializers.DictField())
 
 
+class BalanceOfflineSerializer(serializers.Serializer):
+    method = serializers.CharField(max_length=40, help_text="For example UPI, bank transfer, cash.")
+    reference = serializers.CharField(required=False, allow_blank=True, max_length=64)
+
+
 class ManualOrderLineSerializer(serializers.Serializer):
     variant = serializers.UUIDField()
     quantity = serializers.IntegerField(min_value=1)
@@ -1068,6 +1114,8 @@ class AdminOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Tenant
         "create_manual": "orders.order.create",
         "quote_manual": "orders.order.create",
         "manual_items": "orders.order.create",
+        "balance_paid_offline": "orders.order.edit",
+        "balance_reminder": "orders.order.edit",
     }
 
     def get_queryset(self):  # type: ignore[no-untyped-def]
@@ -1220,6 +1268,33 @@ class AdminOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Tenant
         except services.OrderError as exc:
             _raise(exc)
         return Response(CartSerializer(body).data)
+
+    @extend_schema(request=BalanceOfflineSerializer, responses={200: AdminOrderDetailSerializer})
+    @action(detail=True, methods=["post"], url_path="balance/paid-offline")
+    def balance_paid_offline(self, request: Request, pk: str | None = None) -> Response:
+        """Record that the customer paid the balance of a deposit order outside the store."""
+        BalanceOfflineSerializer(data=request.data).is_valid(raise_exception=True)
+        try:
+            order = services.pay_balance_offline(
+                request.user,
+                self.get_object(),
+                request.data.get("method"),
+                request.data.get("reference"),
+            )
+        except services.OrderError as exc:
+            _raise(exc)
+        return self._detail(order)
+
+    @extend_schema(request=None, responses={200: AdminOrderDetailSerializer})
+    @action(detail=True, methods=["post"], url_path="balance/remind")
+    def balance_reminder(self, request: Request, pk: str | None = None) -> Response:
+        """Email the customer a reminder with the link to pay their balance."""
+        order = self.get_object()
+        try:
+            services.send_balance_reminder(request.user, order)
+        except services.OrderError as exc:
+            _raise(exc)
+        return self._detail(order)
 
     @extend_schema(request=RefundWriteSerializer, responses={200: AdminOrderDetailSerializer})
     @action(detail=True, methods=["post"])
@@ -1410,6 +1485,7 @@ class CheckoutSettingsSerializer(serializers.Serializer):
     allow_guest_checkout = serializers.BooleanField()
     guest_cod_limit = serializers.DecimalField(max_digits=12, decimal_places=2)
     payment_link_hours = serializers.IntegerField()
+    balance_due = serializers.ChoiceField(choices=["before_dispatch", "on_delivery"])
 
 
 class CheckoutSettingsWriteSerializer(serializers.Serializer):
@@ -1421,6 +1497,9 @@ class CheckoutSettingsWriteSerializer(serializers.Serializer):
     allow_guest_checkout = serializers.BooleanField(required=False)
     guest_cod_limit = serializers.CharField(required=False)
     payment_link_hours = serializers.IntegerField(required=False)
+    balance_due = serializers.ChoiceField(
+        choices=["before_dispatch", "on_delivery"], required=False
+    )
 
 
 class CheckoutSettingsView(TenantAdminAPIView):

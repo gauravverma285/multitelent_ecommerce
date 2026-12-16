@@ -249,8 +249,13 @@ function ProductEditor({ detail }: { detail: adminApi.ProductDetail | null }) {
                 <input type="checkbox" checked={form.is_made_to_order} onChange={(e) => set("is_made_to_order", e.target.checked)} /> Made to order
               </label>
               {form.is_made_to_order ? (
-                <FormField label="Lead time (days)" name="p-lead" type="number" min={1} max={365} value={form.lead_time_days} error={err("lead_time_days")}
-                  onChange={(e) => set("lead_time_days", e.target.value)} />
+                <div className="grid gap-4 md:grid-cols-2">
+                  <FormField label="Lead time (days)" name="p-lead" type="number" min={1} max={365} value={form.lead_time_days} error={err("lead_time_days")}
+                    onChange={(e) => set("lead_time_days", e.target.value)} />
+                  <FormField label="Deposit (%)" name="p-deposit" type="number" min={0} max={90} placeholder="0" value={form.deposit_percent} error={err("deposit_percent")}
+                    hint="Paid online when ordering; the balance is paid later. Empty or 0: pay in full."
+                    onChange={(e) => set("deposit_percent", e.target.value)} />
+                </div>
               ) : null}
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={form.is_customizable} onChange={(e) => set("is_customizable", e.target.checked)} /> Customers can personalise it

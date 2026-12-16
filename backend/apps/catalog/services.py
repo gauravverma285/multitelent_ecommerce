@@ -667,6 +667,13 @@ def _clean_flags(data: dict[str, Any], errors: dict[str, str]) -> dict[str, Any]
             errors["lead_time_days"] = "Between 1 and 365 days."
         else:
             out["lead_time_days"] = lead
+    deposit = data.get("deposit_percent", 0)
+    if deposit in (None, ""):
+        deposit = 0
+    if not isinstance(deposit, int) or isinstance(deposit, bool) or not 0 <= deposit <= 90:
+        errors["deposit_percent"] = "Between 0 (pay in full) and 90%."
+    else:
+        out["deposit_percent"] = deposit
     return out
 
 

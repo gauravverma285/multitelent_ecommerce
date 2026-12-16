@@ -1411,6 +1411,10 @@ components:
           maximum: 32767
           minimum: 0
           nullable: true
+        deposit_percent:
+          type: integer
+          maximum: 32767
+          minimum: 0
         seo_title:
           type: string
           maxLength: 70

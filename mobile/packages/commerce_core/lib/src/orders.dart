@@ -137,6 +137,7 @@ class OrderDetail extends OrderSummary {
     this.paymentMethod = '',
     this.paymentStatus = '',
     this.lineCustomization = const [],
+    this.amountToPay,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) {
@@ -160,6 +161,7 @@ class OrderDetail extends OrderSummary {
       paymentMethod: _s(j['payment_method']),
       paymentStatus: _s(j['payment_status']),
       lineCustomization: [for (final l in j['lines'] as List) _custom((l as Map)['customization'])],
+      amountToPay: j['amount_to_pay'] as String?,
     );
   }
 
@@ -169,8 +171,13 @@ class OrderDetail extends OrderSummary {
   /// Personalisation per line, in the same order as [lines].
   final List<List<(String, String)>> lineCustomization;
 
-  /// Online order still waiting for payment: the customer can pay (again).
-  bool get awaitingPayment => status == 'pending_payment' && paymentMethod == 'razorpay';
+  /// What can be paid online now: the order awaiting payment, or the balance of a deposit order
+  /// (Phase 12). Null when nothing is due, or from an older server.
+  final String? amountToPay;
+
+  /// Online order still waiting for payment, or a deposit order with its balance due.
+  bool get awaitingPayment =>
+      paymentMethod == 'razorpay' && (amountToPay != null || status == 'pending_payment');
 
   final String paymentStatusLabel;
   final List<(String, String)> lines;

@@ -3227,6 +3227,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminOrderDetail'
           description: ''
+  /api/v1/admin/orders/{id}/balance/paid-offline:
+    post:
+      operationId: orders_balance_paid_offline_create
+      description: Record that the customer paid the balance of a deposit order outside
+        the store.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this order.
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BalanceOfflineRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{id}/balance/remind:
+    post:
+      operationId: orders_balance_remind_create
+      description: Email the customer a reminder with the link to pay their balance.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this order.
+        required: true
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
   /api/v1/admin/orders/{id}/cancel:
     post:
       operationId: orders_cancel_create
@@ -4803,6 +4856,19 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        installments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Installment'
+          readOnly: true
+        amount_to_pay:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          readOnly: true
+          description: What the customer can pay now online (awaiting payment, or
+            a balance due).
         phone:
           type: string
         shipping_address:
@@ -4890,6 +4956,7 @@ components:
           readOnly: true
       required:
       - amount_due
+      - amount_to_pay
       - billing_address
       - buyer_gstin
       - can_cancel
@@ -4907,6 +4974,7 @@ components:
       - email
       - events
       - id
+      - installments
       - invoice_date
       - invoice_number
       - is_guest
@@ -5203,6 +5271,27 @@ components:
       - held
       - lifetime_earnings
       - paid_out
+    BalanceDueEnum:
+      enum:
+      - before_dispatch
+      - on_delivery
+      type: string
+      description: |-
+        * `before_dispatch` - before_dispatch
+        * `on_delivery` - on_delivery
+    BalanceOfflineRequest:
+      type: object
+      properties:
+        method:
+          type: string
+          minLength: 1
+          description: For example UPI, bank transfer, cash.
+          maxLength: 40
+        reference:
+          type: string
+          maxLength: 64
+      required:
+      - method
     Batch:
       type: object
       properties:
@@ -5362,6 +5451,13 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        deposit_now:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          description: Paid now when items take a deposit (online only); the rest
+            is due later.
         problems:
           type: array
           items:
@@ -5375,6 +5471,7 @@ components:
       - coupon
       - coupon_code
       - coupon_problem
+      - deposit_now
       - discount_total
       - item_count
       - lines
@@ -5649,8 +5746,11 @@ components:
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
         payment_link_hours:
           type: integer
+        balance_due:
+          $ref: '#/components/schemas/BalanceDueEnum'
       required:
       - allow_guest_checkout
+      - balance_due
       - free_shipping_threshold
       - guest_cod_limit
       - payment_link_hours
@@ -6469,6 +6569,48 @@ components:
         error:
           type: integer
           default: 0
+    Installment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/InstallmentKindEnum'
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        status:
+          $ref: '#/components/schemas/InstallmentStatusEnum'
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - amount
+      - id
+      - kind
+      - paid_at
+      - status
+    InstallmentKindEnum:
+      enum:
+      - deposit
+      - balance
+      type: string
+      description: |-
+        * `deposit` - deposit
+        * `balance` - balance
+    InstallmentStatusEnum:
+      enum:
+      - due
+      - paid
+      - cancelled
+      type: string
+      description: |-
+        * `due` - due
+        * `paid` - paid
+        * `cancelled` - cancelled
     Level:
       type: object
       properties:
@@ -8066,6 +8208,8 @@ components:
           minLength: 1
         payment_link_hours:
           type: integer
+        balance_due:
+          $ref: '#/components/schemas/BalanceDueEnum'
     PatchedCouponWriteRequest:
       type: object
       description: Documentation of the write body; validation happens in ``services.save_coupon``.
@@ -9048,6 +9192,10 @@ components:
           maximum: 32767
           minimum: 0
           nullable: true
+        deposit_percent:
+          type: integer
+          maximum: 32767
+          minimum: 0
         seo_title:
           type: string
           maxLength: 70
@@ -9302,6 +9450,9 @@ components:
         lead_time_days:
           type: integer
           nullable: true
+        deposit_percent:
+          type: integer
+          description: 0 = pay in full; up to 90% paid upfront online.
         seo_title:
           type: string
         seo_description:

@@ -109,9 +109,9 @@ export function OrderView({ number, guestKey }: { number: string; guestKey?: str
       <div className="flex flex-wrap items-center gap-3">
         <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium" data-testid="order-status">{STATUS_LABEL[o.status] ?? o.status}</span>
         <span className="text-sm">Payment: {o.payment_status_label}</span>
-        {o.status === "pending_payment" ? (
+        {o.amount_to_pay ? (
           <button type="button" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" disabled={pay.isPending} onClick={() => pay.mutate()}>
-            Pay {formatMoney(o.total, currency)} now
+            {o.status === "pending_payment" ? `Pay ${formatMoney(o.amount_to_pay, currency)} now` : `Pay the balance of ${formatMoney(o.amount_to_pay, currency)}`}
           </button>
         ) : null}
         {o.can_cancel && !guest ? (
@@ -145,6 +145,12 @@ export function OrderView({ number, guestKey }: { number: string; guestKey?: str
           <div className="flex justify-between"><span>Shipping</span><span>{Number(o.shipping_total) ? formatMoney(o.shipping_total, currency) : "Free"}</span></div>
           <div className="flex justify-between font-semibold"><span>Total</span><span>{formatMoney(o.total, currency)}</span></div>
           {o.seller_gstin ? <div className="flex justify-between text-muted-foreground"><span>Includes GST</span><span>{formatMoney(o.tax_total, currency)}</span></div> : null}
+          {o.installments.map((i) => (
+            <div key={i.id} className="flex justify-between text-muted-foreground">
+              <span>{i.kind === "deposit" ? "Deposit" : "Balance"} ({i.status === "paid" ? "paid" : i.status === "due" ? "due" : "cancelled"})</span>
+              <span>{formatMoney(i.amount, currency)}</span>
+            </div>
+          ))}
           {Number(o.cancelled_total) ? <div className="flex justify-between"><span>Cancelled items</span><span>−{formatMoney(o.cancelled_total, currency)}</span></div> : null}
           {Number(o.refunded_total) ? <div className="flex justify-between text-green-700"><span>Refunded</span><span>{formatMoney(o.refunded_total, currency)}</span></div> : null}
         </div>

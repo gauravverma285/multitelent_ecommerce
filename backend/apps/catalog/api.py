@@ -311,6 +311,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             "is_customizable",
             "is_made_to_order",
             "lead_time_days",
+            "deposit_percent",
             "seo_title",
             "seo_description",
             "hsn_code",
@@ -384,6 +385,9 @@ class ProductWriteSerializer(serializers.Serializer):
     is_customizable = serializers.BooleanField(required=False)
     is_made_to_order = serializers.BooleanField(required=False)
     lead_time_days = serializers.IntegerField(required=False, allow_null=True)
+    deposit_percent = serializers.IntegerField(
+        required=False, help_text="0 = pay in full; up to 90% paid upfront online."
+    )
     seo_title = serializers.CharField(required=False, allow_blank=True)
     seo_description = serializers.CharField(required=False, allow_blank=True)
     hsn_code = serializers.CharField(required=False, allow_blank=True, max_length=20)

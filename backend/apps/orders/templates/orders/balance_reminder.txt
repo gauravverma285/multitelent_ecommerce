@@ -1,0 +1,8 @@
+{% autoescape off %}Hello{% if order.shipping_address.full_name %} {{ order.shipping_address.full_name }}{% endif %},
+
+Thank you for the deposit on your order {{ order.number }} at {{ store }}.
+
+The balance of {{ order.currency }} {{ balance }} is now due. Pay it here:
+{{ link }}
+
+{{ store }}{% endautoescape %}

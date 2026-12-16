@@ -261,13 +261,14 @@ export function OrderScreen({ id }: { id: string }) {
             <CardHeader><CardTitle className="text-base">Payments</CardTitle></CardHeader>
             <CardContent className="grid gap-2 text-sm">
               {o.payments.map((p, i) => (
-                <p key={i}>{p.method === "cod" ? "Cash on delivery" : "Online"} · {p.status.replace(/_/g, " ")} · {money(p.amount, o.currency)}
+                <p key={i}>{p.method === "cod" ? "Cash on delivery" : p.method === "offline" ? "Paid offline" : "Online"} · {p.status.replace(/_/g, " ")} · {money(p.amount, o.currency)}
                   {p.simulated ? <Badge className="ml-2" tone="warning">simulated</Badge> : null}
                   {p.provider_payment_id ? <span className="block text-xs text-muted-foreground">{p.provider_payment_id}</span> : null}</p>
               ))}
-              {can(me.permissions, "orders.order.refund") && ["paid", "partially_refunded"].includes(o.payment_status) ? <RefundForm order={o} onDone={set} /> : null}
+              {can(me.permissions, "orders.order.refund") && ["paid", "partially_paid", "partially_refunded"].includes(o.payment_status) ? <RefundForm order={o} onDone={set} /> : null}
             </CardContent>
           </Card>
+          {o.installments.length ? <InstallmentsCard order={o} canEdit={edit} onDone={set} /> : null}
         </div>
       </div>
     </div>
@@ -336,6 +337,42 @@ function RefundForm({ order, onDone }: { order: adminApi.AdminOrderDetail; onDon
       <FormField label="Reason" name="refund-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
       <Button type="submit" size="sm" variant="outline" disabled={!amount || refund.isPending}>Refund</Button>
     </form>
+  );
+}
+
+/** Phase 12: the deposit / balance schedule of an order, with the balance actions. */
+function InstallmentsCard({ order, canEdit, onDone }: { order: adminApi.AdminOrderDetail; canEdit: boolean; onDone: (o: adminApi.AdminOrderDetail) => void }) {
+  const [method, setMethod] = useState("");
+  const [reference, setReference] = useState("");
+  const [sent, setSent] = useState(false);
+  const offline = useMutation({ mutationFn: async () => (await adminApi.ordersBalancePaidOfflineCreate(order.id, { method, reference })).data, onSuccess: onDone });
+  const remind = useMutation({ mutationFn: async () => (await adminApi.ordersBalanceRemindCreate(order.id)).data, onSuccess: (o) => { setSent(true); onDone(o); } });
+  const due = order.installments.find((i) => i.kind === "balance" && i.status === "due");
+  return (
+    <Card>
+      <CardHeader><CardTitle className="text-base">Payment schedule</CardTitle></CardHeader>
+      <CardContent className="grid gap-2 text-sm">
+        <ul aria-label="Payment schedule" className="grid gap-1">
+          {order.installments.map((i) => (
+            <li key={i.id} className="flex justify-between gap-2">
+              <span>{i.kind === "deposit" ? "Deposit" : "Balance"} · {i.status}</span><span>{money(i.amount, order.currency)}</span>
+            </li>
+          ))}
+        </ul>
+        {due && canEdit && order.payment_status === "partially_paid" ? (
+          <div className="grid gap-2 border-t border-border pt-3">
+            {offline.error ?? remind.error ? <Alert variant="destructive">{errText(offline.error ?? remind.error)}</Alert> : null}
+            {sent ? <Alert variant="success">Reminder sent.</Alert> : null}
+            <Button size="sm" variant="outline" disabled={remind.isPending} onClick={() => remind.mutate()}>Email a reminder to pay the balance</Button>
+            <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); if (window.confirm(`Record ${money(due.amount, order.currency)} as paid?`)) offline.mutate(); }}>
+              <FormField label="Balance paid by" name="balance-method" placeholder="UPI, bank transfer, cash…" value={method} onChange={(e) => setMethod(e.target.value)} />
+              <FormField label="Reference (optional)" name="balance-reference" value={reference} onChange={(e) => setReference(e.target.value)} />
+              <Button type="submit" size="sm" variant="outline" disabled={!method.trim() || offline.isPending}>Record balance as paid</Button>
+            </form>
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -475,6 +512,7 @@ function ShippingForm({ initial }: { initial: adminApi.CheckoutSettings }) {
     allow_guest_checkout: initial.allow_guest_checkout,
     guest_cod_limit: String(initial.guest_cod_limit),
     payment_link_hours: initial.payment_link_hours,
+    balance_due: initial.balance_due,
   });
   const save = useMutation({ mutationFn: async () => (await adminApi.settingsCheckoutPartialUpdate({ ...v, free_shipping_threshold: v.free_shipping_threshold === "" ? null : String(v.free_shipping_threshold) })).data });
   return (
@@ -490,6 +528,14 @@ function ShippingForm({ initial }: { initial: adminApi.CheckoutSettings }) {
           <FormField label="Payment link hold (hours)" name="payment-link-hours" type="number" min={1} max={720} value={v.payment_link_hours}
             hint="Orders you create with a payment link keep their items this long before they are cancelled unpaid."
             onChange={(e) => setV((s) => ({ ...s, payment_link_hours: Number(e.target.value) }))} />
+          <label className="grid gap-2 text-sm">
+            <span className="font-medium">Balance of deposit orders</span>
+            <Select aria-label="Balance of deposit orders" value={v.balance_due} onChange={(e) => setV((s) => ({ ...s, balance_due: e.target.value as typeof s.balance_due }))}>
+              <option value="before_dispatch">Paid before dispatch</option>
+              <option value="on_delivery">Collected on delivery</option>
+            </Select>
+            <span className="text-muted-foreground">For made-to-order items with a deposit.</span>
+          </label>
           <fieldset className="grid gap-3 md:col-span-3">
             <legend className="mb-1 text-sm font-medium">Guest checkout</legend>
             <label className="flex items-center gap-2 text-sm">

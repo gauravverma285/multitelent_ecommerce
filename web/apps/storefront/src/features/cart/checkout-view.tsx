@@ -99,7 +99,9 @@ export function CheckoutView() {
     </label>
   );
   const c = cart.data;
-  const codOk = opts?.cod_available && (opts.cod_max_amount == null || Number(c.total) <= Number(opts.cod_max_amount))
+  // Phase 12: made-to-order items take a deposit, which is always paid online.
+  const deposit = c.deposit_now;
+  const codOk = !deposit && opts?.cod_available && (opts.cod_max_amount == null || Number(c.total) <= Number(opts.cod_max_amount))
     && (!guest || Number(c.total) <= Number(opts.guest_cod_limit));
 
   return (
@@ -171,7 +173,7 @@ export function CheckoutView() {
           {opts?.cod_available ? (
             <label className={`flex gap-3 rounded-md border border-border p-3 text-sm ${codOk ? "" : "opacity-50"}`}>
               <input type="radio" name="payment" disabled={!codOk} checked={payMethod === "cod"} onChange={() => setMethod("cod")} />
-              <span>Cash on delivery{!codOk && guest ? (Number(opts.guest_cod_limit) > 0 ? ` (guests: up to ${formatMoney(opts.guest_cod_limit, currency)})` : " (sign in to use it)") : !codOk && opts.cod_max_amount ? ` (up to ${formatMoney(opts.cod_max_amount, currency)})` : ""}</span>
+              <span>Cash on delivery{deposit ? " (not for made-to-order items: their deposit is paid online)" : !codOk && guest ? (Number(opts.guest_cod_limit) > 0 ? ` (guests: up to ${formatMoney(opts.guest_cod_limit, currency)})` : " (sign in to use it)") : !codOk && opts.cod_max_amount ? ` (up to ${formatMoney(opts.cod_max_amount, currency)})` : ""}</span>
             </label>
           ) : null}
           <p className="text-xs text-muted-foreground">Card and UPI details are entered on Razorpay&apos;s secure page; this store never sees them.</p>
@@ -199,13 +201,20 @@ export function CheckoutView() {
         <DiscountLines cart={c} currency={currency} />
         <div className="flex justify-between"><span>Shipping</span><span>{Number(c.shipping_total) ? formatMoney(c.shipping_total, currency) : "Free"}</span></div>
         <div className="flex justify-between text-base font-semibold"><span>Total</span><span>{formatMoney(c.total, currency)}</span></div>
+        {deposit ? (
+          <div className="grid gap-1 rounded-md bg-muted p-3" data-testid="deposit-summary">
+            <div className="flex justify-between font-medium"><span>Pay now (deposit)</span><span>{formatMoney(deposit, currency)}</span></div>
+            <div className="flex justify-between"><span>Pay later (balance)</span><span>{formatMoney(Number(c.total) - Number(deposit), currency)}</span></div>
+            <p className="text-xs text-muted-foreground">Some items are made for you. We email you when the balance is due.</p>
+          </div>
+        ) : null}
         {place.error && !Object.keys(fieldErrors).length ? <p role="alert" className="text-red-700">{apiErrorText(place.error)}</p> : null}
         {place.error && Object.keys(fieldErrors).length ? <p role="alert" className="text-red-700">Please check the highlighted fields.</p> : null}
         {payError ? <p role="alert" className="text-red-700">{payError}</p> : null}
         <PolicyConsent policies={store.policies} />
         <button type="submit" disabled={place.isPending || c.problems.length > 0}
           className="rounded-md bg-primary px-4 py-2.5 font-medium text-primary-foreground disabled:opacity-50">
-          {place.isPending ? "Placing order…" : payMethod === "cod" ? "Place order" : `Pay ${formatMoney(c.total, currency)}`}
+          {place.isPending ? "Placing order…" : payMethod === "cod" && !deposit ? "Place order" : `Pay ${formatMoney(deposit ?? c.total, currency)}`}
         </button>
       </aside>
     </form>

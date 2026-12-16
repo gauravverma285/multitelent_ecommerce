@@ -3,6 +3,9 @@
  *
  * Manual orders: the owner takes a phone order in the admin with a payment link; the customer
  * opens the emailed private link and pays with the store's normal online checkout (simulator).
+ *
+ * Partial payments: a made-to-order product takes a 40% deposit. The customer pays the deposit,
+ * the store cannot ship until the balance is paid, then the customer pays the balance.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -87,4 +90,43 @@ test("owner takes a phone order with a payment link; the customer pays from the 
 
   await page.reload();
   await expect(page.getByText("Order confirmed (paid online).")).toBeVisible();
+});
+
+test("a made-to-order item is paid as a deposit, then the balance before dispatch", async ({ page, browser }) => {
+  await adminSignIn(page);
+  const p = await admin(page, "POST", "/catalog/products", {
+    name: `Custom Quilt ${run}`, slug: `custom-quilt-${run}`, type: "simple", fulfilment: "physical", status: "active",
+    is_made_to_order: true, lead_time_days: 14, deposit_percent: 40,
+    variants: [{ sku: `QUILT-${run}`, price: "2000" }],
+  });
+  const loc = await admin(page, "POST", "/inventory/locations", { name: `Quilt WH ${run}` });
+  await admin(page, "POST", "/inventory/stock/adjust", { variant: p.variants[0].id, location: loc.id, quantity_change: 2, reason: "found" });
+  const buyer = uniqueEmail("deposit");
+  const order = await admin(page, "POST", "/orders/manual", {
+    email: buyer, payment_method: "razorpay",
+    lines: [{ variant: p.variants[0].id, quantity: 1 }],
+    address: { full_name: "Asha Menon", phone: "9876512345", line1: "3 Beach Road", city: "Kochi", state: "Kerala", postal_code: "682001" },
+  });
+  const [deposit, balance] = order.installments.map((i: { amount: string }) => Number(i.amount));
+  expect(deposit + balance).toBeCloseTo(Number(order.total));
+
+  const emailed = await latestLinkFor(buyer, 15_000, /https?:\/\/\S+\/order\/ORD-\d+\?key=[A-Za-z0-9_-]+/);
+  const ctx = await browser.newContext();
+  const tab = await ctx.newPage();
+  await tab.goto(storeUrl("demo", new URL(emailed).pathname + new URL(emailed).search));
+  await tab.getByRole("button", { name: /^Pay .* now$/ }).click();
+  await expect(tab.getByText("Payment: Deposit paid, balance due")).toBeVisible();
+  await expect(tab.getByText("Deposit (paid)")).toBeVisible();
+
+  // The store cannot ship before the balance is paid.
+  await page.goto(adminUrl("demo", `/orders/${order.id}`));
+  await expect(page.getByRole("list", { name: "Payment schedule" })).toContainText("Balance · due");
+  await page.getByRole("button", { name: "Create shipment" }).click();
+  await expect(page.getByText(/The balance of INR .* is not paid yet/)).toBeVisible();
+
+  await tab.getByRole("button", { name: /^Pay the balance of / }).click();
+  await expect(tab.getByText("Payment: Paid", { exact: true })).toBeVisible();
+  await ctx.close();
+  await page.reload();
+  await expect(page.getByRole("list", { name: "Payment schedule" })).not.toContainText("due");
 });

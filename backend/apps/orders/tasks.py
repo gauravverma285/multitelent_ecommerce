@@ -106,3 +106,50 @@ def send_manual_order_email(self, *, tenant_id: str, order_id: str) -> None:  # 
         )
     except Exception as exc:  # pragma: no cover - retried by Celery
         raise self.retry(exc=exc) from exc
+
+
+@shared_task(base=TenantTask, bind=True, max_retries=3, default_retry_delay=60)
+def send_balance_reminder_email(self, *, tenant_id: str, order_id: str) -> None:  # type: ignore[no-untyped-def]
+    """Phase 12: remind a customer that the balance of their deposit order is due."""
+    from django.conf import settings
+    from django.template.loader import render_to_string
+
+    from apps.notifications.mail import send_store_mail
+    from apps.orders.models import Order
+    from apps.orders.services import balance_due, issue_guest_email_key
+    from apps.tenancy.models import TenantDomain
+    from core.tenant_context import current_tenant
+
+    tenant = current_tenant()
+    assert tenant is not None
+    order = Order.objects.filter(pk=order_id).first()
+    inst = balance_due(order) if order is not None else None
+    if order is None or inst is None or not order.email:
+        return
+    domain = (
+        TenantDomain.objects.filter(
+            tenant_id=tenant.pk,
+            is_primary=True,
+            verification_status=TenantDomain.Verification.VERIFIED,
+        )
+        .values_list("domain", flat=True)
+        .first()
+    )
+    if domain is None:
+        return
+    base = f"{settings.PUBLIC_URL_SCHEME}://{domain}"
+    if order.customer_id:
+        link = f"{base}/account/orders/{order.number}"
+    elif order.guest_token_hash:
+        link = f"{base}/order/{order.number}?key={issue_guest_email_key(order)}"
+    else:
+        return
+    context = {"store": tenant.name, "order": order, "balance": inst.amount, "link": link}
+    try:
+        send_store_mail(
+            f"Balance due for your order {order.number} at {tenant.name}",
+            render_to_string("orders/balance_reminder.txt", context),
+            [order.email],
+        )
+    except Exception as exc:  # pragma: no cover - retried by Celery
+        raise self.retry(exc=exc) from exc

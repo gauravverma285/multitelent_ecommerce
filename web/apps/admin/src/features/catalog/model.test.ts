@@ -26,6 +26,17 @@ describe("catalog product model", () => {
     expect(p.customization_fields).toEqual([]);
   });
 
+  it("sends a deposit only for made-to-order physical products", () => {
+    const f = emptyProduct();
+    f.deposit_percent = "40";
+    expect(toPayload(f).deposit_percent).toBe(0); // not made to order
+    f.is_made_to_order = true;
+    f.lead_time_days = "10";
+    expect(toPayload(f).deposit_percent).toBe(40);
+    f.deposit_percent = "";
+    expect(toPayload(f).deposit_percent).toBe(0);
+  });
+
   it("keeps the primary category out of the additional categories", () => {
     const f = emptyProduct();
     f.primary_category = "a";

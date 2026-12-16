@@ -148,10 +148,10 @@ export interface CancelRequest {
  * * `unavailable` - unavailable
  * * `out_of_stock` - out_of_stock
  */
-export type StatusEnum = typeof StatusEnum[keyof typeof StatusEnum];
+export type CartLineStatusEnum = typeof CartLineStatusEnum[keyof typeof CartLineStatusEnum];
 
 
-export const StatusEnum = {
+export const CartLineStatusEnum = {
   ok: 'ok',
   unavailable: 'unavailable',
   out_of_stock: 'out_of_stock',
@@ -176,7 +176,7 @@ export interface CartLine {
   line_total: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   discount: string;
-  status: StatusEnum;
+  status: CartLineStatusEnum;
   customization: CartCustomization[];
   /** @nullable */
   image_url: string | null;
@@ -207,6 +207,12 @@ export interface Cart {
   coupon_problem: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   total: string;
+  /**
+     * Paid now when items take a deposit (online only); the rest is due later.
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  deposit_now: string | null;
   problems: CartProblem[];
   item_count: number;
   /** Mobile clients only (X-Cart-Client: mobile). */
@@ -279,6 +285,42 @@ export interface CheckoutRequest {
   note?: string;
   /** @maxLength 20 */
   buyer_gstin?: string;
+}
+
+/**
+ * * `deposit` - deposit
+ * * `balance` - balance
+ */
+export type InstallmentKindEnum = typeof InstallmentKindEnum[keyof typeof InstallmentKindEnum];
+
+
+export const InstallmentKindEnum = {
+  deposit: 'deposit',
+  balance: 'balance',
+} as const;
+
+/**
+ * * `due` - due
+ * * `paid` - paid
+ * * `cancelled` - cancelled
+ */
+export type InstallmentStatusEnum = typeof InstallmentStatusEnum[keyof typeof InstallmentStatusEnum];
+
+
+export const InstallmentStatusEnum = {
+  due: 'due',
+  paid: 'paid',
+  cancelled: 'cancelled',
+} as const;
+
+export interface Installment {
+  id: string;
+  kind: InstallmentKindEnum;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  amount: string;
+  status: InstallmentStatusEnum;
+  /** @nullable */
+  paid_at: string | null;
 }
 
 export interface OrderLine {
@@ -416,6 +458,13 @@ export interface OrderDetail {
   cancelled_total: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   amount_due: string;
+  readonly installments: readonly Installment[];
+  /**
+     * What the customer can pay now online (awaiting payment, or a balance due).
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  readonly amount_to_pay: string | null;
   phone: string;
   shipping_address: OrderDetailShippingAddress;
   billing_address: OrderDetailBillingAddress;

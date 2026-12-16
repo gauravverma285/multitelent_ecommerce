@@ -1734,6 +1734,7 @@ export const CatalogProductsCreateBody = zod.object({
   "is_customizable": zod.boolean().optional(),
   "is_made_to_order": zod.boolean().optional(),
   "lead_time_days": zod.int().nullish(),
+  "deposit_percent": zod.int().optional().describe('0 = pay in full; up to 90% paid upfront online.'),
   "seo_title": zod.string().optional(),
   "seo_description": zod.string().optional(),
   "hsn_code": zod.string().max(catalogProductsCreateBodyHsnCodeMax).optional(),
@@ -1786,6 +1787,9 @@ export const catalogProductsCreateResponseSubscriptionCyclesMax = 32767;
 
 export const catalogProductsCreateResponseLeadTimeDaysMin = 0;
 export const catalogProductsCreateResponseLeadTimeDaysMax = 32767;
+
+export const catalogProductsCreateResponseDepositPercentMin = 0;
+export const catalogProductsCreateResponseDepositPercentMax = 32767;
 
 export const catalogProductsCreateResponseSeoTitleMax = 70;
 
@@ -1841,6 +1845,7 @@ export const CatalogProductsCreateResponse = zod.object({
   "is_customizable": zod.boolean().optional(),
   "is_made_to_order": zod.boolean().optional(),
   "lead_time_days": zod.int().min(catalogProductsCreateResponseLeadTimeDaysMin).max(catalogProductsCreateResponseLeadTimeDaysMax).nullish(),
+  "deposit_percent": zod.int().min(catalogProductsCreateResponseDepositPercentMin).max(catalogProductsCreateResponseDepositPercentMax).optional(),
   "seo_title": zod.string().max(catalogProductsCreateResponseSeoTitleMax).optional(),
   "seo_description": zod.string().max(catalogProductsCreateResponseSeoDescriptionMax).optional(),
   "hsn_code": zod.string().max(catalogProductsCreateResponseHsnCodeMax).optional(),
@@ -1916,6 +1921,9 @@ export const catalogProductsRetrieveResponseSubscriptionCyclesMax = 32767;
 export const catalogProductsRetrieveResponseLeadTimeDaysMin = 0;
 export const catalogProductsRetrieveResponseLeadTimeDaysMax = 32767;
 
+export const catalogProductsRetrieveResponseDepositPercentMin = 0;
+export const catalogProductsRetrieveResponseDepositPercentMax = 32767;
+
 export const catalogProductsRetrieveResponseSeoTitleMax = 70;
 
 export const catalogProductsRetrieveResponseSeoDescriptionMax = 160;
@@ -1970,6 +1978,7 @@ export const CatalogProductsRetrieveResponse = zod.object({
   "is_customizable": zod.boolean().optional(),
   "is_made_to_order": zod.boolean().optional(),
   "lead_time_days": zod.int().min(catalogProductsRetrieveResponseLeadTimeDaysMin).max(catalogProductsRetrieveResponseLeadTimeDaysMax).nullish(),
+  "deposit_percent": zod.int().min(catalogProductsRetrieveResponseDepositPercentMin).max(catalogProductsRetrieveResponseDepositPercentMax).optional(),
   "seo_title": zod.string().max(catalogProductsRetrieveResponseSeoTitleMax).optional(),
   "seo_description": zod.string().max(catalogProductsRetrieveResponseSeoDescriptionMax).optional(),
   "hsn_code": zod.string().max(catalogProductsRetrieveResponseHsnCodeMax).optional(),
@@ -2057,6 +2066,7 @@ export const CatalogProductsUpdateBody = zod.object({
   "is_customizable": zod.boolean().optional(),
   "is_made_to_order": zod.boolean().optional(),
   "lead_time_days": zod.int().nullish(),
+  "deposit_percent": zod.int().optional().describe('0 = pay in full; up to 90% paid upfront online.'),
   "seo_title": zod.string().optional(),
   "seo_description": zod.string().optional(),
   "hsn_code": zod.string().max(catalogProductsUpdateBodyHsnCodeMax).optional(),
@@ -2109,6 +2119,9 @@ export const catalogProductsUpdateResponseSubscriptionCyclesMax = 32767;
 
 export const catalogProductsUpdateResponseLeadTimeDaysMin = 0;
 export const catalogProductsUpdateResponseLeadTimeDaysMax = 32767;
+
+export const catalogProductsUpdateResponseDepositPercentMin = 0;
+export const catalogProductsUpdateResponseDepositPercentMax = 32767;
 
 export const catalogProductsUpdateResponseSeoTitleMax = 70;
 
@@ -2164,6 +2177,7 @@ export const CatalogProductsUpdateResponse = zod.object({
   "is_customizable": zod.boolean().optional(),
   "is_made_to_order": zod.boolean().optional(),
   "lead_time_days": zod.int().min(catalogProductsUpdateResponseLeadTimeDaysMin).max(catalogProductsUpdateResponseLeadTimeDaysMax).nullish(),
+  "deposit_percent": zod.int().min(catalogProductsUpdateResponseDepositPercentMin).max(catalogProductsUpdateResponseDepositPercentMax).optional(),
   "seo_title": zod.string().max(catalogProductsUpdateResponseSeoTitleMax).optional(),
   "seo_description": zod.string().max(catalogProductsUpdateResponseSeoDescriptionMax).optional(),
   "hsn_code": zod.string().max(catalogProductsUpdateResponseHsnCodeMax).optional(),
@@ -2246,6 +2260,9 @@ export const catalogProductsDuplicateCreateResponseSubscriptionCyclesMax = 32767
 export const catalogProductsDuplicateCreateResponseLeadTimeDaysMin = 0;
 export const catalogProductsDuplicateCreateResponseLeadTimeDaysMax = 32767;
 
+export const catalogProductsDuplicateCreateResponseDepositPercentMin = 0;
+export const catalogProductsDuplicateCreateResponseDepositPercentMax = 32767;
+
 export const catalogProductsDuplicateCreateResponseSeoTitleMax = 70;
 
 export const catalogProductsDuplicateCreateResponseSeoDescriptionMax = 160;
@@ -2300,6 +2317,7 @@ export const CatalogProductsDuplicateCreateResponse = zod.object({
   "is_customizable": zod.boolean().optional(),
   "is_made_to_order": zod.boolean().optional(),
   "lead_time_days": zod.int().min(catalogProductsDuplicateCreateResponseLeadTimeDaysMin).max(catalogProductsDuplicateCreateResponseLeadTimeDaysMax).nullish(),
+  "deposit_percent": zod.int().min(catalogProductsDuplicateCreateResponseDepositPercentMin).max(catalogProductsDuplicateCreateResponseDepositPercentMax).optional(),
   "seo_title": zod.string().max(catalogProductsDuplicateCreateResponseSeoTitleMax).optional(),
   "seo_description": zod.string().max(catalogProductsDuplicateCreateResponseSeoDescriptionMax).optional(),
   "hsn_code": zod.string().max(catalogProductsDuplicateCreateResponseHsnCodeMax).optional(),
@@ -5532,6 +5550,8 @@ export const ordersRetrieveResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10
 export const ordersRetrieveResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersRetrieveResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersRetrieveResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRetrieveResponseInstallmentsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRetrieveResponseAmountToPayRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersRetrieveResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersRetrieveResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const ordersRetrieveResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -5570,6 +5590,14 @@ export const OrdersRetrieveResponse = zod.object({
   "refunded_total": zod.stringFormat('decimal', ordersRetrieveResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', ordersRetrieveResponseCancelledTotalRegExp),
   "amount_due": zod.stringFormat('decimal', ordersRetrieveResponseAmountDueRegExp),
+  "installments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['deposit', 'balance']).describe('* `deposit` - deposit\n* `balance` - balance'),
+  "amount": zod.stringFormat('decimal', ordersRetrieveResponseInstallmentsItemAmountRegExp),
+  "status": zod.enum(['due', 'paid', 'cancelled']).describe('* `due` - due\n* `paid` - paid\n* `cancelled` - cancelled'),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable()
+})),
+  "amount_to_pay": zod.stringFormat('decimal', ordersRetrieveResponseAmountToPayRegExp).nullable().describe('What the customer can pay now online (awaiting payment, or a balance due).'),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -5675,6 +5703,354 @@ export const OrdersRetrieveResponse = zod.object({
 })
 
 
+/**
+ * Record that the customer paid the balance of a deposit order outside the store.
+ */
+export const OrdersBalancePaidOfflineCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this order.')
+})
+
+export const ordersBalancePaidOfflineCreateBodyMethodMin = 1;
+export const ordersBalancePaidOfflineCreateBodyMethodMax = 40;
+
+export const ordersBalancePaidOfflineCreateBodyReferenceMax = 64;
+
+
+
+export const OrdersBalancePaidOfflineCreateBody = zod.object({
+  "method": zod.string().min(ordersBalancePaidOfflineCreateBodyMethodMin).max(ordersBalancePaidOfflineCreateBodyMethodMax).describe('For example UPI, bank transfer, cash.'),
+  "reference": zod.string().max(ordersBalancePaidOfflineCreateBodyReferenceMax).optional()
+})
+
+export const ordersBalancePaidOfflineCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseInstallmentsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseAmountToPayRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseLinesItemDiscountAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseLinesItemGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseLinesItemTaxableValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseLinesItemCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseLinesItemSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseLinesItemIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalancePaidOfflineCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersBalancePaidOfflineCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "channel": zod.string(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "payment_method": zod.string(),
+  "payment_status": zod.string(),
+  "total": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseTotalRegExp),
+  "currency": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "item_count": zod.int(),
+  "email": zod.string(),
+  "customer_name": zod.string(),
+  "is_guest": zod.boolean(),
+  "payment_status_label": zod.string(),
+  "subtotal": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseSubtotalRegExp),
+  "discount_total": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseDiscountTotalRegExp),
+  "shipping_discount": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseShippingDiscountRegExp),
+  "coupon_code": zod.string(),
+  "shipping_total": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseShippingTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseRefundedTotalRegExp),
+  "cancelled_total": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseCancelledTotalRegExp),
+  "amount_due": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseAmountDueRegExp),
+  "installments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['deposit', 'balance']).describe('* `deposit` - deposit\n* `balance` - balance'),
+  "amount": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseInstallmentsItemAmountRegExp),
+  "status": zod.enum(['due', 'paid', 'cancelled']).describe('* `due` - due\n* `paid` - paid\n* `cancelled` - cancelled'),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable()
+})),
+  "amount_to_pay": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseAmountToPayRegExp).nullable().describe('What the customer can pay now online (awaiting payment, or a balance due).'),
+  "phone": zod.string(),
+  "shipping_address": zod.record(zod.string(), zod.unknown()),
+  "billing_address": zod.record(zod.string(), zod.unknown()),
+  "customer_note": zod.string(),
+  "reservation_expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "tax_total": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseTaxTotalRegExp),
+  "shipping_gst_rate": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseShippingGstRateRegExp).nullable(),
+  "shipping_tax": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseShippingTaxRegExp),
+  "place_of_supply": zod.string(),
+  "seller_gstin": zod.string(),
+  "buyer_gstin": zod.string(),
+  "invoice_number": zod.string(),
+  "invoice_date": zod.iso.date().nullable(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "product_slug": zod.string().optional(),
+  "unit_price": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseLinesItemLineTotalRegExp),
+  "discount_amount": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseLinesItemDiscountAmountRegExp),
+  "shipped_quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "cancelled_quantity": zod.int(),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "is_downloadable": zod.boolean(),
+  "requires_shipping": zod.boolean(),
+  "hsn_code": zod.string(),
+  "gst_rate": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseLinesItemGstRateRegExp).nullable(),
+  "taxable_value": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseLinesItemTaxableValueRegExp),
+  "cgst": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseLinesItemCgstRegExp),
+  "sgst": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseLinesItemSgstRegExp),
+  "igst": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseLinesItemIgstRegExp)
+})),
+  "events": zod.array(zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.string(),
+  "message": zod.string(),
+  "is_internal": zod.boolean(),
+  "to_status": zod.string()
+})),
+  "shipments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "carrier": zod.string(),
+  "tracking_number": zod.string(),
+  "tracking_url": zod.string(),
+  "status": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "quantity": zod.int()
+}))
+})),
+  "returns": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', ordersBalancePaidOfflineCreateResponseReturnsItemRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})),
+  "downloads": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.int()
+})),
+  "can_cancel": zod.boolean(),
+  "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+})),
+  "payments": zod.array(zod.object({
+  "method": zod.string(),
+  "status": zod.string(),
+  "amount": zod.string(),
+  "refunded_amount": zod.string(),
+  "provider_payment_id": zod.string(),
+  "simulated": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+/**
+ * Email the customer a reminder with the link to pay their balance.
+ */
+export const OrdersBalanceRemindCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this order.')
+})
+
+export const ordersBalanceRemindCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseInstallmentsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseAmountToPayRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseLinesItemDiscountAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseLinesItemGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseLinesItemTaxableValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseLinesItemCgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseLinesItemSgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseLinesItemIgstRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersBalanceRemindCreateResponseReturnsItemRefundAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const OrdersBalanceRemindCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "channel": zod.string(),
+  "status": zod.string(),
+  "status_label": zod.string(),
+  "payment_method": zod.string(),
+  "payment_status": zod.string(),
+  "total": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseTotalRegExp),
+  "currency": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "item_count": zod.int(),
+  "email": zod.string(),
+  "customer_name": zod.string(),
+  "is_guest": zod.boolean(),
+  "payment_status_label": zod.string(),
+  "subtotal": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseSubtotalRegExp),
+  "discount_total": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseDiscountTotalRegExp),
+  "shipping_discount": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseShippingDiscountRegExp),
+  "coupon_code": zod.string(),
+  "shipping_total": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseShippingTotalRegExp),
+  "refunded_total": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseRefundedTotalRegExp),
+  "cancelled_total": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseCancelledTotalRegExp),
+  "amount_due": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseAmountDueRegExp),
+  "installments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['deposit', 'balance']).describe('* `deposit` - deposit\n* `balance` - balance'),
+  "amount": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseInstallmentsItemAmountRegExp),
+  "status": zod.enum(['due', 'paid', 'cancelled']).describe('* `due` - due\n* `paid` - paid\n* `cancelled` - cancelled'),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable()
+})),
+  "amount_to_pay": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseAmountToPayRegExp).nullable().describe('What the customer can pay now online (awaiting payment, or a balance due).'),
+  "phone": zod.string(),
+  "shipping_address": zod.record(zod.string(), zod.unknown()),
+  "billing_address": zod.record(zod.string(), zod.unknown()),
+  "customer_note": zod.string(),
+  "reservation_expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "tax_total": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseTaxTotalRegExp),
+  "shipping_gst_rate": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseShippingGstRateRegExp).nullable(),
+  "shipping_tax": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseShippingTaxRegExp),
+  "place_of_supply": zod.string(),
+  "seller_gstin": zod.string(),
+  "buyer_gstin": zod.string(),
+  "invoice_number": zod.string(),
+  "invoice_date": zod.iso.date().nullable(),
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "product_slug": zod.string().optional(),
+  "unit_price": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseLinesItemLineTotalRegExp),
+  "discount_amount": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseLinesItemDiscountAmountRegExp),
+  "shipped_quantity": zod.int(),
+  "returned_quantity": zod.int(),
+  "cancelled_quantity": zod.int(),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "is_downloadable": zod.boolean(),
+  "requires_shipping": zod.boolean(),
+  "hsn_code": zod.string(),
+  "gst_rate": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseLinesItemGstRateRegExp).nullable(),
+  "taxable_value": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseLinesItemTaxableValueRegExp),
+  "cgst": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseLinesItemCgstRegExp),
+  "sgst": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseLinesItemSgstRegExp),
+  "igst": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseLinesItemIgstRegExp)
+})),
+  "events": zod.array(zod.object({
+  "created_at": zod.iso.datetime({"offset":true}),
+  "kind": zod.string(),
+  "message": zod.string(),
+  "is_internal": zod.boolean(),
+  "to_status": zod.string()
+})),
+  "shipments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "carrier": zod.string(),
+  "tracking_number": zod.string(),
+  "tracking_url": zod.string(),
+  "status": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "quantity": zod.int()
+}))
+})),
+  "returns": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "status": zod.string(),
+  "reason": zod.string(),
+  "customer_note": zod.string(),
+  "staff_note": zod.string(),
+  "refund_amount": zod.stringFormat('decimal', ordersBalanceRemindCreateResponseReturnsItemRefundAmountRegExp).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "lines": zod.array(zod.object({
+  "order_line": zod.uuid(),
+  "product_name": zod.string(),
+  "quantity": zod.int()
+})),
+  "order_number": zod.string()
+})),
+  "downloads": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "size": zod.int()
+})),
+  "can_cancel": zod.boolean(),
+  "can_return": zod.boolean(),
+  "seller_orders": zod.array(zod.object({
+  "id": zod.uuid(),
+  "number": zod.string(),
+  "seller_name": zod.string(),
+  "seller_slug": zod.string(),
+  "status": zod.string(),
+  "can_review": zod.boolean()
+})),
+  "payments": zod.array(zod.object({
+  "method": zod.string(),
+  "status": zod.string(),
+  "amount": zod.string(),
+  "refunded_amount": zod.string(),
+  "provider_payment_id": zod.string(),
+  "simulated": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
 export const OrdersCancelCreateParams = zod.object({
   "id": zod.uuid().describe('A UUID string identifying this order.')
 })
@@ -5691,6 +6067,8 @@ export const ordersCancelCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{
 export const ordersCancelCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersCancelCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersCancelCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersCancelCreateResponseInstallmentsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersCancelCreateResponseAmountToPayRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersCancelCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersCancelCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const ordersCancelCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -5729,6 +6107,14 @@ export const OrdersCancelCreateResponse = zod.object({
   "refunded_total": zod.stringFormat('decimal', ordersCancelCreateResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', ordersCancelCreateResponseCancelledTotalRegExp),
   "amount_due": zod.stringFormat('decimal', ordersCancelCreateResponseAmountDueRegExp),
+  "installments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['deposit', 'balance']).describe('* `deposit` - deposit\n* `balance` - balance'),
+  "amount": zod.stringFormat('decimal', ordersCancelCreateResponseInstallmentsItemAmountRegExp),
+  "status": zod.enum(['due', 'paid', 'cancelled']).describe('* `due` - due\n* `paid` - paid\n* `cancelled` - cancelled'),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable()
+})),
+  "amount_to_pay": zod.stringFormat('decimal', ordersCancelCreateResponseAmountToPayRegExp).nullable().describe('What the customer can pay now online (awaiting payment, or a balance due).'),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -5862,6 +6248,8 @@ export const ordersNotesCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0
 export const ordersNotesCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersNotesCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersNotesCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersNotesCreateResponseInstallmentsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersNotesCreateResponseAmountToPayRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersNotesCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersNotesCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const ordersNotesCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -5900,6 +6288,14 @@ export const OrdersNotesCreateResponse = zod.object({
   "refunded_total": zod.stringFormat('decimal', ordersNotesCreateResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', ordersNotesCreateResponseCancelledTotalRegExp),
   "amount_due": zod.stringFormat('decimal', ordersNotesCreateResponseAmountDueRegExp),
+  "installments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['deposit', 'balance']).describe('* `deposit` - deposit\n* `balance` - balance'),
+  "amount": zod.stringFormat('decimal', ordersNotesCreateResponseInstallmentsItemAmountRegExp),
+  "status": zod.enum(['due', 'paid', 'cancelled']).describe('* `due` - due\n* `paid` - paid\n* `cancelled` - cancelled'),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable()
+})),
+  "amount_to_pay": zod.stringFormat('decimal', ordersNotesCreateResponseAmountToPayRegExp).nullable().describe('What the customer can pay now online (awaiting payment, or a balance due).'),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -6033,6 +6429,8 @@ export const ordersRefundCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{
 export const ordersRefundCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersRefundCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersRefundCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRefundCreateResponseInstallmentsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersRefundCreateResponseAmountToPayRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersRefundCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersRefundCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const ordersRefundCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -6071,6 +6469,14 @@ export const OrdersRefundCreateResponse = zod.object({
   "refunded_total": zod.stringFormat('decimal', ordersRefundCreateResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', ordersRefundCreateResponseCancelledTotalRegExp),
   "amount_due": zod.stringFormat('decimal', ordersRefundCreateResponseAmountDueRegExp),
+  "installments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['deposit', 'balance']).describe('* `deposit` - deposit\n* `balance` - balance'),
+  "amount": zod.stringFormat('decimal', ordersRefundCreateResponseInstallmentsItemAmountRegExp),
+  "status": zod.enum(['due', 'paid', 'cancelled']).describe('* `due` - due\n* `paid` - paid\n* `cancelled` - cancelled'),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable()
+})),
+  "amount_to_pay": zod.stringFormat('decimal', ordersRefundCreateResponseAmountToPayRegExp).nullable().describe('What the customer can pay now online (awaiting payment, or a balance due).'),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -6195,6 +6601,8 @@ export const ordersShipmentsCreateResponseShippingTotalRegExp = new RegExp('^-?\
 export const ordersShipmentsCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersShipmentsCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersShipmentsCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsCreateResponseInstallmentsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsCreateResponseAmountToPayRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersShipmentsCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersShipmentsCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const ordersShipmentsCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -6233,6 +6641,14 @@ export const OrdersShipmentsCreateResponse = zod.object({
   "refunded_total": zod.stringFormat('decimal', ordersShipmentsCreateResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', ordersShipmentsCreateResponseCancelledTotalRegExp),
   "amount_due": zod.stringFormat('decimal', ordersShipmentsCreateResponseAmountDueRegExp),
+  "installments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['deposit', 'balance']).describe('* `deposit` - deposit\n* `balance` - balance'),
+  "amount": zod.stringFormat('decimal', ordersShipmentsCreateResponseInstallmentsItemAmountRegExp),
+  "status": zod.enum(['due', 'paid', 'cancelled']).describe('* `due` - due\n* `paid` - paid\n* `cancelled` - cancelled'),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable()
+})),
+  "amount_to_pay": zod.stringFormat('decimal', ordersShipmentsCreateResponseAmountToPayRegExp).nullable().describe('What the customer can pay now online (awaiting payment, or a balance due).'),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -6358,6 +6774,8 @@ export const ordersShipmentsPartialUpdateResponseShippingTotalRegExp = new RegEx
 export const ordersShipmentsPartialUpdateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersShipmentsPartialUpdateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersShipmentsPartialUpdateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsPartialUpdateResponseInstallmentsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersShipmentsPartialUpdateResponseAmountToPayRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersShipmentsPartialUpdateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersShipmentsPartialUpdateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const ordersShipmentsPartialUpdateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -6396,6 +6814,14 @@ export const OrdersShipmentsPartialUpdateResponse = zod.object({
   "refunded_total": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseCancelledTotalRegExp),
   "amount_due": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseAmountDueRegExp),
+  "installments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['deposit', 'balance']).describe('* `deposit` - deposit\n* `balance` - balance'),
+  "amount": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseInstallmentsItemAmountRegExp),
+  "status": zod.enum(['due', 'paid', 'cancelled']).describe('* `due` - due\n* `paid` - paid\n* `cancelled` - cancelled'),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable()
+})),
+  "amount_to_pay": zod.stringFormat('decimal', ordersShipmentsPartialUpdateResponseAmountToPayRegExp).nullable().describe('What the customer can pay now online (awaiting payment, or a balance due).'),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -6518,6 +6944,8 @@ export const ordersStatusCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{
 export const ordersStatusCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersStatusCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersStatusCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersStatusCreateResponseInstallmentsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersStatusCreateResponseAmountToPayRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersStatusCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersStatusCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const ordersStatusCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -6556,6 +6984,14 @@ export const OrdersStatusCreateResponse = zod.object({
   "refunded_total": zod.stringFormat('decimal', ordersStatusCreateResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', ordersStatusCreateResponseCancelledTotalRegExp),
   "amount_due": zod.stringFormat('decimal', ordersStatusCreateResponseAmountDueRegExp),
+  "installments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['deposit', 'balance']).describe('* `deposit` - deposit\n* `balance` - balance'),
+  "amount": zod.stringFormat('decimal', ordersStatusCreateResponseInstallmentsItemAmountRegExp),
+  "status": zod.enum(['due', 'paid', 'cancelled']).describe('* `due` - due\n* `paid` - paid\n* `cancelled` - cancelled'),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable()
+})),
+  "amount_to_pay": zod.stringFormat('decimal', ordersStatusCreateResponseAmountToPayRegExp).nullable().describe('What the customer can pay now online (awaiting payment, or a balance due).'),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -6728,6 +7164,8 @@ export const ordersManualCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{
 export const ordersManualCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersManualCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersManualCreateResponseAmountDueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseInstallmentsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualCreateResponseAmountToPayRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersManualCreateResponseTaxTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersManualCreateResponseShippingGstRateRegExp = new RegExp('^-?\\d{0,3}(?:\\.\\d{0,2})?$');
 export const ordersManualCreateResponseShippingTaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -6766,6 +7204,14 @@ export const OrdersManualCreateResponse = zod.object({
   "refunded_total": zod.stringFormat('decimal', ordersManualCreateResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', ordersManualCreateResponseCancelledTotalRegExp),
   "amount_due": zod.stringFormat('decimal', ordersManualCreateResponseAmountDueRegExp),
+  "installments": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['deposit', 'balance']).describe('* `deposit` - deposit\n* `balance` - balance'),
+  "amount": zod.stringFormat('decimal', ordersManualCreateResponseInstallmentsItemAmountRegExp),
+  "status": zod.enum(['due', 'paid', 'cancelled']).describe('* `due` - due\n* `paid` - paid\n* `cancelled` - cancelled'),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable()
+})),
+  "amount_to_pay": zod.stringFormat('decimal', ordersManualCreateResponseAmountToPayRegExp).nullable().describe('What the customer can pay now online (awaiting payment, or a balance due).'),
   "phone": zod.string(),
   "shipping_address": zod.record(zod.string(), zod.unknown()),
   "billing_address": zod.record(zod.string(), zod.unknown()),
@@ -6926,6 +7372,7 @@ export const ordersManualQuoteCreateResponseDiscountTotalRegExp = new RegExp('^-
 export const ordersManualQuoteCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersManualQuoteCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const ordersManualQuoteCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const ordersManualQuoteCreateResponseDepositNowRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
 
 export const OrdersManualQuoteCreateResponse = zod.object({
@@ -6960,6 +7407,7 @@ export const OrdersManualQuoteCreateResponse = zod.object({
   "coupon_code": zod.string().describe('The code the shopper entered, if any.'),
   "coupon_problem": zod.string().describe('Why the entered code does not apply.'),
   "total": zod.stringFormat('decimal', ordersManualQuoteCreateResponseTotalRegExp),
+  "deposit_now": zod.stringFormat('decimal', ordersManualQuoteCreateResponseDepositNowRegExp).nullable().describe('Paid now when items take a deposit (online only); the rest is due later.'),
   "problems": zod.array(zod.object({
   "line": zod.string(),
   "problem": zod.string()
@@ -7536,7 +7984,8 @@ export const SettingsCheckoutRetrieveResponse = zod.object({
   "return_window_days": zod.int(),
   "allow_guest_checkout": zod.boolean(),
   "guest_cod_limit": zod.stringFormat('decimal', settingsCheckoutRetrieveResponseGuestCodLimitRegExp),
-  "payment_link_hours": zod.int()
+  "payment_link_hours": zod.int(),
+  "balance_due": zod.enum(['before_dispatch', 'on_delivery']).describe('* `before_dispatch` - before_dispatch\n* `on_delivery` - on_delivery')
 })
 
 
@@ -7552,7 +8001,8 @@ export const SettingsCheckoutPartialUpdateBody = zod.object({
   "return_window_days": zod.int().optional(),
   "allow_guest_checkout": zod.boolean().optional(),
   "guest_cod_limit": zod.string().min(settingsCheckoutPartialUpdateBodyGuestCodLimitMin).optional(),
-  "payment_link_hours": zod.int().optional()
+  "payment_link_hours": zod.int().optional(),
+  "balance_due": zod.enum(['before_dispatch', 'on_delivery']).optional().describe('* `before_dispatch` - before_dispatch\n* `on_delivery` - on_delivery')
 })
 
 export const settingsCheckoutPartialUpdateResponseShippingFeeRegExp = new RegExp('^-?\\d{0,8}(?:\\.\\d{0,2})?$');
@@ -7566,7 +8016,8 @@ export const SettingsCheckoutPartialUpdateResponse = zod.object({
   "return_window_days": zod.int(),
   "allow_guest_checkout": zod.boolean(),
   "guest_cod_limit": zod.stringFormat('decimal', settingsCheckoutPartialUpdateResponseGuestCodLimitRegExp),
-  "payment_link_hours": zod.int()
+  "payment_link_hours": zod.int(),
+  "balance_due": zod.enum(['before_dispatch', 'on_delivery']).describe('* `before_dispatch` - before_dispatch\n* `on_delivery` - on_delivery')
 })
 
 

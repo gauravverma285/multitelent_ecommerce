@@ -25,6 +25,15 @@ class CheckoutSettings(TenantOwnedModel):
     # Manual orders sent with a payment link (Phase 12): how long the stock is held unpaid.
     payment_link_hours = models.PositiveSmallIntegerField(default=48)
 
+    class BalanceDue(models.TextChoices):
+        BEFORE_DISPATCH = "before_dispatch", "Before dispatch"
+        ON_DELIVERY = "on_delivery", "On delivery (collected by the courier)"
+
+    # Partial payments (Phase 12): when the balance of a deposit order must be paid.
+    balance_due = models.CharField(
+        max_length=20, choices=BalanceDue.choices, default=BalanceDue.BEFORE_DISPATCH
+    )
+
     class Meta:
         db_table = "orders_checkout_settings"
         constraints = [models.UniqueConstraint(fields=["tenant"], name="one_checkout_settings")]
@@ -101,6 +110,7 @@ class Order(TenantOwnedModel):
         UNPAID = "unpaid", "Unpaid"
         PAID = "paid", "Paid"
         COD_PENDING = "cod_pending", "To collect on delivery"
+        PARTIALLY_PAID = "partially_paid", "Deposit paid, balance due"
         PARTIALLY_REFUNDED = "partially_refunded", "Partially refunded"
         REFUNDED = "refunded", "Refunded"
         VOID = "void", "Not charged"
@@ -191,6 +201,36 @@ class Order(TenantOwnedModel):
     def amount_due(self):  # type: ignore[no-untyped-def]
         """The order's value after cancelled lines (what is charged or collected)."""
         return self.total - self.cancelled_total
+
+
+class OrderInstallment(TenantOwnedModel):
+    """Payment schedule of a deposit order (Phase 12): a deposit now, the balance later."""
+
+    class Kind(models.TextChoices):
+        DEPOSIT = "deposit", "Deposit"
+        BALANCE = "balance", "Balance"
+
+    class Status(models.TextChoices):
+        DUE = "due", "Due"
+        PAID = "paid", "Paid"
+        CANCELLED = "cancelled", "Cancelled"
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="installments")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DUE)
+    payment = models.ForeignKey(
+        "payments.Payment", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "orders_installment"
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["order", "kind"], name="one_installment_per_kind"),
+            models.CheckConstraint(condition=Q(amount__gt=0), name="installment_positive"),
+        ]
 
 
 class OrderLine(TenantOwnedModel):

@@ -43,6 +43,42 @@ export type AdminOrderDetailShippingAddress = {[key: string]: unknown};
 
 export type AdminOrderDetailBillingAddress = {[key: string]: unknown};
 
+/**
+ * * `deposit` - deposit
+ * * `balance` - balance
+ */
+export type InstallmentKindEnum = typeof InstallmentKindEnum[keyof typeof InstallmentKindEnum];
+
+
+export const InstallmentKindEnum = {
+  deposit: 'deposit',
+  balance: 'balance',
+} as const;
+
+/**
+ * * `due` - due
+ * * `paid` - paid
+ * * `cancelled` - cancelled
+ */
+export type InstallmentStatusEnum = typeof InstallmentStatusEnum[keyof typeof InstallmentStatusEnum];
+
+
+export const InstallmentStatusEnum = {
+  due: 'due',
+  paid: 'paid',
+  cancelled: 'cancelled',
+} as const;
+
+export interface Installment {
+  id: string;
+  kind: InstallmentKindEnum;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  amount: string;
+  status: InstallmentStatusEnum;
+  /** @nullable */
+  paid_at: string | null;
+}
+
 export interface CartCustomization {
   label: string;
   value: string;
@@ -189,6 +225,13 @@ export interface AdminOrderDetail {
   cancelled_total: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   amount_due: string;
+  readonly installments: readonly Installment[];
+  /**
+     * What the customer can pay now online (awaiting payment, or a balance due).
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  readonly amount_to_pay: string | null;
   phone: string;
   shipping_address: AdminOrderDetailShippingAddress;
   billing_address: AdminOrderDetailBillingAddress;
@@ -390,6 +433,29 @@ export interface Balance {
   lifetime_earnings: string;
 }
 
+/**
+ * * `before_dispatch` - before_dispatch
+ * * `on_delivery` - on_delivery
+ */
+export type BalanceDueEnum = typeof BalanceDueEnum[keyof typeof BalanceDueEnum];
+
+
+export const BalanceDueEnum = {
+  before_dispatch: 'before_dispatch',
+  on_delivery: 'on_delivery',
+} as const;
+
+export interface BalanceOfflineRequest {
+  /**
+     * For example UPI, bank transfer, cash.
+     * @minLength 1
+     * @maxLength 40
+     */
+  method: string;
+  /** @maxLength 64 */
+  reference?: string;
+}
+
 export interface Batch {
   readonly id: string;
   /** @maxLength 60 */
@@ -557,6 +623,12 @@ export interface Cart {
   coupon_problem: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   total: string;
+  /**
+     * Paid now when items take a deposit (online only); the rest is due later.
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  deposit_now: string | null;
   problems: CartProblem[];
   item_count: number;
   /** Mobile clients only (X-Cart-Client: mobile). */
@@ -680,6 +752,7 @@ export interface CheckoutSettings {
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   guest_cod_limit: string;
   payment_link_hours: number;
+  balance_due: BalanceDueEnum;
 }
 
 /**
@@ -2382,6 +2455,7 @@ export interface PatchedCheckoutSettingsWriteRequest {
   /** @minLength 1 */
   guest_cod_limit?: string;
   payment_link_hours?: number;
+  balance_due?: BalanceDueEnum;
 }
 
 /**
@@ -2975,6 +3049,11 @@ export interface ProductDetail {
      * @nullable
      */
   lead_time_days?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     */
+  deposit_percent?: number;
   /** @maxLength 70 */
   seo_title?: string;
   /** @maxLength 160 */
@@ -3058,6 +3137,8 @@ export interface ProductWriteRequest {
   is_made_to_order?: boolean;
   /** @nullable */
   lead_time_days?: number | null;
+  /** 0 = pay in full; up to 90% paid upfront online. */
+  deposit_percent?: number;
   seo_title?: string;
   seo_description?: string;
   /** @maxLength 20 */
@@ -17308,6 +17389,175 @@ export function useOrdersRetrieve<TData = Awaited<ReturnType<typeof ordersRetrie
 
 
 
+
+export type ordersBalancePaidOfflineCreateResponse200 = {
+  data: AdminOrderDetail
+  status: 200
+}
+
+export type ordersBalancePaidOfflineCreateResponseSuccess = (ordersBalancePaidOfflineCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersBalancePaidOfflineCreateResponse = (ordersBalancePaidOfflineCreateResponseSuccess)
+
+export const getOrdersBalancePaidOfflineCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/orders/${id}/balance/paid-offline`
+}
+
+/**
+ * Record that the customer paid the balance of a deposit order outside the store.
+ */
+export const ordersBalancePaidOfflineCreate = async (id: string,
+    balanceOfflineRequest: BalanceOfflineRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ordersBalancePaidOfflineCreateResponse> => {
+
+  return apiFetch<ordersBalancePaidOfflineCreateResponse>(getOrdersBalancePaidOfflineCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(balanceOfflineRequest)
+  }
+);}
+
+
+
+
+
+export const getOrdersBalancePaidOfflineCreateMutationKey = () => ['ordersBalancePaidOfflineCreate'] as const;
+
+export const getOrdersBalancePaidOfflineCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersBalancePaidOfflineCreate>>, TError,OrdersBalancePaidOfflineCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersBalancePaidOfflineCreate>>, TError,OrdersBalancePaidOfflineCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersBalancePaidOfflineCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersBalancePaidOfflineCreate>>, OrdersBalancePaidOfflineCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  ordersBalancePaidOfflineCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersBalancePaidOfflineCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersBalancePaidOfflineCreate>>>
+    export type OrdersBalancePaidOfflineCreateMutationBody = BalanceOfflineRequest
+    export type OrdersBalancePaidOfflineCreateMutationError = ErrorType<unknown>
+    export type OrdersBalancePaidOfflineCreateMutationVariables = {id: string;data: BalanceOfflineRequest}
+
+    /** Record that the customer paid the balance of a deposit order outside the store. */
+export const useOrdersBalancePaidOfflineCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersBalancePaidOfflineCreate>>, TError,OrdersBalancePaidOfflineCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersBalancePaidOfflineCreate>>,
+        TError,
+        OrdersBalancePaidOfflineCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersBalancePaidOfflineCreateMutationOptions(options), queryClient);
+    }
+
+export type ordersBalanceRemindCreateResponse200 = {
+  data: AdminOrderDetail
+  status: 200
+}
+
+export type ordersBalanceRemindCreateResponseSuccess = (ordersBalanceRemindCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersBalanceRemindCreateResponse = (ordersBalanceRemindCreateResponseSuccess)
+
+export const getOrdersBalanceRemindCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/orders/${id}/balance/remind`
+}
+
+/**
+ * Email the customer a reminder with the link to pay their balance.
+ */
+export const ordersBalanceRemindCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ordersBalanceRemindCreateResponse> => {
+
+  return apiFetch<ordersBalanceRemindCreateResponse>(getOrdersBalanceRemindCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getOrdersBalanceRemindCreateMutationKey = () => ['ordersBalanceRemindCreate'] as const;
+
+export const getOrdersBalanceRemindCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersBalanceRemindCreate>>, TError,OrdersBalanceRemindCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersBalanceRemindCreate>>, TError,OrdersBalanceRemindCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersBalanceRemindCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersBalanceRemindCreate>>, OrdersBalanceRemindCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  ordersBalanceRemindCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersBalanceRemindCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersBalanceRemindCreate>>>
+
+    export type OrdersBalanceRemindCreateMutationError = ErrorType<unknown>
+    export type OrdersBalanceRemindCreateMutationVariables = {id: string}
+
+    /** Email the customer a reminder with the link to pay their balance. */
+export const useOrdersBalanceRemindCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersBalanceRemindCreate>>, TError,OrdersBalanceRemindCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersBalanceRemindCreate>>,
+        TError,
+        OrdersBalanceRemindCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersBalanceRemindCreateMutationOptions(options), queryClient);
+    }
 
 export type ordersCancelCreateResponse200 = {
   data: AdminOrderDetail

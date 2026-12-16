@@ -1643,6 +1643,13 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        deposit_now:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          description: Paid now when items take a deposit (online only); the rest
+            is due later.
         problems:
           type: array
           items:
@@ -1656,6 +1663,7 @@ components:
       - coupon
       - coupon_code
       - coupon_problem
+      - deposit_now
       - discount_total
       - item_count
       - lines
@@ -1706,7 +1714,7 @@ components:
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
         status:
-          $ref: '#/components/schemas/StatusEnum'
+          $ref: '#/components/schemas/CartLineStatusEnum'
         customization:
           type: array
           items:
@@ -1728,6 +1736,16 @@ components:
       - unit_price
       - variant
       - variant_label
+    CartLineStatusEnum:
+      enum:
+      - ok
+      - unavailable
+      - out_of_stock
+      type: string
+      description: |-
+        * `ok` - ok
+        * `unavailable` - unavailable
+        * `out_of_stock` - out_of_stock
     CartProblem:
       type: object
       properties:
@@ -2023,6 +2041,48 @@ components:
       - guest_key
       - order
       - payment
+    Installment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/InstallmentKindEnum'
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        status:
+          $ref: '#/components/schemas/InstallmentStatusEnum'
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - amount
+      - id
+      - kind
+      - paid_at
+      - status
+    InstallmentKindEnum:
+      enum:
+      - deposit
+      - balance
+      type: string
+      description: |-
+        * `deposit` - deposit
+        * `balance` - balance
+    InstallmentStatusEnum:
+      enum:
+      - due
+      - paid
+      - cancelled
+      type: string
+      description: |-
+        * `due` - due
+        * `paid` - paid
+        * `cancelled` - cancelled
     LoginRequest:
       type: object
       properties:
@@ -2169,6 +2229,19 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        installments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Installment'
+          readOnly: true
+        amount_to_pay:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          readOnly: true
+          description: What the customer can pay now online (awaiting payment, or
+            a balance due).
         phone:
           type: string
         shipping_address:
@@ -2251,6 +2324,7 @@ components:
           readOnly: true
       required:
       - amount_due
+      - amount_to_pay
       - billing_address
       - buyer_gstin
       - can_cancel
@@ -2268,6 +2342,7 @@ components:
       - email
       - events
       - id
+      - installments
       - invoice_date
       - invoice_number
       - is_guest
@@ -3386,16 +3461,6 @@ components:
             type: string
       required:
       - states
-    StatusEnum:
-      enum:
-      - ok
-      - unavailable
-      - out_of_stock
-      type: string
-      description: |-
-        * `ok` - ok
-        * `unavailable` - unavailable
-        * `out_of_stock` - out_of_stock
     StoreBootstrap:
       type: object
       properties:
