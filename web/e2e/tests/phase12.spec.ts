@@ -265,7 +265,7 @@ test("a frozen count sheet: counted, reviewed and applied", async ({ page }) => 
 
 test("recently viewed follows a guest into their new account and can be cleared", async ({ page, browser }) => {
   await adminSignIn(page);
-  const names = [`Brass Bell ${run}`, `Jute Mat ${run}`];
+  const names = [`Brass Bell ${run}`, `Jute Mat ${run}`] as const;
   for (const [i, name] of names.entries()) {
     await admin(page, "POST", "/catalog/products", {
       name, slug: `rv-${i}-${run}`, type: "simple", fulfilment: "physical", status: "active",
