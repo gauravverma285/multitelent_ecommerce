@@ -3,8 +3,9 @@
 Status date: 2026-12-17. Scope as planned in [phase-12-plan.md](phase-12-plan.md). The plan's
 "As built" notes give the detail of each step.
 
-**Not deployed.** eco.atro.in still runs the Phase 16 code. Deploying needs the owner's
-approval. The deployment notes below list what a deploy would apply.
+**Deployed** to eco.atro.in on 2026-12-17 with the owner's approval (code 5d245ed; rollback point
+8ba6698; a database backup was taken just before). All 14 migrations applied, and every other site
+on the shared server answered as before. New app builds have not been released yet.
 
 ## Verification
 
@@ -170,7 +171,7 @@ Commits on `main`, one per step: 740c176, 49937f2, 953c5c1, 35c3a8a, 90e4afb (+4
 - **Manual-order payment links use the store's own order page and Razorpay checkout**, not the
   Razorpay Payment Links API, which would need a separate Razorpay product.
 
-## Deployment notes (when approved)
+## Deployment notes
 
 - Migrations to apply:
   - `orders` 0008–0013;
