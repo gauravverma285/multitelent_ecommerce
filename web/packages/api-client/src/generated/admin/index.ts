@@ -1468,6 +1468,164 @@ export interface ImportJob {
   finished_at: string | null;
 }
 
+export type IntegrationAccountSettings = {[key: string]: unknown};
+
+/**
+ * * `test` - Test (sandbox)
+ * * `live` - Live
+ */
+export type ModeEnum = typeof ModeEnum[keyof typeof ModeEnum];
+
+
+export const ModeEnum = {
+  test: 'test',
+  live: 'live',
+} as const;
+
+/**
+ * * `draft` - Not enabled
+ * * `active` - Active
+ * * `error` - Needs attention
+ * * `disabled` - Disabled
+ */
+export type IntegrationAccountStatusEnum = typeof IntegrationAccountStatusEnum[keyof typeof IntegrationAccountStatusEnum];
+
+
+export const IntegrationAccountStatusEnum = {
+  draft: 'draft',
+  active: 'active',
+  error: 'error',
+  disabled: 'disabled',
+} as const;
+
+export interface IntegrationCredential {
+  name: string;
+  label: string;
+  secret: boolean;
+  set: boolean;
+  /** Empty for secret fields. */
+  value: string;
+  /** Last four characters of a saved secret. */
+  hint: string;
+}
+
+export interface IntegrationAccount {
+  id: string;
+  provider: string;
+  provider_name: string;
+  kind: string;
+  /** @nullable */
+  seller: string | null;
+  seller_name: string;
+  mode: ModeEnum;
+  label: string;
+  status: IntegrationAccountStatusEnum;
+  credentials: IntegrationCredential[];
+  credentials_unreadable: boolean;
+  settings: IntegrationAccountSettings;
+  /** @nullable */
+  last_checked_at: string | null;
+  /** @nullable */
+  last_check_ok: boolean | null;
+  last_check_message: string;
+  callback_token: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Field values; an empty secret keeps the saved one.
+ */
+export type IntegrationAccountWriteRequestCredentials = {[key: string]: unknown};
+
+export type IntegrationAccountWriteRequestSettings = {[key: string]: unknown};
+
+export interface IntegrationAccountWriteRequest {
+  /**
+     * Create only.
+     * @minLength 1
+     */
+  provider?: string;
+  mode?: ModeEnum;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  label?: string;
+  /** Field values; an empty secret keeps the saved one. */
+  credentials?: IntegrationAccountWriteRequestCredentials;
+  settings?: IntegrationAccountWriteRequestSettings;
+  /** Update only. */
+  enabled?: boolean;
+}
+
+export interface IntegrationCall {
+  id: string;
+  direction: string;
+  method: string;
+  path: string;
+  /** @nullable */
+  status_code: number | null;
+  ok: boolean;
+  duration_ms: number;
+  error: string;
+  created_at: string;
+}
+
+/**
+ * * `text` - text
+ * * `choice` - choice
+ * * `number` - number
+ * * `boolean` - boolean
+ */
+export type IntegrationFieldKindEnum = typeof IntegrationFieldKindEnum[keyof typeof IntegrationFieldKindEnum];
+
+
+export const IntegrationFieldKindEnum = {
+  text: 'text',
+  choice: 'choice',
+  number: 'number',
+  boolean: 'boolean',
+} as const;
+
+export interface IntegrationField {
+  name: string;
+  label: string;
+  secret: boolean;
+  required: boolean;
+  help: string;
+  kind: IntegrationFieldKindEnum;
+  choices: string[][];
+  max_length: number;
+}
+
+/**
+ * * `courier` - courier
+ * * `messaging` - messaging
+ * * `payouts` - payouts
+ */
+export type IntegrationProviderKindEnum = typeof IntegrationProviderKindEnum[keyof typeof IntegrationProviderKindEnum];
+
+
+export const IntegrationProviderKindEnum = {
+  courier: 'courier',
+  messaging: 'messaging',
+  payouts: 'payouts',
+} as const;
+
+export interface IntegrationProvider {
+  code: string;
+  name: string;
+  kind: IntegrationProviderKindEnum;
+  description: string;
+  docs_url: string;
+  modes: string[];
+  sellers: boolean;
+  credentials: IntegrationField[];
+  settings: IntegrationField[];
+  setup_notes: string[];
+}
+
 export interface Level {
   location: string;
   location_name: string;
@@ -2725,6 +2883,32 @@ export interface PatchedEmailSettingsWriteRequest {
   from_name?: string;
   /** @maxLength 254 */
   reply_to?: string;
+}
+
+/**
+ * Field values; an empty secret keeps the saved one.
+ */
+export type PatchedIntegrationAccountWriteRequestCredentials = {[key: string]: unknown};
+
+export type PatchedIntegrationAccountWriteRequestSettings = {[key: string]: unknown};
+
+export interface PatchedIntegrationAccountWriteRequest {
+  /**
+     * Create only.
+     * @minLength 1
+     */
+  provider?: string;
+  mode?: ModeEnum;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  label?: string;
+  /** Field values; an empty secret keeps the saved one. */
+  credentials?: PatchedIntegrationAccountWriteRequestCredentials;
+  settings?: PatchedIntegrationAccountWriteRequestSettings;
+  /** Update only. */
+  enabled?: boolean;
 }
 
 export interface PatchedLocationWriteRequest {
@@ -4335,6 +4519,20 @@ export type CatalogProductsListParams = {
   status?: string;
   type?: string;
 };
+
+export type IntegrationsAccountsListParams = {
+  /** Store admin only: whose accounts to list (default all). */
+  owner?: IntegrationsAccountsListOwner;
+};
+
+export type IntegrationsAccountsListOwner = typeof IntegrationsAccountsListOwner[keyof typeof IntegrationsAccountsListOwner];
+
+
+export const IntegrationsAccountsListOwner = {
+  all: 'all',
+  sellers: 'sellers',
+  store: 'store',
+} as const;
 
 export type InventoryCountSheetsListParams = {
   /** A page number within the paginated result set. */
@@ -11360,6 +11558,802 @@ export const useCatalogProductsVariantMatrixCreate = <TError = ErrorType<unknown
       > => {
       return useMutation(getCatalogProductsVariantMatrixCreateMutationOptions(options), queryClient);
     }
+
+export type integrationsAccountsListResponse200 = {
+  data: IntegrationAccount[]
+  status: 200
+}
+
+export type integrationsAccountsListResponseSuccess = (integrationsAccountsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsAccountsListResponse = (integrationsAccountsListResponseSuccess)
+
+export const getIntegrationsAccountsListUrl = (params?: IntegrationsAccountsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/integrations/accounts?${stringifiedParams}` : `/api/v1/admin/integrations/accounts`
+}
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const integrationsAccountsList = async (params?: IntegrationsAccountsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<integrationsAccountsListResponse> => {
+
+  return apiFetch<integrationsAccountsListResponse>(getIntegrationsAccountsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getIntegrationsAccountsListQueryKey = (params?: IntegrationsAccountsListParams,) => {
+    return [
+    `/api/v1/admin/integrations/accounts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getIntegrationsAccountsListQueryOptions = <TData = Awaited<ReturnType<typeof integrationsAccountsList>>, TError = ErrorType<unknown>>(params?: IntegrationsAccountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getIntegrationsAccountsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof integrationsAccountsList>>> = ({ signal }) => integrationsAccountsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type IntegrationsAccountsListQueryResult = NonNullable<Awaited<ReturnType<typeof integrationsAccountsList>>>
+export type IntegrationsAccountsListQueryError = ErrorType<unknown>
+
+
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsList<TData = Awaited<ReturnType<typeof integrationsAccountsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  IntegrationsAccountsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsAccountsList>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsAccountsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsList<TData = Awaited<ReturnType<typeof integrationsAccountsList>>, TError = ErrorType<unknown>>(
+ params?: IntegrationsAccountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsAccountsList>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsAccountsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsList<TData = Awaited<ReturnType<typeof integrationsAccountsList>>, TError = ErrorType<unknown>>(
+ params?: IntegrationsAccountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsList<TData = Awaited<ReturnType<typeof integrationsAccountsList>>, TError = ErrorType<unknown>>(
+ params?: IntegrationsAccountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getIntegrationsAccountsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type integrationsAccountsCreateResponse201 = {
+  data: IntegrationAccount
+  status: 201
+}
+
+export type integrationsAccountsCreateResponseSuccess = (integrationsAccountsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type integrationsAccountsCreateResponse = (integrationsAccountsCreateResponseSuccess)
+
+export const getIntegrationsAccountsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/integrations/accounts`
+}
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const integrationsAccountsCreate = async (integrationAccountWriteRequest?: IntegrationAccountWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<integrationsAccountsCreateResponse> => {
+
+  return apiFetch<integrationsAccountsCreateResponse>(getIntegrationsAccountsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(integrationAccountWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getIntegrationsAccountsCreateMutationKey = () => ['integrationsAccountsCreate'] as const;
+
+export const getIntegrationsAccountsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsCreate>>, TError,IntegrationsAccountsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsCreate>>, TError,IntegrationsAccountsCreateMutationVariables, TContext> => {
+
+const mutationKey = getIntegrationsAccountsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof integrationsAccountsCreate>>, IntegrationsAccountsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  integrationsAccountsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IntegrationsAccountsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof integrationsAccountsCreate>>>
+    export type IntegrationsAccountsCreateMutationBody = IntegrationAccountWriteRequest | undefined
+    export type IntegrationsAccountsCreateMutationError = ErrorType<unknown>
+    export type IntegrationsAccountsCreateMutationVariables = {data?: IntegrationAccountWriteRequest}
+
+    /** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export const useIntegrationsAccountsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsCreate>>, TError,IntegrationsAccountsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof integrationsAccountsCreate>>,
+        TError,
+        IntegrationsAccountsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIntegrationsAccountsCreateMutationOptions(options), queryClient);
+    }
+
+export type integrationsAccountsRetrieveResponse200 = {
+  data: IntegrationAccount
+  status: 200
+}
+
+export type integrationsAccountsRetrieveResponseSuccess = (integrationsAccountsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsAccountsRetrieveResponse = (integrationsAccountsRetrieveResponseSuccess)
+
+export const getIntegrationsAccountsRetrieveUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/admin/integrations/accounts/${accountId}`
+}
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const integrationsAccountsRetrieve = async (accountId: string, options?: Parameters<typeof apiFetch>[1]): Promise<integrationsAccountsRetrieveResponse> => {
+
+  return apiFetch<integrationsAccountsRetrieveResponse>(getIntegrationsAccountsRetrieveUrl(accountId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getIntegrationsAccountsRetrieveQueryKey = (accountId: string,) => {
+    return [
+    `/api/v1/admin/integrations/accounts/${accountId}`
+    ] as const;
+    }
+
+
+export const getIntegrationsAccountsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof integrationsAccountsRetrieve>>, TError = ErrorType<unknown>>(accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getIntegrationsAccountsRetrieveQueryKey(accountId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof integrationsAccountsRetrieve>>> = ({ signal }) => integrationsAccountsRetrieve(accountId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: accountId !== null && accountId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type IntegrationsAccountsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof integrationsAccountsRetrieve>>>
+export type IntegrationsAccountsRetrieveQueryError = ErrorType<unknown>
+
+
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsRetrieve<TData = Awaited<ReturnType<typeof integrationsAccountsRetrieve>>, TError = ErrorType<unknown>>(
+ accountId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsAccountsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsAccountsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsRetrieve<TData = Awaited<ReturnType<typeof integrationsAccountsRetrieve>>, TError = ErrorType<unknown>>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsAccountsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsAccountsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsRetrieve<TData = Awaited<ReturnType<typeof integrationsAccountsRetrieve>>, TError = ErrorType<unknown>>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsRetrieve<TData = Awaited<ReturnType<typeof integrationsAccountsRetrieve>>, TError = ErrorType<unknown>>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getIntegrationsAccountsRetrieveQueryOptions(accountId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type integrationsAccountsPartialUpdateResponse200 = {
+  data: IntegrationAccount
+  status: 200
+}
+
+export type integrationsAccountsPartialUpdateResponseSuccess = (integrationsAccountsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsAccountsPartialUpdateResponse = (integrationsAccountsPartialUpdateResponseSuccess)
+
+export const getIntegrationsAccountsPartialUpdateUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/admin/integrations/accounts/${accountId}`
+}
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const integrationsAccountsPartialUpdate = async (accountId: string,
+    patchedIntegrationAccountWriteRequest?: PatchedIntegrationAccountWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<integrationsAccountsPartialUpdateResponse> => {
+
+  return apiFetch<integrationsAccountsPartialUpdateResponse>(getIntegrationsAccountsPartialUpdateUrl(accountId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedIntegrationAccountWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getIntegrationsAccountsPartialUpdateMutationKey = () => ['integrationsAccountsPartialUpdate'] as const;
+
+export const getIntegrationsAccountsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsPartialUpdate>>, TError,IntegrationsAccountsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsPartialUpdate>>, TError,IntegrationsAccountsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getIntegrationsAccountsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof integrationsAccountsPartialUpdate>>, IntegrationsAccountsPartialUpdateMutationVariables> = (props) => {
+          const {accountId,data} = props ?? {};
+
+          return  integrationsAccountsPartialUpdate(accountId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IntegrationsAccountsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof integrationsAccountsPartialUpdate>>>
+    export type IntegrationsAccountsPartialUpdateMutationBody = PatchedIntegrationAccountWriteRequest | undefined
+    export type IntegrationsAccountsPartialUpdateMutationError = ErrorType<unknown>
+    export type IntegrationsAccountsPartialUpdateMutationVariables = {accountId: string;data?: PatchedIntegrationAccountWriteRequest}
+
+    /** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export const useIntegrationsAccountsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsPartialUpdate>>, TError,IntegrationsAccountsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof integrationsAccountsPartialUpdate>>,
+        TError,
+        IntegrationsAccountsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIntegrationsAccountsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type integrationsAccountsDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type integrationsAccountsDestroyResponseSuccess = (integrationsAccountsDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type integrationsAccountsDestroyResponse = (integrationsAccountsDestroyResponseSuccess)
+
+export const getIntegrationsAccountsDestroyUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/admin/integrations/accounts/${accountId}`
+}
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const integrationsAccountsDestroy = async (accountId: string, options?: Parameters<typeof apiFetch>[1]): Promise<integrationsAccountsDestroyResponse> => {
+
+  return apiFetch<integrationsAccountsDestroyResponse>(getIntegrationsAccountsDestroyUrl(accountId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getIntegrationsAccountsDestroyMutationKey = () => ['integrationsAccountsDestroy'] as const;
+
+export const getIntegrationsAccountsDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsDestroy>>, TError,IntegrationsAccountsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsDestroy>>, TError,IntegrationsAccountsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getIntegrationsAccountsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof integrationsAccountsDestroy>>, IntegrationsAccountsDestroyMutationVariables> = (props) => {
+          const {accountId} = props ?? {};
+
+          return  integrationsAccountsDestroy(accountId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IntegrationsAccountsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof integrationsAccountsDestroy>>>
+
+    export type IntegrationsAccountsDestroyMutationError = ErrorType<unknown>
+    export type IntegrationsAccountsDestroyMutationVariables = {accountId: string}
+
+    /** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export const useIntegrationsAccountsDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsDestroy>>, TError,IntegrationsAccountsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof integrationsAccountsDestroy>>,
+        TError,
+        IntegrationsAccountsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIntegrationsAccountsDestroyMutationOptions(options), queryClient);
+    }
+
+export type integrationsAccountsCallsListResponse200 = {
+  data: IntegrationCall[]
+  status: 200
+}
+
+export type integrationsAccountsCallsListResponseSuccess = (integrationsAccountsCallsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsAccountsCallsListResponse = (integrationsAccountsCallsListResponseSuccess)
+
+export const getIntegrationsAccountsCallsListUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/admin/integrations/accounts/${accountId}/calls`
+}
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const integrationsAccountsCallsList = async (accountId: string, options?: Parameters<typeof apiFetch>[1]): Promise<integrationsAccountsCallsListResponse> => {
+
+  return apiFetch<integrationsAccountsCallsListResponse>(getIntegrationsAccountsCallsListUrl(accountId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getIntegrationsAccountsCallsListQueryKey = (accountId: string,) => {
+    return [
+    `/api/v1/admin/integrations/accounts/${accountId}/calls`
+    ] as const;
+    }
+
+
+export const getIntegrationsAccountsCallsListQueryOptions = <TData = Awaited<ReturnType<typeof integrationsAccountsCallsList>>, TError = ErrorType<unknown>>(accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsCallsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getIntegrationsAccountsCallsListQueryKey(accountId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof integrationsAccountsCallsList>>> = ({ signal }) => integrationsAccountsCallsList(accountId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: accountId !== null && accountId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsCallsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type IntegrationsAccountsCallsListQueryResult = NonNullable<Awaited<ReturnType<typeof integrationsAccountsCallsList>>>
+export type IntegrationsAccountsCallsListQueryError = ErrorType<unknown>
+
+
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsCallsList<TData = Awaited<ReturnType<typeof integrationsAccountsCallsList>>, TError = ErrorType<unknown>>(
+ accountId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsCallsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsAccountsCallsList>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsAccountsCallsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsCallsList<TData = Awaited<ReturnType<typeof integrationsAccountsCallsList>>, TError = ErrorType<unknown>>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsCallsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsAccountsCallsList>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsAccountsCallsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsCallsList<TData = Awaited<ReturnType<typeof integrationsAccountsCallsList>>, TError = ErrorType<unknown>>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsCallsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsAccountsCallsList<TData = Awaited<ReturnType<typeof integrationsAccountsCallsList>>, TError = ErrorType<unknown>>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsAccountsCallsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getIntegrationsAccountsCallsListQueryOptions(accountId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type integrationsAccountsTestCreateResponse200 = {
+  data: IntegrationAccount
+  status: 200
+}
+
+export type integrationsAccountsTestCreateResponseSuccess = (integrationsAccountsTestCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsAccountsTestCreateResponse = (integrationsAccountsTestCreateResponseSuccess)
+
+export const getIntegrationsAccountsTestCreateUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/admin/integrations/accounts/${accountId}/test`
+}
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const integrationsAccountsTestCreate = async (accountId: string, options?: Parameters<typeof apiFetch>[1]): Promise<integrationsAccountsTestCreateResponse> => {
+
+  return apiFetch<integrationsAccountsTestCreateResponse>(getIntegrationsAccountsTestCreateUrl(accountId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getIntegrationsAccountsTestCreateMutationKey = () => ['integrationsAccountsTestCreate'] as const;
+
+export const getIntegrationsAccountsTestCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsTestCreate>>, TError,IntegrationsAccountsTestCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsTestCreate>>, TError,IntegrationsAccountsTestCreateMutationVariables, TContext> => {
+
+const mutationKey = getIntegrationsAccountsTestCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof integrationsAccountsTestCreate>>, IntegrationsAccountsTestCreateMutationVariables> = (props) => {
+          const {accountId} = props ?? {};
+
+          return  integrationsAccountsTestCreate(accountId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IntegrationsAccountsTestCreateMutationResult = NonNullable<Awaited<ReturnType<typeof integrationsAccountsTestCreate>>>
+
+    export type IntegrationsAccountsTestCreateMutationError = ErrorType<unknown>
+    export type IntegrationsAccountsTestCreateMutationVariables = {accountId: string}
+
+    /** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export const useIntegrationsAccountsTestCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsTestCreate>>, TError,IntegrationsAccountsTestCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof integrationsAccountsTestCreate>>,
+        TError,
+        IntegrationsAccountsTestCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIntegrationsAccountsTestCreateMutationOptions(options), queryClient);
+    }
+
+export type integrationsProvidersListResponse200 = {
+  data: IntegrationProvider[]
+  status: 200
+}
+
+export type integrationsProvidersListResponseSuccess = (integrationsProvidersListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsProvidersListResponse = (integrationsProvidersListResponseSuccess)
+
+export const getIntegrationsProvidersListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/integrations/providers`
+}
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const integrationsProvidersList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<integrationsProvidersListResponse> => {
+
+  return apiFetch<integrationsProvidersListResponse>(getIntegrationsProvidersListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getIntegrationsProvidersListQueryKey = () => {
+    return [
+    `/api/v1/admin/integrations/providers`
+    ] as const;
+    }
+
+
+export const getIntegrationsProvidersListQueryOptions = <TData = Awaited<ReturnType<typeof integrationsProvidersList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsProvidersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getIntegrationsProvidersListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof integrationsProvidersList>>> = ({ signal }) => integrationsProvidersList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof integrationsProvidersList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type IntegrationsProvidersListQueryResult = NonNullable<Awaited<ReturnType<typeof integrationsProvidersList>>>
+export type IntegrationsProvidersListQueryError = ErrorType<unknown>
+
+
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsProvidersList<TData = Awaited<ReturnType<typeof integrationsProvidersList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsProvidersList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsProvidersList>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsProvidersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsProvidersList<TData = Awaited<ReturnType<typeof integrationsProvidersList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsProvidersList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsProvidersList>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsProvidersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsProvidersList<TData = Awaited<ReturnType<typeof integrationsProvidersList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsProvidersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export function useIntegrationsProvidersList<TData = Awaited<ReturnType<typeof integrationsProvidersList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsProvidersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getIntegrationsProvidersListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type inventoryCountSheetsListResponse200 = {
   data: PaginatedCountSheetSummaryList

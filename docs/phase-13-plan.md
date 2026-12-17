@@ -98,12 +98,43 @@ New app `apps/integrations`.
   - `/seller/integrations`, the same API limited to the seller's own courier accounts and
     available only when the store allows it.
 - **Admin page:** "Integrations" under Settings.
-- **Permissions:** `integrations.account.view` and `integrations.account.manage`.
+- **Permissions:** `integrations.account.view` and `integrations.account.manage` (see "As built").
 - **Tests:**
   - encryption round trip;
   - secrets are never serialised;
   - tenant and seller isolation;
   - an account cannot be activated without a passing check.
+
+**As built (2026-12-17):**
+
+- **Permission:** one permission, `integrations.account.manage_settings`. The plan named two
+  (view and manage), but the RBAC vocabulary has no `manage` action, and seeing the account list
+  without managing keys has no use. It covers every integration account screen.
+- **Status flow:**
+  - New accounts start as `draft`.
+  - "Test connection" records the result.
+  - Enabling needs a passing test.
+  - Changing keys or mode returns the account to `draft` and drops cached provider tokens.
+  - A failed test on an active account, or a driver's `mark_error`, sets `error`; a passing test
+    restores it.
+- **API:**
+  - `GET /integrations/providers`;
+  - `GET/POST /integrations/accounts`;
+  - `GET/PATCH/DELETE /integrations/accounts/<id>`;
+  - `POST …/test`;
+  - `GET …/calls`.
+
+  The same API exists under `/api/v1/admin` (store; `?owner=store|sellers|all`) and under
+  `/api/v1/seller` (own accounts, seller-enabled providers only).
+- **HTTP:** a single `http.send()` (urllib, HTTPS only, no redirects, timeouts). Tests replace
+  it, so no test touches the network. The call log stores the method, the path without the query
+  string, the status, the duration and an error excerpt.
+- **Housekeeping:**
+  - The beat task `prune_integration_calls` runs daily at 03:15 and drops call logs older than
+    30 days.
+  - `rotate_encryption_keys` includes `IntegrationAccount.credentials_enc`.
+- **Providers:** none are registered yet. The admin page (Settings → Integrations) lists accounts
+  and shows "No services are available yet" until steps 4, 5, 8 and 9 add drivers.
 
 ## 2. Outgoing webhooks (module `webhooks`)
 

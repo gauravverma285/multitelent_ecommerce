@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     "apps.marketplace",
     "apps.promotions",
     "apps.pos",
+    "apps.integrations",
     "apps.analytics",
     "apps.ai",
 ]
@@ -296,6 +297,10 @@ CELERY_BEAT_SCHEDULE = {
     "ops-heartbeat": {
         "task": "apps.platform_ops.tasks.ops_heartbeat",
         "schedule": 60.0,
+    },
+    "prune-integration-calls": {
+        "task": "apps.integrations.tasks.prune_integration_calls",
+        "schedule": crontab(hour=3, minute=15),
     },
 }
 

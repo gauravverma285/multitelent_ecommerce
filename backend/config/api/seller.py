@@ -4,6 +4,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from apps.accounts.api import views as auth
+from apps.integrations import api as integrations
 from apps.marketplace import api as marketplace
 from apps.notifications.api import views as notifications
 
@@ -58,6 +59,31 @@ urlpatterns = [
     path("api/v1/seller/media", marketplace.SellerMediaView.as_view(), name="media"),
     path("api/v1/seller/stock", marketplace.SellerStockView.as_view(), name="stock"),
     path("api/v1/seller/earnings", marketplace.SellerEarningsView.as_view(), name="earnings"),
+    path(
+        "api/v1/seller/integrations/providers",
+        integrations.SellerIntegrationProvidersView.as_view(),
+        name="integration-providers",
+    ),
+    path(
+        "api/v1/seller/integrations/accounts",
+        integrations.SellerIntegrationAccountsView.as_view(),
+        name="integration-accounts",
+    ),
+    path(
+        "api/v1/seller/integrations/accounts/<uuid:account_id>",
+        integrations.SellerIntegrationAccountView.as_view(),
+        name="integration-account",
+    ),
+    path(
+        "api/v1/seller/integrations/accounts/<uuid:account_id>/test",
+        integrations.SellerIntegrationAccountTestView.as_view(),
+        name="integration-account-test",
+    ),
+    path(
+        "api/v1/seller/integrations/accounts/<uuid:account_id>/calls",
+        integrations.SellerIntegrationAccountCallsView.as_view(),
+        name="integration-account-calls",
+    ),
     path("api/v1/seller/payouts", marketplace.SellerPayoutsView.as_view(), name="payouts"),
     path("api/v1/seller/", include(router.urls)),
 ]

@@ -20,6 +20,7 @@ const NAV: NavItem[] = [
   { href: "/modules", label: "Modules", permission: "tenant.module.view" },
   { href: "/settings/email", label: "Email settings", permission: "tenant.email.manage_settings" },
   { href: "/settings/tax", label: "Tax (GST)", permission: "tax.settings.manage_settings" },
+  { href: "/settings/integrations", label: "Integrations", permission: "integrations.account.manage_settings" },
   { href: "/settings/policies", label: "Policies", permission: "policies.policy.view" },
   { href: "/support", label: "Support", permission: "support.ticket.view" },
   { href: "/audit", label: "Audit log", permission: "audit.log.view" },

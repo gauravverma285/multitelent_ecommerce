@@ -9,6 +9,7 @@ from apps.analytics import api as analytics
 from apps.audit.api import TenantAuditLogViewSet
 from apps.builder import api as builder
 from apps.catalog import api as catalog
+from apps.integrations import api as integrations
 from apps.inventory import api as inventory
 from apps.marketplace import api as marketplace
 from apps.notifications.api import views as notifications
@@ -177,6 +178,31 @@ urlpatterns = [
         "api/v1/admin/analytics/export",
         analytics.ReportExportView.as_view(),
         name="analytics-export",
+    ),
+    path(
+        "api/v1/admin/integrations/providers",
+        integrations.IntegrationProvidersView.as_view(),
+        name="integration-providers",
+    ),
+    path(
+        "api/v1/admin/integrations/accounts",
+        integrations.IntegrationAccountsView.as_view(),
+        name="integration-accounts",
+    ),
+    path(
+        "api/v1/admin/integrations/accounts/<uuid:account_id>",
+        integrations.IntegrationAccountView.as_view(),
+        name="integration-account",
+    ),
+    path(
+        "api/v1/admin/integrations/accounts/<uuid:account_id>/test",
+        integrations.IntegrationAccountTestView.as_view(),
+        name="integration-account-test",
+    ),
+    path(
+        "api/v1/admin/integrations/accounts/<uuid:account_id>/calls",
+        integrations.IntegrationAccountCallsView.as_view(),
+        name="integration-account-calls",
     ),
     path("api/v1/admin/pos/context", pos.PosContextView.as_view(), name="pos-context"),
     path("api/v1/admin/pos/lookup", pos.PosLookupView.as_view(), name="pos-lookup"),

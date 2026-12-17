@@ -2492,6 +2492,282 @@ export const CatalogProductsVariantMatrixCreateResponse = zod.array(CatalogProdu
 
 
 /**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const IntegrationsAccountsListQueryParams = zod.object({
+  "owner": zod.enum(['all', 'sellers', 'store']).optional().describe('Store admin only: whose accounts to list (default all).')
+})
+
+export const IntegrationsAccountsListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "provider": zod.string(),
+  "provider_name": zod.string(),
+  "kind": zod.string(),
+  "seller": zod.uuid().nullable(),
+  "seller_name": zod.string(),
+  "mode": zod.enum(['test', 'live']).describe('* `test` - Test (sandbox)\n* `live` - Live'),
+  "label": zod.string(),
+  "status": zod.enum(['draft', 'active', 'error', 'disabled']).describe('* `draft` - Not enabled\n* `active` - Active\n* `error` - Needs attention\n* `disabled` - Disabled'),
+  "credentials": zod.array(zod.object({
+  "name": zod.string(),
+  "label": zod.string(),
+  "secret": zod.boolean(),
+  "set": zod.boolean(),
+  "value": zod.string().describe('Empty for secret fields.'),
+  "hint": zod.string().describe('Last four characters of a saved secret.')
+})),
+  "credentials_unreadable": zod.boolean(),
+  "settings": zod.record(zod.string(), zod.unknown()),
+  "last_checked_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_check_ok": zod.boolean().nullable(),
+  "last_check_message": zod.string(),
+  "callback_token": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+export const IntegrationsAccountsListResponse = zod.array(IntegrationsAccountsListResponseItem)
+
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const integrationsAccountsCreateBodyProviderMin = 1;
+
+export const integrationsAccountsCreateBodyLabelMin = 1;
+export const integrationsAccountsCreateBodyLabelMax = 80;
+
+
+
+export const IntegrationsAccountsCreateBody = zod.object({
+  "provider": zod.string().min(integrationsAccountsCreateBodyProviderMin).optional().describe('Create only.'),
+  "mode": zod.enum(['test', 'live']).optional().describe('* `test` - Test (sandbox)\n* `live` - Live'),
+  "label": zod.string().min(integrationsAccountsCreateBodyLabelMin).max(integrationsAccountsCreateBodyLabelMax).optional(),
+  "credentials": zod.record(zod.string(), zod.unknown()).optional().describe('Field values; an empty secret keeps the saved one.'),
+  "settings": zod.record(zod.string(), zod.unknown()).optional(),
+  "enabled": zod.boolean().optional().describe('Update only.')
+})
+
+export const IntegrationsAccountsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "provider": zod.string(),
+  "provider_name": zod.string(),
+  "kind": zod.string(),
+  "seller": zod.uuid().nullable(),
+  "seller_name": zod.string(),
+  "mode": zod.enum(['test', 'live']).describe('* `test` - Test (sandbox)\n* `live` - Live'),
+  "label": zod.string(),
+  "status": zod.enum(['draft', 'active', 'error', 'disabled']).describe('* `draft` - Not enabled\n* `active` - Active\n* `error` - Needs attention\n* `disabled` - Disabled'),
+  "credentials": zod.array(zod.object({
+  "name": zod.string(),
+  "label": zod.string(),
+  "secret": zod.boolean(),
+  "set": zod.boolean(),
+  "value": zod.string().describe('Empty for secret fields.'),
+  "hint": zod.string().describe('Last four characters of a saved secret.')
+})),
+  "credentials_unreadable": zod.boolean(),
+  "settings": zod.record(zod.string(), zod.unknown()),
+  "last_checked_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_check_ok": zod.boolean().nullable(),
+  "last_check_message": zod.string(),
+  "callback_token": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const IntegrationsAccountsRetrieveParams = zod.object({
+  "account_id": zod.uuid()
+})
+
+export const IntegrationsAccountsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "provider": zod.string(),
+  "provider_name": zod.string(),
+  "kind": zod.string(),
+  "seller": zod.uuid().nullable(),
+  "seller_name": zod.string(),
+  "mode": zod.enum(['test', 'live']).describe('* `test` - Test (sandbox)\n* `live` - Live'),
+  "label": zod.string(),
+  "status": zod.enum(['draft', 'active', 'error', 'disabled']).describe('* `draft` - Not enabled\n* `active` - Active\n* `error` - Needs attention\n* `disabled` - Disabled'),
+  "credentials": zod.array(zod.object({
+  "name": zod.string(),
+  "label": zod.string(),
+  "secret": zod.boolean(),
+  "set": zod.boolean(),
+  "value": zod.string().describe('Empty for secret fields.'),
+  "hint": zod.string().describe('Last four characters of a saved secret.')
+})),
+  "credentials_unreadable": zod.boolean(),
+  "settings": zod.record(zod.string(), zod.unknown()),
+  "last_checked_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_check_ok": zod.boolean().nullable(),
+  "last_check_message": zod.string(),
+  "callback_token": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const IntegrationsAccountsPartialUpdateParams = zod.object({
+  "account_id": zod.uuid()
+})
+
+export const integrationsAccountsPartialUpdateBodyProviderMin = 1;
+
+export const integrationsAccountsPartialUpdateBodyLabelMin = 1;
+export const integrationsAccountsPartialUpdateBodyLabelMax = 80;
+
+
+
+export const IntegrationsAccountsPartialUpdateBody = zod.object({
+  "provider": zod.string().min(integrationsAccountsPartialUpdateBodyProviderMin).optional().describe('Create only.'),
+  "mode": zod.enum(['test', 'live']).optional().describe('* `test` - Test (sandbox)\n* `live` - Live'),
+  "label": zod.string().min(integrationsAccountsPartialUpdateBodyLabelMin).max(integrationsAccountsPartialUpdateBodyLabelMax).optional(),
+  "credentials": zod.record(zod.string(), zod.unknown()).optional().describe('Field values; an empty secret keeps the saved one.'),
+  "settings": zod.record(zod.string(), zod.unknown()).optional(),
+  "enabled": zod.boolean().optional().describe('Update only.')
+})
+
+export const IntegrationsAccountsPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "provider": zod.string(),
+  "provider_name": zod.string(),
+  "kind": zod.string(),
+  "seller": zod.uuid().nullable(),
+  "seller_name": zod.string(),
+  "mode": zod.enum(['test', 'live']).describe('* `test` - Test (sandbox)\n* `live` - Live'),
+  "label": zod.string(),
+  "status": zod.enum(['draft', 'active', 'error', 'disabled']).describe('* `draft` - Not enabled\n* `active` - Active\n* `error` - Needs attention\n* `disabled` - Disabled'),
+  "credentials": zod.array(zod.object({
+  "name": zod.string(),
+  "label": zod.string(),
+  "secret": zod.boolean(),
+  "set": zod.boolean(),
+  "value": zod.string().describe('Empty for secret fields.'),
+  "hint": zod.string().describe('Last four characters of a saved secret.')
+})),
+  "credentials_unreadable": zod.boolean(),
+  "settings": zod.record(zod.string(), zod.unknown()),
+  "last_checked_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_check_ok": zod.boolean().nullable(),
+  "last_check_message": zod.string(),
+  "callback_token": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const IntegrationsAccountsDestroyParams = zod.object({
+  "account_id": zod.uuid()
+})
+
+export const IntegrationsAccountsDestroyResponse = zod.void()
+
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const IntegrationsAccountsCallsListParams = zod.object({
+  "account_id": zod.uuid()
+})
+
+export const IntegrationsAccountsCallsListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "direction": zod.string(),
+  "method": zod.string(),
+  "path": zod.string(),
+  "status_code": zod.int().nullable(),
+  "ok": zod.boolean(),
+  "duration_ms": zod.int(),
+  "error": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+export const IntegrationsAccountsCallsListResponse = zod.array(IntegrationsAccountsCallsListResponseItem)
+
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const IntegrationsAccountsTestCreateParams = zod.object({
+  "account_id": zod.uuid()
+})
+
+export const IntegrationsAccountsTestCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "provider": zod.string(),
+  "provider_name": zod.string(),
+  "kind": zod.string(),
+  "seller": zod.uuid().nullable(),
+  "seller_name": zod.string(),
+  "mode": zod.enum(['test', 'live']).describe('* `test` - Test (sandbox)\n* `live` - Live'),
+  "label": zod.string(),
+  "status": zod.enum(['draft', 'active', 'error', 'disabled']).describe('* `draft` - Not enabled\n* `active` - Active\n* `error` - Needs attention\n* `disabled` - Disabled'),
+  "credentials": zod.array(zod.object({
+  "name": zod.string(),
+  "label": zod.string(),
+  "secret": zod.boolean(),
+  "set": zod.boolean(),
+  "value": zod.string().describe('Empty for secret fields.'),
+  "hint": zod.string().describe('Last four characters of a saved secret.')
+})),
+  "credentials_unreadable": zod.boolean(),
+  "settings": zod.record(zod.string(), zod.unknown()),
+  "last_checked_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_check_ok": zod.boolean().nullable(),
+  "last_check_message": zod.string(),
+  "callback_token": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const IntegrationsProvidersListResponseItem = zod.object({
+  "code": zod.string(),
+  "name": zod.string(),
+  "kind": zod.enum(['courier', 'messaging', 'payouts']).describe('* `courier` - courier\n* `messaging` - messaging\n* `payouts` - payouts'),
+  "description": zod.string(),
+  "docs_url": zod.string(),
+  "modes": zod.array(zod.string()),
+  "sellers": zod.boolean(),
+  "credentials": zod.array(zod.object({
+  "name": zod.string(),
+  "label": zod.string(),
+  "secret": zod.boolean(),
+  "required": zod.boolean(),
+  "help": zod.string(),
+  "kind": zod.enum(['text', 'choice', 'number', 'boolean']).describe('* `text` - text\n* `choice` - choice\n* `number` - number\n* `boolean` - boolean'),
+  "choices": zod.array(zod.array(zod.string())),
+  "max_length": zod.int()
+})),
+  "settings": zod.array(zod.object({
+  "name": zod.string(),
+  "label": zod.string(),
+  "secret": zod.boolean(),
+  "required": zod.boolean(),
+  "help": zod.string(),
+  "kind": zod.enum(['text', 'choice', 'number', 'boolean']).describe('* `text` - text\n* `choice` - choice\n* `number` - number\n* `boolean` - boolean'),
+  "choices": zod.array(zod.array(zod.string())),
+  "max_length": zod.int()
+})),
+  "setup_notes": zod.array(zod.string())
+})
+export const IntegrationsProvidersListResponse = zod.array(IntegrationsProvidersListResponseItem)
+
+
+/**
  * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
  * recount lines, apply or cancel.
  */

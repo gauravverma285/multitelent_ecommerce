@@ -255,6 +255,188 @@ paths:
               schema:
                 $ref: '#/components/schemas/Earnings'
           description: ''
+  /api/v1/seller/integrations/accounts:
+    get:
+      operationId: api_v1_seller_integrations_accounts_list
+      description: Mixed into the admin and seller bases below, which say who owns
+        the accounts.
+      parameters:
+      - in: query
+        name: owner
+        schema:
+          type: string
+          enum:
+          - all
+          - sellers
+          - store
+        description: 'Store admin only: whose accounts to list (default all).'
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IntegrationAccount'
+          description: ''
+    post:
+      operationId: api_v1_seller_integrations_accounts_create
+      description: Mixed into the admin and seller bases below, which say who owns
+        the accounts.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationAccountWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationAccount'
+          description: ''
+  /api/v1/seller/integrations/accounts/{account_id}:
+    get:
+      operationId: api_v1_seller_integrations_accounts_retrieve
+      description: Mixed into the admin and seller bases below, which say who owns
+        the accounts.
+      parameters:
+      - in: path
+        name: account_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationAccount'
+          description: ''
+    patch:
+      operationId: api_v1_seller_integrations_accounts_partial_update
+      description: Mixed into the admin and seller bases below, which say who owns
+        the accounts.
+      parameters:
+      - in: path
+        name: account_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedIntegrationAccountWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationAccount'
+          description: ''
+    delete:
+      operationId: api_v1_seller_integrations_accounts_destroy
+      description: Mixed into the admin and seller bases below, which say who owns
+        the accounts.
+      parameters:
+      - in: path
+        name: account_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/seller/integrations/accounts/{account_id}/calls:
+    get:
+      operationId: api_v1_seller_integrations_accounts_calls_list
+      description: Mixed into the admin and seller bases below, which say who owns
+        the accounts.
+      parameters:
+      - in: path
+        name: account_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IntegrationCall'
+          description: ''
+  /api/v1/seller/integrations/accounts/{account_id}/test:
+    post:
+      operationId: api_v1_seller_integrations_accounts_test_create
+      description: Mixed into the admin and seller bases below, which say who owns
+        the accounts.
+      parameters:
+      - in: path
+        name: account_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationAccount'
+          description: ''
+  /api/v1/seller/integrations/providers:
+    get:
+      operationId: api_v1_seller_integrations_providers_list
+      description: Mixed into the admin and seller bases below, which say who owns
+        the accounts.
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IntegrationProvider'
+          description: ''
   /api/v1/seller/media:
     post:
       operationId: api_v1_seller_media_create
@@ -890,6 +1072,264 @@ components:
         * `physical` - Physical
         * `digital` - Digital
         * `service` - Service
+    IntegrationAccount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider:
+          type: string
+        provider_name:
+          type: string
+        kind:
+          type: string
+        seller:
+          type: string
+          format: uuid
+          nullable: true
+        seller_name:
+          type: string
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        label:
+          type: string
+        status:
+          $ref: '#/components/schemas/IntegrationAccountStatusEnum'
+        credentials:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntegrationCredential'
+        credentials_unreadable:
+          type: boolean
+        settings:
+          type: object
+          additionalProperties: {}
+        last_checked_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_check_ok:
+          type: boolean
+          nullable: true
+        last_check_message:
+          type: string
+        callback_token:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - callback_token
+      - created_at
+      - credentials
+      - credentials_unreadable
+      - id
+      - kind
+      - label
+      - last_check_message
+      - last_check_ok
+      - last_checked_at
+      - mode
+      - provider
+      - provider_name
+      - seller
+      - seller_name
+      - settings
+      - status
+      - updated_at
+    IntegrationAccountStatusEnum:
+      enum:
+      - draft
+      - active
+      - error
+      - disabled
+      type: string
+      description: |-
+        * `draft` - Not enabled
+        * `active` - Active
+        * `error` - Needs attention
+        * `disabled` - Disabled
+    IntegrationAccountWriteRequest:
+      type: object
+      properties:
+        provider:
+          type: string
+          minLength: 1
+          description: Create only.
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        label:
+          type: string
+          minLength: 1
+          maxLength: 80
+        credentials:
+          type: object
+          additionalProperties: {}
+          description: Field values; an empty secret keeps the saved one.
+        settings:
+          type: object
+          additionalProperties: {}
+        enabled:
+          type: boolean
+          description: Update only.
+    IntegrationCall:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        direction:
+          type: string
+        method:
+          type: string
+        path:
+          type: string
+        status_code:
+          type: integer
+          nullable: true
+        ok:
+          type: boolean
+        duration_ms:
+          type: integer
+        error:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - direction
+      - duration_ms
+      - error
+      - id
+      - method
+      - ok
+      - path
+      - status_code
+    IntegrationCredential:
+      type: object
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        secret:
+          type: boolean
+        set:
+          type: boolean
+        value:
+          type: string
+          description: Empty for secret fields.
+        hint:
+          type: string
+          description: Last four characters of a saved secret.
+      required:
+      - hint
+      - label
+      - name
+      - secret
+      - set
+      - value
+    IntegrationField:
+      type: object
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        secret:
+          type: boolean
+        required:
+          type: boolean
+        help:
+          type: string
+        kind:
+          $ref: '#/components/schemas/IntegrationFieldKindEnum'
+        choices:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        max_length:
+          type: integer
+      required:
+      - choices
+      - help
+      - kind
+      - label
+      - max_length
+      - name
+      - required
+      - secret
+    IntegrationFieldKindEnum:
+      enum:
+      - text
+      - choice
+      - number
+      - boolean
+      type: string
+      description: |-
+        * `text` - text
+        * `choice` - choice
+        * `number` - number
+        * `boolean` - boolean
+    IntegrationProvider:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/IntegrationProviderKindEnum'
+        description:
+          type: string
+        docs_url:
+          type: string
+        modes:
+          type: array
+          items:
+            type: string
+        sellers:
+          type: boolean
+        credentials:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntegrationField'
+        settings:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntegrationField'
+        setup_notes:
+          type: array
+          items:
+            type: string
+      required:
+      - code
+      - credentials
+      - description
+      - docs_url
+      - kind
+      - modes
+      - name
+      - sellers
+      - settings
+      - setup_notes
+    IntegrationProviderKindEnum:
+      enum:
+      - courier
+      - messaging
+      - payouts
+      type: string
+      description: |-
+        * `courier` - courier
+        * `messaging` - messaging
+        * `payouts` - payouts
     Ledger:
       type: object
       properties:
@@ -1014,6 +1454,14 @@ components:
       required:
       - id
       - url
+    ModeEnum:
+      enum:
+      - test
+      - live
+      type: string
+      description: |-
+        * `test` - Test (sandbox)
+        * `live` - Live
     PaginatedSellerOrderList:
       type: object
       required:
@@ -1088,6 +1536,29 @@ components:
       required:
       - new_password
       - token
+    PatchedIntegrationAccountWriteRequest:
+      type: object
+      properties:
+        provider:
+          type: string
+          minLength: 1
+          description: Create only.
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        label:
+          type: string
+          minLength: 1
+          maxLength: 80
+        credentials:
+          type: object
+          additionalProperties: {}
+          description: Field values; an empty secret keeps the saved one.
+        settings:
+          type: object
+          additionalProperties: {}
+        enabled:
+          type: boolean
+          description: Update only.
     PatchedSellerPreferencesRequest:
       type: object
       properties:
