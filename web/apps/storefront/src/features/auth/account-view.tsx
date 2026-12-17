@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
 import { useCustomer } from "./hooks";
+import { WhatsAppCard } from "./whatsapp-card";
 
 export function AccountView() {
   const router = useRouter();
@@ -66,6 +67,7 @@ export function AccountView() {
           </div>
         </CardContent>
       </Card>
+      <WhatsAppCard />
     </div>
   );
 }

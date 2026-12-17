@@ -2966,6 +2966,193 @@ export const IntegrationsProvidersListResponseItem = zod.object({
 export const IntegrationsProvidersListResponse = zod.array(IntegrationsProvidersListResponseItem)
 
 
+export const IntegrationsWhatsappRetrieveResponse = zod.object({
+  "account": zod.uuid().nullable(),
+  "account_ready": zod.boolean().describe('The account passed its test and is enabled, so messages can be sent.'),
+  "offer_at_checkout": zod.boolean(),
+  "events": zod.object({
+  "order_confirmed": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+}),
+  "shipped": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+}),
+  "out_for_delivery": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+}),
+  "delivered": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+}),
+  "delivery_failed": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+}),
+  "refund_issued": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+})
+}),
+  "callback_url_path": zod.string().describe('Path on the store\'s domain for the app\'s webhook (callback URL).'),
+  "verify_token": zod.string().describe('The verify token for Meta\'s app dashboard.'),
+  "event_choices": zod.array(zod.object({
+  "code": zod.string(),
+  "label": zod.string()
+})),
+  "param_choices": zod.array(zod.object({
+  "code": zod.string(),
+  "label": zod.string()
+}))
+})
+
+
+export const integrationsWhatsappPartialUpdateBodyEventsTemplateMax = 512;
+
+export const integrationsWhatsappPartialUpdateBodyEventsLanguageMin = 1;
+export const integrationsWhatsappPartialUpdateBodyEventsLanguageMax = 15;
+
+export const integrationsWhatsappPartialUpdateBodyEventsParamsItemMin = 1;
+
+export const integrationsWhatsappPartialUpdateBodyEventsParamsMax = 10;
+
+
+
+export const IntegrationsWhatsappPartialUpdateBody = zod.object({
+  "account": zod.uuid().nullish(),
+  "offer_at_checkout": zod.boolean().optional(),
+  "events": zod.record(zod.string(), zod.object({
+  "enabled": zod.boolean().optional(),
+  "template": zod.string().max(integrationsWhatsappPartialUpdateBodyEventsTemplateMax).optional(),
+  "language": zod.string().min(integrationsWhatsappPartialUpdateBodyEventsLanguageMin).max(integrationsWhatsappPartialUpdateBodyEventsLanguageMax).optional(),
+  "params": zod.array(zod.string().min(integrationsWhatsappPartialUpdateBodyEventsParamsItemMin)).max(integrationsWhatsappPartialUpdateBodyEventsParamsMax).optional()
+})).optional()
+})
+
+export const IntegrationsWhatsappPartialUpdateResponse = zod.object({
+  "account": zod.uuid().nullable(),
+  "account_ready": zod.boolean().describe('The account passed its test and is enabled, so messages can be sent.'),
+  "offer_at_checkout": zod.boolean(),
+  "events": zod.object({
+  "order_confirmed": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+}),
+  "shipped": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+}),
+  "out_for_delivery": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+}),
+  "delivered": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+}),
+  "delivery_failed": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+}),
+  "refund_issued": zod.object({
+  "enabled": zod.boolean(),
+  "template": zod.string(),
+  "language": zod.string(),
+  "params": zod.array(zod.string())
+})
+}),
+  "callback_url_path": zod.string().describe('Path on the store\'s domain for the app\'s webhook (callback URL).'),
+  "verify_token": zod.string().describe('The verify token for Meta\'s app dashboard.'),
+  "event_choices": zod.array(zod.object({
+  "code": zod.string(),
+  "label": zod.string()
+})),
+  "param_choices": zod.array(zod.object({
+  "code": zod.string(),
+  "label": zod.string()
+}))
+})
+
+
+/**
+ * The latest messages, newest first (optionally for one order).
+ */
+export const IntegrationsWhatsappMessagesListQueryParams = zod.object({
+  "order": zod.uuid().optional(),
+  "status": zod.string().optional()
+})
+
+export const integrationsWhatsappMessagesListResponseOrderNumberDefault = ``;
+export const integrationsWhatsappMessagesListResponsePhoneMax = 16;
+
+export const integrationsWhatsappMessagesListResponseEventMax = 30;
+
+export const integrationsWhatsappMessagesListResponseTemplateMax = 512;
+
+export const integrationsWhatsappMessagesListResponseLanguageMax = 15;
+
+export const integrationsWhatsappMessagesListResponseErrorMax = 300;
+
+export const integrationsWhatsappMessagesListResponseAttemptsMin = 0;
+export const integrationsWhatsappMessagesListResponseAttemptsMax = 32767;
+
+
+
+export const IntegrationsWhatsappMessagesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "order": zod.uuid().nullish(),
+  "order_number": zod.string().default(integrationsWhatsappMessagesListResponseOrderNumberDefault),
+  "phone": zod.string().max(integrationsWhatsappMessagesListResponsePhoneMax),
+  "event": zod.string().max(integrationsWhatsappMessagesListResponseEventMax),
+  "event_label": zod.string(),
+  "template": zod.string().max(integrationsWhatsappMessagesListResponseTemplateMax),
+  "language": zod.string().max(integrationsWhatsappMessagesListResponseLanguageMax),
+  "status": zod.enum(['queued', 'accepted', 'sent', 'delivered', 'read', 'failed']).optional().describe('* `queued` - Queued\n* `accepted` - Accepted by WhatsApp\n* `sent` - Sent\n* `delivered` - Delivered\n* `read` - Read\n* `failed` - Failed'),
+  "status_label": zod.string(),
+  "error": zod.string().max(integrationsWhatsappMessagesListResponseErrorMax).optional(),
+  "attempts": zod.int().min(integrationsWhatsappMessagesListResponseAttemptsMin).max(integrationsWhatsappMessagesListResponseAttemptsMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "delivered_at": zod.iso.datetime({"offset":true}).nullish(),
+  "read_at": zod.iso.datetime({"offset":true}).nullish()
+})
+export const IntegrationsWhatsappMessagesListResponse = zod.array(IntegrationsWhatsappMessagesListResponseItem)
+
+
+export const IntegrationsWhatsappTemplatesListResponseItem = zod.object({
+  "name": zod.string(),
+  "language": zod.string(),
+  "category": zod.string(),
+  "body": zod.string(),
+  "params": zod.int().describe('How many {{n}} values the body needs.')
+})
+export const IntegrationsWhatsappTemplatesListResponse = zod.array(IntegrationsWhatsappTemplatesListResponseItem)
+
+
 /**
  * Planned stock counts: create (draft), start, enter counts or scan, submit for review,
  * recount lines, apply or cancel.

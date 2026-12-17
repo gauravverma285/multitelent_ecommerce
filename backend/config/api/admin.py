@@ -29,6 +29,7 @@ from apps.support.api.views import TenantTicketViewSet
 from apps.tax import api as tax
 from apps.tenancy.api import admin as store_admin
 from apps.webhooks import api as webhooks
+from apps.whatsapp import api as whatsapp
 
 router = SimpleRouter(trailing_slash=False)
 router.register("support/tickets", TenantTicketViewSet, basename="ticket")
@@ -206,6 +207,21 @@ urlpatterns = [
         "api/v1/admin/integrations/accounts/<uuid:account_id>/calls",
         integrations.IntegrationAccountCallsView.as_view(),
         name="integration-account-calls",
+    ),
+    path(
+        "api/v1/admin/integrations/whatsapp",
+        whatsapp.WhatsAppSettingsView.as_view(),
+        name="whatsapp-settings",
+    ),
+    path(
+        "api/v1/admin/integrations/whatsapp/templates",
+        whatsapp.WhatsAppTemplatesView.as_view(),
+        name="whatsapp-templates",
+    ),
+    path(
+        "api/v1/admin/integrations/whatsapp/messages",
+        whatsapp.WhatsAppMessagesView.as_view(),
+        name="whatsapp-messages",
     ),
     path(
         "api/v1/admin/integrations/courier-settings",

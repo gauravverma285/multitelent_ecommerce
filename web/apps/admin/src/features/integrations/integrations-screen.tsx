@@ -25,6 +25,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { CallbackToken, CourierSettingsCard } from "@/features/orders/courier";
+import { WhatsAppSettingsCard } from "./whatsapp";
 import { formatDateTime } from "@/lib/format";
 
 import {
@@ -123,6 +124,7 @@ export function IntegrationsScreen() {
       </Card>
 
       {(providers.data ?? []).some((p) => p.kind === "courier") ? <CourierSettingsCard /> : null}
+      {(providers.data ?? []).some((p) => p.kind === "messaging") && accounts.data ? <WhatsAppSettingsCard accounts={accounts.data} /> : null}
 
       <Card>
         <CardHeader>

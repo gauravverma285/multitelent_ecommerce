@@ -104,9 +104,11 @@ def _event(
     )
     from apps.notifications.push import on_order_event
     from apps.webhooks.events import on_order_event as webhook_order_event
+    from apps.whatsapp.services import on_order_event as whatsapp_order_event
 
     on_order_event(order, event, push)
     webhook_order_event(order, event)
+    whatsapp_order_event(order, event)
 
 
 def checkout_settings() -> CheckoutSettings:
@@ -872,6 +874,13 @@ def checkout(
             customer_note=note,
         )
         order.guest_key = guest_key  # type: ignore[attr-defined]  # response only, never stored
+        if staff is None and data.get("whatsapp_opt_in") is True:
+            from apps.whatsapp import services as whatsapp
+
+            if whatsapp.offered_at_checkout():  # the shopper ticked the box (never by default)
+                whatsapp.set_consent(
+                    order.phone, True, whatsapp.WhatsAppConsent.Source.CHECKOUT, customer
+                )
         cart_lines = list(cart.lines.select_related("variant__product").order_by("created_at"))
         for i, ln in enumerate(cart_lines):
             v, p = ln.variant, ln.variant.product
@@ -1810,8 +1819,10 @@ def _refund(
         )
     audit.record("orders.refund", actor=actor, target=order, changes={"amount": str(amount)})
     from apps.webhooks.events import on_refund
+    from apps.whatsapp.services import on_refund as whatsapp_refund
 
     on_refund(order, refund)
+    whatsapp_refund(order, refund)
     return refund
 
 

@@ -1952,6 +1952,81 @@ paths:
                 items:
                   $ref: '#/components/schemas/IntegrationProvider'
           description: ''
+  /api/v1/admin/integrations/whatsapp:
+    get:
+      operationId: integrations_whatsapp_retrieve
+      tags:
+      - integrations
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatsAppSettings'
+          description: ''
+    patch:
+      operationId: integrations_whatsapp_partial_update
+      tags:
+      - integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWhatsAppSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatsAppSettings'
+          description: ''
+  /api/v1/admin/integrations/whatsapp/messages:
+    get:
+      operationId: integrations_whatsapp_messages_list
+      description: The latest messages, newest first (optionally for one order).
+      parameters:
+      - in: query
+        name: order
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - integrations
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WhatsAppMessage'
+          description: ''
+  /api/v1/admin/integrations/whatsapp/templates:
+    get:
+      operationId: integrations_whatsapp_templates_list
+      tags:
+      - integrations
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WhatsAppTemplate'
+          description: ''
   /api/v1/admin/inventory/count-sheets:
     get:
       operationId: inventory_count_sheets_list
@@ -11130,6 +11205,19 @@ components:
             minLength: 1
         is_active:
           type: boolean
+    PatchedWhatsAppSettingsWriteRequest:
+      type: object
+      properties:
+        account:
+          type: string
+          format: uuid
+          nullable: true
+        offer_at_checkout:
+          type: boolean
+        events:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/WhatsAppEventWriteRequest'
     PatchedZoneWriteRequest:
       type: object
       properties:
@@ -15101,6 +15189,214 @@ components:
           type: string
       required:
       - secret
+    WhatsAppChoice:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
+    WhatsAppEvent:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        template:
+          type: string
+        language:
+          type: string
+        params:
+          type: array
+          items:
+            type: string
+      required:
+      - enabled
+      - language
+      - params
+      - template
+    WhatsAppEventWriteRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        template:
+          type: string
+          maxLength: 512
+        language:
+          type: string
+          minLength: 1
+          maxLength: 15
+        params:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          maxItems: 10
+    WhatsAppEvents:
+      type: object
+      properties:
+        order_confirmed:
+          $ref: '#/components/schemas/WhatsAppEvent'
+        shipped:
+          $ref: '#/components/schemas/WhatsAppEvent'
+        out_for_delivery:
+          $ref: '#/components/schemas/WhatsAppEvent'
+        delivered:
+          $ref: '#/components/schemas/WhatsAppEvent'
+        delivery_failed:
+          $ref: '#/components/schemas/WhatsAppEvent'
+        refund_issued:
+          $ref: '#/components/schemas/WhatsAppEvent'
+      required:
+      - delivered
+      - delivery_failed
+      - order_confirmed
+      - out_for_delivery
+      - refund_issued
+      - shipped
+    WhatsAppMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        order:
+          type: string
+          format: uuid
+          nullable: true
+        order_number:
+          type: string
+          default: ''
+        phone:
+          type: string
+          maxLength: 16
+        event:
+          type: string
+          maxLength: 30
+        event_label:
+          type: string
+          readOnly: true
+        template:
+          type: string
+          maxLength: 512
+        language:
+          type: string
+          maxLength: 15
+        status:
+          $ref: '#/components/schemas/WhatsAppMessageStatusEnum'
+        status_label:
+          type: string
+        error:
+          type: string
+          maxLength: 300
+        attempts:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - event
+      - event_label
+      - id
+      - language
+      - phone
+      - status_label
+      - template
+    WhatsAppMessageStatusEnum:
+      enum:
+      - queued
+      - accepted
+      - sent
+      - delivered
+      - read
+      - failed
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `accepted` - Accepted by WhatsApp
+        * `sent` - Sent
+        * `delivered` - Delivered
+        * `read` - Read
+        * `failed` - Failed
+    WhatsAppSettings:
+      type: object
+      properties:
+        account:
+          type: string
+          format: uuid
+          nullable: true
+        account_ready:
+          type: boolean
+          description: The account passed its test and is enabled, so messages can
+            be sent.
+        offer_at_checkout:
+          type: boolean
+        events:
+          $ref: '#/components/schemas/WhatsAppEvents'
+        callback_url_path:
+          type: string
+          description: Path on the store's domain for the app's webhook (callback
+            URL).
+        verify_token:
+          type: string
+          description: The verify token for Meta's app dashboard.
+        event_choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/WhatsAppChoice'
+        param_choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/WhatsAppChoice'
+      required:
+      - account
+      - account_ready
+      - callback_url_path
+      - event_choices
+      - events
+      - offer_at_checkout
+      - param_choices
+      - verify_token
+    WhatsAppTemplate:
+      type: object
+      properties:
+        name:
+          type: string
+        language:
+          type: string
+        category:
+          type: string
+        body:
+          type: string
+        params:
+          type: integer
+          description: How many {{n}} values the body needs.
+      required:
+      - body
+      - category
+      - language
+      - name
+      - params
     Zone:
       type: object
       properties:

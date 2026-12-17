@@ -78,6 +78,13 @@ MODULES: tuple[ModuleDef, ...] = (
         "returned parcels, and optional courier rates at checkout.",
     ),
     ModuleDef(
+        "whatsapp",
+        "WhatsApp",
+        "Send order updates (confirmed, shipped, out for delivery, delivered, failed delivery, "
+        "refund) on WhatsApp from your own WhatsApp Business number, with templates Meta "
+        "approved, to customers who opt in at checkout or in their account.",
+    ),
+    ModuleDef(
         "public_api",
         "Public API",
         "Let your own systems read and update products, stock, orders and customers with API "

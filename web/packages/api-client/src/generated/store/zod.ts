@@ -1176,6 +1176,35 @@ export const AccountSellerReviewsCreateResponse = zod.void()
 
 
 /**
+ * The signed-in customer's choice about order updates on WhatsApp.
+ */
+export const AccountWhatsappRetrieveResponse = zod.object({
+  "offered": zod.boolean().describe('The store sends order updates on WhatsApp.'),
+  "opted_in": zod.boolean(),
+  "phone": zod.string()
+})
+
+
+/**
+ * The signed-in customer's choice about order updates on WhatsApp.
+ */
+export const accountWhatsappPartialUpdateBodyPhoneMax = 32;
+
+
+
+export const AccountWhatsappPartialUpdateBody = zod.object({
+  "opted_in": zod.boolean().optional(),
+  "phone": zod.string().max(accountWhatsappPartialUpdateBodyPhoneMax).optional()
+})
+
+export const AccountWhatsappPartialUpdateResponse = zod.object({
+  "offered": zod.boolean().describe('The store sends order updates on WhatsApp.'),
+  "opted_in": zod.boolean(),
+  "phone": zod.string()
+})
+
+
+/**
  * Signed-in customer of the current store; every queryset is scoped to that customer.
  */
 export const accountWishlistListResponseProductPriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -2119,7 +2148,8 @@ export const CheckoutCreateBody = zod.object({
 }).optional(),
   "save_address": zod.boolean().optional(),
   "note": zod.string().optional(),
-  "buyer_gstin": zod.string().max(checkoutCreateBodyBuyerGstinMax).optional()
+  "buyer_gstin": zod.string().max(checkoutCreateBodyBuyerGstinMax).optional(),
+  "whatsapp_opt_in": zod.boolean().optional().describe('The shopper ticked \'order updates on WhatsApp\'.')
 })
 
 export const checkoutCreateResponseOrderTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -2330,6 +2360,7 @@ export const CheckoutGuestCreateBody = zod.object({
   "save_address": zod.boolean().optional(),
   "note": zod.string().optional(),
   "buyer_gstin": zod.string().max(checkoutGuestCreateBodyBuyerGstinMax).optional(),
+  "whatsapp_opt_in": zod.boolean().optional().describe('The shopper ticked \'order updates on WhatsApp\'.'),
   "email": zod.email().min(checkoutGuestCreateBodyEmailMin).max(checkoutGuestCreateBodyEmailMax)
 })
 
@@ -2535,7 +2566,8 @@ export const CheckoutOptionsRetrieveResponse = zod.object({
   "gst_enabled": zod.boolean().describe('Ask business buyers for their GSTIN.'),
   "guest_checkout": zod.boolean().describe('Shoppers may order without an account.'),
   "guest_cod_limit": zod.stringFormat('decimal', checkoutOptionsRetrieveResponseGuestCodLimitRegExp),
-  "exchanges_available": zod.boolean().describe('Customers may ask for an exchange instead of a refund.')
+  "exchanges_available": zod.boolean().describe('Customers may ask for an exchange instead of a refund.'),
+  "whatsapp_updates": zod.boolean().describe('Offer order updates on WhatsApp (an unticked box at checkout).')
 })
 
 
@@ -3151,4 +3183,28 @@ export const SitemapRetrieveResponse = zod.object({
   "path": zod.string(),
   "updated_at": zod.iso.datetime({"offset":true})
 }))
+})
+
+
+/**
+ * Meta → us: the GET verification handshake and POSTed delivery receipts and replies,
+ * signed with the app secret (``X-Hub-Signature-256``).
+ */
+export const WhatsappWebhookRetrieveQueryParams = zod.object({
+  "hub.challenge": zod.string().optional(),
+  "hub.mode": zod.string().optional(),
+  "hub.verify_token": zod.string().optional()
+})
+
+export const WhatsappWebhookRetrieveResponse = zod.string()
+
+
+/**
+ * Meta → us: the GET verification handshake and POSTed delivery receipts and replies,
+ * signed with the app secret (``X-Hub-Signature-256``).
+ */
+export const WhatsappWebhookCreateResponse = zod.object({
+  "statuses": zod.int(),
+  "opt_outs": zod.int(),
+  "ignored": zod.int()
 })

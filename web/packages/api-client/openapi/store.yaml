@@ -484,6 +484,40 @@ paths:
       responses:
         '201':
           description: No response body
+  /api/v1/store/account/whatsapp:
+    get:
+      operationId: account_whatsapp_retrieve
+      description: The signed-in customer's choice about order updates on WhatsApp.
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerWhatsApp'
+          description: ''
+    patch:
+      operationId: account_whatsapp_partial_update
+      description: The signed-in customer's choice about order updates on WhatsApp.
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerWhatsAppWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerWhatsApp'
+          description: ''
   /api/v1/store/account/wishlist:
     get:
       operationId: account_wishlist_list
@@ -1487,6 +1521,52 @@ paths:
               schema:
                 $ref: '#/components/schemas/Sitemap'
           description: ''
+  /api/v1/store/whatsapp-webhook:
+    get:
+      operationId: whatsapp_webhook_retrieve
+      description: |-
+        Meta → us: the GET verification handshake and POSTed delivery receipts and replies,
+        signed with the app secret (``X-Hub-Signature-256``).
+      parameters:
+      - in: query
+        name: hub.challenge
+        schema:
+          type: string
+      - in: query
+        name: hub.mode
+        schema:
+          type: string
+      - in: query
+        name: hub.verify_token
+        schema:
+          type: string
+      tags:
+      - whatsapp-webhook
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+          description: ''
+    post:
+      operationId: whatsapp_webhook_create
+      description: |-
+        Meta → us: the GET verification handshake and POSTed delivery receipts and replies,
+        signed with the app secret (``X-Hub-Signature-256``).
+      tags:
+      - whatsapp-webhook
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatsAppResult'
+          description: ''
 components:
   schemas:
     AccountDeleteRequest:
@@ -1913,6 +1993,9 @@ components:
         exchanges_available:
           type: boolean
           description: Customers may ask for an exchange instead of a refund.
+        whatsapp_updates:
+          type: boolean
+          description: Offer order updates on WhatsApp (an unticked box at checkout).
       required:
       - cod_available
       - cod_max_amount
@@ -1925,6 +2008,7 @@ components:
       - return_window_days
       - shipping_fee
       - simulator
+      - whatsapp_updates
     CheckoutRequest:
       type: object
       properties:
@@ -1943,6 +2027,9 @@ components:
         buyer_gstin:
           type: string
           maxLength: 20
+        whatsapp_opt_in:
+          type: boolean
+          description: The shopper ticked 'order updates on WhatsApp'.
       required:
       - payment_method
     CheckoutResult:
@@ -2015,6 +2102,20 @@ components:
       - seller_name
       - seller_slug
       - status
+    CustomerWhatsApp:
+      type: object
+      properties:
+        offered:
+          type: boolean
+          description: The store sends order updates on WhatsApp.
+        opted_in:
+          type: boolean
+        phone:
+          type: string
+      required:
+      - offered
+      - opted_in
+      - phone
     CustomizationField:
       type: object
       properties:
@@ -2188,6 +2289,9 @@ components:
         buyer_gstin:
           type: string
           maxLength: 20
+        whatsapp_opt_in:
+          type: boolean
+          description: The shopper ticked 'order updates on WhatsApp'.
         email:
           type: string
           format: email
@@ -2793,6 +2897,14 @@ components:
           type: boolean
         returns:
           type: boolean
+    PatchedCustomerWhatsAppWriteRequest:
+      type: object
+      properties:
+        opted_in:
+          type: boolean
+        phone:
+          type: string
+          maxLength: 32
     PatchedQuantityRequest:
       type: object
       properties:
@@ -3871,6 +3983,19 @@ components:
       - razorpay_order_id
       - razorpay_payment_id
       - razorpay_signature
+    WhatsAppResult:
+      type: object
+      properties:
+        statuses:
+          type: integer
+        opt_outs:
+          type: integer
+        ignored:
+          type: integer
+      required:
+      - ignored
+      - opt_outs
+      - statuses
     WishlistAddRequest:
       type: object
       properties:

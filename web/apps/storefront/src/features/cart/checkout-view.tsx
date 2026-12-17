@@ -40,6 +40,7 @@ export function CheckoutView() {
   const [method, setMethod] = useState<"cod" | "razorpay" | null>(null);
   const [note, setNote] = useState("");
   const [gstin, setGstin] = useState("");
+  const [whatsapp, setWhatsapp] = useState(false);
   const [email, setEmail] = useState("");
   const [payError, setPayError] = useState<string | null>(null);
 
@@ -52,7 +53,12 @@ export function CheckoutView() {
 
   const place = useMutation({
     mutationFn: async () => {
-      const common = { payment_method: payMethod, note, ...(gstin ? { buyer_gstin: gstin } : {}) };
+      const common = {
+        payment_method: payMethod,
+        note,
+        ...(gstin ? { buyer_gstin: gstin } : {}),
+        ...(whatsapp && opts?.whatsapp_updates ? { whatsapp_opt_in: true } : {}),
+      };
       if (guest) {
         const res = (await storeApi.checkoutGuestCreate({ ...common, email, address })).data;
         return { order: res.order, payment: res.payment, guestKey: res.guest_key as string | undefined };
@@ -185,6 +191,12 @@ export function CheckoutView() {
               value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/\s/g, ""))} aria-describedby="gstin-hint" />
             <span id="gstin-hint" className="text-xs text-muted-foreground">Add it to claim input tax credit. It is printed on your tax invoice.</span>
             {fieldErrors.buyer_gstin ? <span role="alert" className="text-xs text-red-700">{fieldErrors.buyer_gstin.join(" ")}</span> : null}
+          </label>
+        ) : null}
+        {opts?.whatsapp_updates ? (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="whatsapp_opt_in" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} className="mt-1" />
+            <span>Send me updates about this order on WhatsApp (to the phone number above). Reply STOP any time to turn them off.</span>
           </label>
         ) : null}
         <label className="grid gap-1 text-sm">

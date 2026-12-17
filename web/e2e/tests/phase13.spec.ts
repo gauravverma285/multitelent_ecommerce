@@ -26,6 +26,13 @@
  * account, so turning them on without one is refused), sees the tracking update address and each
  * account's update token. The store's update address refuses a wrong token and ignores unknown
  * parcels; the Delivery problems page is empty. No parcel is booked: that needs real keys.
+ *
+ * Step 8: WhatsApp. With the WhatsApp module on, the owner saves a Meta Cloud API account (not
+ * tested: that would call Meta with made-up keys; the token and app secret are never shown back),
+ * then sets up order updates: the account to send from and the "Order confirmed" template with
+ * its value. Since the account is not enabled, the card says nothing is sent, and checkout does
+ * not offer WhatsApp updates. The store's webhook answers Meta's handshake only with the
+ * account's verify token and refuses unsigned posts. No message is sent.
  */
 import crypto from "node:crypto";
 import http from "node:http";
@@ -93,7 +100,7 @@ test("platform: a store on a plan with webhooks, the public API and couriers", a
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
-  await api(page, "POST", "/api/v1/platform/plans", { code: `hooks-plan-${run}`, name: `Hooks ${run}`, price_minor: 0, trial_days: 0, modules: ["webhooks", "public_api", "couriers"] });
+  await api(page, "POST", "/api/v1/platform/plans", { code: `hooks-plan-${run}`, name: `Hooks ${run}`, price_minor: 0, trial_days: 0, modules: ["webhooks", "public_api", "couriers", "whatsapp"] });
   await api(page, "POST", "/api/v1/platform/tenants", { slug, name: `Hooks ${run}`, owner_email: ownerEmail, plan_code: `hooks-plan-${run}` });
   const link = await latestLinkFor(ownerEmail);
   await page.goto(adminUrl(slug, `/reset-password${new URL(link).search}`));
@@ -334,4 +341,70 @@ test("owner sets up couriers for orders: settings, update token, delivery proble
   await page.goto(adminUrl(slug, "/orders/delivery-problems"));
   await expect(page.getByRole("heading", { name: "Delivery problems" })).toBeVisible();
   await expect(page.getByText(/No delivery problems/)).toBeVisible();
+});
+
+// Step 8. Nothing here calls Meta: sending, receipts and STOP replies are covered by the backend
+// tests against the documented Cloud API payloads.
+test("owner sets up WhatsApp order updates; the webhook handshake needs the verify token", async ({ page, playwright }) => {
+  await signIn(page, slug, ownerEmail, OWNER_PASSWORD);
+  await api(page, "PATCH", "/api/v1/admin/modules/whatsapp", { enabled: true });
+  await page.goto(adminUrl(slug, "/settings/integrations"));
+  await page.getByRole("button", { name: "Connect WhatsApp (Meta Cloud API)" }).click();
+  await expect(page.getByText(/only templates Meta approved can be sent/)).toBeVisible();
+  await page.getByLabel("Phone number ID").fill("100000000000001");
+  await page.getByLabel("WhatsApp Business Account ID").fill("200000000000002");
+  await page.getByLabel("Permanent access token").fill("not-a-real-meta-token");
+  await page.getByLabel("App secret").fill("not-a-real-app-secret");
+  await page.getByRole("button", { name: "Save account" }).click();
+  await expect(page.getByRole("button", { name: "Test connection" })).toBeVisible();
+  const accounts = (await api(page, "GET", "/api/v1/admin/integrations/accounts")) as { id: string; provider: string; status: string; callback_token: string }[];
+  const wa = accounts.find((a) => a.provider === "whatsapp_cloud")!;
+  expect(wa.status).toBe("draft");
+  expect(JSON.stringify(accounts)).not.toContain("not-a-real-meta-token");
+  expect(JSON.stringify(accounts)).not.toContain("not-a-real-app-secret");
+
+  const card = page.getByRole("form", { name: "WhatsApp order updates" });
+  await expect(card).toBeVisible();
+  await card.getByLabel("Send from").selectOption(wa.id);
+  await card.getByLabel("Send Order confirmed").check();
+  await card.getByLabel("Template for Order confirmed").fill("order_confirmed");
+  await card.getByLabel("Language for Order confirmed").fill("en");
+  await card.getByRole("row", { name: /Order confirmed/ }).getByRole("button", { name: "Add value" }).click();
+  await card.getByLabel("Value 1 for Order confirmed", { exact: true }).selectOption("customer_name");
+  await card.getByRole("button", { name: "Save WhatsApp settings" }).click();
+  await expect(card.getByText("WhatsApp settings saved.")).toBeVisible();
+  await expect(card.getByText(/The chosen account is not enabled/)).toBeVisible();
+  const saved = (await api(page, "GET", "/api/v1/admin/integrations/whatsapp")) as { account: string; verify_token: string; events: Record<string, { enabled: boolean; template: string; params: string[] }> };
+  expect(saved.account).toBe(wa.id);
+  expect(saved.verify_token).toBe(wa.callback_token);
+  expect(saved.events.order_confirmed).toMatchObject({ enabled: true, template: "order_confirmed", params: ["customer_name"] });
+  const token = card.getByLabel("WhatsApp verify token");
+  await expect(token).not.toContainText(wa.callback_token);
+  await card.getByRole("button", { name: "Show", exact: true }).click();
+  await expect(token).toHaveText(wa.callback_token);
+  await expect(page.getByText("No WhatsApp messages yet.")).toBeVisible();
+
+  const origin = new URL(storeUrl(slug, "/"));
+  const loopback = origin.hostname.endsWith(".localhost");
+  const meta = await playwright.request.newContext(
+    loopback ? { baseURL: `${origin.protocol}//127.0.0.1:${origin.port}`, extraHTTPHeaders: { Host: origin.host } } : {},
+  );
+  const onStore = (path: string) => (loopback ? path : storeUrl(slug, path));
+  try {
+    // Checkout does not offer WhatsApp updates while the account is not enabled.
+    const options = await meta.get(onStore("/api/v1/store/checkout/options"));
+    if (options.ok()) expect((await options.json()).whatsapp_updates).toBe(false);
+    const hook = "/api/v1/store/whatsapp-webhook";
+    const wrong = await meta.get(onStore(`${hook}?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=1158201444`));
+    expect(wrong.status()).toBe(403);
+    const ok = await meta.get(onStore(`${hook}?hub.mode=subscribe&hub.verify_token=${encodeURIComponent(wa.callback_token)}&hub.challenge=1158201444`));
+    expect(ok.status()).toBe(200);
+    expect(await ok.text()).toBe("1158201444");
+    const unsigned = await meta.post(onStore(hook), {
+      data: { object: "whatsapp_business_account", entry: [{ id: "200000000000002", changes: [{ field: "messages", value: { metadata: { phone_number_id: "100000000000001" }, statuses: [] } }] }] },
+    });
+    expect(unsigned.status()).toBe(401);
+  } finally {
+    await meta.dispose();
+  }
 });

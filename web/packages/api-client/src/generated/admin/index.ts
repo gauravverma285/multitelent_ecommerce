@@ -3414,6 +3414,31 @@ export interface PatchedWebhookEndpointWriteRequest {
   is_active?: boolean;
 }
 
+export interface WhatsAppEventWriteRequest {
+  enabled?: boolean;
+  /** @maxLength 512 */
+  template?: string;
+  /**
+     * @minLength 1
+     * @maxLength 15
+     */
+  language?: string;
+  /**
+     * @maxItems 10
+     * @items.minLength 1
+     */
+  params?: string[];
+}
+
+export type PatchedWhatsAppSettingsWriteRequestEvents = {[key: string]: WhatsAppEventWriteRequest};
+
+export interface PatchedWhatsAppSettingsWriteRequest {
+  /** @nullable */
+  account?: string | null;
+  offer_at_checkout?: boolean;
+  events?: PatchedWhatsAppSettingsWriteRequestEvents;
+}
+
 export interface PatchedZoneWriteRequest {
   name?: string;
   /** @items.minLength 1 */
@@ -4835,6 +4860,103 @@ export interface WebhookSecret {
   secret: string;
 }
 
+export interface WhatsAppChoice {
+  code: string;
+  label: string;
+}
+
+export interface WhatsAppEvent {
+  enabled: boolean;
+  template: string;
+  language: string;
+  params: string[];
+}
+
+export interface WhatsAppEvents {
+  order_confirmed: WhatsAppEvent;
+  shipped: WhatsAppEvent;
+  out_for_delivery: WhatsAppEvent;
+  delivered: WhatsAppEvent;
+  delivery_failed: WhatsAppEvent;
+  refund_issued: WhatsAppEvent;
+}
+
+/**
+ * * `queued` - Queued
+ * * `accepted` - Accepted by WhatsApp
+ * * `sent` - Sent
+ * * `delivered` - Delivered
+ * * `read` - Read
+ * * `failed` - Failed
+ */
+export type WhatsAppMessageStatusEnum = typeof WhatsAppMessageStatusEnum[keyof typeof WhatsAppMessageStatusEnum];
+
+
+export const WhatsAppMessageStatusEnum = {
+  queued: 'queued',
+  accepted: 'accepted',
+  sent: 'sent',
+  delivered: 'delivered',
+  read: 'read',
+  failed: 'failed',
+} as const;
+
+export interface WhatsAppMessage {
+  readonly id: string;
+  /** @nullable */
+  order?: string | null;
+  order_number?: string;
+  /** @maxLength 16 */
+  phone: string;
+  /** @maxLength 30 */
+  event: string;
+  readonly event_label: string;
+  /** @maxLength 512 */
+  template: string;
+  /** @maxLength 15 */
+  language: string;
+  status?: WhatsAppMessageStatusEnum;
+  status_label: string;
+  /** @maxLength 300 */
+  error?: string;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     */
+  attempts?: number;
+  readonly created_at: string;
+  /** @nullable */
+  sent_at?: string | null;
+  /** @nullable */
+  delivered_at?: string | null;
+  /** @nullable */
+  read_at?: string | null;
+}
+
+export interface WhatsAppSettings {
+  /** @nullable */
+  account: string | null;
+  /** The account passed its test and is enabled, so messages can be sent. */
+  account_ready: boolean;
+  offer_at_checkout: boolean;
+  events: WhatsAppEvents;
+  /** Path on the store's domain for the app's webhook (callback URL). */
+  callback_url_path: string;
+  /** The verify token for Meta's app dashboard. */
+  verify_token: string;
+  event_choices: WhatsAppChoice[];
+  param_choices: WhatsAppChoice[];
+}
+
+export interface WhatsAppTemplate {
+  name: string;
+  language: string;
+  category: string;
+  body: string;
+  /** How many {{n}} values the body needs. */
+  params: number;
+}
+
 export interface Zone {
   readonly id: string;
   /** @maxLength 80 */
@@ -4986,6 +5108,11 @@ export const IntegrationsAccountsListOwner = {
   sellers: 'sellers',
   store: 'store',
 } as const;
+
+export type IntegrationsWhatsappMessagesListParams = {
+  order?: string;
+  status?: string;
+};
 
 export type InventoryCountSheetsListParams = {
   /** A page number within the paginated result set. */
@@ -13455,6 +13582,418 @@ export function useIntegrationsProvidersList<TData = Awaited<ReturnType<typeof i
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getIntegrationsProvidersListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type integrationsWhatsappRetrieveResponse200 = {
+  data: WhatsAppSettings
+  status: 200
+}
+
+export type integrationsWhatsappRetrieveResponseSuccess = (integrationsWhatsappRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsWhatsappRetrieveResponse = (integrationsWhatsappRetrieveResponseSuccess)
+
+export const getIntegrationsWhatsappRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/integrations/whatsapp`
+}
+
+export const integrationsWhatsappRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<integrationsWhatsappRetrieveResponse> => {
+
+  return apiFetch<integrationsWhatsappRetrieveResponse>(getIntegrationsWhatsappRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getIntegrationsWhatsappRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/integrations/whatsapp`
+    ] as const;
+    }
+
+
+export const getIntegrationsWhatsappRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getIntegrationsWhatsappRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>> = ({ signal }) => integrationsWhatsappRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type IntegrationsWhatsappRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>>
+export type IntegrationsWhatsappRetrieveQueryError = ErrorType<unknown>
+
+
+export function useIntegrationsWhatsappRetrieve<TData = Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useIntegrationsWhatsappRetrieve<TData = Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useIntegrationsWhatsappRetrieve<TData = Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useIntegrationsWhatsappRetrieve<TData = Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getIntegrationsWhatsappRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type integrationsWhatsappPartialUpdateResponse200 = {
+  data: WhatsAppSettings
+  status: 200
+}
+
+export type integrationsWhatsappPartialUpdateResponseSuccess = (integrationsWhatsappPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsWhatsappPartialUpdateResponse = (integrationsWhatsappPartialUpdateResponseSuccess)
+
+export const getIntegrationsWhatsappPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/integrations/whatsapp`
+}
+
+export const integrationsWhatsappPartialUpdate = async (patchedWhatsAppSettingsWriteRequest?: PatchedWhatsAppSettingsWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<integrationsWhatsappPartialUpdateResponse> => {
+
+  return apiFetch<integrationsWhatsappPartialUpdateResponse>(getIntegrationsWhatsappPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedWhatsAppSettingsWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getIntegrationsWhatsappPartialUpdateMutationKey = () => ['integrationsWhatsappPartialUpdate'] as const;
+
+export const getIntegrationsWhatsappPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsWhatsappPartialUpdate>>, TError,IntegrationsWhatsappPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof integrationsWhatsappPartialUpdate>>, TError,IntegrationsWhatsappPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getIntegrationsWhatsappPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof integrationsWhatsappPartialUpdate>>, IntegrationsWhatsappPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  integrationsWhatsappPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IntegrationsWhatsappPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof integrationsWhatsappPartialUpdate>>>
+    export type IntegrationsWhatsappPartialUpdateMutationBody = PatchedWhatsAppSettingsWriteRequest | undefined
+    export type IntegrationsWhatsappPartialUpdateMutationError = ErrorType<unknown>
+    export type IntegrationsWhatsappPartialUpdateMutationVariables = {data?: PatchedWhatsAppSettingsWriteRequest}
+
+    export const useIntegrationsWhatsappPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsWhatsappPartialUpdate>>, TError,IntegrationsWhatsappPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof integrationsWhatsappPartialUpdate>>,
+        TError,
+        IntegrationsWhatsappPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIntegrationsWhatsappPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type integrationsWhatsappMessagesListResponse200 = {
+  data: WhatsAppMessage[]
+  status: 200
+}
+
+export type integrationsWhatsappMessagesListResponseSuccess = (integrationsWhatsappMessagesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsWhatsappMessagesListResponse = (integrationsWhatsappMessagesListResponseSuccess)
+
+export const getIntegrationsWhatsappMessagesListUrl = (params?: IntegrationsWhatsappMessagesListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/integrations/whatsapp/messages?${stringifiedParams}` : `/api/v1/admin/integrations/whatsapp/messages`
+}
+
+/**
+ * The latest messages, newest first (optionally for one order).
+ */
+export const integrationsWhatsappMessagesList = async (params?: IntegrationsWhatsappMessagesListParams, options?: Parameters<typeof apiFetch>[1]): Promise<integrationsWhatsappMessagesListResponse> => {
+
+  return apiFetch<integrationsWhatsappMessagesListResponse>(getIntegrationsWhatsappMessagesListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getIntegrationsWhatsappMessagesListQueryKey = (params?: IntegrationsWhatsappMessagesListParams,) => {
+    return [
+    `/api/v1/admin/integrations/whatsapp/messages`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getIntegrationsWhatsappMessagesListQueryOptions = <TData = Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>, TError = ErrorType<unknown>>(params?: IntegrationsWhatsappMessagesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getIntegrationsWhatsappMessagesListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>> = ({ signal }) => integrationsWhatsappMessagesList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type IntegrationsWhatsappMessagesListQueryResult = NonNullable<Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>>
+export type IntegrationsWhatsappMessagesListQueryError = ErrorType<unknown>
+
+
+/** The latest messages, newest first (optionally for one order). */
+export function useIntegrationsWhatsappMessagesList<TData = Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>, TError = ErrorType<unknown>>(
+ params: undefined |  IntegrationsWhatsappMessagesListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The latest messages, newest first (optionally for one order). */
+export function useIntegrationsWhatsappMessagesList<TData = Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>, TError = ErrorType<unknown>>(
+ params?: IntegrationsWhatsappMessagesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The latest messages, newest first (optionally for one order). */
+export function useIntegrationsWhatsappMessagesList<TData = Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>, TError = ErrorType<unknown>>(
+ params?: IntegrationsWhatsappMessagesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The latest messages, newest first (optionally for one order). */
+export function useIntegrationsWhatsappMessagesList<TData = Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>, TError = ErrorType<unknown>>(
+ params?: IntegrationsWhatsappMessagesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappMessagesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getIntegrationsWhatsappMessagesListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type integrationsWhatsappTemplatesListResponse200 = {
+  data: WhatsAppTemplate[]
+  status: 200
+}
+
+export type integrationsWhatsappTemplatesListResponseSuccess = (integrationsWhatsappTemplatesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsWhatsappTemplatesListResponse = (integrationsWhatsappTemplatesListResponseSuccess)
+
+export const getIntegrationsWhatsappTemplatesListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/integrations/whatsapp/templates`
+}
+
+export const integrationsWhatsappTemplatesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<integrationsWhatsappTemplatesListResponse> => {
+
+  return apiFetch<integrationsWhatsappTemplatesListResponse>(getIntegrationsWhatsappTemplatesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getIntegrationsWhatsappTemplatesListQueryKey = () => {
+    return [
+    `/api/v1/admin/integrations/whatsapp/templates`
+    ] as const;
+    }
+
+
+export const getIntegrationsWhatsappTemplatesListQueryOptions = <TData = Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getIntegrationsWhatsappTemplatesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>> = ({ signal }) => integrationsWhatsappTemplatesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type IntegrationsWhatsappTemplatesListQueryResult = NonNullable<Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>>
+export type IntegrationsWhatsappTemplatesListQueryError = ErrorType<unknown>
+
+
+export function useIntegrationsWhatsappTemplatesList<TData = Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useIntegrationsWhatsappTemplatesList<TData = Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useIntegrationsWhatsappTemplatesList<TData = Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useIntegrationsWhatsappTemplatesList<TData = Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsWhatsappTemplatesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getIntegrationsWhatsappTemplatesListQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

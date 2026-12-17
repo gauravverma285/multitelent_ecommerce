@@ -27,6 +27,7 @@ from apps.payments.gateway import signature, simulator_enabled
 from apps.payments.models import Payment
 from apps.rbac.permissions import HasPermission
 from apps.tax import services as tax
+from apps.whatsapp.services import offered_at_checkout
 from core.api.exceptions import ApiError
 from core.api.pagination import SmallPagePagination
 from core.tenant_context import current_tenant
@@ -144,6 +145,9 @@ class CheckoutOptionsSerializer(serializers.Serializer):
     exchanges_available = serializers.BooleanField(
         help_text="Customers may ask for an exchange instead of a refund."
     )
+    whatsapp_updates = serializers.BooleanField(
+        help_text="Offer order updates on WhatsApp (an unticked box at checkout)."
+    )
 
 
 class CheckoutAddressSerializer(serializers.Serializer):
@@ -165,6 +169,9 @@ class CheckoutSerializer(serializers.Serializer):
     save_address = serializers.BooleanField(required=False)
     note = serializers.CharField(required=False, allow_blank=True)
     buyer_gstin = serializers.CharField(required=False, allow_blank=True, max_length=20)
+    whatsapp_opt_in = serializers.BooleanField(
+        required=False, help_text="The shopper ticked 'order updates on WhatsApp'."
+    )
 
 
 class PaymentParamsSerializer(serializers.Serializer):
@@ -763,6 +770,7 @@ class CheckoutOptionsView(_PublicOrCustomer):
                     "guest_checkout": s.allow_guest_checkout,
                     "guest_cod_limit": s.guest_cod_limit,
                     "exchanges_available": s.allow_exchanges,
+                    "whatsapp_updates": offered_at_checkout(),
                 }
             ).data
         )

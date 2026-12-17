@@ -14,6 +14,7 @@ from apps.orders import courier_api
 from apps.policies.api import PublicPolicyView
 from apps.promotions import api as promotions
 from apps.tenancy.api.views import StoreBootstrapView
+from apps.whatsapp import api as whatsapp
 
 router = SimpleRouter(trailing_slash=False)
 router.register("account/addresses", customers.AddressViewSet, basename="address")
@@ -141,6 +142,16 @@ urlpatterns = [
         "api/v1/store/courier-updates",
         courier_api.CourierUpdatesView.as_view(),
         name="courier-updates",
+    ),
+    path(
+        "api/v1/store/whatsapp-webhook",
+        whatsapp.WhatsAppWebhookView.as_view(),
+        name="whatsapp-webhook",
+    ),
+    path(
+        "api/v1/store/account/whatsapp",
+        whatsapp.CustomerWhatsAppView.as_view(),
+        name="account-whatsapp",
     ),
     path("api/v1/store/", include(router.urls)),
 ]

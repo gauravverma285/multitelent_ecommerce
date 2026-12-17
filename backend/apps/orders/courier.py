@@ -565,6 +565,10 @@ def apply_tracking(shipment: Shipment, tracking: Tracking, source: str) -> Shipm
             OrderEvent.Kind.SHIPMENT,
             _MESSAGES[new].format(n=shipment.number, why=why[:200]),
         )
+        if new == SS.DELIVERY_FAILED:
+            from apps.whatsapp.services import on_delivery_failed
+
+            on_delivery_failed(shipment)
     return shipment
 
 

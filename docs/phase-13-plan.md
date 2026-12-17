@@ -721,6 +721,70 @@ API. **Not yet verified with live courier keys or on a device.**
   - STOP opt-out;
   - isolation.
 
+**As built (2026-12-18):**
+
+- **Status:** built to Meta's published Cloud API docs, off by default, **not yet verified with
+  live keys** (no WhatsApp Business account yet). E2E never calls Meta.
+- **App `apps.whatsapp`** (module `whatsapp`, provider `whatsapp_cloud`, kind `messaging`):
+  - Graph API version pinned to `v27.0` in `driver.py`.
+  - "Test connection" reads the phone number (display number, verified name, quality rating).
+  - "Load approved templates" lists `APPROVED` templates only and counts their `{{n}}` body
+    placeholders.
+  - Sending is a template message to `+<E.164 digits>`, with body parameters in the order the
+    store mapped.
+- **Models:**
+  - `WhatsAppSettings` (one per store): the account to send from, per-event template, language
+    and values, and "offer at checkout".
+  - `WhatsAppConsent`: keyed by phone number, not stored on the customer as the plan said,
+    because guests can opt in too. It keeps the source (checkout, account, reply) and the
+    opt-in and opt-out times.
+  - `WhatsAppMessage`: a unique key per event (for example `shipped:<shipment>`), so an event
+    never sends twice.
+  - All three use tenant RLS, with same-tenant triggers on the account and order links.
+- **Gating:** a message is queued only when all of these hold:
+  - the module is on;
+  - the event is on and has a template;
+  - the chosen account is enabled;
+  - the phone has opted in.
+
+  When a mapped value is empty (for example no AWB), a `failed` row "Nothing to send for …"
+  is logged instead of sending a broken message.
+- **Tracking link:** customers get `/account/orders/<n>` on the store's verified domain.
+  Guests get the store's home URL, because their order link carries a private key that should
+  not go to a third party.
+- **Sending** goes through Celery `send_whatsapp`, after the order transaction commits:
+  - Retries (4, with backoff) on Meta's rate-limit and temporary codes (4, 80007, 130429,
+    131056) and on 5xx/network errors.
+  - A rejected token (190) marks the account "needs attention" and fails the message.
+  - Statuses only move forward (accepted → sent → delivered → read). `failed` keeps Meta's
+    error title and code.
+- **Webhook** `/api/v1/store/whatsapp-webhook` on the store's domain:
+  - The GET handshake echoes `hub.challenge` only for the account's verify token (its
+    callback token).
+  - POST is matched to the account by `metadata.phone_number_id` and checked against
+    `X-Hub-Signature-256` with that account's app secret. The check assumes Meta's standard
+    `sha256=` + HMAC-SHA256 of the raw body; the docs page did not spell out the formula.
+  - A wrong signature returns 401 and is still logged.
+  - An inbound STOP (also "unsubscribe", "stop all" and similar) turns consent off.
+- **Admin:**
+  - Integrations shows a "WhatsApp order updates" card: account, offer at checkout, event
+    table with template picker and value mapping, callback URL, and the verify token behind
+    "Show". It also lists recent messages.
+  - The order page shows that order's WhatsApp messages (permission `whatsapp.message.view`).
+- **Storefront:**
+  - When the store offers it, checkout has an unticked "Send me updates about this order on
+    WhatsApp" checkbox.
+  - The account page has an on/off card with the number. Changing the number switches the old
+    one off.
+- **Not done in this step:** the opt-in in the customer Flutter app (web only for now), and
+  free-form replies or a shared inbox (out of scope).
+- **Tests:**
+  - `tests/test_phase13_whatsapp.py` (9) against documented payloads in
+    `tests/fixtures/whatsapp/`.
+  - Admin `whatsapp-model.test.ts` (5).
+  - `phase13.spec.ts` step 8: settings saved, verify token, handshake 403/200, and an unsigned
+    POST gets 401.
+
 ## 9. RazorpayX automatic seller payouts (inside `multivendor`)
 
 - **Account:** RazorpayX key id and secret, the RazorpayX account number to pay from, and the

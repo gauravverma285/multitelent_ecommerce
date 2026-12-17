@@ -11,6 +11,8 @@ import { useState } from "react";
 import { useSession } from "@/features/auth/require-session";
 import { formatDateTime } from "@/lib/format";
 
+import { OrderWhatsAppCard } from "@/features/integrations/whatsapp";
+
 import { CourierShipForm, DeliveryProblemsView, ShipmentCard, useStoreCouriers } from "./courier";
 
 const P = "/api/v1/admin/orders";
@@ -268,6 +270,7 @@ export function OrderScreen({ id }: { id: string }) {
             </CardContent>
           </Card>
           {o.installments.length ? <InstallmentsCard order={o} canEdit={edit} onDone={set} /> : null}
+          {can(me.permissions, "whatsapp.message.view") ? <OrderWhatsAppCard order={o.id} /> : null}
         </div>
       </div>
     </div>

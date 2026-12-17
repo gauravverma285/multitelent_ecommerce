@@ -256,6 +256,8 @@ export interface CheckoutOptions {
   guest_cod_limit: string;
   /** Customers may ask for an exchange instead of a refund. */
   exchanges_available: boolean;
+  /** Offer order updates on WhatsApp (an unticked box at checkout). */
+  whatsapp_updates: boolean;
 }
 
 /**
@@ -289,6 +291,8 @@ export interface CheckoutRequest {
   note?: string;
   /** @maxLength 20 */
   buyer_gstin?: string;
+  /** The shopper ticked 'order updates on WhatsApp'. */
+  whatsapp_opt_in?: boolean;
 }
 
 /**
@@ -589,6 +593,13 @@ export interface CustomerPreferences {
   returns?: boolean;
 }
 
+export interface CustomerWhatsApp {
+  /** The store sends order updates on WhatsApp. */
+  offered: boolean;
+  opted_in: boolean;
+  phone: string;
+}
+
 /**
  * * `text` - Single line
  * * `textarea` - Multiple lines
@@ -689,6 +700,8 @@ export interface GuestCheckoutRequest {
   note?: string;
   /** @maxLength 20 */
   buyer_gstin?: string;
+  /** The shopper ticked 'order updates on WhatsApp'. */
+  whatsapp_opt_in?: boolean;
   /**
      * @minLength 1
      * @maxLength 254
@@ -860,6 +873,12 @@ export interface PatchedCustomerPreferencesRequest {
   order_updates?: boolean;
   delivery?: boolean;
   returns?: boolean;
+}
+
+export interface PatchedCustomerWhatsAppWriteRequest {
+  opted_in?: boolean;
+  /** @maxLength 32 */
+  phone?: string;
 }
 
 export interface PatchedQuantityRequest {
@@ -1247,6 +1266,12 @@ export interface VerifyPaymentRequest {
   razorpay_signature: string;
 }
 
+export interface WhatsAppResult {
+  statuses: number;
+  opt_outs: number;
+  ignored: number;
+}
+
 export interface WishlistAddRequest {
   /**
      * Product id or address (slug)
@@ -1321,6 +1346,12 @@ export type GuestOrdersSimulatePaymentCreateParams = {
 
 export type GuestOrdersVerifyPaymentCreateParams = {
   key: string;
+};
+
+export type WhatsappWebhookRetrieveParams = {
+  'hub.challenge'?: string;
+  'hub.mode'?: string;
+  'hub.verify_token'?: string;
 };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -3483,6 +3514,203 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getAccountSellerReviewsCreateMutationOptions(options), queryClient);
+    }
+
+export type accountWhatsappRetrieveResponse200 = {
+  data: CustomerWhatsApp
+  status: 200
+}
+
+export type accountWhatsappRetrieveResponseSuccess = (accountWhatsappRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountWhatsappRetrieveResponse = (accountWhatsappRetrieveResponseSuccess)
+
+export const getAccountWhatsappRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/whatsapp`
+}
+
+/**
+ * The signed-in customer's choice about order updates on WhatsApp.
+ */
+export const accountWhatsappRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<accountWhatsappRetrieveResponse> => {
+
+  return apiFetch<accountWhatsappRetrieveResponse>(getAccountWhatsappRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountWhatsappRetrieveQueryKey = () => {
+    return [
+    `/api/v1/store/account/whatsapp`
+    ] as const;
+    }
+
+
+export const getAccountWhatsappRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof accountWhatsappRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountWhatsappRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountWhatsappRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountWhatsappRetrieve>>> = ({ signal }) => accountWhatsappRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountWhatsappRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountWhatsappRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof accountWhatsappRetrieve>>>
+export type AccountWhatsappRetrieveQueryError = ErrorType<unknown>
+
+
+/** The signed-in customer's choice about order updates on WhatsApp. */
+export function useAccountWhatsappRetrieve<TData = Awaited<ReturnType<typeof accountWhatsappRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountWhatsappRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountWhatsappRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountWhatsappRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The signed-in customer's choice about order updates on WhatsApp. */
+export function useAccountWhatsappRetrieve<TData = Awaited<ReturnType<typeof accountWhatsappRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountWhatsappRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountWhatsappRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountWhatsappRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The signed-in customer's choice about order updates on WhatsApp. */
+export function useAccountWhatsappRetrieve<TData = Awaited<ReturnType<typeof accountWhatsappRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountWhatsappRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The signed-in customer's choice about order updates on WhatsApp. */
+export function useAccountWhatsappRetrieve<TData = Awaited<ReturnType<typeof accountWhatsappRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountWhatsappRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountWhatsappRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountWhatsappPartialUpdateResponse200 = {
+  data: CustomerWhatsApp
+  status: 200
+}
+
+export type accountWhatsappPartialUpdateResponseSuccess = (accountWhatsappPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountWhatsappPartialUpdateResponse = (accountWhatsappPartialUpdateResponseSuccess)
+
+export const getAccountWhatsappPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/whatsapp`
+}
+
+/**
+ * The signed-in customer's choice about order updates on WhatsApp.
+ */
+export const accountWhatsappPartialUpdate = async (patchedCustomerWhatsAppWriteRequest?: PatchedCustomerWhatsAppWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountWhatsappPartialUpdateResponse> => {
+
+  return apiFetch<accountWhatsappPartialUpdateResponse>(getAccountWhatsappPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedCustomerWhatsAppWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountWhatsappPartialUpdateMutationKey = () => ['accountWhatsappPartialUpdate'] as const;
+
+export const getAccountWhatsappPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountWhatsappPartialUpdate>>, TError,AccountWhatsappPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountWhatsappPartialUpdate>>, TError,AccountWhatsappPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getAccountWhatsappPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountWhatsappPartialUpdate>>, AccountWhatsappPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountWhatsappPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountWhatsappPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof accountWhatsappPartialUpdate>>>
+    export type AccountWhatsappPartialUpdateMutationBody = PatchedCustomerWhatsAppWriteRequest | undefined
+    export type AccountWhatsappPartialUpdateMutationError = ErrorType<unknown>
+    export type AccountWhatsappPartialUpdateMutationVariables = {data?: PatchedCustomerWhatsAppWriteRequest}
+
+    /** The signed-in customer's choice about order updates on WhatsApp. */
+export const useAccountWhatsappPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountWhatsappPartialUpdate>>, TError,AccountWhatsappPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountWhatsappPartialUpdate>>,
+        TError,
+        AccountWhatsappPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountWhatsappPartialUpdateMutationOptions(options), queryClient);
     }
 
 export type accountWishlistListResponse200 = {
@@ -8011,3 +8239,230 @@ export function useSitemapRetrieve<TData = Awaited<ReturnType<typeof sitemapRetr
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+
+
+export type whatsappWebhookRetrieveResponse200 = {
+  data: string
+  status: 200
+}
+
+export type whatsappWebhookRetrieveResponseSuccess = (whatsappWebhookRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type whatsappWebhookRetrieveResponse = (whatsappWebhookRetrieveResponseSuccess)
+
+export const getWhatsappWebhookRetrieveUrl = (params?: WhatsappWebhookRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/whatsapp-webhook?${stringifiedParams}` : `/api/v1/store/whatsapp-webhook`
+}
+
+/**
+ * Meta → us: the GET verification handshake and POSTed delivery receipts and replies,
+ * signed with the app secret (``X-Hub-Signature-256``).
+ */
+export const whatsappWebhookRetrieve = async (params?: WhatsappWebhookRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<whatsappWebhookRetrieveResponse> => {
+
+  return apiFetch<whatsappWebhookRetrieveResponse>(getWhatsappWebhookRetrieveUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getWhatsappWebhookRetrieveQueryKey = (params?: WhatsappWebhookRetrieveParams,) => {
+    return [
+    `/api/v1/store/whatsapp-webhook`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getWhatsappWebhookRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof whatsappWebhookRetrieve>>, TError = ErrorType<unknown>>(params?: WhatsappWebhookRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof whatsappWebhookRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWhatsappWebhookRetrieveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof whatsappWebhookRetrieve>>> = ({ signal }) => whatsappWebhookRetrieve(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof whatsappWebhookRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WhatsappWebhookRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof whatsappWebhookRetrieve>>>
+export type WhatsappWebhookRetrieveQueryError = ErrorType<unknown>
+
+
+/**
+ * Meta → us: the GET verification handshake and POSTed delivery receipts and replies,
+ * signed with the app secret (``X-Hub-Signature-256``).
+ */
+export function useWhatsappWebhookRetrieve<TData = Awaited<ReturnType<typeof whatsappWebhookRetrieve>>, TError = ErrorType<unknown>>(
+ params: undefined |  WhatsappWebhookRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof whatsappWebhookRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof whatsappWebhookRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof whatsappWebhookRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Meta → us: the GET verification handshake and POSTed delivery receipts and replies,
+ * signed with the app secret (``X-Hub-Signature-256``).
+ */
+export function useWhatsappWebhookRetrieve<TData = Awaited<ReturnType<typeof whatsappWebhookRetrieve>>, TError = ErrorType<unknown>>(
+ params?: WhatsappWebhookRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof whatsappWebhookRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof whatsappWebhookRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof whatsappWebhookRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Meta → us: the GET verification handshake and POSTed delivery receipts and replies,
+ * signed with the app secret (``X-Hub-Signature-256``).
+ */
+export function useWhatsappWebhookRetrieve<TData = Awaited<ReturnType<typeof whatsappWebhookRetrieve>>, TError = ErrorType<unknown>>(
+ params?: WhatsappWebhookRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof whatsappWebhookRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Meta → us: the GET verification handshake and POSTed delivery receipts and replies,
+ * signed with the app secret (``X-Hub-Signature-256``).
+ */
+export function useWhatsappWebhookRetrieve<TData = Awaited<ReturnType<typeof whatsappWebhookRetrieve>>, TError = ErrorType<unknown>>(
+ params?: WhatsappWebhookRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof whatsappWebhookRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWhatsappWebhookRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type whatsappWebhookCreateResponse200 = {
+  data: WhatsAppResult
+  status: 200
+}
+
+export type whatsappWebhookCreateResponseSuccess = (whatsappWebhookCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type whatsappWebhookCreateResponse = (whatsappWebhookCreateResponseSuccess)
+
+export const getWhatsappWebhookCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/whatsapp-webhook`
+}
+
+/**
+ * Meta → us: the GET verification handshake and POSTed delivery receipts and replies,
+ * signed with the app secret (``X-Hub-Signature-256``).
+ */
+export const whatsappWebhookCreate = async ( options?: Parameters<typeof apiFetch>[1]): Promise<whatsappWebhookCreateResponse> => {
+
+  return apiFetch<whatsappWebhookCreateResponse>(getWhatsappWebhookCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getWhatsappWebhookCreateMutationKey = () => ['whatsappWebhookCreate'] as const;
+
+export const getWhatsappWebhookCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof whatsappWebhookCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof whatsappWebhookCreate>>, TError,void, TContext> => {
+
+const mutationKey = getWhatsappWebhookCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof whatsappWebhookCreate>>, void> = () => {
+
+
+          return  whatsappWebhookCreate(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WhatsappWebhookCreateMutationResult = NonNullable<Awaited<ReturnType<typeof whatsappWebhookCreate>>>
+
+    export type WhatsappWebhookCreateMutationError = ErrorType<unknown>
+
+
+    /**
+ * Meta → us: the GET verification handshake and POSTed delivery receipts and replies,
+ * signed with the app secret (``X-Hub-Signature-256``).
+ */
+export const useWhatsappWebhookCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof whatsappWebhookCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof whatsappWebhookCreate>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getWhatsappWebhookCreateMutationOptions(options), queryClient);
+    }
