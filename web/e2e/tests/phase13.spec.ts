@@ -18,6 +18,9 @@
  * setup notes. The owner saves an account (not tested: that would call Shiprocket with made-up
  * keys), the password is never shown back, and "Check rates" stays hidden until a test passes.
  * The product editor saves a packed size (cm) for courier rates.
+ *
+ * Step 5: Delhivery is offered too, with test (staging) and live modes. The owner saves a
+ * test-mode account with its pickup location, PIN code and services; the token is never shown back.
  */
 import crypto from "node:crypto";
 import http from "node:http";
@@ -175,27 +178,34 @@ test("owner creates a scoped API key and another system uses it", async ({ page,
   await expect(row.getByText("Catalog (read); Orders (read)")).toBeVisible();
   await expect(row.getByText("Active")).toBeVisible();
 
-  // Another system: no browser cookies, only the key, on the store's own domain.
-  const other = await playwright.request.newContext();
+  // Another system: no browser cookies, only the key, on the store's own domain. Node does not
+  // resolve *.localhost the way browsers do, so dev hosts go to the loopback address with the
+  // store's Host header (what a browser sends for them).
+  const origin = new URL(storeUrl(slug, "/"));
+  const loopback = origin.hostname.endsWith(".localhost");
+  const other = await playwright.request.newContext(
+    loopback ? { baseURL: `${origin.protocol}//127.0.0.1:${origin.port}`, extraHTTPHeaders: { Host: origin.host } } : {},
+  );
+  const onStore = (path: string) => (loopback ? path : storeUrl(slug, path));
   try {
     const headers = { Authorization: `Bearer ${key}` };
-    const products = await other.get(storeUrl(slug, "/api/public/v1/products"), { headers });
+    const products = await other.get(onStore("/api/public/v1/products"), { headers });
     expect(products.status()).toBe(200);
     const names = ((await products.json()) as { results: { name: string }[] }).results.map((p) => p.name);
     expect(names).toContain(`Hook Lamp ${run}`);
-    const write = await other.post(storeUrl(slug, "/api/public/v1/products"), {
+    const write = await other.post(onStore("/api/public/v1/products"), {
       headers,
       data: { name: "Nope", type: "simple", fulfilment: "physical", status: "draft", variants: [{ sku: `NOPE-${run}`, price: "1" }] },
     });
     expect(write.status()).toBe(403);
     expect(((await write.json()) as { detail: string }).detail).toContain("catalog:write");
-    expect((await other.get(storeUrl(slug, "/api/public/v1/products"))).status()).toBe(401);
-    expect((await other.get(storeUrl(slug, "/api/public/docs"))).status()).toBe(200);
+    expect((await other.get(onStore("/api/public/v1/products"))).status()).toBe(401);
+    expect((await other.get(onStore("/api/public/docs"))).status()).toBe(200);
 
     page.once("dialog", (d) => void d.accept());
     await row.getByRole("button", { name: "Revoke" }).click();
     await expect(row.getByText("Revoked")).toBeVisible();
-    expect((await other.get(storeUrl(slug, "/api/public/v1/products"), { headers })).status()).toBe(401);
+    expect((await other.get(onStore("/api/public/v1/products"), { headers })).status()).toBe(401);
   } finally {
     await other.dispose();
   }
@@ -203,7 +213,8 @@ test("owner creates a scoped API key and another system uses it", async ({ page,
 
 test("owner connects Shiprocket and gives a product its packed size", async ({ page }) => {
   await signIn(page, slug, ownerEmail, OWNER_PASSWORD);
-  await page.getByRole("link", { name: "Integrations" }).click();
+  await page.goto(adminUrl(slug, "/settings/integrations"));
+  await expect(page.getByRole("heading", { name: "Integrations" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect Shiprocket" })).toHaveCount(0); // module off
   await api(page, "PATCH", "/api/v1/admin/modules/couriers", { enabled: true });
   await page.reload();
@@ -236,4 +247,31 @@ test("owner connects Shiprocket and gives a product its packed size", async ({ p
     variants: { weight_grams: number; length_cm: number; width_cm: number; height_cm: number }[];
   };
   expect(saved.variants[0]).toMatchObject({ weight_grams: 700, length_cm: 30, width_cm: 20, height_cm: 12 });
+});
+
+// Saved only: "Test connection" would send this made-up token to Delhivery's staging API.
+test("owner connects Delhivery in test mode", async ({ page }) => {
+  await signIn(page, slug, ownerEmail, OWNER_PASSWORD);
+  await page.goto(adminUrl(slug, "/settings/integrations"));
+  await expect(page.getByRole("heading", { name: "Integrations" })).toBeVisible();
+  await page.getByRole("button", { name: "Connect Delhivery" }).click();
+  await expect(page.getByText(/Test mode uses Delhivery's staging environment/)).toBeVisible();
+  await page.getByLabel("Mode").selectOption("test");
+  await page.getByLabel("API token").fill("not-a-real-delhivery-token");
+  await page.getByLabel("Pickup location name").fill("Main warehouse");
+  await page.getByLabel("Pickup PIN code").fill("110017");
+  await page.getByLabel("Service (optional)").selectOption("both");
+  await page.getByRole("button", { name: "Save account" }).click();
+  await expect(page.getByRole("button", { name: "Test connection" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enable" })).toBeDisabled();
+  const accounts = (await api(page, "GET", "/api/v1/admin/integrations/accounts")) as {
+    provider: string; mode: string; status: string; settings: Record<string, unknown>;
+    credentials: { name: string; set: boolean; value: string }[];
+  }[];
+  const dl = accounts.find((a) => a.provider === "delhivery")!;
+  expect(dl).toMatchObject({ mode: "test", status: "draft" });
+  expect(dl.settings).toMatchObject({ pickup_location: "Main warehouse", pickup_postcode: "110017", shipping_mode: "both" });
+  expect(dl.credentials.find((c) => c.name === "api_token")).toMatchObject({ set: true, value: "" });
+  expect(JSON.stringify(accounts)).not.toContain("not-a-real-delhivery-token");
+  await expect(page.getByRole("cell", { name: "Test", exact: true })).toBeVisible();
 });

@@ -1,0 +1,25 @@
+{
+  "cash_pickups_count": 0,
+  "cod_count": 0,
+  "success": false,
+  "package_count": 1,
+  "upload_wbn": "UPL5504163861590512101",
+  "replacement_count": 0,
+  "cod_amount": 0,
+  "prepaid_count": 0,
+  "rmk": "An internal Error has occurred, Please get in touch with client.support@delhivery.com",
+  "pickups_count": 0,
+  "packages": [
+    {
+      "status": "Fail",
+      "waybill": "435510001503",
+      "refnum": "YCK2_14509409182145",
+      "client": "YUMCHEK - DFS",
+      "remarks": "Duplicate order id",
+      "sort_code": null,
+      "cod_amount": 2000,
+      "payment": "COD"
+    }
+  ],
+  "cash_pickups": 0
+}

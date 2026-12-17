@@ -392,6 +392,89 @@ New app `apps/integrations`.
   callback URL and token to send them, and polling covers stores without a push webhook.
 - **Tests:** the same kinds as step 4.
 
+**As built (2026-12-17):**
+
+- **Docs read:** Delhivery's public API reference, https://delhivery-express-api-doc.readme.io
+  ("Last-Mile API Integration Document"; its OpenAPI blocks hold the examples), read 2026-12-17.
+  The newer Delhivery One developer portal (`ucp.delhivery.com/developer-portal`) needs a
+  Delhivery login, so it was not read. The documented examples used by the tests are copied into
+  `backend/tests/fixtures/delhivery/`.
+- **Hosts and auth:** test mode uses `https://staging-express.delhivery.com`, live mode uses
+  `https://track.delhivery.com`. Every call sends `Authorization: Token <token>`. The token
+  never expires, so nothing is cached. Tracking also sends the documented `token` query
+  parameter; query strings are never logged.
+- **Endpoints used:**
+  - `GET /c/api/pin-codes/json/?filter_codes=`: serviceability. It is also the connection test,
+    which checks that Delhivery collects from the pickup PIN code.
+  - `GET /api/kinko/v1/invoice/charges/.json` (`md` S or E, `cgm` grams, `o_pin`, `d_pin`,
+    `ss=Delivered`): one rate per service. Each rate is `total_amount`, tax included, plus
+    `charge_COD`.
+  - `POST /api/cmu/create.json`: form body `format=json&data=<json>`. Delhivery assigns the
+    waybill. `& # % ; \` are removed from text, as the reference asks.
+  - `POST /fm/request/new/`: pickup request.
+  - `GET /api/p/packing_slip`: label.
+  - `GET /api/v1/packages/json/?waybill=`: tracking.
+  - `POST /api/p/edit` with `"cancellation": "true"`: cancel.
+  - `POST /api/p/update` with `act: RE-ATTEMPT`: NDR re-attempt.
+- **Status mapping:** pairs of (StatusType, Status) from the reference's lifecycle tables:
+  - UD Manifested, Not Picked, Open or Scheduled → pending pickup;
+  - UD In Transit or Pending → in transit;
+  - UD Dispatched → out for delivery;
+  - DL Delivered → delivered;
+  - RT anything → RTO in transit;
+  - DL RTO → RTO delivered.
+
+  "Pending" counts as a failed delivery only with one of the NDR API's documented NSL codes
+  (EOD-74, EOD-15, ST-108…). Reverse-pickup and lost statuses are left unmapped.
+- **Settings:**
+  - pickup location name (the Delhivery warehouse, case-sensitive);
+  - pickup PIN code;
+  - service: Surface, Express or both;
+  - pickup time (HH:MM India time, 14:00 by default);
+  - optional GSTIN;
+  - the default box.
+- **Changes from the plan:**
+  - **Pickup PIN is a setting.** The public API has no way to list a client's warehouses. The
+    PIN is needed for rates, and the connection test checks it. Delhivery itself checks the
+    warehouse name on the first booking (its error is shown as is).
+  - **Rates are Surface and/or Express, from the account's service setting.** The charges API
+    gives no delivery estimate, so none is shown. Rates use the parcel's actual weight
+    (`cgm`), the only weight input the API documents. A PIN not served for prepaid, or for
+    COD on a COD check, gives no rates.
+  - **Label:**
+    - The reference documents the packing slip as JSON only, for the client to lay out.
+    - The driver asks for a PDF (`pdf=true`) and uses an HTTPS `pdf_download_link` if one
+      comes back. That parameter is not in the public reference.
+    - Otherwise staff are told to print the label in Delhivery One, with the waybill. We do
+      not draw Delhivery labels ourselves, because Delhivery must approve a custom label.
+    - Check this with live keys.
+  - **NDR "return":** the NDR API has no return action. Cancelling a forward parcel turns it
+    into a return (the reference's cancel notes), so "return" cancels.
+  - **Pickup requests:** the day is the given date, or today if the slot is still 2 hours
+    away, otherwise tomorrow. Delhivery allows one open pickup request per warehouse at a time.
+    Step 6 treats a refused pickup request as a message to staff, not as a failed booking.
+  - **Webhook receiver:** as with Shiprocket, it moves to step 6. `parse_webhook` reads the
+    documented push payload (`Shipment.Status`, `NSLCode`, `AWB`).
+- **Code:** `apps/integrations/couriers/delhivery.py` (driver, status table, `ProviderDef`). The
+  couriers module description now names both providers.
+- **Tests:** `backend/tests/test_phase13_delhivery.py` (6):
+  - module gate; test and live hosts; token check, with clear messages for a refused token, an
+    unserved PIN and bad settings;
+  - Surface and Express rates, with no rates for unserved or non-COD PINs and Delhivery's error
+    text shown;
+  - sellers' own accounts;
+  - booking payload, refusals, pickup, label fallback, tracking, cancel and NDR, against the
+    documented examples;
+  - pickup-day rule;
+  - webhook parsing and the status table.
+
+  E2E: Delhivery is offered with test and live modes, and a test-mode account is saved without
+  testing. The made-up token never reaches Delhivery and is never shown back.
+
+  The API-key e2e now calls the store's dev host through 127.0.0.1 with its Host header, because
+  Node no longer resolves `*.localhost` on this machine.
+- **Status:** built to the published API, not yet verified with live keys.
+
 ## 6. Couriers in fulfilment
 
 - **Shipment fields:**

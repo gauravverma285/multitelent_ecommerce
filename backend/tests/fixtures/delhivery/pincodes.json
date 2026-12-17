@@ -1,0 +1,42 @@
+{
+  "delivery_codes": [
+    {
+      "postal_code": {
+        "repl": "Y",
+        "inc": "Delhi_Airport_GW (Delhi)",
+        "center": [
+          {
+            "code": "IND110030AAC",
+            "e": "2020-02-12T16:05:56.804",
+            "cn": "Delhi_MalviyaNagar (Delhi)",
+            "s": "2019-06-28T13:23:26.690",
+            "u": "rajat",
+            "sort_code": "DEL/KIS",
+            "ud": "2019-06-28T13:23:26.690"
+          },
+          {
+            "code": "INDLAAFF",
+            "cn": "Delhi_MalviyaNagar_NDC (Delhi)",
+            "s": "2020-02-12T16:05:56.804",
+            "u": "marathe.vs",
+            "sort_code": "DEL/KIS",
+            "ud": "2020-02-12T16:05:56.804"
+          }
+        ],
+        "pin": 110017,
+        "max_amount": 0.0,
+        "pre_paid": "Y",
+        "cash": "Y",
+        "max_weight": 0.0,
+        "pickup": "Y",
+        "district": "South Delhi",
+        "covid_zone": null,
+        "country_code": "IN",
+        "is_oda": "N",
+        "sort_code": "DEL/KIS",
+        "state_code": "DL",
+        "cod": "Y"
+      }
+    }
+  ]
+}

@@ -7,4 +7,5 @@ class IntegrationsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
-        from apps.integrations.couriers import shiprocket  # noqa: F401  (registers the driver)
+        # Importing a driver registers it and its provider definition.
+        from apps.integrations.couriers import delhivery, shiprocket  # noqa: F401

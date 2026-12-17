@@ -1,0 +1,66 @@
+{
+  "ShipmentData": [
+    {
+      "Shipment": {
+        "Origin": "BLR_Hub (Karnataka)",
+        "Status": {
+          "Status": "RTO",
+          "StatusLocation": "Bengaluru_East (Karnataka)",
+          "StatusDateTime": "2013-11-11T17:13:31",
+          "RecievedBy": "",
+          "Instructions": "Cancelled the order|Shipment received | Package dispatched for RTO in RTO | Package dispatched for RTO in Incoming | RTO Delivered",
+          "StatusType": "RTO",
+          "StatusCode": null
+        },
+        "PickUpDate": "2013-10-17T17:14:21",
+        "ChargedWeight": 0,
+        "OrderType": "COD",
+        "Destination": "Surat",
+        "Consignee": {
+          "City": "Surat",
+          "Name": "sanjay",
+          "Country": "India",
+          "Address2": [
+            "road,surat@@@.@@@infornt of nalanda school"
+          ],
+          "Address3": "",
+          "PinCode": 395006,
+          "State": "",
+          "Telephone2": "",
+          "Telephone1": [
+            "26288668"
+          ],
+          "Address1": [
+            "h/no-152,Dashrath Nagar Society,kapodra char rasta,varachha"
+          ]
+        },
+        "ReferenceNo": "26288668",
+        "ReturnedDate": null,
+        "DestRecieveDate": null,
+        "OriginRecieveDate": "2013-10-18T10:44:25.328000",
+        "OutDestinationDate": null,
+        "CODAmount": 818,
+        "EWBN": null,
+        "FirstAttemptDate": null,
+        "ReverseInTransit": false,
+        "Scans": [
+          {
+            "ScanDetail": {
+              "ScanDateTime": "2013-11-11T17:13:31",
+              "ScanType": "RTO",
+              "Scan": "RTO",
+              "StatusDateTime": "2013-11-11T17:13:31",
+              "ScannedLocation": "Bengaluru_East (Karnataka)",
+              "Instructions": "Cancelled the order|Shipment received | Package dispatched for RTO in RTO | Package dispatched for RTO in Incoming | RTO Delivered",
+              "StatusCode": null
+            }
+          }
+        ],
+        "SenderName": "100bestbuy",
+        "AWB": "72510016030",
+        "DispatchCount": 1,
+        "InvoiceAmount": 818
+      }
+    }
+  ]
+}

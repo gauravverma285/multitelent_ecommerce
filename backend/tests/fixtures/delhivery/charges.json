@@ -1,0 +1,29 @@
+[
+  {
+    "charge_DTO": 40,
+    "charge_DL": 0,
+    "charge_ROV": 0,
+    "charge_AWB": 0,
+    "zone": "C",
+    "charge_FOD": 0,
+    "charge_RTO": 0,
+    "gross_amount": 40,
+    "charge_MPS": 0,
+    "charge_COD": 0,
+    "charge_WOD": 0,
+    "charge_INS": 0,
+    "charge_FS": 0,
+    "charge_CNC": 0,
+    "tax_data": {
+      "swacch_bharat_tax": 0,
+      "IGST": 0,
+      "SGST": 3.6,
+      "service_tax": 0,
+      "krishi_kalyan_cess": 0,
+      "CGST": 3.6
+    },
+    "wt_rule_id": null,
+    "charged_weight": 0,
+    "total_amount": 47.2
+  }
+]

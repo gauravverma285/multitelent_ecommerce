@@ -73,8 +73,9 @@ MODULES: tuple[ModuleDef, ...] = (
     ModuleDef(
         "couriers",
         "Couriers",
-        "Connect your Shiprocket account (and let sellers connect theirs) and check live courier "
-        "rates. Booking, labels and tracking from the order page are being built (Phase 13).",
+        "Connect your Shiprocket or Delhivery account (and let sellers connect theirs) and check "
+        "live courier rates. Booking, labels and tracking from the order page are being built "
+        "(Phase 13).",
     ),
     ModuleDef(
         "public_api",
