@@ -82,6 +82,8 @@ Tests:
 
 ## Phase 13 — Integrations
 
+**In progress** (started 2026-12-17): see [phase-13-plan.md](phase-13-plan.md). Owner chose Shiprocket and Delhivery, WhatsApp Cloud API, and per-store keys entered in the admin or seller app.
+
 | Item | Scope | Needs |
 | --- | --- | --- |
 | Razorpay go-live | Live keys per store, webhook setup guide, reconciliation report (settlements vs orders), live-mode checklist. | Razorpay account and KYC |

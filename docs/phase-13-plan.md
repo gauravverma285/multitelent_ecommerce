@@ -1,0 +1,424 @@
+# Phase 13 plan: integrations
+
+Status: **planned** (2026-12-17). The owner asked for this phase to start. Source:
+[roadmap-next.md](roadmap-next.md) § Phase 13.
+
+## Owner decisions (2026-12-17)
+
+- **Couriers:** both Shiprocket and Delhivery, behind one courier interface.
+- **Messaging:** WhatsApp Cloud API (Meta). No SMS provider in this phase.
+- **Accounts:** none yet. Every integration is configured at runtime. A store enters its own keys
+  in the admin, and a marketplace seller can enter their own courier keys in the seller app.
+  Nothing is hard-coded and nothing is read from server environment variables.
+- **No account yet, so build to the docs.** Each driver is written against the provider's current
+  official API documentation and tested with mocked responses taken from that documentation. Each
+  driver stays switched off until a store saves keys and passes "Test connection". The report lists
+  every driver as **"built to the published API, not yet verified with live keys"** until the owner
+  tries it with a real account. It is not marked as working before that.
+
+## Principles
+
+- **Off by default.**
+  - New modules: `webhooks`, `public_api`, `couriers` and `whatsapp`. Automatic seller payouts sit
+    inside `multivendor`.
+  - A store that turns nothing on sees today's behaviour: manual shipments, manual payouts and
+    email and push only.
+- **Secrets never leave the server.**
+  - Every key, token and secret is Fernet-encrypted at rest with the existing payments crypto
+    (`PAYMENT_ENCRYPTION_KEY`, MultiFernet), so there is no new secret to back up.
+  - APIs return only "set / not set" and the last four characters. Logs and call records redact
+    secrets.
+- **Credentials are verified before use.** Every account has a "Test connection" action that makes
+  a harmless read call (login, balance or profile). An account can be enabled only after a
+  successful test.
+- **Outbound HTTP is guarded.**
+  - Timeouts on every call.
+  - Provider base URLs are fixed in code: test or live mode chooses between them, and the user
+    never types a URL.
+  - The only user-supplied URLs are outgoing webhook endpoints. They use HTTPS and pass a
+    private-address check (SSRF), as store SMTP hosts do.
+- **Inbound webhooks are verified.**
+  - Each provider's own signature scheme is checked: HMAC for Razorpay and RazorpayX,
+    `X-Hub-Signature-256` for WhatsApp, a shared token header for couriers.
+  - Each account has its own unguessable callback path.
+  - Duplicate deliveries are ignored, and replays change nothing.
+- **Polling backs up webhooks.** Courier tracking and payout status are also polled by a beat
+  task, so a missed webhook only delays an update.
+- **The server decides money.** Courier rates at checkout are re-quoted on the server when the
+  order is placed. Payout amounts come from the ledger, never from the client.
+- **Tenant isolation everywhere.** Every new model is a `TenantOwnedModel` under RLS with
+  same-tenant triggers, and the tests check isolation between stores. Seller-owned courier accounts
+  are visible only to that seller and the store's staff.
+- **No deployment** without the owner's approval.
+
+## Order of work
+
+| Step | Item | Needs an account to verify live |
+| --- | --- | --- |
+| 1 | Integrations foundation (accounts, encryption, test connection, call log) | no |
+| 2 | Outgoing webhooks | no |
+| 3 | Public API with scoped keys | no |
+| 4 | Courier interface and the Shiprocket driver | Shiprocket |
+| 5 | Delhivery driver | Delhivery |
+| 6 | Couriers in fulfilment: booking, labels, pickup, tracking, NDR / RTO, rates at checkout | courier |
+| 7 | Seller app: courier account and dispatch through a courier | courier |
+| 8 | WhatsApp Cloud API: order and delivery updates, opt-in and opt-out | Meta WhatsApp Business |
+| 9 | RazorpayX automatic seller payouts | RazorpayX |
+| 10 | Razorpay go-live checklist and settlement reconciliation | Razorpay live |
+
+Steps 1–3 can be fully verified locally. Steps 4–10 are verified against mocked provider
+responses only.
+
+## 1. Integrations foundation
+
+New app `apps/integrations`.
+
+- **Model `IntegrationAccount`:**
+  - tenant;
+  - optional `seller` (null means the store's own account);
+  - `provider` (`shiprocket`, `delhivery`, `whatsapp_cloud`, `razorpayx`);
+  - `mode` (`test` / `live` where the provider has a sandbox);
+  - `label`;
+  - `credentials_enc` (encrypted JSON);
+  - `settings` (non-secret JSON such as pickup location or template mapping);
+  - `status` (`draft`, `active`, `error`, `disabled`);
+  - `last_checked_at` and `last_error`;
+  - `callback_token` (random, used in the inbound webhook path).
+- **Model `IntegrationCall`:** the last N calls per account, keeping method, path, status code,
+  duration and an error summary. It never stores bodies that carry secrets. Calls older than
+  30 days are pruned by beat.
+- **Provider registry in code.** Each provider defines:
+  - its credential fields (name, label, secret or not, help text);
+  - its settings fields;
+  - a `check()` implementation.
+
+  The admin form is built from this definition, so the UI needs no per-provider code.
+- **API:**
+  - `/admin/integrations` to list, create, update and delete accounts and to run "test";
+  - `/seller/integrations`, the same API limited to the seller's own courier accounts and
+    available only when the store allows it.
+- **Admin page:** "Integrations" under Settings.
+- **Permissions:** `integrations.account.view` and `integrations.account.manage`.
+- **Tests:**
+  - encryption round trip;
+  - secrets are never serialised;
+  - tenant and seller isolation;
+  - an account cannot be activated without a passing check.
+
+## 2. Outgoing webhooks (module `webhooks`)
+
+- **Models:**
+  - `WebhookEndpoint`: url, description, events (list), `secret_enc`, active, and a
+    consecutive-failure count.
+  - `WebhookDelivery`:
+    - endpoint, event, event id;
+    - payload;
+    - status (`pending`, `succeeded`, `failed`, `gave_up`);
+    - attempts and `next_attempt_at`;
+    - last response code and a response excerpt (first 500 bytes).
+- **Events:**
+  - `order.created`, `order.paid`, `order.shipped`, `order.delivered`, `order.cancelled`;
+  - `refund.created`;
+  - `product.created`, `product.updated`;
+  - `stock.low`.
+
+  Each event is emitted once, on commit, from the existing services.
+- **Signature:**
+  - Header `X-Commerce-Signature: t=<unix>,v1=<hex HMAC-SHA256 of "t.body">`.
+  - Also `X-Commerce-Event` and `X-Commerce-Delivery`, which receivers use for idempotency.
+  - Documented with verification snippets in Python and Node.
+- **Retries:**
+  - Celery task with back-off of 1 min, 5 min, 30 min, 2 h, 6 h, 12 h and 24 h (8 attempts in
+    total).
+  - Any 2xx counts as success. Redirects are not followed, and the timeout is 10 s.
+  - An endpoint is disabled automatically after 20 consecutive failed deliveries, and the owner is
+    emailed.
+- **Admin:**
+  - endpoints list and form, with the secret shown once on creation and rotatable;
+  - "Send test event";
+  - delivery log with filters and "Resend".
+- **Permissions:** `webhooks.endpoint.manage`.
+- **Tests:**
+  - signature vector;
+  - retry schedule;
+  - SSRF block;
+  - auto-disable;
+  - one event per commit;
+  - tenant isolation;
+  - resend.
+
+## 3. Public API (module `public_api`)
+
+- **Model `ApiKey`:**
+  - name;
+  - prefix (`ck_live_` + 8 characters, shown in lists);
+  - a hashed secret (SHA-256; the full key is shown once);
+  - scopes;
+  - `last_used_at`, `expires_at` (optional) and `revoked_at`;
+  - created_by.
+- **Authentication:**
+  - `Authorization: Bearer ck_live_…` resolves the tenant from the key itself, not from the
+    host.
+  - Requests run under that tenant's RLS context.
+  - Expired or revoked keys get 401.
+- **Scopes:**
+  - `catalog:read`, `catalog:write`;
+  - `orders:read`, `orders:write` (status updates and shipments only, no money changes);
+  - `inventory:read`, `inventory:write`;
+  - `customers:read`.
+
+  A missing scope gets 403.
+- **Endpoints:** `/api/public/v1/…`, a stable versioned subset:
+  - products and variants (list, get, create, update);
+  - stock levels (get, adjust);
+  - orders (list, get, add shipment, update status);
+  - customers (list, get).
+
+  They reuse the existing services, so business rules stay identical.
+- **Rate limit:** 120 requests per minute per key (DRF throttle on Redis), with `Retry-After`.
+- **Docs:** a separate OpenAPI schema with its own docs page at `/api/public/docs`. It is
+  generated by drf-spectacular with unique component names.
+- **Rotation:** create a new key, then revoke the old one. Both work during the overlap, and the
+  admin shows `last_used_at` so the owner knows when the old key is unused.
+- **Tests:**
+  - every scope allowed and denied;
+  - cross-tenant key gets 404;
+  - revoked and expired keys;
+  - throttle;
+  - the schema exports cleanly.
+
+## 4. Courier interface and Shiprocket driver (module `couriers`)
+
+- **`apps/integrations/couriers/base.py` interface:**
+  - `serviceability(pickup_pin, drop_pin, weight_g, cod, value)` returns a list of `CourierRate`
+    (courier name, code, charge, cod charge, estimated days);
+  - `create_shipment(shipment, package, pickup)` returns a provider shipment id, an AWB and the
+    courier name;
+  - `schedule_pickup(...)`;
+  - `label(...)` returns a PDF URL or bytes;
+  - `track(awb)` returns a list of `TrackingEvent` (time, location, provider status code, text);
+  - `cancel(awb)`;
+  - `ndr_action(awb, action)` (`reattempt` or `return`);
+  - `parse_webhook(request)`.
+- **Status mapping:** a per-driver table maps provider status codes to our statuses. Unknown codes
+  are kept as provider text and do not change our status.
+- **Shiprocket** (`apiv2.shiprocket.in/v1/external`):
+  - Login is email and password of an API user, which returns a token. The token is cached,
+    encrypted, until shortly before it expires.
+  - Endpoints: courier serviceability, adhoc order create, AWB assign, pickup generate, label
+    generate, track by AWB, cancel, and NDR list and action.
+  - Webhook: the store sets the callback URL in the Shiprocket panel. We verify the token header.
+- **Package details:**
+  - Product weight and dimensions are used when present. New optional product fields
+    `weight_g`, `length_cm`, `width_cm` and `height_cm` are added if they are not there yet.
+  - Otherwise the account's default package size is used.
+- **Pickup address:** account setting, chosen from the store's locations, or the seller's location
+  for seller accounts.
+- **Tests:** request building, response parsing and status mapping against fixtures copied from
+  the documentation examples; token caching; error handling (401 re-login, 422 validation messages
+  shown to staff).
+- **Start of step:** re-read the current official API docs, and record the endpoint list and doc
+  links in this plan's "As built" notes.
+
+## 5. Delhivery driver
+
+- **API:** `track.delhivery.com` (live) or the documented staging host (test). The header is
+  `Authorization: Token <api token>`.
+- **Endpoints:**
+  - pincode serviceability;
+  - shipping charge calculation;
+  - waybill fetch;
+  - shipment create (`cmu/create.json`, form-encoded `format=json&data=`);
+  - pickup request;
+  - packing slip (label);
+  - tracking by waybill;
+  - cancel (edit with cancellation);
+  - NDR update.
+- **Settings:** the registered pickup location name (the Delhivery "warehouse" name) is an account
+  setting.
+- **Webhooks:** Delhivery sets push webhooks up through their team. The account page shows our
+  callback URL and token to send them, and polling covers stores without a push webhook.
+- **Tests:** the same kinds as step 4.
+
+## 6. Couriers in fulfilment
+
+- **Shipment fields:**
+  - `courier_account`;
+  - `provider` and `provider_shipment_id`;
+  - `awb` (stored in `tracking_number`, as today);
+  - `courier_name`;
+  - `label_url`;
+  - `pickup_scheduled_for`;
+  - `provider_status` and `last_tracked_at`.
+- **New shipment statuses:** `pending_pickup`, `in_transit`, `delivery_failed` (NDR),
+  `rto_in_transit` and `rto_delivered`. These sit alongside today's `shipped`,
+  `out_for_delivery` and `delivered`.
+- **Order events:** every tracking update is stored as `ShipmentEvent` and shown on the order
+  timeline and the customer's tracking page.
+- **Admin order page:** "Ship with courier":
+  - choose the account;
+  - see live rates for the package;
+  - pick a courier;
+  - book;
+  - schedule pickup;
+  - print the label.
+
+  Cancel before pickup. Manual shipment stays available.
+- **NDR / RTO:**
+  - A "Delivery problems" list in Orders shows each failed attempt with the courier's reason.
+  - Actions: reattempt, or return to origin.
+  - When the parcel is back (`rto_delivered`), staff can restock it through the existing returns
+    flow.
+- **Rates at checkout (optional store setting, default off):**
+  - When it is on, checkout shows the cheapest rate, or the fastest per the store's choice, from
+    the store's default courier account. A store margin and a "free above" threshold still apply.
+  - When the courier API fails, checkout falls back to the existing flat shipping fee, so checkout
+    never breaks.
+- **Marketplace:** seller dispatch can book through the seller's own courier account, or through
+  the store's account if the store allows it (setting `sellers_may_use_store_courier`).
+- **Beat task:** `track_open_shipments` runs every 2 hours for courier shipments that are not
+  final.
+- **Tests:**
+  - booking flow with a mocked driver;
+  - fallback at checkout;
+  - status transitions and the delivered hook (marketplace payout eligibility);
+  - RTO restock;
+  - isolation.
+
+## 7. Seller app: courier
+
+- **Settings:**
+  - Courier accounts: add Shiprocket or Delhivery keys, test, enable.
+  - The form fields come from the provider registry, shared with the admin.
+- **Dispatch:**
+  - Choose "manual" (today's flow) or a courier account.
+  - Show rates, book, and open or share the label PDF.
+  - Shipment status and tracking events appear on the order.
+- **Tests:** widget tests with mocked repositories.
+
+## 8. WhatsApp Cloud API (module `whatsapp`)
+
+- **Account credentials:**
+  - phone number id and WhatsApp Business Account id;
+  - a permanent access token (system user);
+  - the app secret, for webhook signatures;
+  - a verify token, which we generate.
+
+  Calls go to `graph.facebook.com/<pinned version>/<phone-number-id>/messages`.
+- **Templates:**
+  - Business-initiated messages must use templates approved by Meta.
+  - Per event, the store maps a template name, a language and the order of body parameters
+    (from a fixed list: customer name, order number, amount, courier, AWB, tracking link,
+    store name).
+  - The admin can fetch the account's approved templates to pick from (message templates
+    endpoint).
+- **Events:** order confirmed, shipped (with tracking), out for delivery, delivered, delivery
+  failed, refund issued. Each event can be switched on separately.
+- **Consent:**
+  - A WhatsApp opt-in checkbox at checkout and in the account (unticked by default). The consent
+    time and source are stored on the customer.
+  - Opt-out comes from the account page or from an inbound "STOP" message, received by the
+    webhook.
+  - Messages are only sent to opted-in customers with a valid phone number (normalised to E.164).
+- **Message log:**
+  - `WhatsAppMessage` records customer, order, event, template, provider message id and status
+    (`sent`, `delivered`, `read`, `failed`, with the error).
+  - Statuses come from the webhook.
+- **Webhook:**
+  - The GET verification handshake (`hub.challenge`).
+  - POST is verified with `X-Hub-Signature-256` using the app secret.
+- **Sending:** through Celery with retries on 5xx and rate limits. It never blocks the order flow.
+- **Tests:**
+  - payload building per template;
+  - consent gating;
+  - signature verification;
+  - status updates;
+  - STOP opt-out;
+  - isolation.
+
+## 9. RazorpayX automatic seller payouts (inside `multivendor`)
+
+- **Account:** RazorpayX key id and secret, the RazorpayX account number to pay from, and the
+  webhook secret. It is a store account only.
+- **Seller payout details:**
+  - Sellers add a bank account (holder, account number, IFSC) or a UPI id in the seller app. The
+    details are stored encrypted, and their display is masked.
+  - On first use, a RazorpayX Contact and Fund Account are created, and their ids are stored.
+- **Payout model gains:**
+  - `method` (`manual` / `razorpayx`);
+  - `status` (`proposed`, `approved`, `processing`, `processed`, `reversed`, `failed`,
+    `cancelled`);
+  - `mode` (IMPS / NEFT / UPI);
+  - `provider_payout_id`;
+  - `idempotency_key`;
+  - `failure_reason`;
+  - `approved_by` and `approved_at`.
+
+  Existing payouts stay `manual` / `processed`.
+- **Flow:**
+  1. "Propose payouts" builds proposals from seller balances, above a minimum.
+  2. Staff with `marketplace.payout.approve` approve them, singly or in bulk.
+  3. A Celery task calls the payouts API with `X-Payout-Idempotency`.
+  4. Webhooks (`payout.processed`, `reversed`, `failed` and others) and polling update the status.
+
+  A reversed or failed payout returns its amount to the seller's available balance. Balance
+  counts proposed, approved and processing payouts as committed.
+- **Manual payouts:** recording stays available as a fallback.
+- **Tests:**
+  - balance with in-flight payouts;
+  - an idempotent retry does not pay twice;
+  - webhook signature and status mapping;
+  - reversal restores the balance;
+  - approval permission;
+  - isolation.
+
+## 10. Razorpay go-live and reconciliation
+
+- **Live checklist:** a Payments settings panel that shows:
+  - the key mode, detected from the `rzp_live_` / `rzp_test_` prefix;
+  - whether the webhook secret is set;
+  - the last webhook received;
+  - whether a successful live payment has been seen.
+- **Webhook setup guide:** `docs/integrations/razorpay.md`, covering the URL to enter, the events
+  to select and how to test.
+- **Settlement reconciliation:**
+  - A daily beat task, plus "Fetch now" for a date range, reads Razorpay's settlement recon
+    endpoint with the store's keys.
+  - The results are stored as `SettlementItem`: settlement id, payment or refund id, amount, fee,
+    tax and settled at.
+  - Report with CSV export:
+    - per settlement: gross, fees, tax and net, with the UTR;
+    - paid payments not yet settled after N days;
+    - settled items with no matching payment;
+    - fee totals per month.
+- **Tests:** parsing fixtures, matching, the unmatched lists, isolation.
+
+## Out of scope (listed as gaps in the report)
+
+- SMS provider (the owner chose WhatsApp only). The messaging interface leaves room for one.
+- Courier aggregators other than Shiprocket and Delhivery.
+- Automatic seller KYC or bank-account verification (penny drop).
+- Public API write access to money (payments and refunds).
+- **Live verification:** steps 4–10 are verified with mocked responses. Each needs one sandbox or
+  live check when the owner has the account.
+
+## Tests
+
+- **Backend:** every step adds tests as listed above, using mocked HTTP (no network in tests).
+  The full suite runs on each step.
+- **Web:** form generation from the provider definitions; webhook and API key screens
+  (unit tests where there is logic).
+- **E2E (Playwright):**
+  - an outgoing webhook delivered to a local test receiver, with the signature verified;
+  - a public API key used with and without scope;
+  - integration account forms (save, secret masked, test-connection error shown);
+  - courier booking against a mocked driver, enabled only in the test environment like the
+    payments simulator, never in production.
+- **Flutter:** seller app courier and payout-details screens; customer app WhatsApp opt-in.
+- **Regression at the end:** backend, web, Flutter, and Playwright twice. Then the report and the
+  roadmap update.
+
+## Docs
+
+`docs/integrations/` gets one setup guide per provider: where to get each key, which webhook URL to
+paste and what "Test connection" checks.
