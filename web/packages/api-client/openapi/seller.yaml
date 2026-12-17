@@ -601,6 +601,106 @@ paths:
               schema:
                 $ref: '#/components/schemas/SellerOrder'
           description: ''
+  /api/v1/seller/orders/{id}/courier:
+    post:
+      operationId: api_v1_seller_orders_courier_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller order.
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourierBookRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+          description: ''
+  /api/v1/seller/orders/{id}/courier-cancel:
+    post:
+      operationId: api_v1_seller_orders_courier_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller order.
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+          description: ''
+  /api/v1/seller/orders/{id}/courier-label:
+    post:
+      operationId: api_v1_seller_orders_courier_label_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller order.
+        required: true
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerCourierLabel'
+          description: ''
+  /api/v1/seller/orders/{id}/courier-rates:
+    post:
+      operationId: api_v1_seller_orders_courier_rates_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller order.
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourierQuoteRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourierQuote'
+          description: ''
   /api/v1/seller/orders/{id}/dispatch:
     post:
       operationId: api_v1_seller_orders_dispatch_create
@@ -699,6 +799,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerOrder'
+          description: ''
+  /api/v1/seller/orders/courier-options:
+    get:
+      operationId: api_v1_seller_orders_courier_options_list
+      description: Courier accounts the seller can book with (their own, or the store's
+        if shared).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSellerCourierOptionList'
           description: ''
   /api/v1/seller/payouts:
     get:
@@ -976,6 +1105,93 @@ components:
       - depth
       - id
       - name
+    CourierBookRequest:
+      type: object
+      properties:
+        account:
+          type: string
+          minLength: 1
+          description: 'Courier account id (sellers: or "store" for the store''s account).'
+        lines:
+          type: object
+          additionalProperties:
+            type: integer
+          description: '{order line id: quantity}; omit to ship everything left'
+        weight_g:
+          type: integer
+          nullable: true
+        length_cm:
+          type: integer
+          nullable: true
+        width_cm:
+          type: integer
+          nullable: true
+        height_cm:
+          type: integer
+          nullable: true
+        courier_code:
+          type: string
+          description: From the rates; empty lets the courier choose.
+        charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        pickup:
+          type: boolean
+          default: true
+          description: Request the pickup straight away.
+      required:
+      - account
+    CourierQuote:
+      type: object
+      properties:
+        rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourierRate'
+        parcel:
+          $ref: '#/components/schemas/Parcel'
+        cod_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Cash the courier collects (0 when prepaid).
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - cod_amount
+      - parcel
+      - rates
+      - value
+    CourierQuoteRequestRequest:
+      type: object
+      properties:
+        account:
+          type: string
+          minLength: 1
+          description: 'Courier account id (sellers: or "store" for the store''s account).'
+        lines:
+          type: object
+          additionalProperties:
+            type: integer
+          description: '{order line id: quantity}; omit to ship everything left'
+        weight_g:
+          type: integer
+          nullable: true
+        length_cm:
+          type: integer
+          nullable: true
+        width_cm:
+          type: integer
+          nullable: true
+        height_cm:
+          type: integer
+          nullable: true
+      required:
+      - account
     CourierRate:
       type: object
       properties:
@@ -1544,6 +1760,29 @@ components:
       description: |-
         * `test` - Test (sandbox)
         * `live` - Live
+    PaginatedSellerCourierOptionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerCourierOption'
     PaginatedSellerOrderList:
       type: object
       required:
@@ -1590,6 +1829,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SellerProduct'
+    Parcel:
+      type: object
+      properties:
+        weight_g:
+          type: integer
+        length_cm:
+          type: integer
+        width_cm:
+          type: integer
+        height_cm:
+          type: integer
+      required:
+      - height_cm
+      - length_cm
+      - weight_g
+      - width_cm
     PasswordChangeRequest:
       type: object
       properties:
@@ -1910,6 +2165,33 @@ components:
       - name
       - options
       - type
+    SellerCourierLabel:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+      - url
+    SellerCourierOption:
+      type: object
+      properties:
+        account:
+          type: string
+          description: Account id, or "store" for the store's account.
+        label:
+          type: string
+        provider:
+          type: string
+        ready:
+          type: boolean
+        note:
+          type: string
+      required:
+      - account
+      - label
+      - note
+      - provider
+      - ready
     SellerOrder:
       type: object
       properties:
@@ -1970,8 +2252,8 @@ components:
           additionalProperties: {}
           readOnly: true
         tracking:
-          type: object
-          additionalProperties: {}
+          allOf:
+          - $ref: '#/components/schemas/SellerTracking'
           nullable: true
           readOnly: true
       required:
@@ -2182,6 +2464,58 @@ components:
         * `approved` - Approved
         * `rejected` - Rejected
         * `suspended` - Suspended
+    SellerTracking:
+      type: object
+      properties:
+        carrier:
+          type: string
+        number:
+          type: string
+        url:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        is_courier:
+          type: boolean
+        pickup_scheduled_for:
+          type: string
+          format: date-time
+          nullable: true
+        cod_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerTrackingEvent'
+      required:
+      - carrier
+      - cod_amount
+      - events
+      - is_courier
+      - number
+      - pickup_scheduled_for
+      - status
+      - status_label
+      - url
+    SellerTrackingEvent:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+          nullable: true
+        location:
+          type: string
+        text:
+          type: string
+      required:
+      - at
+      - location
+      - text
     StockAdjustRequest:
       type: object
       properties:

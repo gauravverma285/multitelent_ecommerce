@@ -61,6 +61,10 @@ class Seller(TenantOwnedModel):
     gstin = models.CharField(max_length=15, blank=True)
     pan = models.CharField(max_length=10)
     pickup_address = models.JSONField()
+    # Set by the store (Phase 13): this seller's pickup location in the store's courier account,
+    # used when the seller books through it.
+    courier_pickup_location = models.CharField(max_length=100, blank=True)
+    courier_pickup_postcode = models.CharField(max_length=6, blank=True)
     bank_account_name = models.CharField(max_length=120)
     bank_ifsc = models.CharField(max_length=11)
     # Fernet-encrypted (apps.payments.services.encrypt); only the last 4 digits are ever shown.

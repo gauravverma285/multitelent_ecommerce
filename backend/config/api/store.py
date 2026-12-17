@@ -10,6 +10,7 @@ from apps.customers import api as customers
 from apps.marketplace import api as marketplace
 from apps.notifications.api import views as notifications
 from apps.orders import api as orders
+from apps.orders import courier_api
 from apps.policies.api import PublicPolicyView
 from apps.promotions import api as promotions
 from apps.tenancy.api.views import StoreBootstrapView
@@ -136,5 +137,10 @@ urlpatterns = [
         name="product-reviews",
     ),
     path("api/v1/store/geo/indian-states", customers.IndianStatesView.as_view(), name="states"),
+    path(
+        "api/v1/store/courier-updates",
+        courier_api.CourierUpdatesView.as_view(),
+        name="courier-updates",
+    ),
     path("api/v1/store/", include(router.urls)),
 ]

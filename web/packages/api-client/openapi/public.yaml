@@ -550,7 +550,7 @@ components:
         shipments:
           type: array
           items:
-            $ref: '#/components/schemas/Shipment'
+            $ref: '#/components/schemas/AdminShipment'
         returns:
           type: array
           items:
@@ -626,6 +626,120 @@ components:
       - subtotal
       - tax_total
       - total
+    AdminShipment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        carrier:
+          type: string
+        tracking_number:
+          type: string
+        tracking_url:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipmentLine'
+        is_courier:
+          type: boolean
+          readOnly: true
+        tracking:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipmentTracking'
+          readOnly: true
+          description: The courier's scans, newest first (courier shipments only).
+        courier_account:
+          type: string
+          format: uuid
+          nullable: true
+        courier_account_label:
+          type: string
+          readOnly: true
+        provider:
+          type: string
+        courier_code:
+          type: string
+        courier_charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        cod_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        has_courier_label:
+          type: boolean
+          readOnly: true
+        pickup_scheduled_for:
+          type: string
+          format: date-time
+          nullable: true
+        pickup_location:
+          type: string
+        provider_status:
+          type: string
+        last_tracked_at:
+          type: string
+          format: date-time
+          nullable: true
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+        rto_received_at:
+          type: string
+          format: date-time
+          nullable: true
+        staff_notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipmentTracking'
+          readOnly: true
+          description: Actions staff asked of the courier.
+      required:
+      - cancelled_at
+      - carrier
+      - cod_amount
+      - courier_account
+      - courier_account_label
+      - courier_charge
+      - courier_code
+      - created_at
+      - delivered_at
+      - has_courier_label
+      - id
+      - is_courier
+      - last_tracked_at
+      - lines
+      - number
+      - pickup_location
+      - pickup_scheduled_for
+      - provider
+      - provider_status
+      - rto_received_at
+      - staff_notes
+      - status
+      - status_label
+      - tracking
+      - tracking_number
+      - tracking_url
     Batch:
       type: object
       properties:
@@ -1762,43 +1876,6 @@ components:
       - order_line
       - product_name
       - quantity
-    Shipment:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        number:
-          type: string
-        carrier:
-          type: string
-        tracking_number:
-          type: string
-        tracking_url:
-          type: string
-        status:
-          type: string
-        created_at:
-          type: string
-          format: date-time
-        delivered_at:
-          type: string
-          format: date-time
-          nullable: true
-        lines:
-          type: array
-          items:
-            $ref: '#/components/schemas/ShipmentLine'
-      required:
-      - carrier
-      - created_at
-      - delivered_at
-      - id
-      - lines
-      - number
-      - status
-      - tracking_number
-      - tracking_url
     ShipmentLine:
       type: object
       properties:
@@ -1810,6 +1887,21 @@ components:
       required:
       - order_line
       - quantity
+    ShipmentTracking:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+          nullable: true
+        location:
+          type: string
+        text:
+          type: string
+      required:
+      - at
+      - location
+      - text
     ShipmentUpdateStatusEnum:
       enum:
       - out_for_delivery

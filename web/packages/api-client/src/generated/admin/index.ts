@@ -132,17 +132,53 @@ export interface ShipmentLine {
   quantity: number;
 }
 
-export interface Shipment {
+export interface ShipmentTracking {
+  /** @nullable */
+  at: string | null;
+  location: string;
+  text: string;
+}
+
+export interface AdminShipment {
   id: string;
   number: string;
   carrier: string;
   tracking_number: string;
   tracking_url: string;
   status: string;
+  status_label: string;
   created_at: string;
   /** @nullable */
   delivered_at: string | null;
   lines: ShipmentLine[];
+  readonly is_courier: boolean;
+  /** The courier's scans, newest first (courier shipments only). */
+  readonly tracking: readonly ShipmentTracking[];
+  /** @nullable */
+  courier_account: string | null;
+  readonly courier_account_label: string;
+  provider: string;
+  courier_code: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,8}(?:\.\d{0,2})?$
+     */
+  courier_charge: string | null;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  cod_amount: string;
+  readonly has_courier_label: boolean;
+  /** @nullable */
+  pickup_scheduled_for: string | null;
+  pickup_location: string;
+  provider_status: string;
+  /** @nullable */
+  last_tracked_at: string | null;
+  /** @nullable */
+  cancelled_at: string | null;
+  /** @nullable */
+  rto_received_at: string | null;
+  /** Actions staff asked of the courier. */
+  readonly staff_notes: readonly ShipmentTracking[];
 }
 
 export interface ExchangeItem {
@@ -282,7 +318,7 @@ export interface AdminOrderDetail {
   invoice_date: string | null;
   lines: OrderLine[];
   readonly events: readonly OrderEvent[];
-  shipments: Shipment[];
+  shipments: AdminShipment[];
   returns: Return[];
   readonly downloads: readonly Download[];
   readonly can_cancel: boolean;
@@ -880,6 +916,18 @@ export interface CheckoutAddressRequest {
   country?: string;
 }
 
+/**
+ * * `cheapest` - cheapest
+ * * `fastest` - fastest
+ */
+export type CheckoutPickEnum = typeof CheckoutPickEnum[keyof typeof CheckoutPickEnum];
+
+
+export const CheckoutPickEnum = {
+  cheapest: 'cheapest',
+  fastest: 'fastest',
+} as const;
+
 export interface CheckoutSettings {
   /** @pattern ^-?\d{0,8}(?:\.\d{0,2})?$ */
   shipping_fee: string;
@@ -1250,6 +1298,47 @@ export interface CouponWriteRequest {
   is_active?: boolean;
 }
 
+/**
+ * {order line id: quantity}; omit to ship everything left
+ */
+export type CourierBookRequestLines = {[key: string]: number};
+
+export interface CourierBookRequest {
+  /**
+     * Courier account id (sellers: or "store" for the store's account).
+     * @minLength 1
+     */
+  account: string;
+  /** {order line id: quantity}; omit to ship everything left */
+  lines?: CourierBookRequestLines;
+  /** @nullable */
+  weight_g?: number | null;
+  /** @nullable */
+  length_cm?: number | null;
+  /** @nullable */
+  width_cm?: number | null;
+  /** @nullable */
+  height_cm?: number | null;
+  /** From the rates; empty lets the courier choose. */
+  courier_code?: string;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,8}(?:\.\d{0,2})?$
+     */
+  charge?: string | null;
+  /** Request the pickup straight away. */
+  pickup?: boolean;
+}
+
+export interface CourierLabel {
+  url: string;
+}
+
+export interface CourierPickupWriteRequest {
+  courier_pickup_location?: string;
+  courier_pickup_postcode?: string;
+}
+
 export interface CourierRate {
   code: string;
   name: string;
@@ -1260,6 +1349,48 @@ export interface CourierRate {
   /** @nullable */
   estimated_days: number | null;
   etd: string;
+}
+
+export interface Parcel {
+  weight_g: number;
+  length_cm: number;
+  width_cm: number;
+  height_cm: number;
+}
+
+export interface CourierQuote {
+  rates: CourierRate[];
+  parcel: Parcel;
+  /**
+     * Cash the courier collects (0 when prepaid).
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  cod_amount: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  value: string;
+}
+
+/**
+ * {order line id: quantity}; omit to ship everything left
+ */
+export type CourierQuoteRequestRequestLines = {[key: string]: number};
+
+export interface CourierQuoteRequestRequest {
+  /**
+     * Courier account id (sellers: or "store" for the store's account).
+     * @minLength 1
+     */
+  account: string;
+  /** {order line id: quantity}; omit to ship everything left */
+  lines?: CourierQuoteRequestRequestLines;
+  /** @nullable */
+  weight_g?: number | null;
+  /** @nullable */
+  length_cm?: number | null;
+  /** @nullable */
+  width_cm?: number | null;
+  /** @nullable */
+  height_cm?: number | null;
 }
 
 export interface CourierRatesRequestRequest {
@@ -1275,6 +1406,18 @@ export interface CourierRatesRequestRequest {
   height_cm?: number | null;
   cod?: boolean;
   value?: string;
+}
+
+export interface CourierSettings {
+  /** @nullable */
+  default_account: string | null;
+  rates_at_checkout: boolean;
+  checkout_pick: CheckoutPickEnum;
+  /** @pattern ^-?\d{0,8}(?:\.\d{0,2})?$ */
+  checkout_margin: string;
+  sellers_may_use_store_courier: boolean;
+  /** Path of the push-update URL on the store's own domain. */
+  readonly callback_url_path: string;
 }
 
 /**
@@ -1320,6 +1463,22 @@ export const DataScopeEnum = {
   team: 'team',
   all: 'all',
 } as const;
+
+export interface DeliveryProblem {
+  shipment: string;
+  number: string;
+  order: string;
+  order_number: string;
+  readonly customer: string;
+  status: string;
+  status_label: string;
+  carrier: string;
+  tracking_number: string;
+  provider_status: string;
+  /** The courier's latest scan text. */
+  readonly reason: string;
+  updated_at: string;
+}
 
 /**
  * * `up` - up
@@ -2113,6 +2272,24 @@ export interface MySubscription {
   usage: PlanLimit[];
 }
 
+/**
+ * * `reattempt` - reattempt
+ * * `return` - return
+ */
+export type NdrActionActionEnum = typeof NdrActionActionEnum[keyof typeof NdrActionActionEnum];
+
+
+export const NdrActionActionEnum = {
+  reattempt: 'reattempt',
+  return: 'return',
+} as const;
+
+export interface NdrActionRequest {
+  action: NdrActionActionEnum;
+  /** @maxLength 200 */
+  comment?: string;
+}
+
 export interface NoteWriteRequest {
   /** @minLength 1 */
   message: string;
@@ -2569,6 +2746,10 @@ export interface SellerAdmin {
   readonly created_at: string;
   readonly rating: Rating;
   readonly balance: Balance;
+  /** @maxLength 100 */
+  courier_pickup_location?: string;
+  /** @maxLength 6 */
+  courier_pickup_postcode?: string;
 }
 
 export interface PaginatedSellerAdminList {
@@ -2604,14 +2785,30 @@ export const SellerOrderStatusEnum = {
   cancelled: 'cancelled',
 } as const;
 
+export interface SellerTrackingEvent {
+  /** @nullable */
+  at: string | null;
+  location: string;
+  text: string;
+}
+
+export interface SellerTracking {
+  carrier: string;
+  number: string;
+  url: string;
+  status: string;
+  status_label: string;
+  is_courier: boolean;
+  /** @nullable */
+  pickup_scheduled_for: string | null;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  cod_amount: string;
+  events: SellerTrackingEvent[];
+}
+
 export type SellerOrderLinesItem = {[key: string]: unknown};
 
 export type SellerOrderShippingAddress = {[key: string]: unknown};
-
-/**
- * @nullable
- */
-export type SellerOrderTracking = {[key: string]: unknown} | null;
 
 export interface SellerOrder {
   readonly id: string;
@@ -2638,8 +2835,7 @@ export interface SellerOrder {
   reject_reason?: string;
   readonly lines: readonly SellerOrderLinesItem[];
   readonly shipping_address: SellerOrderShippingAddress;
-  /** @nullable */
-  readonly tracking: SellerOrderTracking;
+  readonly tracking: SellerTracking | null;
 }
 
 export interface PaginatedSellerOrderList {
@@ -2959,6 +3155,16 @@ export interface PatchedCouponWriteRequest {
   auto_apply?: boolean;
   show_badge?: boolean;
   is_active?: boolean;
+}
+
+export interface PatchedCourierSettingsWriteRequest {
+  /** @nullable */
+  default_account?: string | null;
+  rates_at_checkout?: boolean;
+  checkout_pick?: CheckoutPickEnum;
+  /** @pattern ^-?\d{0,8}(?:\.\d{0,2})?$ */
+  checkout_margin?: string;
+  sellers_may_use_store_courier?: boolean;
 }
 
 export interface PatchedEmailSettingsWriteRequest {
@@ -3813,6 +4019,10 @@ export interface ReceiveRequest {
 }
 
 export interface ReceiveReturnRequest {
+  restock?: boolean;
+}
+
+export interface ReceiveReturnedRequest {
   restock?: boolean;
 }
 
@@ -12958,6 +13168,192 @@ export const useIntegrationsAccountsTestCreate = <TError = ErrorType<unknown>,
       return useMutation(getIntegrationsAccountsTestCreateMutationOptions(options), queryClient);
     }
 
+export type integrationsCourierSettingsRetrieveResponse200 = {
+  data: CourierSettings
+  status: 200
+}
+
+export type integrationsCourierSettingsRetrieveResponseSuccess = (integrationsCourierSettingsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsCourierSettingsRetrieveResponse = (integrationsCourierSettingsRetrieveResponseSuccess)
+
+export const getIntegrationsCourierSettingsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/integrations/courier-settings`
+}
+
+export const integrationsCourierSettingsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<integrationsCourierSettingsRetrieveResponse> => {
+
+  return apiFetch<integrationsCourierSettingsRetrieveResponse>(getIntegrationsCourierSettingsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getIntegrationsCourierSettingsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/integrations/courier-settings`
+    ] as const;
+    }
+
+
+export const getIntegrationsCourierSettingsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getIntegrationsCourierSettingsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>> = ({ signal }) => integrationsCourierSettingsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type IntegrationsCourierSettingsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>>
+export type IntegrationsCourierSettingsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useIntegrationsCourierSettingsRetrieve<TData = Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useIntegrationsCourierSettingsRetrieve<TData = Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useIntegrationsCourierSettingsRetrieve<TData = Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useIntegrationsCourierSettingsRetrieve<TData = Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof integrationsCourierSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getIntegrationsCourierSettingsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type integrationsCourierSettingsPartialUpdateResponse200 = {
+  data: CourierSettings
+  status: 200
+}
+
+export type integrationsCourierSettingsPartialUpdateResponseSuccess = (integrationsCourierSettingsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsCourierSettingsPartialUpdateResponse = (integrationsCourierSettingsPartialUpdateResponseSuccess)
+
+export const getIntegrationsCourierSettingsPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/integrations/courier-settings`
+}
+
+export const integrationsCourierSettingsPartialUpdate = async (patchedCourierSettingsWriteRequest?: PatchedCourierSettingsWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<integrationsCourierSettingsPartialUpdateResponse> => {
+
+  return apiFetch<integrationsCourierSettingsPartialUpdateResponse>(getIntegrationsCourierSettingsPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedCourierSettingsWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getIntegrationsCourierSettingsPartialUpdateMutationKey = () => ['integrationsCourierSettingsPartialUpdate'] as const;
+
+export const getIntegrationsCourierSettingsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsCourierSettingsPartialUpdate>>, TError,IntegrationsCourierSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof integrationsCourierSettingsPartialUpdate>>, TError,IntegrationsCourierSettingsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getIntegrationsCourierSettingsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof integrationsCourierSettingsPartialUpdate>>, IntegrationsCourierSettingsPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  integrationsCourierSettingsPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IntegrationsCourierSettingsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof integrationsCourierSettingsPartialUpdate>>>
+    export type IntegrationsCourierSettingsPartialUpdateMutationBody = PatchedCourierSettingsWriteRequest | undefined
+    export type IntegrationsCourierSettingsPartialUpdateMutationError = ErrorType<unknown>
+    export type IntegrationsCourierSettingsPartialUpdateMutationVariables = {data?: PatchedCourierSettingsWriteRequest}
+
+    export const useIntegrationsCourierSettingsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsCourierSettingsPartialUpdate>>, TError,IntegrationsCourierSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof integrationsCourierSettingsPartialUpdate>>,
+        TError,
+        IntegrationsCourierSettingsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIntegrationsCourierSettingsPartialUpdateMutationOptions(options), queryClient);
+    }
+
 export type integrationsProvidersListResponse200 = {
   data: IntegrationProvider[]
   status: 200
@@ -19621,6 +20017,91 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getMarketplaceSellersApproveCreateMutationOptions(options), queryClient);
     }
 
+export type marketplaceSellersCourierPickupCreateResponse200 = {
+  data: SellerAdmin
+  status: 200
+}
+
+export type marketplaceSellersCourierPickupCreateResponseSuccess = (marketplaceSellersCourierPickupCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketplaceSellersCourierPickupCreateResponse = (marketplaceSellersCourierPickupCreateResponseSuccess)
+
+export const getMarketplaceSellersCourierPickupCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/marketplace/sellers/${id}/courier-pickup`
+}
+
+/**
+ * Phase 13: the seller's pickup location in the store's courier account.
+ */
+export const marketplaceSellersCourierPickupCreate = async (id: string,
+    courierPickupWriteRequest?: CourierPickupWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<marketplaceSellersCourierPickupCreateResponse> => {
+
+  return apiFetch<marketplaceSellersCourierPickupCreateResponse>(getMarketplaceSellersCourierPickupCreateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(courierPickupWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getMarketplaceSellersCourierPickupCreateMutationKey = () => ['marketplaceSellersCourierPickupCreate'] as const;
+
+export const getMarketplaceSellersCourierPickupCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplaceSellersCourierPickupCreate>>, TError,MarketplaceSellersCourierPickupCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketplaceSellersCourierPickupCreate>>, TError,MarketplaceSellersCourierPickupCreateMutationVariables, TContext> => {
+
+const mutationKey = getMarketplaceSellersCourierPickupCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketplaceSellersCourierPickupCreate>>, MarketplaceSellersCourierPickupCreateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  marketplaceSellersCourierPickupCreate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketplaceSellersCourierPickupCreateMutationResult = NonNullable<Awaited<ReturnType<typeof marketplaceSellersCourierPickupCreate>>>
+    export type MarketplaceSellersCourierPickupCreateMutationBody = CourierPickupWriteRequest | undefined
+    export type MarketplaceSellersCourierPickupCreateMutationError = ErrorType<unknown>
+    export type MarketplaceSellersCourierPickupCreateMutationVariables = {id: string;data?: CourierPickupWriteRequest}
+
+    /** Phase 13: the seller's pickup location in the store's courier account. */
+export const useMarketplaceSellersCourierPickupCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplaceSellersCourierPickupCreate>>, TError,MarketplaceSellersCourierPickupCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketplaceSellersCourierPickupCreate>>,
+        TError,
+        MarketplaceSellersCourierPickupCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketplaceSellersCourierPickupCreateMutationOptions(options), queryClient);
+    }
+
 export type marketplaceSellersReactivateCreateResponse200 = {
   data: SellerAdmin
   status: 200
@@ -20349,6 +20830,332 @@ export function useOrdersList<TData = Awaited<ReturnType<typeof ordersList>>, TE
 
 
 
+export type ordersCourierCreateResponse201 = {
+  data: AdminOrderDetail
+  status: 201
+}
+
+export type ordersCourierCreateResponseSuccess = (ordersCourierCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type ordersCourierCreateResponse = (ordersCourierCreateResponseSuccess)
+
+export const getOrdersCourierCreateUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/admin/orders/${orderId}/courier`
+}
+
+export const ordersCourierCreate = async (orderId: string,
+    courierBookRequest: CourierBookRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ordersCourierCreateResponse> => {
+
+  return apiFetch<ordersCourierCreateResponse>(getOrdersCourierCreateUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(courierBookRequest)
+  }
+);}
+
+
+
+
+
+export const getOrdersCourierCreateMutationKey = () => ['ordersCourierCreate'] as const;
+
+export const getOrdersCourierCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersCourierCreate>>, TError,OrdersCourierCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersCourierCreate>>, TError,OrdersCourierCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersCourierCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersCourierCreate>>, OrdersCourierCreateMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  ordersCourierCreate(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersCourierCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersCourierCreate>>>
+    export type OrdersCourierCreateMutationBody = CourierBookRequest
+    export type OrdersCourierCreateMutationError = ErrorType<unknown>
+    export type OrdersCourierCreateMutationVariables = {orderId: string;data: CourierBookRequest}
+
+    export const useOrdersCourierCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersCourierCreate>>, TError,OrdersCourierCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersCourierCreate>>,
+        TError,
+        OrdersCourierCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersCourierCreateMutationOptions(options), queryClient);
+    }
+
+export type ordersCourierRatesCreateResponse200 = {
+  data: CourierQuote
+  status: 200
+}
+
+export type ordersCourierRatesCreateResponseSuccess = (ordersCourierRatesCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersCourierRatesCreateResponse = (ordersCourierRatesCreateResponseSuccess)
+
+export const getOrdersCourierRatesCreateUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/admin/orders/${orderId}/courier-rates`
+}
+
+export const ordersCourierRatesCreate = async (orderId: string,
+    courierQuoteRequestRequest: CourierQuoteRequestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ordersCourierRatesCreateResponse> => {
+
+  return apiFetch<ordersCourierRatesCreateResponse>(getOrdersCourierRatesCreateUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(courierQuoteRequestRequest)
+  }
+);}
+
+
+
+
+
+export const getOrdersCourierRatesCreateMutationKey = () => ['ordersCourierRatesCreate'] as const;
+
+export const getOrdersCourierRatesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersCourierRatesCreate>>, TError,OrdersCourierRatesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersCourierRatesCreate>>, TError,OrdersCourierRatesCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersCourierRatesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersCourierRatesCreate>>, OrdersCourierRatesCreateMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  ordersCourierRatesCreate(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersCourierRatesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersCourierRatesCreate>>>
+    export type OrdersCourierRatesCreateMutationBody = CourierQuoteRequestRequest
+    export type OrdersCourierRatesCreateMutationError = ErrorType<unknown>
+    export type OrdersCourierRatesCreateMutationVariables = {orderId: string;data: CourierQuoteRequestRequest}
+
+    export const useOrdersCourierRatesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersCourierRatesCreate>>, TError,OrdersCourierRatesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersCourierRatesCreate>>,
+        TError,
+        OrdersCourierRatesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersCourierRatesCreateMutationOptions(options), queryClient);
+    }
+
+export type ordersShipmentsCourierCancelCreateResponse200 = {
+  data: AdminOrderDetail
+  status: 200
+}
+
+export type ordersShipmentsCourierCancelCreateResponseSuccess = (ordersShipmentsCourierCancelCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersShipmentsCourierCancelCreateResponse = (ordersShipmentsCourierCancelCreateResponseSuccess)
+
+export const getOrdersShipmentsCourierCancelCreateUrl = (orderId: string,
+    shipmentId: string,) => {
+
+
+
+
+  return `/api/v1/admin/orders/${orderId}/shipments/${shipmentId}/courier-cancel`
+}
+
+export const ordersShipmentsCourierCancelCreate = async (orderId: string,
+    shipmentId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ordersShipmentsCourierCancelCreateResponse> => {
+
+  return apiFetch<ordersShipmentsCourierCancelCreateResponse>(getOrdersShipmentsCourierCancelCreateUrl(orderId,shipmentId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getOrdersShipmentsCourierCancelCreateMutationKey = () => ['ordersShipmentsCourierCancelCreate'] as const;
+
+export const getOrdersShipmentsCourierCancelCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsCourierCancelCreate>>, TError,OrdersShipmentsCourierCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsCourierCancelCreate>>, TError,OrdersShipmentsCourierCancelCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersShipmentsCourierCancelCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersShipmentsCourierCancelCreate>>, OrdersShipmentsCourierCancelCreateMutationVariables> = (props) => {
+          const {orderId,shipmentId} = props ?? {};
+
+          return  ordersShipmentsCourierCancelCreate(orderId,shipmentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersShipmentsCourierCancelCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersShipmentsCourierCancelCreate>>>
+
+    export type OrdersShipmentsCourierCancelCreateMutationError = ErrorType<unknown>
+    export type OrdersShipmentsCourierCancelCreateMutationVariables = {orderId: string;shipmentId: string}
+
+    export const useOrdersShipmentsCourierCancelCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsCourierCancelCreate>>, TError,OrdersShipmentsCourierCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersShipmentsCourierCancelCreate>>,
+        TError,
+        OrdersShipmentsCourierCancelCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersShipmentsCourierCancelCreateMutationOptions(options), queryClient);
+    }
+
+export type ordersShipmentsCourierLabelCreateResponse200 = {
+  data: CourierLabel
+  status: 200
+}
+
+export type ordersShipmentsCourierLabelCreateResponseSuccess = (ordersShipmentsCourierLabelCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersShipmentsCourierLabelCreateResponse = (ordersShipmentsCourierLabelCreateResponseSuccess)
+
+export const getOrdersShipmentsCourierLabelCreateUrl = (orderId: string,
+    shipmentId: string,) => {
+
+
+
+
+  return `/api/v1/admin/orders/${orderId}/shipments/${shipmentId}/courier-label`
+}
+
+export const ordersShipmentsCourierLabelCreate = async (orderId: string,
+    shipmentId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ordersShipmentsCourierLabelCreateResponse> => {
+
+  return apiFetch<ordersShipmentsCourierLabelCreateResponse>(getOrdersShipmentsCourierLabelCreateUrl(orderId,shipmentId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getOrdersShipmentsCourierLabelCreateMutationKey = () => ['ordersShipmentsCourierLabelCreate'] as const;
+
+export const getOrdersShipmentsCourierLabelCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsCourierLabelCreate>>, TError,OrdersShipmentsCourierLabelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsCourierLabelCreate>>, TError,OrdersShipmentsCourierLabelCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersShipmentsCourierLabelCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersShipmentsCourierLabelCreate>>, OrdersShipmentsCourierLabelCreateMutationVariables> = (props) => {
+          const {orderId,shipmentId} = props ?? {};
+
+          return  ordersShipmentsCourierLabelCreate(orderId,shipmentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersShipmentsCourierLabelCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersShipmentsCourierLabelCreate>>>
+
+    export type OrdersShipmentsCourierLabelCreateMutationError = ErrorType<unknown>
+    export type OrdersShipmentsCourierLabelCreateMutationVariables = {orderId: string;shipmentId: string}
+
+    export const useOrdersShipmentsCourierLabelCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsCourierLabelCreate>>, TError,OrdersShipmentsCourierLabelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersShipmentsCourierLabelCreate>>,
+        TError,
+        OrdersShipmentsCourierLabelCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersShipmentsCourierLabelCreateMutationOptions(options), queryClient);
+    }
+
 export type ordersShipmentsLabelRetrieveResponse200 = {
   data: Blob
   status: 200
@@ -20462,6 +21269,336 @@ export function useOrdersShipmentsLabelRetrieve<TData = Awaited<ReturnType<typeo
 
 
 
+
+export type ordersShipmentsNdrCreateResponse200 = {
+  data: AdminOrderDetail
+  status: 200
+}
+
+export type ordersShipmentsNdrCreateResponseSuccess = (ordersShipmentsNdrCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersShipmentsNdrCreateResponse = (ordersShipmentsNdrCreateResponseSuccess)
+
+export const getOrdersShipmentsNdrCreateUrl = (orderId: string,
+    shipmentId: string,) => {
+
+
+
+
+  return `/api/v1/admin/orders/${orderId}/shipments/${shipmentId}/ndr`
+}
+
+export const ordersShipmentsNdrCreate = async (orderId: string,
+    shipmentId: string,
+    ndrActionRequest: NdrActionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ordersShipmentsNdrCreateResponse> => {
+
+  return apiFetch<ordersShipmentsNdrCreateResponse>(getOrdersShipmentsNdrCreateUrl(orderId,shipmentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(ndrActionRequest)
+  }
+);}
+
+
+
+
+
+export const getOrdersShipmentsNdrCreateMutationKey = () => ['ordersShipmentsNdrCreate'] as const;
+
+export const getOrdersShipmentsNdrCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsNdrCreate>>, TError,OrdersShipmentsNdrCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsNdrCreate>>, TError,OrdersShipmentsNdrCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersShipmentsNdrCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersShipmentsNdrCreate>>, OrdersShipmentsNdrCreateMutationVariables> = (props) => {
+          const {orderId,shipmentId,data} = props ?? {};
+
+          return  ordersShipmentsNdrCreate(orderId,shipmentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersShipmentsNdrCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersShipmentsNdrCreate>>>
+    export type OrdersShipmentsNdrCreateMutationBody = NdrActionRequest
+    export type OrdersShipmentsNdrCreateMutationError = ErrorType<unknown>
+    export type OrdersShipmentsNdrCreateMutationVariables = {orderId: string;shipmentId: string;data: NdrActionRequest}
+
+    export const useOrdersShipmentsNdrCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsNdrCreate>>, TError,OrdersShipmentsNdrCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersShipmentsNdrCreate>>,
+        TError,
+        OrdersShipmentsNdrCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersShipmentsNdrCreateMutationOptions(options), queryClient);
+    }
+
+export type ordersShipmentsPickupCreateResponse200 = {
+  data: AdminOrderDetail
+  status: 200
+}
+
+export type ordersShipmentsPickupCreateResponseSuccess = (ordersShipmentsPickupCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersShipmentsPickupCreateResponse = (ordersShipmentsPickupCreateResponseSuccess)
+
+export const getOrdersShipmentsPickupCreateUrl = (orderId: string,
+    shipmentId: string,) => {
+
+
+
+
+  return `/api/v1/admin/orders/${orderId}/shipments/${shipmentId}/pickup`
+}
+
+export const ordersShipmentsPickupCreate = async (orderId: string,
+    shipmentId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ordersShipmentsPickupCreateResponse> => {
+
+  return apiFetch<ordersShipmentsPickupCreateResponse>(getOrdersShipmentsPickupCreateUrl(orderId,shipmentId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getOrdersShipmentsPickupCreateMutationKey = () => ['ordersShipmentsPickupCreate'] as const;
+
+export const getOrdersShipmentsPickupCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsPickupCreate>>, TError,OrdersShipmentsPickupCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsPickupCreate>>, TError,OrdersShipmentsPickupCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersShipmentsPickupCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersShipmentsPickupCreate>>, OrdersShipmentsPickupCreateMutationVariables> = (props) => {
+          const {orderId,shipmentId} = props ?? {};
+
+          return  ordersShipmentsPickupCreate(orderId,shipmentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersShipmentsPickupCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersShipmentsPickupCreate>>>
+
+    export type OrdersShipmentsPickupCreateMutationError = ErrorType<unknown>
+    export type OrdersShipmentsPickupCreateMutationVariables = {orderId: string;shipmentId: string}
+
+    export const useOrdersShipmentsPickupCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsPickupCreate>>, TError,OrdersShipmentsPickupCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersShipmentsPickupCreate>>,
+        TError,
+        OrdersShipmentsPickupCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersShipmentsPickupCreateMutationOptions(options), queryClient);
+    }
+
+export type ordersShipmentsReceivedBackCreateResponse200 = {
+  data: AdminOrderDetail
+  status: 200
+}
+
+export type ordersShipmentsReceivedBackCreateResponseSuccess = (ordersShipmentsReceivedBackCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersShipmentsReceivedBackCreateResponse = (ordersShipmentsReceivedBackCreateResponseSuccess)
+
+export const getOrdersShipmentsReceivedBackCreateUrl = (orderId: string,
+    shipmentId: string,) => {
+
+
+
+
+  return `/api/v1/admin/orders/${orderId}/shipments/${shipmentId}/received-back`
+}
+
+export const ordersShipmentsReceivedBackCreate = async (orderId: string,
+    shipmentId: string,
+    receiveReturnedRequest?: ReceiveReturnedRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ordersShipmentsReceivedBackCreateResponse> => {
+
+  return apiFetch<ordersShipmentsReceivedBackCreateResponse>(getOrdersShipmentsReceivedBackCreateUrl(orderId,shipmentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(receiveReturnedRequest)
+  }
+);}
+
+
+
+
+
+export const getOrdersShipmentsReceivedBackCreateMutationKey = () => ['ordersShipmentsReceivedBackCreate'] as const;
+
+export const getOrdersShipmentsReceivedBackCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsReceivedBackCreate>>, TError,OrdersShipmentsReceivedBackCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsReceivedBackCreate>>, TError,OrdersShipmentsReceivedBackCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersShipmentsReceivedBackCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersShipmentsReceivedBackCreate>>, OrdersShipmentsReceivedBackCreateMutationVariables> = (props) => {
+          const {orderId,shipmentId,data} = props ?? {};
+
+          return  ordersShipmentsReceivedBackCreate(orderId,shipmentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersShipmentsReceivedBackCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersShipmentsReceivedBackCreate>>>
+    export type OrdersShipmentsReceivedBackCreateMutationBody = ReceiveReturnedRequest | undefined
+    export type OrdersShipmentsReceivedBackCreateMutationError = ErrorType<unknown>
+    export type OrdersShipmentsReceivedBackCreateMutationVariables = {orderId: string;shipmentId: string;data?: ReceiveReturnedRequest}
+
+    export const useOrdersShipmentsReceivedBackCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsReceivedBackCreate>>, TError,OrdersShipmentsReceivedBackCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersShipmentsReceivedBackCreate>>,
+        TError,
+        OrdersShipmentsReceivedBackCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersShipmentsReceivedBackCreateMutationOptions(options), queryClient);
+    }
+
+export type ordersShipmentsTrackCreateResponse200 = {
+  data: AdminOrderDetail
+  status: 200
+}
+
+export type ordersShipmentsTrackCreateResponseSuccess = (ordersShipmentsTrackCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersShipmentsTrackCreateResponse = (ordersShipmentsTrackCreateResponseSuccess)
+
+export const getOrdersShipmentsTrackCreateUrl = (orderId: string,
+    shipmentId: string,) => {
+
+
+
+
+  return `/api/v1/admin/orders/${orderId}/shipments/${shipmentId}/track`
+}
+
+export const ordersShipmentsTrackCreate = async (orderId: string,
+    shipmentId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ordersShipmentsTrackCreateResponse> => {
+
+  return apiFetch<ordersShipmentsTrackCreateResponse>(getOrdersShipmentsTrackCreateUrl(orderId,shipmentId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getOrdersShipmentsTrackCreateMutationKey = () => ['ordersShipmentsTrackCreate'] as const;
+
+export const getOrdersShipmentsTrackCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsTrackCreate>>, TError,OrdersShipmentsTrackCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsTrackCreate>>, TError,OrdersShipmentsTrackCreateMutationVariables, TContext> => {
+
+const mutationKey = getOrdersShipmentsTrackCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ordersShipmentsTrackCreate>>, OrdersShipmentsTrackCreateMutationVariables> = (props) => {
+          const {orderId,shipmentId} = props ?? {};
+
+          return  ordersShipmentsTrackCreate(orderId,shipmentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OrdersShipmentsTrackCreateMutationResult = NonNullable<Awaited<ReturnType<typeof ordersShipmentsTrackCreate>>>
+
+    export type OrdersShipmentsTrackCreateMutationError = ErrorType<unknown>
+    export type OrdersShipmentsTrackCreateMutationVariables = {orderId: string;shipmentId: string}
+
+    export const useOrdersShipmentsTrackCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ordersShipmentsTrackCreate>>, TError,OrdersShipmentsTrackCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof ordersShipmentsTrackCreate>>,
+        TError,
+        OrdersShipmentsTrackCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOrdersShipmentsTrackCreateMutationOptions(options), queryClient);
+    }
 
 export type ordersRetrieveResponse200 = {
   data: AdminOrderDetail
@@ -21517,6 +22654,112 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getOrdersBulkStatusCreateMutationOptions(options), queryClient);
     }
+
+export type ordersDeliveryProblemsListResponse200 = {
+  data: DeliveryProblem[]
+  status: 200
+}
+
+export type ordersDeliveryProblemsListResponseSuccess = (ordersDeliveryProblemsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type ordersDeliveryProblemsListResponse = (ordersDeliveryProblemsListResponseSuccess)
+
+export const getOrdersDeliveryProblemsListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/orders/delivery-problems`
+}
+
+export const ordersDeliveryProblemsList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ordersDeliveryProblemsListResponse> => {
+
+  return apiFetch<ordersDeliveryProblemsListResponse>(getOrdersDeliveryProblemsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getOrdersDeliveryProblemsListQueryKey = () => {
+    return [
+    `/api/v1/admin/orders/delivery-problems`
+    ] as const;
+    }
+
+
+export const getOrdersDeliveryProblemsListQueryOptions = <TData = Awaited<ReturnType<typeof ordersDeliveryProblemsList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersDeliveryProblemsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrdersDeliveryProblemsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof ordersDeliveryProblemsList>>> = ({ signal }) => ordersDeliveryProblemsList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof ordersDeliveryProblemsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrdersDeliveryProblemsListQueryResult = NonNullable<Awaited<ReturnType<typeof ordersDeliveryProblemsList>>>
+export type OrdersDeliveryProblemsListQueryError = ErrorType<unknown>
+
+
+export function useOrdersDeliveryProblemsList<TData = Awaited<ReturnType<typeof ordersDeliveryProblemsList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersDeliveryProblemsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersDeliveryProblemsList>>,
+          TError,
+          Awaited<ReturnType<typeof ordersDeliveryProblemsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrdersDeliveryProblemsList<TData = Awaited<ReturnType<typeof ordersDeliveryProblemsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersDeliveryProblemsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersDeliveryProblemsList>>,
+          TError,
+          Awaited<ReturnType<typeof ordersDeliveryProblemsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrdersDeliveryProblemsList<TData = Awaited<ReturnType<typeof ordersDeliveryProblemsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersDeliveryProblemsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useOrdersDeliveryProblemsList<TData = Awaited<ReturnType<typeof ordersDeliveryProblemsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersDeliveryProblemsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrdersDeliveryProblemsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type ordersManualCreateResponse201 = {
   data: AdminOrderDetail

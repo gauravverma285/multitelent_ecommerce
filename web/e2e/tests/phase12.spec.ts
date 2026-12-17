@@ -54,6 +54,8 @@ async function admin(page: Page, method: string, path: string, body?: unknown) {
 
 test("owner takes a phone order with a payment link; the customer pays from the email", async ({ page, browser }) => {
   await adminSignIn(page);
+  // The demo store is shared by the specs (checkout.spec sets a 40 fee): this order expects free shipping.
+  await admin(page, "PATCH", "/settings/checkout", { shipping_fee: "0", free_shipping_threshold: null });
   const p = await admin(page, "POST", "/catalog/products", {
     name: productName, slug: `clay-lamp-${run}`, type: "simple", fulfilment: "physical", status: "active",
     variants: [{ sku, price: "400" }],

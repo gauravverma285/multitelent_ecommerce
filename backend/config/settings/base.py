@@ -226,6 +226,7 @@ REST_FRAMEWORK = {
         "guest_checkout": env("THROTTLE_GUEST_CHECKOUT", default="10/hour"),
         "guest_order": env("THROTTLE_GUEST_ORDER", default="120/hour"),
         "public_api": env("THROTTLE_PUBLIC_API", default="120/min"),
+        "courier_updates": env("THROTTLE_COURIER_UPDATES", default="600/min"),
     },
     "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
@@ -316,6 +317,10 @@ CELERY_BEAT_SCHEDULE = {
     "prune-webhook-events": {
         "task": "apps.webhooks.tasks.prune_webhook_events",
         "schedule": crontab(hour=3, minute=30),
+    },
+    "track-courier-shipments": {
+        "task": "apps.orders.tasks.track_courier_shipments",
+        "schedule": crontab(minute=20, hour="*/2"),
     },
     "prune-integration-calls": {
         "task": "apps.integrations.tasks.prune_integration_calls",

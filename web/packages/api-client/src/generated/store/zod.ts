@@ -382,12 +382,19 @@ export const AccountOrdersRetrieveResponse = zod.object({
   "tracking_number": zod.string(),
   "tracking_url": zod.string(),
   "status": zod.string(),
+  "status_label": zod.string(),
   "created_at": zod.iso.datetime({"offset":true}),
   "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
   "lines": zod.array(zod.object({
   "order_line": zod.uuid(),
   "quantity": zod.int()
-}))
+})),
+  "is_courier": zod.boolean(),
+  "tracking": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}).nullable(),
+  "location": zod.string(),
+  "text": zod.string()
+})).describe('The courier\'s scans, newest first (courier shipments only).')
 })),
   "returns": zod.array(zod.object({
   "id": zod.uuid(),
@@ -557,12 +564,19 @@ export const AccountOrdersCancelCreateResponse = zod.object({
   "tracking_number": zod.string(),
   "tracking_url": zod.string(),
   "status": zod.string(),
+  "status_label": zod.string(),
   "created_at": zod.iso.datetime({"offset":true}),
   "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
   "lines": zod.array(zod.object({
   "order_line": zod.uuid(),
   "quantity": zod.int()
-}))
+})),
+  "is_courier": zod.boolean(),
+  "tracking": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}).nullable(),
+  "location": zod.string(),
+  "text": zod.string()
+})).describe('The courier\'s scans, newest first (courier shipments only).')
 })),
   "returns": zod.array(zod.object({
   "id": zod.uuid(),
@@ -808,12 +822,19 @@ export const AccountOrdersReturnsCreateResponse = zod.object({
   "tracking_number": zod.string(),
   "tracking_url": zod.string(),
   "status": zod.string(),
+  "status_label": zod.string(),
   "created_at": zod.iso.datetime({"offset":true}),
   "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
   "lines": zod.array(zod.object({
   "order_line": zod.uuid(),
   "quantity": zod.int()
-}))
+})),
+  "is_courier": zod.boolean(),
+  "tracking": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}).nullable(),
+  "location": zod.string(),
+  "text": zod.string()
+})).describe('The courier\'s scans, newest first (courier shipments only).')
 })),
   "returns": zod.array(zod.object({
   "id": zod.uuid(),
@@ -1010,12 +1031,19 @@ export const AccountOrdersVerifyPaymentCreateResponse = zod.object({
   "tracking_number": zod.string(),
   "tracking_url": zod.string(),
   "status": zod.string(),
+  "status_label": zod.string(),
   "created_at": zod.iso.datetime({"offset":true}),
   "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
   "lines": zod.array(zod.object({
   "order_line": zod.uuid(),
   "quantity": zod.int()
-}))
+})),
+  "is_courier": zod.boolean(),
+  "tracking": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}).nullable(),
+  "location": zod.string(),
+  "text": zod.string()
+})).describe('The courier\'s scans, newest first (courier shipments only).')
 })),
   "returns": zod.array(zod.object({
   "id": zod.uuid(),
@@ -2208,12 +2236,19 @@ export const CheckoutCreateResponse = zod.object({
   "tracking_number": zod.string(),
   "tracking_url": zod.string(),
   "status": zod.string(),
+  "status_label": zod.string(),
   "created_at": zod.iso.datetime({"offset":true}),
   "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
   "lines": zod.array(zod.object({
   "order_line": zod.uuid(),
   "quantity": zod.int()
-}))
+})),
+  "is_courier": zod.boolean(),
+  "tracking": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}).nullable(),
+  "location": zod.string(),
+  "text": zod.string()
+})).describe('The courier\'s scans, newest first (courier shipments only).')
 })),
   "returns": zod.array(zod.object({
   "id": zod.uuid(),
@@ -2412,12 +2447,19 @@ export const CheckoutGuestCreateResponse = zod.object({
   "tracking_number": zod.string(),
   "tracking_url": zod.string(),
   "status": zod.string(),
+  "status_label": zod.string(),
   "created_at": zod.iso.datetime({"offset":true}),
   "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
   "lines": zod.array(zod.object({
   "order_line": zod.uuid(),
   "quantity": zod.int()
-}))
+})),
+  "is_courier": zod.boolean(),
+  "tracking": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}).nullable(),
+  "location": zod.string(),
+  "text": zod.string()
+})).describe('The courier\'s scans, newest first (courier shipments only).')
 })),
   "returns": zod.array(zod.object({
   "id": zod.uuid(),
@@ -2494,6 +2536,15 @@ export const CheckoutOptionsRetrieveResponse = zod.object({
   "guest_checkout": zod.boolean().describe('Shoppers may order without an account.'),
   "guest_cod_limit": zod.stringFormat('decimal', checkoutOptionsRetrieveResponseGuestCodLimitRegExp),
   "exchanges_available": zod.boolean().describe('Customers may ask for an exchange instead of a refund.')
+})
+
+
+/**
+ * Shiprocket and Delhivery → us. Authenticated by the account's token in ``x-api-key``
+ * (the URL itself carries nothing: Shiprocket refuses URLs naming couriers).
+ */
+export const CourierUpdatesCreateResponse = zod.object({
+  "result": zod.enum(['applied', 'ignored']).describe('* `applied` - applied\n* `ignored` - ignored')
 })
 
 
@@ -2632,12 +2683,19 @@ export const GuestOrdersRetrieveResponse = zod.object({
   "tracking_number": zod.string(),
   "tracking_url": zod.string(),
   "status": zod.string(),
+  "status_label": zod.string(),
   "created_at": zod.iso.datetime({"offset":true}),
   "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
   "lines": zod.array(zod.object({
   "order_line": zod.uuid(),
   "quantity": zod.int()
-}))
+})),
+  "is_courier": zod.boolean(),
+  "tracking": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}).nullable(),
+  "location": zod.string(),
+  "text": zod.string()
+})).describe('The courier\'s scans, newest first (courier shipments only).')
 })),
   "returns": zod.array(zod.object({
   "id": zod.uuid(),
@@ -2917,12 +2975,19 @@ export const GuestOrdersVerifyPaymentCreateResponse = zod.object({
   "tracking_number": zod.string(),
   "tracking_url": zod.string(),
   "status": zod.string(),
+  "status_label": zod.string(),
   "created_at": zod.iso.datetime({"offset":true}),
   "delivered_at": zod.iso.datetime({"offset":true}).nullable(),
   "lines": zod.array(zod.object({
   "order_line": zod.uuid(),
   "quantity": zod.int()
-}))
+})),
+  "is_courier": zod.boolean(),
+  "tracking": zod.array(zod.object({
+  "at": zod.iso.datetime({"offset":true}).nullable(),
+  "location": zod.string(),
+  "text": zod.string()
+})).describe('The courier\'s scans, newest first (courier shipments only).')
 })),
   "returns": zod.array(zod.object({
   "id": zod.uuid(),

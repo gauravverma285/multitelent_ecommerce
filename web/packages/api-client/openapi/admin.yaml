@@ -1902,6 +1902,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/IntegrationAccount'
           description: ''
+  /api/v1/admin/integrations/courier-settings:
+    get:
+      operationId: integrations_courier_settings_retrieve
+      tags:
+      - integrations
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourierSettings'
+          description: ''
+    patch:
+      operationId: integrations_courier_settings_partial_update
+      tags:
+      - integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCourierSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourierSettings'
+          description: ''
   /api/v1/admin/integrations/providers:
     get:
       operationId: integrations_providers_list
@@ -3543,6 +3575,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/SellerAdmin'
           description: ''
+  /api/v1/admin/marketplace/sellers/{id}/courier-pickup:
+    post:
+      operationId: marketplace_sellers_courier_pickup_create
+      description: 'Phase 13: the seller''s pickup location in the store''s courier
+        account.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this seller.
+        required: true
+      tags:
+      - marketplace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourierPickupWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerAdmin'
+          description: ''
   /api/v1/admin/marketplace/sellers/{id}/reactivate:
     post:
       operationId: marketplace_sellers_reactivate_create
@@ -3736,6 +3797,114 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedOrderSummaryList'
           description: ''
+  /api/v1/admin/orders/{order_id}/courier:
+    post:
+      operationId: orders_courier_create
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourierBookRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{order_id}/courier-rates:
+    post:
+      operationId: orders_courier_rates_create
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourierQuoteRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourierQuote'
+          description: ''
+  /api/v1/admin/orders/{order_id}/shipments/{shipment_id}/courier-cancel:
+    post:
+      operationId: orders_shipments_courier_cancel_create
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: shipment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{order_id}/shipments/{shipment_id}/courier-label:
+    post:
+      operationId: orders_shipments_courier_label_create
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: shipment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourierLabel'
+          description: ''
   /api/v1/admin/orders/{order_id}/shipments/{shipment_id}/label:
     get:
       operationId: orders_shipments_label_retrieve
@@ -3763,6 +3932,125 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /api/v1/admin/orders/{order_id}/shipments/{shipment_id}/ndr:
+    post:
+      operationId: orders_shipments_ndr_create
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: shipment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NdrActionRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{order_id}/shipments/{shipment_id}/pickup:
+    post:
+      operationId: orders_shipments_pickup_create
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: shipment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{order_id}/shipments/{shipment_id}/received-back:
+    post:
+      operationId: orders_shipments_received_back_create
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: shipment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiveReturnedRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/v1/admin/orders/{order_id}/shipments/{shipment_id}/track:
+    post:
+      operationId: orders_shipments_track_create
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: shipment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
           description: ''
   /api/v1/admin/orders/{id}:
     get:
@@ -4075,6 +4363,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BulkStatusResult'
+          description: ''
+  /api/v1/admin/orders/delivery-problems:
+    get:
+      operationId: orders_delivery_problems_list
+      tags:
+      - orders
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeliveryProblem'
           description: ''
   /api/v1/admin/orders/manual:
     post:
@@ -5991,7 +6295,7 @@ components:
         shipments:
           type: array
           items:
-            $ref: '#/components/schemas/Shipment'
+            $ref: '#/components/schemas/AdminShipment'
         returns:
           type: array
           items:
@@ -6097,6 +6401,120 @@ components:
       - rating
       - status
       - title
+    AdminShipment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        carrier:
+          type: string
+        tracking_number:
+          type: string
+        tracking_url:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipmentLine'
+        is_courier:
+          type: boolean
+          readOnly: true
+        tracking:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipmentTracking'
+          readOnly: true
+          description: The courier's scans, newest first (courier shipments only).
+        courier_account:
+          type: string
+          format: uuid
+          nullable: true
+        courier_account_label:
+          type: string
+          readOnly: true
+        provider:
+          type: string
+        courier_code:
+          type: string
+        courier_charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        cod_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        has_courier_label:
+          type: boolean
+          readOnly: true
+        pickup_scheduled_for:
+          type: string
+          format: date-time
+          nullable: true
+        pickup_location:
+          type: string
+        provider_status:
+          type: string
+        last_tracked_at:
+          type: string
+          format: date-time
+          nullable: true
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+        rto_received_at:
+          type: string
+          format: date-time
+          nullable: true
+        staff_notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipmentTracking'
+          readOnly: true
+          description: Actions staff asked of the courier.
+      required:
+      - cancelled_at
+      - carrier
+      - cod_amount
+      - courier_account
+      - courier_account_label
+      - courier_charge
+      - courier_code
+      - created_at
+      - delivered_at
+      - has_courier_label
+      - id
+      - is_courier
+      - last_tracked_at
+      - lines
+      - number
+      - pickup_location
+      - pickup_scheduled_for
+      - provider
+      - provider_status
+      - rto_received_at
+      - staff_notes
+      - status
+      - status_label
+      - tracking
+      - tracking_number
+      - tracking_url
     AiStatus:
       type: object
       properties:
@@ -6991,6 +7409,14 @@ components:
           type: string
         country:
           type: string
+    CheckoutPickEnum:
+      enum:
+      - cheapest
+      - fastest
+      type: string
+      description: |-
+        * `cheapest` - cheapest
+        * `fastest` - fastest
     CheckoutSettings:
       type: object
       properties:
@@ -7653,6 +8079,107 @@ components:
       required:
       - kind
       - name
+    CourierBookRequest:
+      type: object
+      properties:
+        account:
+          type: string
+          minLength: 1
+          description: 'Courier account id (sellers: or "store" for the store''s account).'
+        lines:
+          type: object
+          additionalProperties:
+            type: integer
+          description: '{order line id: quantity}; omit to ship everything left'
+        weight_g:
+          type: integer
+          nullable: true
+        length_cm:
+          type: integer
+          nullable: true
+        width_cm:
+          type: integer
+          nullable: true
+        height_cm:
+          type: integer
+          nullable: true
+        courier_code:
+          type: string
+          description: From the rates; empty lets the courier choose.
+        charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        pickup:
+          type: boolean
+          default: true
+          description: Request the pickup straight away.
+      required:
+      - account
+    CourierLabel:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+      - url
+    CourierPickupWriteRequest:
+      type: object
+      properties:
+        courier_pickup_location:
+          type: string
+        courier_pickup_postcode:
+          type: string
+    CourierQuote:
+      type: object
+      properties:
+        rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourierRate'
+        parcel:
+          $ref: '#/components/schemas/Parcel'
+        cod_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Cash the courier collects (0 when prepaid).
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - cod_amount
+      - parcel
+      - rates
+      - value
+    CourierQuoteRequestRequest:
+      type: object
+      properties:
+        account:
+          type: string
+          minLength: 1
+          description: 'Courier account id (sellers: or "store" for the store''s account).'
+        lines:
+          type: object
+          additionalProperties:
+            type: integer
+          description: '{order line id: quantity}; omit to ship everything left'
+        weight_g:
+          type: integer
+          nullable: true
+        length_cm:
+          type: integer
+          nullable: true
+        width_cm:
+          type: integer
+          nullable: true
+        height_cm:
+          type: integer
+          nullable: true
+      required:
+      - account
     CourierRate:
       type: object
       properties:
@@ -7704,6 +8231,34 @@ components:
           type: string
       required:
       - delivery_postcode
+    CourierSettings:
+      type: object
+      properties:
+        default_account:
+          type: string
+          format: uuid
+          nullable: true
+        rates_at_checkout:
+          type: boolean
+        checkout_pick:
+          $ref: '#/components/schemas/CheckoutPickEnum'
+        checkout_margin:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        sellers_may_use_store_courier:
+          type: boolean
+        callback_url_path:
+          type: string
+          readOnly: true
+          description: Path of the push-update URL on the store's own domain.
+      required:
+      - callback_url_path
+      - checkout_margin
+      - checkout_pick
+      - default_account
+      - rates_at_checkout
+      - sellers_may_use_store_courier
     CustomerSellerOrder:
       type: object
       properties:
@@ -7782,6 +8337,52 @@ components:
         * `assigned` - Assigned records
         * `team` - Team records
         * `all` - All records
+    DeliveryProblem:
+      type: object
+      properties:
+        shipment:
+          type: string
+          format: uuid
+        number:
+          type: string
+        order:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        customer:
+          type: string
+          readOnly: true
+        status:
+          type: string
+        status_label:
+          type: string
+        carrier:
+          type: string
+        tracking_number:
+          type: string
+        provider_status:
+          type: string
+        reason:
+          type: string
+          readOnly: true
+          description: The courier's latest scan text.
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - carrier
+      - customer
+      - number
+      - order
+      - order_number
+      - provider_status
+      - reason
+      - shipment
+      - status
+      - status_label
+      - tracking_number
+      - updated_at
     DirectionEnum:
       enum:
       - up
@@ -9053,6 +9654,24 @@ components:
       - status
       - trial_ends_at
       - usage
+    NdrActionActionEnum:
+      enum:
+      - reattempt
+      - return
+      type: string
+      description: |-
+        * `reattempt` - reattempt
+        * `return` - return
+    NdrActionRequest:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/NdrActionActionEnum'
+        comment:
+          type: string
+          maxLength: 200
+      required:
+      - action
     NoteWriteRequest:
       type: object
       properties:
@@ -9997,6 +10616,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Transfer'
+    Parcel:
+      type: object
+      properties:
+        weight_g:
+          type: integer
+        length_cm:
+          type: integer
+        width_cm:
+          type: integer
+        height_cm:
+          type: integer
+      required:
+      - height_cm
+      - length_cm
+      - weight_g
+      - width_cm
     PasswordChangeRequest:
       type: object
       properties:
@@ -10191,6 +10826,23 @@ components:
         show_badge:
           type: boolean
         is_active:
+          type: boolean
+    PatchedCourierSettingsWriteRequest:
+      type: object
+      properties:
+        default_account:
+          type: string
+          format: uuid
+          nullable: true
+        rates_at_checkout:
+          type: boolean
+        checkout_pick:
+          $ref: '#/components/schemas/CheckoutPickEnum'
+        checkout_margin:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        sellers_may_use_store_courier:
           type: boolean
     PatchedEmailSettingsWriteRequest:
       type: object
@@ -11802,6 +12454,12 @@ components:
         restock:
           type: boolean
           default: true
+    ReceiveReturnedRequest:
+      type: object
+      properties:
+        restock:
+          type: boolean
+          default: true
     ReceiveTransferRequest:
       type: object
       properties:
@@ -12289,6 +12947,12 @@ components:
           allOf:
           - $ref: '#/components/schemas/Balance'
           readOnly: true
+        courier_pickup_location:
+          type: string
+          maxLength: 100
+        courier_pickup_postcode:
+          type: string
+          maxLength: 6
       required:
       - balance
       - bank_account
@@ -12377,8 +13041,8 @@ components:
           additionalProperties: {}
           readOnly: true
         tracking:
-          type: object
-          additionalProperties: {}
+          allOf:
+          - $ref: '#/components/schemas/SellerTracking'
           nullable: true
           readOnly: true
       required:
@@ -12415,6 +13079,58 @@ components:
         * `dispatched` - Dispatched
         * `delivered` - Delivered
         * `cancelled` - Cancelled
+    SellerTracking:
+      type: object
+      properties:
+        carrier:
+          type: string
+        number:
+          type: string
+        url:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        is_courier:
+          type: boolean
+        pickup_scheduled_for:
+          type: string
+          format: date-time
+          nullable: true
+        cod_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerTrackingEvent'
+      required:
+      - carrier
+      - cod_amount
+      - events
+      - is_courier
+      - number
+      - pickup_scheduled_for
+      - status
+      - status_label
+      - url
+    SellerTrackingEvent:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+          nullable: true
+        location:
+          type: string
+        text:
+          type: string
+      required:
+      - at
+      - location
+      - text
     SeriesPoint:
       type: object
       properties:
@@ -12659,43 +13375,6 @@ components:
       - opening_float
       - register
       - status
-    Shipment:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        number:
-          type: string
-        carrier:
-          type: string
-        tracking_number:
-          type: string
-        tracking_url:
-          type: string
-        status:
-          type: string
-        created_at:
-          type: string
-          format: date-time
-        delivered_at:
-          type: string
-          format: date-time
-          nullable: true
-        lines:
-          type: array
-          items:
-            $ref: '#/components/schemas/ShipmentLine'
-      required:
-      - carrier
-      - created_at
-      - delivered_at
-      - id
-      - lines
-      - number
-      - status
-      - tracking_number
-      - tracking_url
     ShipmentLine:
       type: object
       properties:
@@ -12707,6 +13386,21 @@ components:
       required:
       - order_line
       - quantity
+    ShipmentTracking:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+          nullable: true
+        location:
+          type: string
+        text:
+          type: string
+      required:
+      - at
+      - location
+      - text
     ShipmentUpdateStatusEnum:
       enum:
       - out_for_delivery

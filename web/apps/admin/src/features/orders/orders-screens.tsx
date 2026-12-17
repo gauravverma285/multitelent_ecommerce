@@ -11,6 +11,8 @@ import { useState } from "react";
 import { useSession } from "@/features/auth/require-session";
 import { formatDateTime } from "@/lib/format";
 
+import { CourierShipForm, DeliveryProblemsView, ShipmentCard, useStoreCouriers } from "./courier";
+
 const P = "/api/v1/admin/orders";
 const can = (perms: readonly string[], p: string) => perms.includes(p);
 
@@ -55,6 +57,7 @@ export function OrdersNav() {
   const tabs = [
     { href: "/orders", label: "Orders", p: "orders.order.view", exact: true },
     { href: "/orders/returns", label: "Returns", p: "orders.return.view" },
+    { href: "/orders/delivery-problems", label: "Delivery problems", p: "orders.order.view" },
     { href: "/orders/reviews", label: "Reviews", p: "orders.review.view" },
     { href: "/orders/settings", label: "Payments & shipping", p: "payments.settings.manage_settings" },
     { href: "/orders/shipping-zones", label: "Shipping zones", p: "orders.settings.manage_settings" },
@@ -159,6 +162,7 @@ export function OrderScreen({ id }: { id: string }) {
   const a = o.shipping_address as Record<string, string>;
   const err = status.error ?? cancel.error ?? shipStatus.error;
   const shippable = o.lines.filter((l) => l.requires_shipping && l.shipped_quantity < l.quantity - l.cancelled_quantity);
+  const canShip = edit && shippable.length > 0 && ["confirmed", "processing", "packed", "partially_fulfilled"].includes(o.status);
   return (
     <div className="grid gap-6">
       <OrdersNav />
@@ -220,19 +224,13 @@ export function OrderScreen({ id }: { id: string }) {
               ) : null}
             </CardContent>
           </Card>
-          {edit && shippable.length && ["confirmed", "processing", "packed", "partially_fulfilled"].includes(o.status) ? <ShipForm order={o} onDone={set} /> : null}
+          {canShip ? <ShipChoices order={o} onDone={set} canUseCouriers={can(me.permissions, "integrations.account.manage_settings")} /> : null}
           {o.shipments.length ? (
             <Card>
               <CardHeader><CardTitle className="text-base">Shipments</CardTitle></CardHeader>
               <CardContent className="grid gap-2 text-sm">
                 {o.shipments.map((s) => (
-                  <div key={s.id} className="flex flex-wrap items-center gap-2">
-                    <strong>{s.number}</strong><span>{s.status.replace(/_/g, " ")}</span>
-                    <span className="text-muted-foreground">{[s.carrier, s.tracking_number].filter(Boolean).join(" · ")}</span>
-                    <a className="text-xs underline" href={`/api/v1/admin/orders/${o.id}/shipments/${s.id}/label`}>Label PDF</a>
-                    {edit && s.status === "shipped" ? <Button size="sm" variant="outline" onClick={() => shipStatus.mutate({ sid: s.id, status: "out_for_delivery" })}>Out for delivery</Button> : null}
-                    {edit && s.status !== "delivered" ? <Button size="sm" variant="outline" onClick={() => shipStatus.mutate({ sid: s.id, status: "delivered" })}>Delivered {s.number}</Button> : null}
-                  </div>
+                  <ShipmentCard key={s.id} order={o} s={s} edit={edit} onDone={set} onManual={(st) => shipStatus.mutate({ sid: s.id, status: st })} />
                 ))}
               </CardContent>
             </Card>
@@ -273,6 +271,27 @@ export function OrderScreen({ id }: { id: string }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Ship by courier (when the store has a courier account) or enter a shipment by hand. */
+function ShipChoices({ order, onDone, canUseCouriers }: { order: adminApi.AdminOrderDetail; onDone: (o: adminApi.AdminOrderDetail) => void; canUseCouriers: boolean }) {
+  const couriers = useStoreCouriers(canUseCouriers);
+  const [manual, setManual] = useState(false);
+  const accounts = couriers.data ?? [];
+  if (!accounts.length || manual) {
+    return (
+      <>
+        <ShipForm order={order} onDone={onDone} />
+        {accounts.length ? <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setManual(false)}>Ship with a courier instead</Button> : null}
+      </>
+    );
+  }
+  return (
+    <>
+      <CourierShipForm order={order} accounts={accounts} onDone={onDone} />
+      <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setManual(true)}>Enter a shipment by hand instead</Button>
+    </>
   );
 }
 
@@ -480,6 +499,15 @@ export function ReturnsScreen() {
           </tbody>
         </Table>
       ) : null}
+    </div>
+  );
+}
+
+export function DeliveryProblemsScreen() {
+  return (
+    <div className="grid gap-6">
+      <OrdersNav />
+      <DeliveryProblemsView />
     </div>
   );
 }

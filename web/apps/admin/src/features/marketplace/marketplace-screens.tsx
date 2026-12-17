@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { useSession } from "@/features/auth/require-session";
+import { SellerCourierPickup } from "@/features/orders/courier";
 import { OrdersNav } from "@/features/orders/orders-screens";
 import { formatDateTime } from "@/lib/format";
 
@@ -202,8 +203,10 @@ export function SellersScreen() {
                           <dt className="text-muted-foreground">Pickup</dt><dd>{Object.values((s.pickup_address ?? {}) as Record<string, string>).filter(Boolean).join(", ")}</dd>
                           {s.description ? <><dt className="text-muted-foreground">About</dt><dd>{s.description}</dd></> : null}
                           {s.rejection_reason ? <><dt className="text-muted-foreground">Reason</dt><dd>{s.rejection_reason}</dd></> : null}
+                          <dt className="text-muted-foreground">Courier pickup</dt><dd>{s.courier_pickup_location ? `${s.courier_pickup_location} (${s.courier_pickup_postcode})` : "Not set"}</dd>
                         </dl>
                       ) : null}
+                      {open === s.id && edit && s.status === "approved" ? <SellerCourierPickup seller={s} onSaved={() => void qc.invalidateQueries({ queryKey: [M, "sellers"] })} /> : null}
                     </TD>
                     <TD className="text-xs">{s.contact_name}<span className="block">{s.email}</span><span className="block">{s.phone}</span></TD>
                     <TD><Badge tone={SELLER_TONE[s.status ?? "pending"] ?? "neutral"}>{s.status}</Badge></TD>

@@ -8,11 +8,14 @@ duration.
 
 from __future__ import annotations
 
+import contextlib
 import json as jsonlib
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -21,6 +24,17 @@ if TYPE_CHECKING:
 
 DEFAULT_TIMEOUT = 15.0
 USER_AGENT = "CommercePlatform/1.0 (+integrations)"
+_time_cap: ContextVar[float | None] = ContextVar("integrations_time_cap", default=None)
+
+
+@contextlib.contextmanager
+def time_limit(seconds: float) -> Iterator[None]:
+    """Cap the timeout of every provider call inside the block (e.g. at checkout)."""
+    token = _time_cap.set(seconds)
+    try:
+        yield
+    finally:
+        _time_cap.reset(token)
 
 
 class ProviderUnreachable(Exception):
@@ -85,6 +99,9 @@ def call(
     """Call a provider for ``account`` and log it. Non-2xx answers are returned, not raised."""
     from apps.integrations.models import IntegrationCall
 
+    cap = _time_cap.get()
+    if cap is not None:
+        timeout = min(timeout, cap)
     hdrs = {"User-Agent": USER_AGENT, "Accept": "application/json", **(headers or {})}
     body: bytes | None = None
     if json is not None:

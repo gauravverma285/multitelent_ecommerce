@@ -61,7 +61,7 @@ def parcel_for(lines: Iterable[tuple[_Sized, int]], default: Parcel) -> Parcel:
     )
 
 
-def _usable(account: IntegrationAccount) -> None:
+def usable(account: IntegrationAccount) -> None:
     if account.status == IntegrationAccount.Status.DISABLED:
         raise CourierError("disabled", "This courier account is disabled.", 409)
     if not account.last_check_ok:
@@ -83,18 +83,30 @@ def _int(value: Any, name: str, low: int, high: int, errors: dict[str, str]) -> 
     return number
 
 
-def check_rates(account: IntegrationAccount, data: dict[str, Any]) -> list[CourierRate]:
-    """Rates from the account's pickup location to a PIN code, for a parcel staff describe."""
-    driver = driver_for(account)
-    _usable(account)
-    errors: dict[str, str] = {}
-    pin = str(data.get("delivery_postcode") or "").strip()
-    if not PIN.match(pin):
-        errors["delivery_postcode"] = "Enter a 6-digit PIN code."
+def parcel_from(data: dict[str, Any], default: Parcel, errors: dict[str, str]) -> Parcel:
+    """``default`` with the weight and sizes staff typed (empty keeps the default)."""
     weight = _int(data.get("weight_g"), "weight_g", 1, 100_000, errors)
     sizes = {
         k: _int(data.get(k), k, 1, 1000, errors) for k in ("length_cm", "width_cm", "height_cm")
     }
+    return Parcel(
+        weight_g=weight or default.weight_g,
+        length_cm=sizes["length_cm"] or default.length_cm,
+        width_cm=sizes["width_cm"] or default.width_cm,
+        height_cm=sizes["height_cm"] or default.height_cm,
+    )
+
+
+def check_rates(account: IntegrationAccount, data: dict[str, Any]) -> list[CourierRate]:
+    """Rates from the account's pickup location to a PIN code, for a parcel staff describe."""
+    driver = driver_for(account)
+    usable(account)
+    errors: dict[str, str] = {}
+    pin = str(data.get("delivery_postcode") or "").strip()
+    if not PIN.match(pin):
+        errors["delivery_postcode"] = "Enter a 6-digit PIN code."
+    conn = integrations.connection(account)
+    parcel = parcel_from(data, driver.parcel_defaults(conn), errors)
     try:
         value = Decimal(str(data.get("value") or "0")).quantize(Decimal("0.01"))
         if value < 0 or value > Decimal("10000000"):
@@ -104,14 +116,6 @@ def check_rates(account: IntegrationAccount, data: dict[str, Any]) -> list[Couri
         value = Decimal("0")
     if errors:
         raise integrations.IntegrationError("invalid", "Check the highlighted fields.", 400, errors)
-    conn = integrations.connection(account)
-    default = driver.parcel_defaults(conn)
-    parcel = Parcel(
-        weight_g=weight or default.weight_g,
-        length_cm=sizes["length_cm"] or default.length_cm,
-        width_cm=sizes["width_cm"] or default.width_cm,
-        height_cm=sizes["height_cm"] or default.height_cm,
-    )
     try:
         return driver.serviceability(
             conn,

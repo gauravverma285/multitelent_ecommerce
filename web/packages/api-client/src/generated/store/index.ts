@@ -375,6 +375,13 @@ export interface ShipmentLine {
   quantity: number;
 }
 
+export interface ShipmentTracking {
+  /** @nullable */
+  at: string | null;
+  location: string;
+  text: string;
+}
+
 export interface Shipment {
   id: string;
   number: string;
@@ -382,10 +389,14 @@ export interface Shipment {
   tracking_number: string;
   tracking_url: string;
   status: string;
+  status_label: string;
   created_at: string;
   /** @nullable */
   delivered_at: string | null;
   lines: ShipmentLine[];
+  readonly is_courier: boolean;
+  /** The courier's scans, newest first (courier shipments only). */
+  readonly tracking: readonly ShipmentTracking[];
 }
 
 export interface ExchangeItem {
@@ -549,6 +560,22 @@ export interface CouponCodeRequest {
      * @maxLength 60
      */
   code: string;
+}
+
+/**
+ * * `applied` - applied
+ * * `ignored` - ignored
+ */
+export type ResultEnum = typeof ResultEnum[keyof typeof ResultEnum];
+
+
+export const ResultEnum = {
+  applied: 'applied',
+  ignored: 'ignored',
+} as const;
+
+export interface CourierUpdateResult {
+  result: ResultEnum;
 }
 
 export interface Crumb {
@@ -6156,6 +6183,94 @@ export function useCheckoutOptionsRetrieve<TData = Awaited<ReturnType<typeof che
 
 
 
+
+export type courierUpdatesCreateResponse200 = {
+  data: CourierUpdateResult
+  status: 200
+}
+
+export type courierUpdatesCreateResponseSuccess = (courierUpdatesCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type courierUpdatesCreateResponse = (courierUpdatesCreateResponseSuccess)
+
+export const getCourierUpdatesCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/courier-updates`
+}
+
+/**
+ * Shiprocket and Delhivery → us. Authenticated by the account's token in ``x-api-key``
+ * (the URL itself carries nothing: Shiprocket refuses URLs naming couriers).
+ */
+export const courierUpdatesCreate = async ( options?: Parameters<typeof apiFetch>[1]): Promise<courierUpdatesCreateResponse> => {
+
+  return apiFetch<courierUpdatesCreateResponse>(getCourierUpdatesCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCourierUpdatesCreateMutationKey = () => ['courierUpdatesCreate'] as const;
+
+export const getCourierUpdatesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof courierUpdatesCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof courierUpdatesCreate>>, TError,void, TContext> => {
+
+const mutationKey = getCourierUpdatesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof courierUpdatesCreate>>, void> = () => {
+
+
+          return  courierUpdatesCreate(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CourierUpdatesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof courierUpdatesCreate>>>
+
+    export type CourierUpdatesCreateMutationError = ErrorType<unknown>
+
+
+    /**
+ * Shiprocket and Delhivery → us. Authenticated by the account's token in ``x-api-key``
+ * (the URL itself carries nothing: Shiprocket refuses URLs naming couriers).
+ */
+export const useCourierUpdatesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof courierUpdatesCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof courierUpdatesCreate>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCourierUpdatesCreateMutationOptions(options), queryClient);
+    }
 
 export type geoIndianStatesRetrieveResponse200 = {
   data: States

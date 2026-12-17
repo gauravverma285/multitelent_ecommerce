@@ -643,6 +643,121 @@ def dispatch(seller: Seller, so: SellerOrder, data: dict[str, Any]) -> SellerOrd
 
 
 # ---------------------------------------------------------------------------
+# Couriers (Phase 13): sellers book through their own courier account, or the store's
+# ---------------------------------------------------------------------------
+@transaction.atomic
+def set_courier_pickup(actor: User, seller: Seller, data: dict[str, Any]) -> Seller:
+    """The store names this seller's pickup location in the store's courier account."""
+    errors: dict[str, str] = {}
+    name = _text(data, "courier_pickup_location", errors, max_length=100, required=False)
+    pin = _text(data, "courier_pickup_postcode", errors, max_length=6, required=False)
+    if pin and not re.fullmatch(r"[1-9][0-9]{5}", pin):
+        errors["courier_pickup_postcode"] = "Enter a 6-digit PIN code."
+    if name and not pin:
+        errors["courier_pickup_postcode"] = "Enter the PIN code of that pickup location."
+    if errors:
+        raise MarketplaceError("invalid", "Please fix the highlighted fields.", 400, errors)
+    seller.courier_pickup_location, seller.courier_pickup_postcode = name, pin
+    seller.save(update_fields=["courier_pickup_location", "courier_pickup_postcode", "updated_at"])
+    audit.record(
+        "marketplace.seller_courier_pickup", actor=actor, target=seller, changes={"name": name}
+    )
+    return seller
+
+
+def courier_options(seller: Seller) -> list[dict[str, Any]]:
+    """Courier accounts this seller can book with: their own enabled ones, then the store's
+    default account when the store shares it."""
+    from apps.integrations import services as integrations
+    from apps.orders.courier import courier_settings
+
+    options = [
+        {"account": str(a.pk), "label": a.label, "provider": a.provider, "ready": True, "note": ""}
+        for a in integrations.usable_accounts("courier", seller=seller)
+    ]
+    s = courier_settings()
+    store = s.default_account
+    if (
+        s.sellers_may_use_store_courier
+        and store is not None
+        and store.pk in {a.pk for a in integrations.usable_accounts("courier")}
+    ):
+        options.append(
+            {
+                "account": "store",
+                "label": f"Store account ({store.label})",
+                "provider": store.provider,
+                "ready": bool(seller.courier_pickup_location),
+                "note": ""
+                if seller.courier_pickup_location
+                else "The store has not set your pickup location in its courier account yet.",
+            }
+        )
+    return options
+
+
+def _courier_call(fn: Any, *args: Any, **kwargs: Any) -> Any:
+    from apps.orders.services import OrderError
+
+    try:
+        return fn(*args, **kwargs)
+    except OrderError as exc:
+        raise MarketplaceError(exc.code, exc.detail, exc.status, exc.fields) from exc
+
+
+def _dispatchable(seller: Seller, so: SellerOrder) -> SellerOrder:
+    so = _own_order(seller, so)
+    if so.status not in (SellerOrder.Status.ACCEPTED, SellerOrder.Status.PACKED):
+        raise MarketplaceError("bad_status", "Accept the order before dispatching it.", 409)
+    return so
+
+
+def courier_rates(seller: Seller, so: SellerOrder, data: dict[str, Any]) -> dict[str, Any]:
+    from apps.orders import courier
+
+    so = _dispatchable(seller, so)
+    body = {k: v for k, v in data.items() if k != "lines"}
+    return _courier_call(courier.order_rates, so.order, body, seller=seller)
+
+
+def book_courier(seller: Seller, so: SellerOrder, data: dict[str, Any]) -> SellerOrder:
+    from apps.orders import courier
+
+    so = _dispatchable(seller, so)
+    body = {k: v for k, v in data.items() if k != "lines"}
+    shipment = _courier_call(courier.book, seller.user, so.order, body, seller=seller)
+    with transaction.atomic():
+        so = SellerOrder.objects.select_for_update().get(pk=so.pk)
+        so.status, so.shipment, so.dispatched_at = (
+            SellerOrder.Status.DISPATCHED,
+            shipment,
+            timezone.now(),
+        )
+        so.save(update_fields=["status", "shipment", "dispatched_at", "updated_at"])
+    return so
+
+
+def cancel_courier(seller: Seller, so: SellerOrder) -> SellerOrder:
+    from apps.orders import courier
+
+    so = _own_order(seller, so)
+    if so.shipment is None or so.shipment.courier_account_id is None:
+        raise MarketplaceError("not_courier", "This order has no courier booking.", 409)
+    _courier_call(courier.cancel_booking, seller.user, so.shipment)
+    so.refresh_from_db()
+    return so
+
+
+def courier_label(seller: Seller, so: SellerOrder) -> str:
+    from apps.orders import courier
+
+    so = _own_order(seller, so)
+    if so.shipment is None or so.shipment.courier_account_id is None:
+        raise MarketplaceError("not_courier", "This order has no courier booking.", 409)
+    return str(_courier_call(courier.label, so.shipment))
+
+
+# ---------------------------------------------------------------------------
 # Money: balances and payouts
 # ---------------------------------------------------------------------------
 def balance(seller: Seller) -> dict[str, Decimal]:

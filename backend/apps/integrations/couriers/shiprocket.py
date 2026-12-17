@@ -359,6 +359,15 @@ class ShiprocketDriver(CourierDriver):
                 ],
                 "payment_method": "COD" if request.cod else "Prepaid",
                 "sub_total": str(sub_total),
+                # The parcel's value (and the cash to collect) can differ from the item prices
+                # by discounts or a shipping fee; Shiprocket adds and subtracts these.
+                **(
+                    {"shipping_charges": str(request.value - sub_total)}
+                    if request.value > sub_total
+                    else {"total_discount": str(sub_total - request.value)}
+                    if request.value < sub_total
+                    else {}
+                ),
                 "length": request.parcel.length_cm,
                 "breadth": request.parcel.width_cm,
                 "height": request.parcel.height_cm,

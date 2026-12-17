@@ -154,3 +154,26 @@ def send_balance_reminder_email(self, *, tenant_id: str, order_id: str) -> None:
         )
     except Exception as exc:  # pragma: no cover - retried by Celery
         raise self.retry(exc=exc) from exc
+
+
+@shared_task
+def track_courier_shipments() -> int:
+    """Every 2 hours (Celery beat): ask couriers about booked parcels that are not delivered,
+    returned or cancelled, in every store (Phase 13). Push updates make most of these no-ops."""
+    from apps.orders.courier import FINAL, track_open
+    from apps.orders.models import Shipment
+    from apps.tenancy.models import Tenant
+    from core.tenant_context import rls_bypass, tenant_context
+
+    with rls_bypass():
+        tenant_ids = set(
+            Shipment.objects.filter(courier_account__isnull=False)
+            .exclude(status__in=FINAL)
+            .values_list("tenant_id", flat=True)
+        )
+        tenants = list(Tenant.objects.filter(pk__in=tenant_ids, status=Tenant.Status.ACTIVE))
+    done = 0
+    for tenant in tenants:
+        with tenant_context(tenant):
+            done += track_open()
+    return done

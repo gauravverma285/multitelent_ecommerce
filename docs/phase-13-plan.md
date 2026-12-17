@@ -520,6 +520,113 @@ New app `apps/integrations`.
   - RTO restock;
   - isolation.
 
+**As built (2026-12-17):**
+
+Status: built to the published Shiprocket and Delhivery APIs and tested against their documented
+responses. **Not yet verified with live keys**; no parcel has been booked with a real account.
+
+- **Models.**
+  - `Shipment` gained:
+    - `courier_account` (PROTECT, so an account with shipments cannot be deleted);
+    - `provider`, `provider_shipment_id`, `provider_order_id`, `courier_code`;
+    - `courier_charge` and `cod_amount`;
+    - `label_url`, `pickup_scheduled_for` and `pickup_location`;
+    - `provider_status`, `last_tracked_at`, `cancelled_at` and `rto_received_at`.
+  - Shipment statuses: `pending_pickup`, `in_transit`, `delivery_failed`, `rto_in_transit`,
+    `rto_delivered` and `cancelled`, alongside `shipped`, `out_for_delivery` and `delivered`.
+  - New `ShipmentEvent` table holds the courier's scans, de-duplicated by a hash of time, code,
+    text and location. Staff actions on a parcel are stored there too, marked staff-only.
+  - New `CourierSettings` per store:
+    - default account;
+    - rates at checkout (off by default);
+    - cheapest or fastest;
+    - margin;
+    - whether sellers may use the store's account.
+  - `Seller` gained `courier_pickup_location` and `courier_pickup_postcode`.
+  - Every new table has RLS and same-tenant triggers.
+- **Booking** (`apps/orders/courier.py`) runs in three steps, so no courier call holds the order lock:
+  1. plan the parcel under the lock;
+  2. call the courier;
+  3. record the shipment under the lock.
+
+  If recording fails, the booking is cancelled at the courier. After booking, a pickup is requested
+  unless the courier already scheduled one (Shiprocket does this with the AWB) or staff unticked it.
+  Each booking uses the shipment number as its reference (S1, S2…), because Shiprocket refuses a
+  reused one.
+- **Cash on delivery.**
+  - The parcel carries what the customer owes for its lines.
+  - The parcel that completes the order carries the balance due minus what earlier COD parcels
+    collect, so shipping is included.
+  - Prepaid orders collect nothing.
+  - Shiprocket receives the difference between parcel value and item total as `shipping_charges`
+    or `total_discount`.
+- **Tracking.**
+  - Push: a public receiver at `/api/v1/store/courier-updates` on the store's domain. It is
+    authenticated by each courier account's own token in `x-api-key`, compared in constant time,
+    and has its own throttle and a 256 KB limit. The path names no courier, because Shiprocket
+    refuses URLs containing "shiprocket", "sr" or "kr".
+  - Poll: the beat task `track_courier_shipments` runs every 2 hours at :20 for parcels not
+    updated in 90 minutes. Staff can also press "Refresh tracking".
+  - Parcels it does not know are acknowledged and ignored.
+  - Final statuses (delivered, cancelled, returned to the store) never change again.
+  - "Delivered" and "out for delivery" go through the same `update_shipment` path as manual
+    shipments, so COD collection, order status and the marketplace delivered hook behave the same.
+  - Customers see the courier's scans on their order page; staff notes are never shown. No courier
+    tracking URL is invented.
+- **Admin.**
+  - The order page offers "Ship with a courier" when the store has an active courier account:
+    1. choose the account, quantities and size;
+    2. get rates and choose one;
+    3. book, optionally asking for a pickup.
+
+    "Enter a shipment by hand" stays available.
+  - Each shipment shows its courier and charge, COD amount and pickup, with these actions:
+    - courier label (fetched once, then cached);
+    - refresh tracking;
+    - request pickup;
+    - cancel the booking (only before pickup: the items go back to packed and can be rebooked);
+    - deliver again or return to store (after a failed delivery);
+    - received back, with or without restock.
+  - Orders → "Delivery problems" lists failed deliveries and parcels coming back or returned that
+    have not been received yet.
+  - Integrations shows a "Courier settings" card with the update address, and each store courier
+    account's update token behind "Show".
+  - Sellers (expanded) shows and sets a seller's pickup location in the store's courier account.
+- **Deviation:** a returned parcel is restocked with a dedicated "received back" action, not the
+  customer returns flow. There is no customer return request to attach it to. When everything
+  came back, the order becomes `returned`.
+- **Rates at checkout.**
+  - Shipping zones apply first.
+  - If no zone matches and the setting is on, the default account's cheapest or fastest rate plus
+    the margin is used.
+  - "Free above" still applies.
+  - The courier gets at most 5 seconds. Results are cached for 30 minutes, or 5 minutes after a
+    failure.
+  - On any failure the flat fee is charged.
+- **Marketplace (seller API).**
+  - New endpoints: `courier-options`, `courier-rates`, `courier` (book), `courier-cancel` and
+    `courier-label` on seller orders.
+  - A seller books with their own account. They can also use `"store"` when the store allows it
+    and has set the seller's pickup location; the booking then uses that pickup location and PIN.
+  - Booking marks the seller order dispatched; cancelling puts it back to packed.
+  - The seller app screens are step 7.
+- **Tests.**
+  - `tests/test_phase13_fulfilment.py` (7 tests) covers:
+    - Shiprocket booking for a COD order (amount, payload, rates, label caching);
+    - push updates (wrong token, unknown parcel, repeats), polling to delivered, sticky final
+      status, the customer view;
+    - a refused booking (nothing recorded), cancel and rebook as S2, no cancel after collection;
+    - a Delhivery failed delivery, reattempt, return, RTO and received back with restock;
+    - checkout rate with margin, the 5 s limit, fallback, free threshold, setting off;
+    - a seller with the store account and with their own;
+    - the beat task and isolation;
+    - cheapest and fastest choice.
+  - Admin unit tests: `courier-model.test.ts`.
+  - E2E (phase13 step 6): courier settings (checkout rates refused without a default account), the
+    update address, the account token, and the store receiver refusing a wrong token and ignoring
+    an unknown parcel. The e2e does not book a parcel, because that would call a courier with
+    made-up keys.
+
 ## 7. Seller app: courier
 
 - **Settings:**

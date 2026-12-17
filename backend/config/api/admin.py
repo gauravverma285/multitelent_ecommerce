@@ -14,6 +14,7 @@ from apps.inventory import api as inventory
 from apps.marketplace import api as marketplace
 from apps.notifications.api import views as notifications
 from apps.orders import api as orders
+from apps.orders import courier_api
 from apps.policies import api as policies
 from apps.pos import api as pos
 from apps.promotions import api as promotions
@@ -205,6 +206,56 @@ urlpatterns = [
         "api/v1/admin/integrations/accounts/<uuid:account_id>/calls",
         integrations.IntegrationAccountCallsView.as_view(),
         name="integration-account-calls",
+    ),
+    path(
+        "api/v1/admin/integrations/courier-settings",
+        courier_api.CourierSettingsView.as_view(),
+        name="courier-settings",
+    ),
+    path(
+        "api/v1/admin/orders/delivery-problems",
+        courier_api.DeliveryProblemsView.as_view(),
+        name="delivery-problems",
+    ),
+    path(
+        "api/v1/admin/orders/<uuid:order_id>/courier-rates",
+        courier_api.OrderCourierRatesView.as_view(),
+        name="order-courier-rates",
+    ),
+    path(
+        "api/v1/admin/orders/<uuid:order_id>/courier",
+        courier_api.OrderCourierBookView.as_view(),
+        name="order-courier-book",
+    ),
+    path(
+        "api/v1/admin/orders/<uuid:order_id>/shipments/<uuid:shipment_id>/pickup",
+        courier_api.ShipmentPickupView.as_view(),
+        name="shipment-pickup",
+    ),
+    path(
+        "api/v1/admin/orders/<uuid:order_id>/shipments/<uuid:shipment_id>/courier-label",
+        courier_api.ShipmentCourierLabelView.as_view(),
+        name="shipment-courier-label",
+    ),
+    path(
+        "api/v1/admin/orders/<uuid:order_id>/shipments/<uuid:shipment_id>/courier-cancel",
+        courier_api.ShipmentCourierCancelView.as_view(),
+        name="shipment-courier-cancel",
+    ),
+    path(
+        "api/v1/admin/orders/<uuid:order_id>/shipments/<uuid:shipment_id>/track",
+        courier_api.ShipmentTrackView.as_view(),
+        name="shipment-track",
+    ),
+    path(
+        "api/v1/admin/orders/<uuid:order_id>/shipments/<uuid:shipment_id>/ndr",
+        courier_api.ShipmentNdrView.as_view(),
+        name="shipment-ndr",
+    ),
+    path(
+        "api/v1/admin/orders/<uuid:order_id>/shipments/<uuid:shipment_id>/received-back",
+        courier_api.ShipmentReceivedBackView.as_view(),
+        name="shipment-received-back",
     ),
     path(
         "api/v1/admin/integrations/accounts/<uuid:account_id>/rates",

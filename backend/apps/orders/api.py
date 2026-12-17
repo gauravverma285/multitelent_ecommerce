@@ -221,6 +221,12 @@ class ShipmentLineSerializer(serializers.Serializer):
     quantity = serializers.IntegerField()
 
 
+class ShipmentTrackingSerializer(serializers.Serializer):
+    at = serializers.DateTimeField(allow_null=True)
+    location = serializers.CharField()
+    text = serializers.CharField()
+
+
 class ShipmentSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     number = serializers.CharField()
@@ -228,9 +234,51 @@ class ShipmentSerializer(serializers.Serializer):
     tracking_number = serializers.CharField()
     tracking_url = serializers.CharField()
     status = serializers.CharField()
+    status_label = serializers.CharField(source="get_status_display")
     created_at = serializers.DateTimeField()
     delivered_at = serializers.DateTimeField(allow_null=True)
     lines = ShipmentLineSerializer(many=True)
+    is_courier = serializers.SerializerMethodField()
+    tracking = serializers.SerializerMethodField(
+        help_text="The courier's scans, newest first (courier shipments only)."
+    )
+
+    def get_is_courier(self, obj: Shipment) -> bool:
+        return obj.courier_account_id is not None
+
+    @extend_schema_field(ShipmentTrackingSerializer(many=True))
+    def get_tracking(self, obj: Shipment) -> list[dict[str, Any]]:
+        scans = [e for e in obj.tracking.all() if e.source != "staff"]
+        scans.sort(key=lambda e: e.at or e.created_at, reverse=True)
+        return ShipmentTrackingSerializer(scans[:50], many=True).data
+
+
+class AdminShipmentSerializer(ShipmentSerializer):
+    courier_account = serializers.UUIDField(source="courier_account_id", allow_null=True)
+    courier_account_label = serializers.SerializerMethodField()
+    provider = serializers.CharField()
+    courier_code = serializers.CharField()
+    courier_charge = serializers.DecimalField(max_digits=10, decimal_places=2, allow_null=True)
+    cod_amount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    has_courier_label = serializers.SerializerMethodField()
+    pickup_scheduled_for = serializers.DateTimeField(allow_null=True)
+    pickup_location = serializers.CharField()
+    provider_status = serializers.CharField()
+    last_tracked_at = serializers.DateTimeField(allow_null=True)
+    cancelled_at = serializers.DateTimeField(allow_null=True)
+    rto_received_at = serializers.DateTimeField(allow_null=True)
+    staff_notes = serializers.SerializerMethodField(help_text="Actions staff asked of the courier.")
+
+    def get_courier_account_label(self, obj: Shipment) -> str:
+        return obj.courier_account.label if obj.courier_account_id else ""
+
+    def get_has_courier_label(self, obj: Shipment) -> bool:
+        return bool(obj.label_url) or obj.courier_account_id is not None
+
+    @extend_schema_field(ShipmentTrackingSerializer(many=True))
+    def get_staff_notes(self, obj: Shipment) -> list[dict[str, Any]]:
+        notes = [e for e in obj.tracking.all() if e.source == "staff"]
+        return ShipmentTrackingSerializer(notes, many=True).data
 
 
 class ReturnLineSerializer(serializers.Serializer):
@@ -471,6 +519,8 @@ def _order_qs():  # type: ignore[no-untyped-def]
         "lines__product",
         "events",
         "shipments__lines",
+        "shipments__tracking",
+        "shipments__courier_account",
         "returns__lines__order_line",
         "payments",
         "installments",
@@ -900,6 +950,7 @@ class CustomerOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Sto
             "lines__product",
             "events",
             "shipments__lines",
+            "shipments__tracking",
             "returns__lines__order_line",
             "payments",
             "installments",
@@ -1081,6 +1132,7 @@ class PaymentRecordSerializer(serializers.Serializer):
 
 class AdminOrderDetailSerializer(OrderDetailSerializer):
     payments = serializers.SerializerMethodField()
+    shipments = AdminShipmentSerializer(many=True)
 
     @extend_schema_field(PaymentRecordSerializer(many=True))
     def get_payments(self, obj: Order) -> list[dict[str, Any]]:

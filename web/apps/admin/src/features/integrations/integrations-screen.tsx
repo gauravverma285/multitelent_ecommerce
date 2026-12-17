@@ -24,6 +24,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { CallbackToken, CourierSettingsCard } from "@/features/orders/courier";
 import { formatDateTime } from "@/lib/format";
 
 import {
@@ -120,6 +121,8 @@ export function IntegrationsScreen() {
           ) : null}
         </CardContent>
       </Card>
+
+      {(providers.data ?? []).some((p) => p.kind === "courier") ? <CourierSettingsCard /> : null}
 
       <Card>
         <CardHeader>
@@ -370,6 +373,7 @@ function AccountEditor({
           ) : null}
         </form>
 
+        {account && provider.kind === "courier" && !account.seller ? <CallbackToken account={account} /> : null}
         {account && provider.kind === "courier" && account.last_check_ok ? <RatesCheck account={account} /> : null}
 
         {account ? (

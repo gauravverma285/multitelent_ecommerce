@@ -216,3 +216,7 @@ def unregister_driver(code: str) -> None:
 
 def get_driver(code: str) -> CourierDriver | None:
     return _DRIVERS.get(code)
+
+
+def driver_codes() -> tuple[str, ...]:
+    return tuple(_DRIVERS)

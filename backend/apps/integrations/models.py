@@ -81,3 +81,29 @@ class IntegrationCall(TenantOwnedModel):
         db_table = "integrations_call"
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["account", "-created_at"], name="integ_call_account")]
+
+
+class CourierSettings(TenantOwnedModel):
+    """How the store uses its courier accounts (Phase 13). One row per store."""
+
+    class CheckoutPick(models.TextChoices):
+        CHEAPEST = "cheapest", "Cheapest"
+        FASTEST = "fastest", "Fastest"
+
+    # The store account used for checkout rates and offered first when booking.
+    default_account = models.ForeignKey(
+        IntegrationAccount, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    # Checkout shows a live courier rate instead of the flat fee (falls back to it on failure).
+    rates_at_checkout = models.BooleanField(default=False)
+    checkout_pick = models.CharField(
+        max_length=10, choices=CheckoutPick.choices, default=CheckoutPick.CHEAPEST
+    )
+    # Added to the courier's charge at checkout (the store's handling margin).
+    checkout_margin = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    # Marketplace sellers may book through the store's default account.
+    sellers_may_use_store_courier = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "integrations_courier_settings"
+        constraints = [models.UniqueConstraint(fields=["tenant"], name="one_courier_settings")]

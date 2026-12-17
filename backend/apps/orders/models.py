@@ -341,23 +341,86 @@ class OrderEvent(TenantOwnedModel):
 
 
 class Shipment(TenantOwnedModel):
+    """A parcel. Manual shipments start ``shipped``; courier bookings (Phase 13) start
+    ``pending_pickup`` and follow the courier's tracking updates."""
+
     class Status(models.TextChoices):
+        PENDING_PICKUP = "pending_pickup", "Awaiting pickup"
         SHIPPED = "shipped", "Shipped"
+        IN_TRANSIT = "in_transit", "In transit"
         OUT_FOR_DELIVERY = "out_for_delivery", "Out for delivery"
         DELIVERED = "delivered", "Delivered"
+        DELIVERY_FAILED = "delivery_failed", "Delivery attempt failed"
+        RTO_IN_TRANSIT = "rto_in_transit", "Returning to the store"
+        RTO_DELIVERED = "rto_delivered", "Returned to the store"
+        CANCELLED = "cancelled", "Cancelled"
 
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="shipments")
     number = models.CharField(max_length=24)
     carrier = models.CharField(max_length=80, blank=True)
-    tracking_number = models.CharField(max_length=80, blank=True)
+    tracking_number = models.CharField(max_length=80, blank=True)  # the courier's AWB
     tracking_url = models.URLField(max_length=300, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.SHIPPED)
     delivered_at = models.DateTimeField(null=True, blank=True)
     created_by_id = models.UUIDField(null=True, blank=True)
+    # Courier booking (Phase 13); empty for manual shipments.
+    courier_account = models.ForeignKey(
+        "integrations.IntegrationAccount",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="shipments",
+    )
+    provider = models.CharField(max_length=40, blank=True)
+    provider_shipment_id = models.CharField(max_length=80, blank=True)
+    provider_order_id = models.CharField(max_length=80, blank=True)
+    courier_code = models.CharField(max_length=40, blank=True)
+    courier_charge = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # Cash the courier collects for this parcel (cash-on-delivery orders), else 0.
+    cod_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    label_url = models.URLField(max_length=500, blank=True)
+    pickup_scheduled_for = models.DateTimeField(null=True, blank=True)
+    # The courier account's pickup location the parcel was booked from.
+    pickup_location = models.CharField(max_length=100, blank=True)
+    provider_status = models.CharField(max_length=120, blank=True)
+    last_tracked_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    # A parcel returned by the courier was received back (and restocked if chosen).
+    rto_received_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "orders_shipment"
         ordering = ["created_at"]
+        indexes = [
+            models.Index(fields=["tenant", "courier_account", "tracking_number"], name="ship_awb"),
+            models.Index(fields=["tenant", "status"], name="ship_status"),
+        ]
+
+
+class ShipmentEvent(TenantOwnedModel):
+    """One courier tracking scan (Phase 13), from a push update, polling or staff."""
+
+    class Source(models.TextChoices):
+        WEBHOOK = "webhook", "Courier update"
+        POLL = "poll", "Tracking check"
+        STAFF = "staff", "Staff"
+
+    shipment = models.ForeignKey(Shipment, on_delete=models.CASCADE, related_name="tracking")
+    at = models.DateTimeField(null=True, blank=True)
+    location = models.CharField(max_length=200, blank=True)
+    code = models.CharField(max_length=40, blank=True)
+    text = models.CharField(max_length=300, blank=True)
+    status = models.CharField(max_length=20, blank=True)  # ours, when the code maps to one
+    source = models.CharField(max_length=10, choices=Source.choices)
+    # The same scan from polling and a push update is stored once.
+    key = models.CharField(max_length=64)
+
+    class Meta:
+        db_table = "orders_shipment_event"
+        ordering = ["at", "created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["shipment", "key"], name="uniq_shipment_event")
+        ]
 
 
 class ShipmentLine(TenantOwnedModel):

@@ -21,6 +21,11 @@
  *
  * Step 5: Delhivery is offered too, with test (staging) and live modes. The owner saves a
  * test-mode account with its pickup location, PIN code and services; the token is never shown back.
+ *
+ * Step 6: couriers in fulfilment. The owner saves courier settings (checkout rates need a default
+ * account, so turning them on without one is refused), sees the tracking update address and each
+ * account's update token. The store's update address refuses a wrong token and ignores unknown
+ * parcels; the Delivery problems page is empty. No parcel is booked: that needs real keys.
  */
 import crypto from "node:crypto";
 import http from "node:http";
@@ -274,4 +279,59 @@ test("owner connects Delhivery in test mode", async ({ page }) => {
   expect(dl.credentials.find((c) => c.name === "api_token")).toMatchObject({ set: true, value: "" });
   expect(JSON.stringify(accounts)).not.toContain("not-a-real-delhivery-token");
   await expect(page.getByRole("cell", { name: "Test", exact: true })).toBeVisible();
+});
+
+// Step 6. Nothing here books a parcel: that would call the courier with made-up keys. Booking,
+// tracking, failed deliveries and returns are covered by the backend tests against the
+// providers' documented responses.
+test("owner sets up couriers for orders: settings, update token, delivery problems", async ({ page, playwright }) => {
+  await signIn(page, slug, ownerEmail, OWNER_PASSWORD);
+  await page.goto(adminUrl(slug, "/settings/integrations"));
+  const settings = page.getByRole("form", { name: "Courier settings" });
+  await expect(settings).toBeVisible();
+  await expect(settings.getByText("/api/v1/store/courier-updates")).toBeVisible();
+  // No account has passed a test yet, so checkout rates cannot be turned on.
+  await expect(settings.getByLabel("Default courier account").locator("option")).toHaveCount(1);
+  await settings.getByLabel(/Charge the courier's rate at checkout/).check();
+  await settings.getByRole("button", { name: "Save courier settings" }).click();
+  await expect(settings.getByText(/default_account/)).toBeVisible();
+  await settings.getByLabel(/Charge the courier's rate at checkout/).uncheck();
+  await settings.getByLabel("Rate to charge").selectOption("fastest");
+  await settings.getByLabel("Add to the courier rate").fill("15");
+  await settings.getByRole("button", { name: "Save courier settings" }).click();
+  await expect(page.getByText("Courier settings saved.")).toBeVisible();
+  const saved = (await api(page, "GET", "/api/v1/admin/integrations/courier-settings")) as Record<string, unknown>;
+  expect(saved).toMatchObject({ rates_at_checkout: false, checkout_pick: "fastest", checkout_margin: "15.00", default_account: null });
+
+  // Each courier account has its own token for tracking updates, hidden until asked for.
+  const accounts = (await api(page, "GET", "/api/v1/admin/integrations/accounts")) as { provider: string; callback_token: string }[];
+  const dl = accounts.find((a) => a.provider === "delhivery")!;
+  await page.getByRole("row", { name: /Delhivery/ }).getByRole("button", { name: "Manage" }).click();
+  const token = page.getByLabel("Tracking update token");
+  await expect(token).not.toContainText(dl.callback_token);
+  await page.getByRole("button", { name: "Show", exact: true }).click();
+  await expect(token).toHaveText(dl.callback_token);
+
+  // The update address on the store's domain refuses a wrong token and ignores parcels it does
+  // not know (couriers send updates for every parcel on the account).
+  const origin = new URL(storeUrl(slug, "/"));
+  const loopback = origin.hostname.endsWith(".localhost");
+  const courier = await playwright.request.newContext(
+    loopback ? { baseURL: `${origin.protocol}//127.0.0.1:${origin.port}`, extraHTTPHeaders: { Host: origin.host } } : {},
+  );
+  const onStore = (path: string) => (loopback ? path : storeUrl(slug, path));
+  try {
+    const scan = { Shipment: { AWB: "000000000000", Status: { Status: "In Transit", StatusType: "UD", StatusDateTime: "2026-12-17T10:00:00", StatusLocation: "Delhi", Instructions: "Picked up" } } };
+    const wrong = await courier.post(onStore("/api/v1/store/courier-updates"), { data: scan, headers: { "x-api-key": "wrong" } });
+    expect(wrong.status()).toBe(401);
+    const unknown = await courier.post(onStore("/api/v1/store/courier-updates"), { data: scan, headers: { "x-api-key": dl.callback_token } });
+    expect(unknown.status()).toBe(200);
+    expect(await unknown.json()).toEqual({ result: "ignored" });
+  } finally {
+    await courier.dispose();
+  }
+
+  await page.goto(adminUrl(slug, "/orders/delivery-problems"));
+  await expect(page.getByRole("heading", { name: "Delivery problems" })).toBeVisible();
+  await expect(page.getByText(/No delivery problems/)).toBeVisible();
 });

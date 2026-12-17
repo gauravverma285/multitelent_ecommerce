@@ -437,6 +437,24 @@ def price_cart(cart: Cart, address: dict[str, Any] | None = None) -> dict[str, A
         zone = zone_for(address)  # logistics: destination-based rate when a zone matches
         if zone is not None:
             fee, threshold = zone.rate, zone.free_above
+        elif needs_shipping:
+            # Phase 13: a live courier rate (store setting, off by default); None keeps the
+            # flat fee, so checkout never depends on the courier answering.
+            from apps.orders.courier import checkout_rate
+
+            rate = checkout_rate(
+                address,
+                [
+                    (ln.variant, ln.quantity)
+                    for ln, o in zip(lines, out_lines, strict=True)
+                    if o["status"] == "ok"
+                    and ln.variant.product_id in visible
+                    and visible[ln.variant.product_id].fulfilment == Product.Fulfilment.PHYSICAL
+                ],
+                subtotal,
+            )
+            if rate is not None:
+                fee = rate
         free = threshold is not None and subtotal >= threshold
         shipping = Decimal("0.00") if (free or not needs_shipping) else fee
     offer = _offer_for(cart, lines, visible, out_lines, subtotal, shipping)
@@ -1548,16 +1566,21 @@ def cancel_seller_lines(actor: User | None, order: Order, seller_id: Any, who: s
     return amount
 
 
-@transaction.atomic
-def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment:
-    order = Order.objects.select_for_update().get(pk=order.pk)
-    if order.status not in (S.CONFIRMED, S.PROCESSING, S.PACKED, S.PARTIALLY_FULFILLED):
+SHIPPABLE = (S.CONFIRMED, S.PROCESSING, S.PACKED, S.PARTIALLY_FULFILLED)
+
+
+def check_shippable(order: Order) -> None:
+    if order.status not in SHIPPABLE:
         raise OrderError("bad_status", "This order cannot be shipped now.", 409)
     _check_balance_before_dispatch(order)
+
+
+def shipment_lines(order: Order, raw: Any) -> tuple[dict[str, OrderLine], dict[str, int]]:
+    """The order's shippable lines (locked) and what to ship: ``raw`` is {line id: quantity},
+    empty for everything left."""
     lines = {
         str(ln.pk): ln for ln in order.lines.select_for_update().filter(requires_shipping=True)
     }
-    raw = data.get("lines")
     todo: dict[str, int] = (
         {k: ln.to_ship for k, ln in lines.items() if ln.to_ship > 0}
         if not raw
@@ -1572,29 +1595,32 @@ def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment
             errors[f"lines.{k}"] = "Not a shippable line of this order."
         elif not isinstance(q, int) or not 0 <= q <= ln.to_ship:
             errors[f"lines.{k}"] = f"Between 0 and {ln.to_ship}."
-    todo = {k: q for k, q in todo.items() if isinstance(q, int) and q > 0}
+    todo = {str(k): q for k, q in todo.items() if isinstance(q, int) and q > 0}
     if not errors and not todo:
         errors["lines"] = "Nothing left to ship."
     if errors:
         raise OrderError("invalid", "Please fix the shipment.", 400, errors)
-    carrier = _text(data.get("carrier"), "carrier", max_length=80)
-    tracking = _text(data.get("tracking_number"), "tracking_number", max_length=80)
-    url = (data.get("tracking_url") or "").strip()
-    if url and not (url.startswith("https://") and len(url) <= 300):
-        raise OrderError(
-            "invalid",
-            "Tracking links must start with https://.",
-            400,
-            {"tracking_url": "https only."},
-        )
-    count = order.shipments.count() + 1
+    return lines, todo
+
+
+def next_shipment_number(order: Order) -> str:
+    return f"{order.number}-S{order.shipments.count() + 1}"
+
+
+def record_shipment(
+    actor: User | None,
+    order: Order,
+    lines: dict[str, OrderLine],
+    todo: dict[str, int],
+    fields: dict[str, Any],
+    message: str,
+) -> Shipment:
+    """Create the shipment for ``todo`` and move the order on. ``message`` may use {number}."""
     shipment = Shipment.objects.create(
         order=order,
-        number=f"{order.number}-S{count}",
-        carrier=carrier,
-        tracking_number=tracking,
-        tracking_url=url,
-        created_by_id=actor.pk,
+        number=next_shipment_number(order),
+        created_by_id=actor.pk if actor else None,
+        **fields,
     )
     for k, q in todo.items():
         ln = lines[k]
@@ -1605,12 +1631,10 @@ def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment
     previous = order.status
     order.status = S.SHIPPED if complete else S.PARTIALLY_FULFILLED
     order.save(update_fields=["status", "updated_at"])
-    tracking_text = f" via {carrier}" if carrier else ""
-    tracking_text += f", tracking {tracking}" if tracking else ""
     _event(
         order,
         OrderEvent.Kind.SHIPMENT,
-        f"Shipment {shipment.number} sent{tracking_text}.",
+        message.replace("{number}", shipment.number),
         actor=actor,
         from_status=previous,
         to_status=order.status,
@@ -1625,7 +1649,34 @@ def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment
 
 
 @transaction.atomic
-def update_shipment(actor: User, shipment: Shipment, status: str) -> Shipment:
+def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment:
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    check_shippable(order)
+    lines, todo = shipment_lines(order, data.get("lines"))
+    carrier = _text(data.get("carrier"), "carrier", max_length=80)
+    tracking = _text(data.get("tracking_number"), "tracking_number", max_length=80)
+    url = (data.get("tracking_url") or "").strip()
+    if url and not (url.startswith("https://") and len(url) <= 300):
+        raise OrderError(
+            "invalid",
+            "Tracking links must start with https://.",
+            400,
+            {"tracking_url": "https only."},
+        )
+    tracking_text = f" via {carrier}" if carrier else ""
+    tracking_text += f", tracking {tracking}" if tracking else ""
+    return record_shipment(
+        actor,
+        order,
+        lines,
+        todo,
+        {"carrier": carrier, "tracking_number": tracking, "tracking_url": url},
+        f"Shipment {{number}} sent{tracking_text}.",
+    )
+
+
+@transaction.atomic
+def update_shipment(actor: User | None, shipment: Shipment, status: str) -> Shipment:
     if status not in (Shipment.Status.OUT_FOR_DELIVERY, Shipment.Status.DELIVERED):
         raise OrderError("invalid", "Choose out for delivery or delivered.", 400)
     order = Order.objects.select_for_update().get(pk=shipment.order_id)

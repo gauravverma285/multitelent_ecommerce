@@ -40,6 +40,9 @@ from apps.marketplace.models import (
     SellerOrder,
     ShippingZone,
 )
+from apps.orders.courier_api import CourierBookSerializer as SellerCourierBook
+from apps.orders.courier_api import CourierQuoteRequestSerializer as SellerCourierQuoteRequest
+from apps.orders.courier_api import CourierQuoteSerializer as SellerCourierQuote
 from apps.orders.documents import shipping_label_pdf
 from apps.orders.models import Shipment
 from apps.rbac.permissions import HasPermission
@@ -127,7 +130,12 @@ class SellerAdminSerializer(SellerSerializer):
     balance = serializers.SerializerMethodField()
 
     class Meta(SellerSerializer.Meta):
-        fields = [*SellerSerializer.Meta.fields, "balance"]
+        fields = [
+            *SellerSerializer.Meta.fields,
+            "balance",
+            "courier_pickup_location",
+            "courier_pickup_postcode",
+        ]
 
     @extend_schema_field(BalanceSerializer)
     def get_balance(self, obj: Seller) -> dict[str, Any]:
@@ -165,6 +173,41 @@ class LineSerializer(serializers.Serializer):
     commission_amount = serializers.DecimalField(max_digits=12, decimal_places=2)
     commission_rule = serializers.CharField()
     shipped_quantity = serializers.IntegerField()
+
+
+class SellerTrackingEventSerializer(serializers.Serializer):
+    at = serializers.DateTimeField(allow_null=True)
+    location = serializers.CharField()
+    text = serializers.CharField()
+
+
+class SellerTrackingSerializer(serializers.Serializer):
+    carrier = serializers.CharField()
+    number = serializers.CharField()
+    url = serializers.CharField()
+    status = serializers.CharField()
+    status_label = serializers.CharField()
+    is_courier = serializers.BooleanField()
+    pickup_scheduled_for = serializers.DateTimeField(allow_null=True)
+    cod_amount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    events = SellerTrackingEventSerializer(many=True)
+
+
+class SellerCourierOptionSerializer(serializers.Serializer):
+    account = serializers.CharField(help_text='Account id, or "store" for the store\'s account.')
+    label = serializers.CharField()
+    provider = serializers.CharField()
+    ready = serializers.BooleanField()
+    note = serializers.CharField()
+
+
+class SellerCourierLabelSerializer(serializers.Serializer):
+    url = serializers.CharField()
+
+
+class CourierPickupWriteSerializer(serializers.Serializer):
+    courier_pickup_location = serializers.CharField(required=False, allow_blank=True)
+    courier_pickup_postcode = serializers.CharField(required=False, allow_blank=True)
 
 
 class SellerOrderSerializer(serializers.ModelSerializer):
@@ -226,18 +269,27 @@ class SellerOrderSerializer(serializers.ModelSerializer):
             }
         )
 
+    @extend_schema_field(SellerTrackingSerializer(allow_null=True))
     def get_tracking(self, obj: SellerOrder) -> dict[str, Any] | None:
         s = obj.shipment
-        return (
-            {
-                "carrier": s.carrier,
-                "number": s.tracking_number,
-                "url": s.tracking_url,
-                "status": s.status,
-            }
-            if s
-            else None
+        if s is None:
+            return None
+        scans = sorted(
+            (e for e in s.tracking.all() if e.source != "staff"),
+            key=lambda e: e.at or e.created_at,
+            reverse=True,
         )
+        return {
+            "carrier": s.carrier,
+            "number": s.tracking_number,
+            "url": s.tracking_url,
+            "status": s.status,
+            "status_label": s.get_status_display(),
+            "is_courier": s.courier_account_id is not None,
+            "pickup_scheduled_for": s.pickup_scheduled_for,
+            "cod_amount": str(s.cod_amount),
+            "events": [{"at": e.at, "location": e.location, "text": e.text} for e in scans[:30]],
+        }
 
 
 class LedgerSerializer(serializers.ModelSerializer):
@@ -571,7 +623,9 @@ class SellerOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Selle
         )
         st = self.request.query_params.get("status")
         qs = qs.filter(status=st) if st in SellerOrder.Status.values else qs
-        return qs.select_related("order", "seller", "shipment").prefetch_related("order__lines")
+        return qs.select_related("order", "seller", "shipment").prefetch_related(
+            "order__lines", "shipment__tracking"
+        )
 
     def _do(self, fn: Any, *args: Any) -> Response:
         try:
@@ -608,6 +662,42 @@ class SellerOrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, Selle
     @action(detail=True, methods=["post"], url_path="dispatch")
     def dispatch_order(self, request: Request, pk: str | None = None) -> Response:
         return self._do(services.dispatch, _body(request))
+
+    @extend_schema(responses={200: SellerCourierOptionSerializer(many=True)})
+    @action(detail=False, methods=["get"], url_path="courier-options")
+    def courier_options(self, request: Request) -> Response:
+        """Courier accounts the seller can book with (their own, or the store's if shared)."""
+        return Response(
+            SellerCourierOptionSerializer(services.courier_options(self.me), many=True).data
+        )
+
+    @extend_schema(request=SellerCourierQuoteRequest, responses={200: SellerCourierQuote})
+    @action(detail=True, methods=["post"], url_path="courier-rates")
+    def courier_rates(self, request: Request, pk: str | None = None) -> Response:
+        try:
+            quote = services.courier_rates(self.me, self.get_object(), _body(request))
+        except services.MarketplaceError as exc:
+            _raise(exc)
+        return Response(SellerCourierQuote(quote).data)
+
+    @extend_schema(request=SellerCourierBook, responses={200: SellerOrderSerializer})
+    @action(detail=True, methods=["post"], url_path="courier")
+    def courier(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(services.book_courier, _body(request))
+
+    @extend_schema(request=None, responses={200: SellerOrderSerializer})
+    @action(detail=True, methods=["post"], url_path="courier-cancel")
+    def courier_cancel(self, request: Request, pk: str | None = None) -> Response:
+        return self._do(services.cancel_courier)
+
+    @extend_schema(request=None, responses={200: SellerCourierLabelSerializer})
+    @action(detail=True, methods=["post"], url_path="courier-label")
+    def courier_label(self, request: Request, pk: str | None = None) -> Response:
+        try:
+            url = services.courier_label(self.me, self.get_object())
+        except services.MarketplaceError as exc:
+            _raise(exc)
+        return Response({"url": url})
 
     @extend_schema(responses={(200, "application/pdf"): OpenApiTypes.BINARY})
     @action(detail=True, methods=["get"])
@@ -712,6 +802,7 @@ class AdminSellerViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, _Gate
         "reject": "marketplace.seller.approve",
         "suspend": "marketplace.seller.edit",
         "reactivate": "marketplace.seller.edit",
+        "courier_pickup": "marketplace.seller.edit",
     }
 
     def get_queryset(self):  # type: ignore[no-untyped-def]
@@ -760,6 +851,12 @@ class AdminSellerViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, _Gate
     @action(detail=True, methods=["post"])
     def reactivate(self, request: Request, pk: str | None = None) -> Response:
         return self._do(services.set_seller_status, Seller.Status.APPROVED)
+
+    @extend_schema(request=CourierPickupWriteSerializer, responses={200: SellerAdminSerializer})
+    @action(detail=True, methods=["post"], url_path="courier-pickup")
+    def courier_pickup(self, request: Request, pk: str | None = None) -> Response:
+        """Phase 13: the seller's pickup location in the store's courier account."""
+        return self._do(services.set_courier_pickup, _body(request))
 
 
 class PendingProductSerializer(serializers.ModelSerializer):

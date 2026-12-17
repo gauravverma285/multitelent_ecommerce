@@ -195,11 +195,20 @@ export function OrderView({ number, guestKey }: { number: string; guestKey?: str
         <section className="grid gap-2">
           <h2 className="text-lg font-semibold">Shipments</h2>
           {o.shipments.map((s) => (
-            <p key={s.id} className="text-sm">
-              <strong>{s.number}</strong> · {s.status.replace(/_/g, " ")}{s.carrier ? ` · ${s.carrier}` : ""}
-              {s.tracking_number ? ` · ${s.tracking_number}` : ""}
-              {s.tracking_url ? <> · <a className="underline" href={s.tracking_url} target="_blank" rel="noopener noreferrer">Track</a></> : null}
-            </p>
+            <div key={s.id} className="grid gap-1 text-sm">
+              <p>
+                <strong>{s.number}</strong> · {s.status_label}{s.carrier ? ` · ${s.carrier}` : ""}
+                {s.tracking_number ? ` · ${s.tracking_number}` : ""}
+                {s.tracking_url ? <> · <a className="underline" href={s.tracking_url} target="_blank" rel="noopener noreferrer">Track</a></> : null}
+              </p>
+              {s.tracking.length ? (
+                <ol aria-label={`Courier updates for ${s.number}`} className="grid gap-1 border-l border-border pl-3 text-xs">
+                  {s.tracking.map((t, i) => (
+                    <li key={i}>{t.at ? <span className="text-muted-foreground">{date(t.at)} · </span> : null}{t.text}{t.location ? ` (${t.location})` : ""}</li>
+                  ))}
+                </ol>
+              ) : null}
+            </div>
           ))}
         </section>
       ) : null}
