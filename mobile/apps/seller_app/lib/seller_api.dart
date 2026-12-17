@@ -307,6 +307,239 @@ class SellerOrder {
   final List<Map<String, dynamic>> lines;
   final Map<String, dynamic> address;
   final Map<String, dynamic>? tracking;
+
+  /// Booked through a courier account (not entered by hand).
+  bool get isCourier => tracking?['is_courier'] == true;
+
+  /// The courier has not collected the parcel yet, so the booking can still be cancelled.
+  bool get awaitingPickup => isCourier && tracking?['status'] == 'pending_pickup';
+
+  /// The courier's scans, newest first.
+  List<Map<String, dynamic>> get trackingEvents => _list(tracking?['events']);
+}
+
+/// A courier account form field, described by the server's provider registry (shared with the
+/// store admin), so the app needs no change when a provider adds a field.
+class IntegrationField {
+  const IntegrationField({
+    required this.name,
+    required this.label,
+    required this.secret,
+    required this.required,
+    required this.help,
+    required this.kind,
+    required this.choices,
+    required this.maxLength,
+  });
+
+  factory IntegrationField.fromJson(Map<String, dynamic> j) => IntegrationField(
+    name: j['name'] as String,
+    label: j['label'] as String,
+    secret: j['secret'] as bool? ?? false,
+    required: j['required'] as bool? ?? false,
+    help: j['help'] as String? ?? '',
+    kind: j['kind'] as String? ?? 'text',
+    choices: [
+      for (final c in (j['choices'] as List?) ?? const [])
+        (value: '${(c as List)[0]}', label: '${c[1]}'),
+    ],
+    maxLength: j['max_length'] as int? ?? 500,
+  );
+
+  final String name;
+  final String label;
+  final bool secret;
+  final bool required;
+  final String help;
+
+  /// text, email, password, number, choice or bool
+  final String kind;
+  final List<({String value, String label})> choices;
+  final int maxLength;
+}
+
+class CourierProvider {
+  const CourierProvider({
+    required this.code,
+    required this.name,
+    required this.description,
+    required this.modes,
+    required this.credentials,
+    required this.settings,
+    required this.setupNotes,
+  });
+
+  factory CourierProvider.fromJson(Map<String, dynamic> j) => CourierProvider(
+    code: j['code'] as String,
+    name: j['name'] as String,
+    description: j['description'] as String? ?? '',
+    modes: [
+      for (final m in (j['modes'] as List?) ?? const ['live']) '$m',
+    ],
+    credentials: _list(j['credentials']).map(IntegrationField.fromJson).toList(),
+    settings: _list(j['settings']).map(IntegrationField.fromJson).toList(),
+    setupNotes: [for (final n in (j['setup_notes'] as List?) ?? const []) '$n'],
+  );
+
+  final String code;
+  final String name;
+  final String description;
+  final List<String> modes;
+  final List<IntegrationField> credentials;
+  final List<IntegrationField> settings;
+  final List<String> setupNotes;
+}
+
+/// One of the seller's own courier accounts. Saved secrets are never sent back: [secretsSet]
+/// says which ones are stored.
+class CourierAccount {
+  const CourierAccount({
+    required this.id,
+    required this.provider,
+    required this.providerName,
+    required this.label,
+    required this.mode,
+    required this.status,
+    required this.values,
+    required this.secretsSet,
+    required this.settings,
+    required this.lastCheckOk,
+    required this.lastCheckMessage,
+    required this.unreadable,
+  });
+
+  factory CourierAccount.fromJson(Map<String, dynamic> j) {
+    final creds = _list(j['credentials']);
+    return CourierAccount(
+      id: j['id'] as String,
+      provider: j['provider'] as String,
+      providerName: j['provider_name'] as String? ?? j['provider'] as String,
+      label: j['label'] as String? ?? '',
+      mode: j['mode'] as String? ?? 'live',
+      status: j['status'] as String? ?? 'draft',
+      values: {
+        for (final c in creds)
+          if (c['secret'] != true) c['name'] as String: c['value'] as String? ?? '',
+      },
+      secretsSet: {
+        for (final c in creds)
+          if (c['secret'] == true && c['set'] == true) c['name'] as String,
+      },
+      settings: ((j['settings'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', v)),
+      lastCheckOk: j['last_check_ok'] as bool?,
+      lastCheckMessage: j['last_check_message'] as String? ?? '',
+      unreadable: j['credentials_unreadable'] as bool? ?? false,
+    );
+  }
+
+  final String id;
+  final String provider;
+  final String providerName;
+  final String label;
+  final String mode;
+
+  /// draft, active, disabled or error
+  final String status;
+  final Map<String, String> values;
+  final Set<String> secretsSet;
+  final Map<String, dynamic> settings;
+  final bool? lastCheckOk;
+  final String lastCheckMessage;
+  final bool unreadable;
+
+  bool get isOn => status == 'active' || status == 'error';
+}
+
+/// A courier account the seller can book an order with ("store" is the store's own account).
+class CourierOption {
+  const CourierOption({
+    required this.account,
+    required this.label,
+    required this.provider,
+    required this.ready,
+    required this.note,
+  });
+
+  factory CourierOption.fromJson(Map<String, dynamic> j) => CourierOption(
+    account: j['account'] as String,
+    label: j['label'] as String,
+    provider: j['provider'] as String,
+    ready: j['ready'] as bool? ?? false,
+    note: j['note'] as String? ?? '',
+  );
+
+  final String account;
+  final String label;
+  final String provider;
+  final bool ready;
+  final String note;
+}
+
+class CourierRate {
+  const CourierRate({
+    required this.code,
+    required this.name,
+    required this.charge,
+    this.estimatedDays,
+    this.etd = '',
+  });
+
+  factory CourierRate.fromJson(Map<String, dynamic> j) => CourierRate(
+    code: j['code'] as String,
+    name: j['name'] as String,
+    charge: j['charge'] as String,
+    estimatedDays: j['estimated_days'] as int?,
+    etd: j['etd'] as String? ?? '',
+  );
+
+  final String code;
+  final String name;
+  final String charge;
+  final int? estimatedDays;
+  final String etd;
+
+  String get eta => estimatedDays != null
+      ? '$estimatedDays day${estimatedDays == 1 ? '' : 's'}'
+      : (etd.isNotEmpty ? etd : 'No estimate');
+}
+
+class CourierQuote {
+  const CourierQuote({required this.rates, required this.weightG, required this.codAmount});
+
+  factory CourierQuote.fromJson(Map<String, dynamic> j) => CourierQuote(
+    rates: _list(j['rates']).map(CourierRate.fromJson).toList(),
+    weightG: (_map(j['parcel'])['weight_g'] as int?) ?? 0,
+    codAmount: j['cod_amount'] as String? ?? '0.00',
+  );
+
+  final List<CourierRate> rates;
+  final int weightG;
+  final String codAmount;
+
+  bool get collects => (double.tryParse(codAmount) ?? 0) > 0;
+}
+
+/// The parcel part of a courier rates or booking request: empty sizes use the account's
+/// default box.
+Map<String, dynamic> parcelBody({
+  required String account,
+  String weightG = '',
+  String lengthCm = '',
+  String widthCm = '',
+  String heightCm = '',
+}) {
+  int? whole(String v) {
+    final n = int.tryParse(v.trim());
+    return n != null && n > 0 ? n : null;
+  }
+
+  return {
+    'account': account,
+    'weight_g': ?whole(weightG),
+    'length_cm': ?whole(lengthCm),
+    'width_cm': ?whole(widthCm),
+    'height_cm': ?whole(heightCm),
+  };
 }
 
 class Earnings {
@@ -468,6 +701,87 @@ class SellerApi {
         );
         return SellerOrder.fromJson(res.data!);
       });
+
+  // Courier accounts (the seller's own) -------------------------------------------------
+
+  Future<List<CourierProvider>> courierProviders() => _guard(() async {
+    final res = await _dio.get<List<dynamic>>(_p('/integrations/providers'));
+    return _list(res.data)
+        .where((p) => p['kind'] == 'courier')
+        .map(CourierProvider.fromJson)
+        .toList();
+  });
+
+  Future<List<CourierAccount>> courierAccounts() => _guard(() async {
+    final res = await _dio.get<List<dynamic>>(_p('/integrations/accounts'));
+    return _list(res.data)
+        .where((a) => a['kind'] == 'courier')
+        .map(CourierAccount.fromJson)
+        .toList();
+  });
+
+  /// Creates (no [id]) or updates an account. Empty secrets are left out, so saved ones stay.
+  Future<CourierAccount> saveCourierAccount({
+    String? id,
+    required String provider,
+    required String label,
+    required String mode,
+    required Map<String, String> credentials,
+    required Map<String, dynamic> settings,
+  }) => _guard(() async {
+    final body = {
+      if (id == null) 'provider': provider,
+      'label': label,
+      'mode': mode,
+      'credentials': {
+        for (final e in credentials.entries)
+          if (e.value.isNotEmpty) e.key: e.value,
+      },
+      'settings': settings,
+    };
+    final res = id == null
+        ? await _dio.post<Map<String, dynamic>>(_p('/integrations/accounts'), data: body)
+        : await _dio.patch<Map<String, dynamic>>(_p('/integrations/accounts/$id'), data: body);
+    return CourierAccount.fromJson(res.data!);
+  });
+
+  Future<CourierAccount> testCourierAccount(String id) => _guard(() async {
+    final res = await _dio.post<Map<String, dynamic>>(_p('/integrations/accounts/$id/test'));
+    return CourierAccount.fromJson(res.data!);
+  });
+
+  Future<CourierAccount> enableCourierAccount(String id, bool enabled) => _guard(() async {
+    final res = await _dio.patch<Map<String, dynamic>>(
+      _p('/integrations/accounts/$id'),
+      data: {'enabled': enabled},
+    );
+    return CourierAccount.fromJson(res.data!);
+  });
+
+  Future<void> deleteCourierAccount(String id) => _guard(() async {
+    await _dio.delete<void>(_p('/integrations/accounts/$id'));
+  });
+
+  // Booking a courier for an order -------------------------------------------------------
+
+  Future<List<CourierOption>> courierOptions() => _guard(() async {
+    final res = await _dio.get<List<dynamic>>(_p('/orders/courier-options'));
+    return _list(res.data).map(CourierOption.fromJson).toList();
+  });
+
+  Future<CourierQuote> courierRates(String orderId, Map<String, dynamic> parcel) =>
+      _guard(() async {
+        final res = await _dio.post<Map<String, dynamic>>(
+          _p('/orders/$orderId/courier-rates'),
+          data: parcel,
+        );
+        return CourierQuote.fromJson(res.data!);
+      });
+
+  Future<String> courierLabel(String orderId) => _guard(() async {
+    final res = await _dio.post<Map<String, dynamic>>(_p('/orders/$orderId/courier-label'));
+    return res.data!['url'] as String;
+  });
 
   Future<Earnings> earnings() => _guard(() async {
     return Earnings.fromJson((await _dio.get<Map<String, dynamic>>(_p('/earnings'))).data!);

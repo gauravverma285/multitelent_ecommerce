@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../seller_api.dart';
 import 'common.dart';
+import 'couriers_screen.dart';
+
+/// Opens a courier label (a PDF on the courier's site) outside the app, to print or share.
+final openLabelProvider = Provider<Future<bool> Function(String url)>(
+  (ref) =>
+      (url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+);
 
 final orderFilterProvider = NotifierProvider<OrderFilter, String?>(OrderFilter.new);
 
@@ -140,13 +148,94 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     if (reason != null) await _act('reject', {'reason': reason});
   }
 
+  /// With a courier account to book with, offer it first; entering tracking by hand stays.
   Future<void> _dispatch() async {
+    List<CourierOption> options = const [];
+    setState(() => _busy = true);
+    try {
+      options = await ref.read(sellerApiProvider).courierOptions();
+    } catch (_) {
+      // Couriers off or unreachable: dispatch by hand as before.
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (!mounted) return;
+    if (options.isNotEmpty) {
+      final how = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                key: const Key('dispatch-courier'),
+                leading: const Icon(Icons.local_shipping_outlined),
+                title: const Text('Book a courier'),
+                subtitle: const Text('Rates, pickup and label from your courier account'),
+                onTap: () => Navigator.pop(sheet, 'courier'),
+              ),
+              ListTile(
+                key: const Key('dispatch-manual'),
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Enter tracking by hand'),
+                onTap: () => Navigator.pop(sheet, 'manual'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (!mounted || how == null) return;
+      if (how == 'courier') {
+        final o = await showModalBottomSheet<SellerOrder>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => CourierBookSheet(order: _order!, options: options),
+        );
+        if (o != null && mounted) setState(() => _order = o);
+        return;
+      }
+    }
     final result = await showModalBottomSheet<Map<String, String>>(
       context: context,
       isScrollControlled: true,
       builder: (_) => const _DispatchSheet(),
     );
     if (result != null) await _act('dispatch', result);
+  }
+
+  Future<void> _cancelBooking() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancel the courier booking?'),
+        content: const Text('The order goes back to packed, and you can book again.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Cancel booking'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await _act('courier-cancel');
+  }
+
+  Future<void> _label() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final url = await ref.read(sellerApiProvider).courierLabel(widget.id);
+      final opened = await ref.read(openLabelProvider)(url);
+      if (!opened && mounted) showSnack(context, 'Could not open the label.');
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -212,14 +301,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     ),
                   ),
                 ),
-                if (o.tracking != null)
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.qr_code_2),
-                      title: Text('${o.tracking!['carrier']} ${o.tracking!['number']}'),
-                      subtitle: Text('Shipment ${label(o.tracking!['status'] as String)}'),
-                    ),
-                  ),
+                if (o.tracking != null) _trackingCard(o),
                 const SizedBox(height: 16),
                 if (o.status == 'pending') ...[
                   FilledButton(
@@ -247,6 +329,72 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               ],
             ),
     );
+  }
+
+  Widget _trackingCard(SellerOrder o) {
+    final t = o.tracking!;
+    final status = (t['status_label'] as String?) ?? label(t['status'] as String);
+    final cod = double.tryParse('${t['cod_amount'] ?? ''}') ?? 0;
+    final pickup = DateTime.tryParse('${t['pickup_scheduled_for'] ?? ''}');
+    return Card(
+      key: const Key('order-tracking'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.qr_code_2),
+            title: Text('${t['carrier']} ${t['number']}'),
+            subtitle: Text(
+              [
+                'Shipment ${status.toLowerCase()}',
+                if (o.isCourier)
+                  cod > 0 ? 'courier collects ${rupees('${t['cod_amount']}')}' : 'prepaid',
+                if (pickup != null) 'pickup ${_when(pickup)}',
+              ].join(' · '),
+            ),
+          ),
+          for (final e in o.trackingEvents.take(10))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(72, 0, 16, 6),
+              child: Text(
+                [
+                  if (DateTime.tryParse('${e['at'] ?? ''}') case final at?) _when(at),
+                  '${e['text']}${(e['location'] as String? ?? '').isEmpty ? '' : ' (${e['location']})'}',
+                ].join(' · '),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          if (o.isCourier)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  if (t['status'] != 'cancelled')
+                    TextButton.icon(
+                      key: const Key('order-courier-label'),
+                      icon: const Icon(Icons.print_outlined),
+                      label: const Text('Courier label'),
+                      onPressed: _busy ? null : _label,
+                    ),
+                  if (o.awaitingPickup)
+                    TextButton(
+                      key: const Key('order-courier-cancel'),
+                      onPressed: _busy ? null : _cancelBooking,
+                      child: const Text('Cancel booking'),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _when(DateTime at) {
+    final l = at.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(l.day)}/${two(l.month)} ${two(l.hour)}:${two(l.minute)}';
   }
 
   Widget _row(String k, String v, {bool bold = false}) => Padding(

@@ -470,6 +470,13 @@ def test_sellers_book_with_their_own_or_the_store_account(
     )
     assert ok.json()["courier_pickup_location"] == "Craft House"
 
+    # Rates for the seller's parcel only, from their pickup PIN, COD for their item.
+    shiprocket.sent.clear()
+    q = seller_call(client, "post", f"/orders/{so['id']}/courier-rates", st, {"account": "store"})
+    assert q.status_code == 200, q.json()
+    assert q.json()["cod_amount"] == "1000.00" and q.json()["rates"]
+    assert shiprocket.sent[-1]["query"]["pickup_postcode"] == "570001"
+
     shiprocket.sent.clear()
     r = seller_call(client, "post", f"/orders/{so['id']}/courier", st, {"account": "store"})
     assert r.status_code == 200, r.json()
@@ -483,6 +490,10 @@ def test_sellers_book_with_their_own_or_the_store_account(
     detail = call(client, "get", f"/orders/{order['id']}", staff).json()
     assert detail["status"] == "partially_fulfilled"
     assert detail["shipments"][0]["pickup_location"] == "Craft House"
+
+    # The seller app opens the courier's label.
+    label = seller_call(client, "post", f"/orders/{so['id']}/courier-label", st)
+    assert label.status_code == 200 and label.json()["url"].endswith(".pdf")
 
     # The seller cancels before pickup: their order is packed again.
     r = seller_call(client, "post", f"/orders/{so['id']}/courier-cancel", st)

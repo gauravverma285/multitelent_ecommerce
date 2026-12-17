@@ -252,10 +252,16 @@ class ShiprocketDriver(CourierDriver):
         return [r for r in rows if isinstance(r, dict)]
 
     def pickup_postcode(self, conn: Connection) -> str:
-        """PIN code of the account's pickup location (cached until the setting changes)."""
+        """PIN code of the account's pickup location (cached until the setting changes).
+
+        A marketplace seller booking with the store's account ships from the location the store
+        named for them, with the PIN code the store entered: that one is used as given."""
         name = str(conn.settings.get("pickup_location") or "").strip()
         if not name:
             raise CourierError("setup", "Set the Shiprocket pickup location first.", 422)
+        given = str(conn.settings.get("pickup_postcode") or "").strip()
+        if len(given) == 6 and given.isdigit():
+            return given
         cached = conn.cache("pickup")
         if isinstance(cached, dict) and cached.get("name") == name and cached.get("pin"):
             return str(cached["pin"])

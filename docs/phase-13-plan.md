@@ -638,6 +638,49 @@ responses. **Not yet verified with live keys**; no parcel has been booked with a
   - Shipment status and tracking events appear on the order.
 - **Tests:** widget tests with mocked repositories.
 
+**As built (2026-12-17):**
+
+Status: built against the seller API from steps 1 and 6 and covered by widget tests with a fake
+API. **Not yet verified with live courier keys or on a device.**
+
+- **Courier accounts.**
+  - The app bar has a truck icon, shown when the store has the Couriers module.
+  - It opens "Courier accounts": the seller's own accounts with their state, plus "Connect
+    Shiprocket" and "Connect Delhivery".
+  - The form is built from the server's provider registry, the same one the admin uses:
+    - fields are text, email, number, choice or switch;
+    - secrets are hidden and never shown back;
+    - setup notes are listed.
+  - Saving sends only what changed and never an empty secret, mirroring the admin form's logic.
+  - The account can be enabled only after "Test connection" passes. Disable and delete are
+    available.
+- **Dispatch.**
+  - When the seller has a courier option, "Dispatch" offers "Book a courier" or "Enter tracking by
+    hand" (today's flow). Without options it goes straight to the manual sheet, as before.
+  - The booking sheet:
+    1. choose the account (their own, or "Store account" when the store shares it);
+    2. optional weight and size;
+    3. "Get rates", then choose a rate;
+    4. choose whether to ask for a pickup;
+    5. "Book courier".
+  - The sheet shows "courier collects ₹…" for cash on delivery. When the store has not set the
+    seller's pickup location yet, the store account shows the store's note and cannot be used.
+- **On the order.**
+  - The shipment card shows the courier's status, the amount it collects, the pickup time and the
+    latest scans.
+  - "Courier label" opens the courier's PDF outside the app (`url_launcher`), to print or share.
+  - "Cancel booking" is shown while the parcel awaits pickup.
+- **Backend fix found here.** With the store's Shiprocket account, a seller's rates used to look
+  up the pickup PIN by location name in the store's Shiprocket account. That failed when the name
+  was not one of the store's own locations. The PIN the store entered for the seller is now used
+  as given. The backend seller test now also covers rates and the label.
+- **Tests.** `apps/seller_app/test/courier_test.dart` has 5 tests:
+  - connecting an account (required fields, save, test, enable);
+  - only changed fields sent;
+  - courier dispatch (rates, booking body, tracking card, label, cancel);
+  - the store account before its pickup is set;
+  - manual dispatch without accounts.
+
 ## 8. WhatsApp Cloud API (module `whatsapp`)
 
 - **Account credentials:**

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'screens/common.dart';
+import 'screens/couriers_screen.dart';
 import 'screens/earnings_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/orders_screen.dart';
@@ -164,6 +165,15 @@ class _SellerHomeState extends ConsumerState<SellerHome> {
             onPressed: () => Navigator.of(context)
                 .push(MaterialPageRoute<void>(builder: (_) => const NotificationSettingsScreen())),
           ),
+          if (ref.watch(storeBootstrapProvider).value?.hasModule('couriers') ?? false)
+            IconButton(
+              key: const Key('seller-couriers'),
+              tooltip: 'Courier accounts',
+              icon: const Icon(Icons.local_shipping_outlined),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const CourierAccountsScreen())),
+            ),
           IconButton(
             key: const Key('seller-policies'),
             tooltip: 'Store policies',
