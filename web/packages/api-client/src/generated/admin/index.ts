@@ -309,6 +309,73 @@ export interface AiStatus {
   used_today: number;
 }
 
+/**
+ * * `active` - Active
+ * * `expired` - Expired
+ * * `revoked` - Revoked
+ */
+export type ApiKeyStatusEnum = typeof ApiKeyStatusEnum[keyof typeof ApiKeyStatusEnum];
+
+
+export const ApiKeyStatusEnum = {
+  active: 'active',
+  expired: 'expired',
+  revoked: 'revoked',
+} as const;
+
+export interface ApiKey {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  status: ApiKeyStatusEnum;
+  created_by: string;
+  created_at: string;
+  /** @nullable */
+  last_used_at: string | null;
+  /** @nullable */
+  expires_at: string | null;
+  /** @nullable */
+  revoked_at: string | null;
+}
+
+export interface ApiKeyCreated {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  status: ApiKeyStatusEnum;
+  created_by: string;
+  created_at: string;
+  /** @nullable */
+  last_used_at: string | null;
+  /** @nullable */
+  expires_at: string | null;
+  /** @nullable */
+  revoked_at: string | null;
+  /** Shown only now. */
+  key: string;
+}
+
+export interface ApiKeyWriteRequest {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  /** @items.minLength 1 */
+  scopes: string[];
+  /** @nullable */
+  expires_in_days?: number | null;
+}
+
+export interface ApiScope {
+  scope: string;
+  description: string;
+  /** You hold the permission this scope needs. */
+  allowed: boolean;
+}
+
 export interface AppliedCoupon {
   /** Empty for an automatic promotion. */
   code: string;
@@ -5397,6 +5464,378 @@ export function useAnnouncementsList<TData = Awaited<ReturnType<typeof announcem
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getAnnouncementsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type apiKeysListResponse200 = {
+  data: ApiKey[]
+  status: 200
+}
+
+export type apiKeysListResponseSuccess = (apiKeysListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type apiKeysListResponse = (apiKeysListResponseSuccess)
+
+export const getApiKeysListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/api-keys`
+}
+
+export const apiKeysList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<apiKeysListResponse> => {
+
+  return apiFetch<apiKeysListResponse>(getApiKeysListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getApiKeysListQueryKey = () => {
+    return [
+    `/api/v1/admin/api-keys`
+    ] as const;
+    }
+
+
+export const getApiKeysListQueryOptions = <TData = Awaited<ReturnType<typeof apiKeysList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof apiKeysList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getApiKeysListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof apiKeysList>>> = ({ signal }) => apiKeysList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof apiKeysList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ApiKeysListQueryResult = NonNullable<Awaited<ReturnType<typeof apiKeysList>>>
+export type ApiKeysListQueryError = ErrorType<unknown>
+
+
+export function useApiKeysList<TData = Awaited<ReturnType<typeof apiKeysList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof apiKeysList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof apiKeysList>>,
+          TError,
+          Awaited<ReturnType<typeof apiKeysList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApiKeysList<TData = Awaited<ReturnType<typeof apiKeysList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof apiKeysList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof apiKeysList>>,
+          TError,
+          Awaited<ReturnType<typeof apiKeysList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApiKeysList<TData = Awaited<ReturnType<typeof apiKeysList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof apiKeysList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApiKeysList<TData = Awaited<ReturnType<typeof apiKeysList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof apiKeysList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getApiKeysListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type apiKeysCreateResponse201 = {
+  data: ApiKeyCreated
+  status: 201
+}
+
+export type apiKeysCreateResponseSuccess = (apiKeysCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type apiKeysCreateResponse = (apiKeysCreateResponseSuccess)
+
+export const getApiKeysCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/api-keys`
+}
+
+export const apiKeysCreate = async (apiKeyWriteRequest: ApiKeyWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<apiKeysCreateResponse> => {
+
+  return apiFetch<apiKeysCreateResponse>(getApiKeysCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(apiKeyWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getApiKeysCreateMutationKey = () => ['apiKeysCreate'] as const;
+
+export const getApiKeysCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof apiKeysCreate>>, TError,ApiKeysCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof apiKeysCreate>>, TError,ApiKeysCreateMutationVariables, TContext> => {
+
+const mutationKey = getApiKeysCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof apiKeysCreate>>, ApiKeysCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  apiKeysCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApiKeysCreateMutationResult = NonNullable<Awaited<ReturnType<typeof apiKeysCreate>>>
+    export type ApiKeysCreateMutationBody = ApiKeyWriteRequest
+    export type ApiKeysCreateMutationError = ErrorType<unknown>
+    export type ApiKeysCreateMutationVariables = {data: ApiKeyWriteRequest}
+
+    export const useApiKeysCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof apiKeysCreate>>, TError,ApiKeysCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof apiKeysCreate>>,
+        TError,
+        ApiKeysCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApiKeysCreateMutationOptions(options), queryClient);
+    }
+
+export type apiKeysRevokeCreateResponse200 = {
+  data: ApiKey
+  status: 200
+}
+
+export type apiKeysRevokeCreateResponseSuccess = (apiKeysRevokeCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type apiKeysRevokeCreateResponse = (apiKeysRevokeCreateResponseSuccess)
+
+export const getApiKeysRevokeCreateUrl = (keyId: string,) => {
+
+
+
+
+  return `/api/v1/admin/api-keys/${keyId}/revoke`
+}
+
+export const apiKeysRevokeCreate = async (keyId: string, options?: Parameters<typeof apiFetch>[1]): Promise<apiKeysRevokeCreateResponse> => {
+
+  return apiFetch<apiKeysRevokeCreateResponse>(getApiKeysRevokeCreateUrl(keyId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getApiKeysRevokeCreateMutationKey = () => ['apiKeysRevokeCreate'] as const;
+
+export const getApiKeysRevokeCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof apiKeysRevokeCreate>>, TError,ApiKeysRevokeCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof apiKeysRevokeCreate>>, TError,ApiKeysRevokeCreateMutationVariables, TContext> => {
+
+const mutationKey = getApiKeysRevokeCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof apiKeysRevokeCreate>>, ApiKeysRevokeCreateMutationVariables> = (props) => {
+          const {keyId} = props ?? {};
+
+          return  apiKeysRevokeCreate(keyId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApiKeysRevokeCreateMutationResult = NonNullable<Awaited<ReturnType<typeof apiKeysRevokeCreate>>>
+
+    export type ApiKeysRevokeCreateMutationError = ErrorType<unknown>
+    export type ApiKeysRevokeCreateMutationVariables = {keyId: string}
+
+    export const useApiKeysRevokeCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof apiKeysRevokeCreate>>, TError,ApiKeysRevokeCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof apiKeysRevokeCreate>>,
+        TError,
+        ApiKeysRevokeCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApiKeysRevokeCreateMutationOptions(options), queryClient);
+    }
+
+export type apiKeysScopesListResponse200 = {
+  data: ApiScope[]
+  status: 200
+}
+
+export type apiKeysScopesListResponseSuccess = (apiKeysScopesListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type apiKeysScopesListResponse = (apiKeysScopesListResponseSuccess)
+
+export const getApiKeysScopesListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/api-keys/scopes`
+}
+
+export const apiKeysScopesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<apiKeysScopesListResponse> => {
+
+  return apiFetch<apiKeysScopesListResponse>(getApiKeysScopesListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getApiKeysScopesListQueryKey = () => {
+    return [
+    `/api/v1/admin/api-keys/scopes`
+    ] as const;
+    }
+
+
+export const getApiKeysScopesListQueryOptions = <TData = Awaited<ReturnType<typeof apiKeysScopesList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof apiKeysScopesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getApiKeysScopesListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof apiKeysScopesList>>> = ({ signal }) => apiKeysScopesList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof apiKeysScopesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ApiKeysScopesListQueryResult = NonNullable<Awaited<ReturnType<typeof apiKeysScopesList>>>
+export type ApiKeysScopesListQueryError = ErrorType<unknown>
+
+
+export function useApiKeysScopesList<TData = Awaited<ReturnType<typeof apiKeysScopesList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof apiKeysScopesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof apiKeysScopesList>>,
+          TError,
+          Awaited<ReturnType<typeof apiKeysScopesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApiKeysScopesList<TData = Awaited<ReturnType<typeof apiKeysScopesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof apiKeysScopesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof apiKeysScopesList>>,
+          TError,
+          Awaited<ReturnType<typeof apiKeysScopesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApiKeysScopesList<TData = Awaited<ReturnType<typeof apiKeysScopesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof apiKeysScopesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useApiKeysScopesList<TData = Awaited<ReturnType<typeof apiKeysScopesList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof apiKeysScopesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getApiKeysScopesListQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

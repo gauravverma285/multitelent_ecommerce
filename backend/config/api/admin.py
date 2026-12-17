@@ -17,6 +17,7 @@ from apps.orders import api as orders
 from apps.policies import api as policies
 from apps.pos import api as pos
 from apps.promotions import api as promotions
+from apps.public_api import api as public_api
 from apps.rbac.api import (
     TenantPermissionCatalogViewSet,
     TenantRoleViewSet,
@@ -244,6 +245,13 @@ urlpatterns = [
         "api/v1/admin/webhooks/deliveries/<uuid:delivery_id>/resend",
         webhooks.WebhookDeliveryResendView.as_view(),
         name="webhook-delivery-resend",
+    ),
+    path("api/v1/admin/api-keys/scopes", public_api.ApiScopesView.as_view(), name="api-scopes"),
+    path("api/v1/admin/api-keys", public_api.ApiKeysView.as_view(), name="api-keys"),
+    path(
+        "api/v1/admin/api-keys/<uuid:key_id>/revoke",
+        public_api.ApiKeyRevokeView.as_view(),
+        name="api-key-revoke",
     ),
     path("api/v1/admin/pos/context", pos.PosContextView.as_view(), name="pos-context"),
     path("api/v1/admin/pos/lookup", pos.PosLookupView.as_view(), name="pos-lookup"),

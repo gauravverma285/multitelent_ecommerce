@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     "apps.pos",
     "apps.integrations",
     "apps.webhooks",
+    "apps.public_api",
     "apps.analytics",
     "apps.ai",
 ]
@@ -224,6 +225,7 @@ REST_FRAMEWORK = {
         "auth_password": env("THROTTLE_AUTH_PASSWORD", default="10/hour"),
         "guest_checkout": env("THROTTLE_GUEST_CHECKOUT", default="10/hour"),
         "guest_order": env("THROTTLE_GUEST_ORDER", default="120/hour"),
+        "public_api": env("THROTTLE_PUBLIC_API", default="120/min"),
     },
     "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
@@ -256,6 +258,13 @@ SPECTACULAR_SETTINGS = {
         "ReviewStatusEnum": "apps.orders.models.Review.Status",
         "CouponKindEnum": "apps.promotions.models.Coupon.Kind",
         "CouponAppliesToEnum": "apps.promotions.models.Coupon.AppliesTo",
+        "ApiKeyStatusEnum": [("active", "Active"), ("expired", "Expired"), ("revoked", "Revoked")],
+        "PublicOrderStatusEnum": [
+            ("processing", "Processing"),
+            ("packed", "Packed"),
+            ("out_for_delivery", "Out for delivery"),
+            ("delivered", "Delivered"),
+        ],
         "WebhookDeliveryStatusEnum": "apps.webhooks.models.WebhookDelivery.Status",
         "ShipmentUpdateStatusEnum": [
             ("out_for_delivery", "Out for delivery"),

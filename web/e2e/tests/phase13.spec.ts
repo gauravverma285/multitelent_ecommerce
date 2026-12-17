@@ -8,6 +8,11 @@
  * small receiver started by the test on 127.0.0.1; development allows local targets), copies the
  * signing secret shown once, sends a test event and creates a product. The receiver checks each
  * call's HMAC signature with the secret, and the delivery log shows both as delivered.
+ *
+ * Step 3: public API. The same store turns on the Public API module, creates a key with read
+ * scopes in Settings → API keys (shown once), and a separate HTTP client (not the browser) reads
+ * products on the store's domain with it. Writing without the scope is refused, the API docs
+ * page is served, and after revoking the key in the admin the same call is rejected.
  */
 import crypto from "node:crypto";
 import http from "node:http";
@@ -15,7 +20,7 @@ import type { AddressInfo } from "node:net";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { PASSWORD, PLATFORM_ADMIN, adminUrl, consoleUrl, latestLinkFor } from "./env";
+import { PASSWORD, PLATFORM_ADMIN, adminUrl, consoleUrl, latestLinkFor, storeUrl } from "./env";
 
 test.describe.configure({ mode: "serial" });
 
@@ -69,13 +74,13 @@ test("owner opens the integrations page", async ({ page }) => {
   await expect(page.getByText("Services appear here when their module is turned on in Modules.")).toBeVisible();
 });
 
-test("platform: a store on a plan with webhooks", async ({ page }) => {
+test("platform: a store on a plan with webhooks and the public API", async ({ page }) => {
   await page.goto(consoleUrl("/login"));
   await page.getByLabel("Email").fill(PLATFORM_ADMIN);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
-  await api(page, "POST", "/api/v1/platform/plans", { code: `hooks-plan-${run}`, name: `Hooks ${run}`, price_minor: 0, trial_days: 0, modules: ["webhooks"] });
+  await api(page, "POST", "/api/v1/platform/plans", { code: `hooks-plan-${run}`, name: `Hooks ${run}`, price_minor: 0, trial_days: 0, modules: ["webhooks", "public_api"] });
   await api(page, "POST", "/api/v1/platform/tenants", { slug, name: `Hooks ${run}`, owner_email: ownerEmail, plan_code: `hooks-plan-${run}` });
   const link = await latestLinkFor(ownerEmail);
   await page.goto(adminUrl(slug, `/reset-password${new URL(link).search}`));
@@ -142,5 +147,51 @@ test("owner sends signed webhooks to their own server", async ({ page }) => {
     await expect(page.getByText(`"name": "Hook Lamp ${run}"`)).toBeVisible();
   } finally {
     server.close();
+  }
+});
+
+test("owner creates a scoped API key and another system uses it", async ({ page, playwright }) => {
+  await signIn(page, slug, ownerEmail, OWNER_PASSWORD);
+  await page.getByRole("link", { name: "API keys" }).click();
+  await expect(page.getByText("The public API is off. Turn on the Public API module in Modules to create keys.")).toBeVisible();
+  await api(page, "PATCH", "/api/v1/admin/modules/public_api", { enabled: true });
+  await page.reload();
+
+  await expect(page.getByText("No API keys yet.")).toBeVisible();
+  await page.getByLabel("Name").fill("Warehouse sync");
+  await page.getByRole("checkbox", { name: /catalog:read/ }).check();
+  await page.getByRole("checkbox", { name: /orders:read/ }).check();
+  await page.getByLabel("Expires").selectOption({ label: "90 days" });
+  await page.getByRole("button", { name: "Create key" }).click();
+  const key = (await page.getByTestId("api-key-secret").textContent())?.trim() ?? "";
+  expect(key).toMatch(/^ck_[a-z0-9]{10}_/);
+  await page.getByRole("button", { name: "I have saved it" }).click();
+  const row = page.locator("tr", { hasText: "Warehouse sync" });
+  await expect(row.getByText("Catalog (read); Orders (read)")).toBeVisible();
+  await expect(row.getByText("Active")).toBeVisible();
+
+  // Another system: no browser cookies, only the key, on the store's own domain.
+  const other = await playwright.request.newContext();
+  try {
+    const headers = { Authorization: `Bearer ${key}` };
+    const products = await other.get(storeUrl(slug, "/api/public/v1/products"), { headers });
+    expect(products.status()).toBe(200);
+    const names = ((await products.json()) as { results: { name: string }[] }).results.map((p) => p.name);
+    expect(names).toContain(`Hook Lamp ${run}`);
+    const write = await other.post(storeUrl(slug, "/api/public/v1/products"), {
+      headers,
+      data: { name: "Nope", type: "simple", fulfilment: "physical", status: "draft", variants: [{ sku: `NOPE-${run}`, price: "1" }] },
+    });
+    expect(write.status()).toBe(403);
+    expect(((await write.json()) as { detail: string }).detail).toContain("catalog:write");
+    expect((await other.get(storeUrl(slug, "/api/public/v1/products"))).status()).toBe(401);
+    expect((await other.get(storeUrl(slug, "/api/public/docs"))).status()).toBe(200);
+
+    page.once("dialog", (d) => void d.accept());
+    await row.getByRole("button", { name: "Revoke" }).click();
+    await expect(row.getByText("Revoked")).toBeVisible();
+    expect((await other.get(storeUrl(slug, "/api/public/v1/products"), { headers })).status()).toBe(401);
+  } finally {
+    await other.dispose();
   }
 });

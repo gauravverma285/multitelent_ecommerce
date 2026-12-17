@@ -1,0 +1,2071 @@
+openapi: 3.0.3
+info:
+  title: Commerce Platform API
+  version: 1.0.0
+paths:
+  /api/public/v1/customers:
+    get:
+      operationId: api_public_v1_customers_list
+      description: Mixed in before an admin viewset.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - api
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPublicCustomerList'
+          description: ''
+  /api/public/v1/customers/{id}:
+    get:
+      operationId: api_public_v1_customers_retrieve
+      description: Mixed in before an admin viewset.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCustomer'
+          description: ''
+  /api/public/v1/orders:
+    get:
+      operationId: api_public_v1_orders_list
+      description: Mixed in before an admin viewset.
+      parameters:
+      - in: query
+        name: channel
+        schema:
+          type: string
+        description: online, pos or manual
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: payment_status
+        schema:
+          type: string
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - api
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrderSummaryList'
+          description: ''
+  /api/public/v1/orders/{id}:
+    get:
+      operationId: api_public_v1_orders_retrieve
+      description: Mixed in before an admin viewset.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/public/v1/orders/{id}/shipments:
+    post:
+      operationId: api_public_v1_orders_shipments_create
+      description: Mixed in before an admin viewset.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShipmentWriteRequest'
+      security:
+      - apiKey: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/public/v1/orders/{id}/shipments/{shipment_id}:
+    patch:
+      operationId: api_public_v1_orders_shipments_partial_update
+      description: Mixed in before an admin viewset.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: shipment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedShipmentStatusRequest'
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/public/v1/orders/{id}/status:
+    post:
+      operationId: api_public_v1_orders_status_create
+      description: Mixed in before an admin viewset.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicStatusRequest'
+        required: true
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+          description: ''
+  /api/public/v1/products:
+    get:
+      operationId: api_public_v1_products_list
+      description: Mixed in before an admin viewset.
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      - in: query
+        name: type
+        schema:
+          type: string
+      tags:
+      - api
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductListList'
+          description: ''
+    post:
+      operationId: api_public_v1_products_create
+      description: Mixed in before an admin viewset.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+        required: true
+      security:
+      - apiKey: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+  /api/public/v1/products/{id}:
+    get:
+      operationId: api_public_v1_products_retrieve
+      description: Mixed in before an admin viewset.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+    put:
+      operationId: api_public_v1_products_update
+      description: Mixed in before an admin viewset.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+        required: true
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+  /api/public/v1/stock:
+    get:
+      operationId: api_public_v1_stock_list
+      description: Mixed in before an admin viewset.
+      parameters:
+      - in: query
+        name: location
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: low
+        schema:
+          type: boolean
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      tags:
+      - api
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStockRowList'
+          description: ''
+  /api/public/v1/stock/{id}:
+    get:
+      operationId: api_public_v1_stock_retrieve
+      description: Mixed in before an admin viewset.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - apiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockDetail'
+          description: ''
+  /api/public/v1/stock/adjust:
+    post:
+      operationId: api_public_v1_stock_adjust_create
+      description: Mixed in before an admin viewset.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockOperationRequest'
+        required: true
+      security:
+      - apiKey: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movement'
+          description: ''
+components:
+  schemas:
+    AdminOrderDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        channel:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        payment_method:
+          type: string
+        payment_status:
+          type: string
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        item_count:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+        customer_name:
+          type: string
+          readOnly: true
+        is_guest:
+          type: boolean
+          readOnly: true
+        payment_status_label:
+          type: string
+        exchange_for:
+          type: string
+          nullable: true
+          description: 'For a replacement order: the order whose items it replaces.'
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        coupon_code:
+          type: string
+        shipping_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        refunded_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cancelled_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        amount_due:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        installments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Installment'
+          readOnly: true
+        amount_to_pay:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+          readOnly: true
+          description: What the customer can pay now online (awaiting payment, or
+            a balance due).
+        phone:
+          type: string
+        shipping_address:
+          type: object
+          additionalProperties: {}
+        billing_address:
+          type: object
+          additionalProperties: {}
+        customer_note:
+          type: string
+        reservation_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        tax_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        shipping_tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        place_of_supply:
+          type: string
+        seller_gstin:
+          type: string
+        buyer_gstin:
+          type: string
+        invoice_number:
+          type: string
+        invoice_date:
+          type: string
+          format: date
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderLine'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderEvent'
+          readOnly: true
+        shipments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Shipment'
+        returns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Return'
+        downloads:
+          type: array
+          items:
+            $ref: '#/components/schemas/Download'
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+        can_return:
+          type: boolean
+          readOnly: true
+        seller_orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerSellerOrder'
+          readOnly: true
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentRecord'
+          readOnly: true
+      required:
+      - amount_due
+      - amount_to_pay
+      - billing_address
+      - buyer_gstin
+      - can_cancel
+      - can_return
+      - cancelled_total
+      - channel
+      - coupon_code
+      - created_at
+      - currency
+      - customer_name
+      - customer_note
+      - delivered_at
+      - discount_total
+      - downloads
+      - email
+      - events
+      - id
+      - installments
+      - invoice_date
+      - invoice_number
+      - is_guest
+      - item_count
+      - lines
+      - number
+      - paid_at
+      - payment_method
+      - payment_status
+      - payment_status_label
+      - payments
+      - phone
+      - place_of_supply
+      - refunded_total
+      - reservation_expires_at
+      - returns
+      - seller_gstin
+      - seller_orders
+      - shipments
+      - shipping_address
+      - shipping_discount
+      - shipping_gst_rate
+      - shipping_tax
+      - shipping_total
+      - status
+      - status_label
+      - subtotal
+      - tax_total
+      - total
+    Batch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          maxLength: 60
+        manufactured_on:
+          type: string
+          format: date
+          nullable: true
+        expires_on:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - id
+      - number
+    BlankEnum:
+      enum:
+      - ''
+    BundleItemOut:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        sku:
+          type: string
+        product_name:
+          type: string
+      required:
+      - product_name
+      - quantity
+      - sku
+      - variant
+    BundleItemWriteRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+      required:
+      - quantity
+      - variant
+    CartCustomization:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+      required:
+      - label
+      - value
+    CustomerSellerOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        seller_name:
+          type: string
+        seller_slug:
+          type: string
+        status:
+          type: string
+        can_review:
+          type: boolean
+      required:
+      - can_review
+      - id
+      - number
+      - seller_name
+      - seller_slug
+      - status
+    CustomizationField:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        label:
+          type: string
+        kind:
+          $ref: '#/components/schemas/CustomizationKindEnum'
+        is_required:
+          type: boolean
+        max_length:
+          type: integer
+      required:
+      - id
+      - is_required
+      - kind
+      - label
+      - max_length
+    CustomizationFieldWriteRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+        kind:
+          $ref: '#/components/schemas/CustomizationKindEnum'
+        is_required:
+          type: boolean
+        max_length:
+          type: integer
+      required:
+      - label
+    CustomizationKindEnum:
+      enum:
+      - text
+      - textarea
+      type: string
+      description: |-
+        * `text` - Single line
+        * `textarea` - Multiple lines
+    Download:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        size:
+          type: integer
+      required:
+      - id
+      - name
+      - size
+    ExchangeItem:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        product:
+          type: string
+        label:
+          type: string
+        sku:
+          type: string
+      required:
+      - label
+      - product
+      - quantity
+      - sku
+      - variant
+    FulfilmentEnum:
+      enum:
+      - physical
+      - digital
+      - service
+      type: string
+      description: |-
+        * `physical` - Physical
+        * `digital` - Digital
+        * `service` - Service
+    Installment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/InstallmentKindEnum'
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        status:
+          $ref: '#/components/schemas/InstallmentStatusEnum'
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - amount
+      - id
+      - kind
+      - paid_at
+      - status
+    InstallmentKindEnum:
+      enum:
+      - deposit
+      - balance
+      type: string
+      description: |-
+        * `deposit` - deposit
+        * `balance` - balance
+    InstallmentStatusEnum:
+      enum:
+      - due
+      - paid
+      - cancelled
+      type: string
+      description: |-
+        * `due` - due
+        * `paid` - paid
+        * `cancelled` - cancelled
+    Level:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+        location_name:
+          type: string
+        batch:
+          allOf:
+          - $ref: '#/components/schemas/Batch'
+          nullable: true
+        on_hand:
+          type: integer
+        reserved:
+          type: integer
+        available:
+          type: integer
+        damaged:
+          type: integer
+      required:
+      - available
+      - batch
+      - damaged
+      - location
+      - location_name
+      - on_hand
+      - reserved
+    MediaWriteRequest:
+      type: object
+      properties:
+        asset:
+          type: string
+          format: uuid
+        alt:
+          type: string
+      required:
+      - asset
+    Movement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/MovementKindEnum'
+        variant:
+          allOf:
+          - $ref: '#/components/schemas/VariantRef'
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+        location_name:
+          type: string
+        batch:
+          type: string
+          format: uuid
+          nullable: true
+        batch_number:
+          type: string
+        on_hand_change:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        reserved_change:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        damaged_change:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        on_hand_after:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+        reason:
+          type: string
+          maxLength: 30
+        note:
+          type: string
+          maxLength: 300
+        reference:
+          type: string
+          maxLength: 60
+        created_by_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - created_at
+      - id
+      - kind
+      - location
+      - location_name
+      - on_hand_after
+      - variant
+    MovementKindEnum:
+      enum:
+      - receipt
+      - adjustment
+      - count
+      - damage
+      - write_off
+      - transfer_out
+      - transfer_in
+      - reserve
+      - release
+      - sale
+      - return
+      type: string
+      description: |-
+        * `receipt` - Goods received
+        * `adjustment` - Adjustment
+        * `count` - Stock count
+        * `damage` - Marked damaged
+        * `write_off` - Damaged written off
+        * `transfer_out` - Transfer out
+        * `transfer_in` - Transfer in
+        * `reserve` - Reserved
+        * `release` - Reservation released
+        * `sale` - Sold
+        * `return` - Returned
+    OrderEvent:
+      type: object
+      properties:
+        created_at:
+          type: string
+          format: date-time
+        kind:
+          type: string
+        message:
+          type: string
+        is_internal:
+          type: boolean
+        to_status:
+          type: string
+      required:
+      - created_at
+      - is_internal
+      - kind
+      - message
+      - to_status
+    OrderLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        variant_label:
+          type: string
+        sku:
+          type: string
+        product_slug:
+          type: string
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        quantity:
+          type: integer
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipped_quantity:
+          type: integer
+        returned_quantity:
+          type: integer
+        cancelled_quantity:
+          type: integer
+        customization:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartCustomization'
+        is_downloadable:
+          type: boolean
+        requires_shipping:
+          type: boolean
+        hsn_code:
+          type: string
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        taxable_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cgst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        sgst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        igst:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - cancelled_quantity
+      - cgst
+      - customization
+      - discount_amount
+      - gst_rate
+      - hsn_code
+      - id
+      - igst
+      - is_downloadable
+      - line_total
+      - product_name
+      - quantity
+      - requires_shipping
+      - returned_quantity
+      - sgst
+      - shipped_quantity
+      - sku
+      - taxable_value
+      - unit_price
+      - variant_label
+    OrderSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        channel:
+          type: string
+        status:
+          type: string
+        status_label:
+          type: string
+        payment_method:
+          type: string
+        payment_status:
+          type: string
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        item_count:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+        customer_name:
+          type: string
+          readOnly: true
+        is_guest:
+          type: boolean
+          readOnly: true
+      required:
+      - channel
+      - created_at
+      - currency
+      - customer_name
+      - email
+      - id
+      - is_guest
+      - item_count
+      - number
+      - payment_method
+      - payment_status
+      - status
+      - status_label
+      - total
+    PaginatedOrderSummaryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSummary'
+    PaginatedProductListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductList'
+    PaginatedPublicCustomerList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicCustomer'
+    PaginatedStockRowList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockRow'
+    PatchedShipmentStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ShipmentUpdateStatusEnum'
+    PaymentRecord:
+      type: object
+      properties:
+        method:
+          type: string
+        status:
+          type: string
+        amount:
+          type: string
+        refunded_amount:
+          type: string
+        provider_payment_id:
+          type: string
+        simulated:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - amount
+      - created_at
+      - method
+      - provider_payment_id
+      - refunded_amount
+      - simulated
+      - status
+    ProductDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 200
+          pattern: ^[-a-zA-Z0-9_]+$
+        type:
+          $ref: '#/components/schemas/ProductTypeEnum'
+        fulfilment:
+          $ref: '#/components/schemas/FulfilmentEnum'
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        brand:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 10000
+        primary_category:
+          type: string
+          format: uuid
+          nullable: true
+        categories:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        attributes: {}
+        variant_attributes: {}
+        is_downloadable:
+          type: boolean
+        is_subscription:
+          type: boolean
+        subscription_interval:
+          oneOf:
+          - $ref: '#/components/schemas/SubscriptionIntervalEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        subscription_interval_count:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        subscription_cycles:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        is_customizable:
+          type: boolean
+        is_made_to_order:
+          type: boolean
+        lead_time_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        deposit_percent:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        seo_title:
+          type: string
+          maxLength: 70
+        seo_description:
+          type: string
+          maxLength: 160
+        hsn_code:
+          type: string
+          maxLength: 8
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        price_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        price_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Variant'
+          readOnly: true
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductMedia'
+          readOnly: true
+        bundle_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleItemOut'
+          readOnly: true
+        customization_fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomizationField'
+          readOnly: true
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductFile'
+          readOnly: true
+      required:
+      - bundle_items
+      - categories
+      - created_at
+      - customization_fields
+      - files
+      - id
+      - media
+      - name
+      - slug
+      - updated_at
+      - variants
+    ProductFile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        content_type:
+          type: string
+          maxLength: 100
+        size:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - content_type
+      - created_at
+      - id
+      - name
+      - size
+    ProductList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 200
+          pattern: ^[-a-zA-Z0-9_]+$
+        type:
+          $ref: '#/components/schemas/ProductTypeEnum'
+        fulfilment:
+          $ref: '#/components/schemas/FulfilmentEnum'
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        brand:
+          type: string
+          maxLength: 100
+        price_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        price_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        primary_category:
+          type: string
+          format: uuid
+          nullable: true
+        primary_category_name:
+          type: string
+        image_url:
+          type: string
+          nullable: true
+          readOnly: true
+        variant_count:
+          type: integer
+          readOnly: true
+          default: 0
+        sku:
+          type: string
+          nullable: true
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - id
+      - image_url
+      - name
+      - sku
+      - slug
+      - updated_at
+      - variant_count
+    ProductMedia:
+      type: object
+      properties:
+        asset:
+          type: string
+          format: uuid
+        alt:
+          type: string
+          maxLength: 200
+        url:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - asset
+      - url
+    ProductStatusEnum:
+      enum:
+      - draft
+      - active
+      - archived
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `active` - Active
+        * `archived` - Archived
+    ProductTypeEnum:
+      enum:
+      - simple
+      - variable
+      - bundle
+      type: string
+      description: |-
+        * `simple` - Simple
+        * `variable` - Variable
+        * `bundle` - Bundle
+    ProductWriteRequest:
+      type: object
+      description: Full product document. Validation happens in ``services.save_product``.
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        type:
+          $ref: '#/components/schemas/ProductTypeEnum'
+        fulfilment:
+          $ref: '#/components/schemas/FulfilmentEnum'
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        brand:
+          type: string
+        description:
+          type: string
+        primary_category:
+          type: string
+          format: uuid
+          nullable: true
+        categories:
+          type: array
+          items:
+            type: string
+            format: uuid
+        attributes:
+          type: object
+          additionalProperties: {}
+        variant_attributes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        is_downloadable:
+          type: boolean
+        is_subscription:
+          type: boolean
+        subscription_interval:
+          type: string
+        subscription_interval_count:
+          type: integer
+          nullable: true
+        subscription_cycles:
+          type: integer
+          nullable: true
+        is_customizable:
+          type: boolean
+        is_made_to_order:
+          type: boolean
+        lead_time_days:
+          type: integer
+          nullable: true
+        deposit_percent:
+          type: integer
+          description: 0 = pay in full; up to 90% paid upfront online.
+        seo_title:
+          type: string
+        seo_description:
+          type: string
+        hsn_code:
+          type: string
+          maxLength: 20
+        gst_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariantWriteRequest'
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaWriteRequest'
+        bundle_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleItemWriteRequest'
+        customization_fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomizationFieldWriteRequest'
+      required:
+      - fulfilment
+      - name
+      - type
+      - variants
+    PublicCustomer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+        order_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - email
+      - first_name
+      - id
+      - last_name
+      - order_count
+      - phone
+      - status
+    PublicOrderStatusEnum:
+      enum:
+      - processing
+      - packed
+      - out_for_delivery
+      - delivered
+      type: string
+      description: |-
+        * `processing` - Processing
+        * `packed` - Packed
+        * `out_for_delivery` - Out for delivery
+        * `delivered` - Delivered
+    PublicStatusRequest:
+      type: object
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PublicOrderStatusEnum'
+          description: |-
+            Cancelling and refunding are not available through the API.
+
+            * `processing` - Processing
+            * `packed` - Packed
+            * `out_for_delivery` - Out for delivery
+            * `delivered` - Delivered
+        note:
+          type: string
+      required:
+      - status
+    ReorderRule:
+      type: object
+      properties:
+        location:
+          type: string
+          format: uuid
+        reorder_point:
+          type: integer
+        reorder_quantity:
+          type: integer
+      required:
+      - location
+      - reorder_point
+      - reorder_quantity
+    Return:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        status:
+          type: string
+        reason:
+          type: string
+        resolution:
+          type: string
+          description: refund or exchange
+        exchange_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExchangeItem'
+          readOnly: true
+        exchange_credit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        replacement_order:
+          type: string
+          nullable: true
+        customer_note:
+          type: string
+        staff_note:
+          type: string
+        refund_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnLine'
+        order_number:
+          type: string
+      required:
+      - created_at
+      - customer_note
+      - exchange_credit
+      - exchange_items
+      - id
+      - lines
+      - number
+      - order_number
+      - reason
+      - refund_amount
+      - resolution
+      - staff_note
+      - status
+    ReturnLine:
+      type: object
+      properties:
+        order_line:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        quantity:
+          type: integer
+      required:
+      - order_line
+      - product_name
+      - quantity
+    Shipment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        carrier:
+          type: string
+        tracking_number:
+          type: string
+        tracking_url:
+          type: string
+        status:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipmentLine'
+      required:
+      - carrier
+      - created_at
+      - delivered_at
+      - id
+      - lines
+      - number
+      - status
+      - tracking_number
+      - tracking_url
+    ShipmentLine:
+      type: object
+      properties:
+        order_line:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+      required:
+      - order_line
+      - quantity
+    ShipmentUpdateStatusEnum:
+      enum:
+      - out_for_delivery
+      - delivered
+      type: string
+      description: |-
+        * `out_for_delivery` - Out for delivery
+        * `delivered` - Delivered
+    ShipmentWriteRequest:
+      type: object
+      properties:
+        lines:
+          type: object
+          additionalProperties:
+            type: integer
+          description: '{order line id: quantity}; omit to ship everything left'
+        carrier:
+          type: string
+        tracking_number:
+          type: string
+        tracking_url:
+          type: string
+    StockDetail:
+      type: object
+      properties:
+        variant:
+          $ref: '#/components/schemas/VariantRef'
+        track_batches:
+          type: boolean
+        average_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Level'
+        reorder_rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReorderRule'
+        batches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Batch'
+        movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Movement'
+      required:
+      - average_cost
+      - batches
+      - levels
+      - movements
+      - reorder_rules
+      - track_batches
+      - variant
+    StockOperationRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        location:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+        quantity_change:
+          type: integer
+        reason:
+          type: string
+        note:
+          type: string
+        batch:
+          type: string
+          format: uuid
+          nullable: true
+        batch_number:
+          type: string
+        expires_on:
+          type: string
+          nullable: true
+        manufactured_on:
+          type: string
+          nullable: true
+      required:
+      - location
+      - variant
+    StockRow:
+      type: object
+      properties:
+        variant:
+          $ref: '#/components/schemas/VariantRef'
+        on_hand:
+          type: integer
+        reserved:
+          type: integer
+        available:
+          type: integer
+        damaged:
+          type: integer
+        average_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+        low:
+          type: boolean
+      required:
+      - available
+      - average_cost
+      - damaged
+      - low
+      - on_hand
+      - reserved
+      - value
+      - variant
+    SubscriptionIntervalEnum:
+      enum:
+      - day
+      - week
+      - month
+      - year
+      type: string
+      description: |-
+        * `day` - Day
+        * `week` - Week
+        * `month` - Month
+        * `year` - Year
+    Variant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          maxLength: 64
+        barcode:
+          type: string
+          maxLength: 64
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        compare_at_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        weight_grams:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        options: {}
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_default:
+          type: boolean
+        is_active:
+          type: boolean
+        track_inventory:
+          type: boolean
+        media:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - id
+      - media
+      - price
+      - sku
+    VariantRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        barcode:
+          type: string
+        label:
+          type: string
+        product_id:
+          type: string
+          format: uuid
+        track_inventory:
+          type: boolean
+      required:
+      - barcode
+      - id
+      - label
+      - product_id
+      - sku
+      - track_inventory
+    VariantWriteRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        sku:
+          type: string
+        barcode:
+          type: string
+        price:
+          type: string
+        compare_at_price:
+          type: string
+          nullable: true
+        cost:
+          type: string
+          nullable: true
+        weight_grams:
+          type: integer
+          nullable: true
+        options:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+        is_default:
+          type: boolean
+        is_active:
+          type: boolean
+        track_inventory:
+          type: boolean
+        media:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - price
+      - sku
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      bearerFormat: ck_...
+      description: 'Send `Authorization: Bearer <API key>`. Keys are created in the
+        store admin (Settings → API keys) and work only on that store''s own domain.
+        Each key has scopes, and acts with its creator''s permissions.'

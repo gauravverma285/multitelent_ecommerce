@@ -143,6 +143,75 @@ export const AnnouncementsListResponseItem = zod.object({
 export const AnnouncementsListResponse = zod.array(AnnouncementsListResponseItem)
 
 
+export const ApiKeysListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "prefix": zod.string(),
+  "scopes": zod.array(zod.string()),
+  "status": zod.enum(['active', 'expired', 'revoked']).describe('* `active` - Active\n* `expired` - Expired\n* `revoked` - Revoked'),
+  "created_by": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "last_used_at": zod.iso.datetime({"offset":true}).nullable(),
+  "expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "revoked_at": zod.iso.datetime({"offset":true}).nullable()
+})
+export const ApiKeysListResponse = zod.array(ApiKeysListResponseItem)
+
+
+export const apiKeysCreateBodyNameMin = 1;
+export const apiKeysCreateBodyNameMax = 80;
+
+export const apiKeysCreateBodyScopesItemMin = 1;
+
+
+
+export const ApiKeysCreateBody = zod.object({
+  "name": zod.string().min(apiKeysCreateBodyNameMin).max(apiKeysCreateBodyNameMax),
+  "scopes": zod.array(zod.string().min(apiKeysCreateBodyScopesItemMin)),
+  "expires_in_days": zod.int().nullish()
+})
+
+export const ApiKeysCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "prefix": zod.string(),
+  "scopes": zod.array(zod.string()),
+  "status": zod.enum(['active', 'expired', 'revoked']).describe('* `active` - Active\n* `expired` - Expired\n* `revoked` - Revoked'),
+  "created_by": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "last_used_at": zod.iso.datetime({"offset":true}).nullable(),
+  "expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "revoked_at": zod.iso.datetime({"offset":true}).nullable(),
+  "key": zod.string().describe('Shown only now.')
+})
+
+
+export const ApiKeysRevokeCreateParams = zod.object({
+  "key_id": zod.uuid()
+})
+
+export const ApiKeysRevokeCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "prefix": zod.string(),
+  "scopes": zod.array(zod.string()),
+  "status": zod.enum(['active', 'expired', 'revoked']).describe('* `active` - Active\n* `expired` - Expired\n* `revoked` - Revoked'),
+  "created_by": zod.string(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "last_used_at": zod.iso.datetime({"offset":true}).nullable(),
+  "expires_at": zod.iso.datetime({"offset":true}).nullable(),
+  "revoked_at": zod.iso.datetime({"offset":true}).nullable()
+})
+
+
+export const ApiKeysScopesListResponseItem = zod.object({
+  "scope": zod.string(),
+  "description": zod.string(),
+  "allowed": zod.boolean().describe('You hold the permission this scope needs.')
+})
+export const ApiKeysScopesListResponse = zod.array(ApiKeysScopesListResponseItem)
+
+
 /**
  * Only the current tenant's entries (tenant-scoped manager + RLS).
  */

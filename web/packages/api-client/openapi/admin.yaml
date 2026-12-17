@@ -135,6 +135,78 @@ paths:
                 items:
                   $ref: '#/components/schemas/TenantAnnouncement'
           description: ''
+  /api/v1/admin/api-keys:
+    get:
+      operationId: api_keys_list
+      tags:
+      - api-keys
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiKey'
+          description: ''
+    post:
+      operationId: api_keys_create
+      tags:
+      - api-keys
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiKeyWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyCreated'
+          description: ''
+  /api/v1/admin/api-keys/{key_id}/revoke:
+    post:
+      operationId: api_keys_revoke_create
+      parameters:
+      - in: path
+        name: key_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api-keys
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKey'
+          description: ''
+  /api/v1/admin/api-keys/scopes:
+    get:
+      operationId: api_keys_scopes_list
+      tags:
+      - api-keys
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiScope'
+          description: ''
   /api/v1/admin/audit-logs:
     get:
       operationId: audit_logs_list
@@ -6010,6 +6082,140 @@ components:
       - daily_limit
       - enabled
       - used_today
+    ApiKey:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/ApiKeyStatusEnum'
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - created_by
+      - expires_at
+      - id
+      - last_used_at
+      - name
+      - prefix
+      - revoked_at
+      - scopes
+      - status
+    ApiKeyCreated:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/ApiKeyStatusEnum'
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+        key:
+          type: string
+          description: Shown only now.
+      required:
+      - created_at
+      - created_by
+      - expires_at
+      - id
+      - key
+      - last_used_at
+      - name
+      - prefix
+      - revoked_at
+      - scopes
+      - status
+    ApiKeyStatusEnum:
+      enum:
+      - active
+      - expired
+      - revoked
+      type: string
+      description: |-
+        * `active` - Active
+        * `expired` - Expired
+        * `revoked` - Revoked
+    ApiKeyWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        scopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        expires_in_days:
+          type: integer
+          nullable: true
+      required:
+      - name
+      - scopes
+    ApiScope:
+      type: object
+      properties:
+        scope:
+          type: string
+        description:
+          type: string
+        allowed:
+          type: boolean
+          description: You hold the permission this scope needs.
+      required:
+      - allowed
+      - description
+      - scope
     AppliedCoupon:
       type: object
       properties:

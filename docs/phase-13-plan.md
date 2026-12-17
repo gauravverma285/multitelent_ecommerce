@@ -251,6 +251,36 @@ New app `apps/integrations`.
   - throttle;
   - the schema exports cleanly.
 
+**As built (2026-12-17):**
+
+- **App** `backend/apps/public_api/`: model `ApiKey`, services, `ApiKeyAuthentication`,
+  `HasScope`, a per-key throttle, the public views and the admin key management views. Module
+  `public_api` is off by default; every public and admin endpoint returns 404 while it is off.
+- **Changes from the plan:**
+  - **Served on the store's own domains**, not a shared API host. The key is looked up under the
+    host's tenant, so a key used on another store's domain gets 401 (the plan said 404; 401 is
+    what an unknown key gets, so a key never reveals that it exists elsewhere).
+  - **Key format** `ck_<10 characters>_<secret>`. There is no `live` part, because there are no
+    test keys. Lists show the `ck_<10>` prefix.
+  - **A key acts as the staff member who created it.** Each call needs the key's scope AND the
+    creator's current RBAC permission. A creator can only grant scopes they hold. If the creator
+    is disabled or leaves the store, the key stops working (401).
+  - **Orders:** status updates only to processing, packed, out for delivery and delivered.
+    Cancel, refund and payment changes are not in the API.
+  - **New permission** `customers.customer.view` (the customers scope needed one).
+  - **Docs** at `/api/public/docs` (schema at `/api/public/schema`) on a store domain while the
+    module is on. `web/packages/api-client/openapi/public.yaml` is exported with the others; no
+    TypeScript client is generated for it, since the API is for outside systems.
+  - Key expiry is optional, from 1 to 730 days. A store can have at most 20 active keys.
+  - The rate limit can be configured with `THROTTLE_PUBLIC_API` (default `120/min`).
+- **Admin:** Settings → API keys (`public_api.key.manage_settings`). It lists keys with scopes,
+  creator, last use, expiry and status; creates a key and shows it once with the API address and
+  docs link; and revokes keys.
+- **Tests:** `backend/tests/test_phase13_public_api.py` (5): module gate and key management;
+  authentication and every scope; orders, stock and customers; a key from another store, revoked,
+  expired and disabled-creator keys; and the throttle. The e2e test creates a key in the admin and
+  uses it from a separate HTTP client (403 without a scope, 401 after revoking).
+
 ## 4. Courier interface and Shiprocket driver (module `couriers`)
 
 - **`apps/integrations/couriers/base.py` interface:**

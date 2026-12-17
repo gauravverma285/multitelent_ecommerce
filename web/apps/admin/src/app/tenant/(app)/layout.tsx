@@ -22,6 +22,7 @@ const NAV: NavItem[] = [
   { href: "/settings/tax", label: "Tax (GST)", permission: "tax.settings.manage_settings" },
   { href: "/settings/integrations", label: "Integrations", permission: "integrations.account.manage_settings" },
   { href: "/settings/webhooks", label: "Webhooks", permission: "webhooks.endpoint.manage_settings" },
+  { href: "/settings/api-keys", label: "API keys", permission: "public_api.key.manage_settings" },
   { href: "/settings/policies", label: "Policies", permission: "policies.policy.view" },
   { href: "/support", label: "Support", permission: "support.ticket.view" },
   { href: "/audit", label: "Audit log", permission: "audit.log.view" },

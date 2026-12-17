@@ -2,7 +2,8 @@ from django.conf import settings
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-from config.api import admin, platform, seller, store
+from apps.public_api.api import PublicDocsView, PublicSchemaView
+from config.api import admin, platform, public, seller, store
 from core.api.health import healthz, readyz
 
 urlpatterns = [
@@ -12,6 +13,25 @@ urlpatterns = [
     path("", include((admin.urlpatterns, "admin"))),
     path("", include((store.urlpatterns, "store"))),
     path("", include((seller.urlpatterns, "seller"))),
+    path("", include((public.urlpatterns, "public"))),
+    # The public API's own documentation, on each store's domain (module public_api).
+    path(
+        "api/public/schema",
+        PublicSchemaView.as_view(
+            urlconf="config.api.public",
+            custom_settings={
+                "TITLE": "Store API",
+                "DESCRIPTION": (
+                    "Your store's public API. Call it on your store's own domain with "
+                    "`Authorization: Bearer <API key>`. Keys and their scopes are managed in the "
+                    "store admin under Settings → API keys. Limit: 120 requests per minute per key."
+                ),
+                "SERVERS": [],
+            },
+        ),
+        name="public-schema",
+    ),
+    path("api/public/docs", PublicDocsView.as_view(url_name="public-schema"), name="public-docs"),
 ]
 
 if settings.API_DOCS_ENABLED:

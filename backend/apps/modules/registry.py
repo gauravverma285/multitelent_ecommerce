@@ -71,6 +71,12 @@ MODULES: tuple[ModuleDef, ...] = (
         "calls with retries and a delivery log).",
     ),
     ModuleDef(
+        "public_api",
+        "Public API",
+        "Let your own systems read and update products, stock, orders and customers with API "
+        "keys you create and limit (scopes). Refunds and payments are not available through it.",
+    ),
+    ModuleDef(
         "ai",
         "AI assistant",
         "Draft product descriptions and SEO text from your product details. Staff review every "
