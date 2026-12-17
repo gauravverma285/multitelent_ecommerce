@@ -10343,3 +10343,211 @@ export const TeamsDestroyParams = zod.object({
 })
 
 export const TeamsDestroyResponse = zod.void()
+
+
+export const WebhooksDeliveriesListQueryParams = zod.object({
+  "endpoint": zod.string().optional(),
+  "event": zod.string().optional().describe('Event type.'),
+  "status": zod.enum(['gave_up', 'pending', 'succeeded']).optional()
+})
+
+export const WebhooksDeliveriesListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "endpoint": zod.uuid(),
+  "endpoint_url": zod.string(),
+  "event_id": zod.uuid(),
+  "event_type": zod.string(),
+  "status": zod.enum(['pending', 'succeeded', 'gave_up']).describe('* `pending` - Pending\n* `succeeded` - Delivered\n* `gave_up` - Gave up'),
+  "attempts": zod.int(),
+  "next_attempt_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_attempt_at": zod.iso.datetime({"offset":true}).nullable(),
+  "response_status": zod.int().nullable(),
+  "error": zod.string(),
+  "duration_ms": zod.int(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+export const WebhooksDeliveriesListResponse = zod.array(WebhooksDeliveriesListResponseItem)
+
+
+export const WebhooksDeliveriesRetrieveParams = zod.object({
+  "delivery_id": zod.uuid()
+})
+
+export const WebhooksDeliveriesRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "endpoint": zod.uuid(),
+  "endpoint_url": zod.string(),
+  "event_id": zod.uuid(),
+  "event_type": zod.string(),
+  "status": zod.enum(['pending', 'succeeded', 'gave_up']).describe('* `pending` - Pending\n* `succeeded` - Delivered\n* `gave_up` - Gave up'),
+  "attempts": zod.int(),
+  "next_attempt_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_attempt_at": zod.iso.datetime({"offset":true}).nullable(),
+  "response_status": zod.int().nullable(),
+  "error": zod.string(),
+  "duration_ms": zod.int(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "response_excerpt": zod.string(),
+  "payload": zod.record(zod.string(), zod.unknown())
+})
+
+
+export const WebhooksDeliveriesResendCreateParams = zod.object({
+  "delivery_id": zod.uuid()
+})
+
+export const WebhooksDeliveriesResendCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "endpoint": zod.uuid(),
+  "endpoint_url": zod.string(),
+  "event_id": zod.uuid(),
+  "event_type": zod.string(),
+  "status": zod.enum(['pending', 'succeeded', 'gave_up']).describe('* `pending` - Pending\n* `succeeded` - Delivered\n* `gave_up` - Gave up'),
+  "attempts": zod.int(),
+  "next_attempt_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_attempt_at": zod.iso.datetime({"offset":true}).nullable(),
+  "response_status": zod.int().nullable(),
+  "error": zod.string(),
+  "duration_ms": zod.int(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const WebhooksEndpointsListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "url": zod.string(),
+  "description": zod.string(),
+  "events": zod.array(zod.string()),
+  "is_active": zod.boolean(),
+  "consecutive_failures": zod.int(),
+  "disabled_reason": zod.string(),
+  "disabled_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+export const WebhooksEndpointsListResponse = zod.array(WebhooksEndpointsListResponseItem)
+
+
+export const webhooksEndpointsCreateBodyUrlMin = 1;
+export const webhooksEndpointsCreateBodyUrlMax = 500;
+
+export const webhooksEndpointsCreateBodyDescriptionMax = 200;
+
+export const webhooksEndpointsCreateBodyEventsItemMin = 1;
+
+
+
+export const WebhooksEndpointsCreateBody = zod.object({
+  "url": zod.string().min(webhooksEndpointsCreateBodyUrlMin).max(webhooksEndpointsCreateBodyUrlMax).optional(),
+  "description": zod.string().max(webhooksEndpointsCreateBodyDescriptionMax).optional(),
+  "events": zod.array(zod.string().min(webhooksEndpointsCreateBodyEventsItemMin)).optional(),
+  "is_active": zod.boolean().optional()
+})
+
+export const WebhooksEndpointsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "url": zod.string(),
+  "description": zod.string(),
+  "events": zod.array(zod.string()),
+  "is_active": zod.boolean(),
+  "consecutive_failures": zod.int(),
+  "disabled_reason": zod.string(),
+  "disabled_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "secret": zod.string().describe('Shown only now. Use it to check signatures.')
+})
+
+
+export const WebhooksEndpointsRetrieveParams = zod.object({
+  "endpoint_id": zod.uuid()
+})
+
+export const WebhooksEndpointsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "url": zod.string(),
+  "description": zod.string(),
+  "events": zod.array(zod.string()),
+  "is_active": zod.boolean(),
+  "consecutive_failures": zod.int(),
+  "disabled_reason": zod.string(),
+  "disabled_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const WebhooksEndpointsPartialUpdateParams = zod.object({
+  "endpoint_id": zod.uuid()
+})
+
+export const webhooksEndpointsPartialUpdateBodyUrlMin = 1;
+export const webhooksEndpointsPartialUpdateBodyUrlMax = 500;
+
+export const webhooksEndpointsPartialUpdateBodyDescriptionMax = 200;
+
+export const webhooksEndpointsPartialUpdateBodyEventsItemMin = 1;
+
+
+
+export const WebhooksEndpointsPartialUpdateBody = zod.object({
+  "url": zod.string().min(webhooksEndpointsPartialUpdateBodyUrlMin).max(webhooksEndpointsPartialUpdateBodyUrlMax).optional(),
+  "description": zod.string().max(webhooksEndpointsPartialUpdateBodyDescriptionMax).optional(),
+  "events": zod.array(zod.string().min(webhooksEndpointsPartialUpdateBodyEventsItemMin)).optional(),
+  "is_active": zod.boolean().optional()
+})
+
+export const WebhooksEndpointsPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "url": zod.string(),
+  "description": zod.string(),
+  "events": zod.array(zod.string()),
+  "is_active": zod.boolean(),
+  "consecutive_failures": zod.int(),
+  "disabled_reason": zod.string(),
+  "disabled_at": zod.iso.datetime({"offset":true}).nullable(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const WebhooksEndpointsDestroyParams = zod.object({
+  "endpoint_id": zod.uuid()
+})
+
+export const WebhooksEndpointsDestroyResponse = zod.void()
+
+
+export const WebhooksEndpointsRotateSecretCreateParams = zod.object({
+  "endpoint_id": zod.uuid()
+})
+
+export const WebhooksEndpointsRotateSecretCreateResponse = zod.object({
+  "secret": zod.string()
+})
+
+
+export const WebhooksEndpointsTestCreateParams = zod.object({
+  "endpoint_id": zod.uuid()
+})
+
+export const WebhooksEndpointsTestCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "endpoint": zod.uuid(),
+  "endpoint_url": zod.string(),
+  "event_id": zod.uuid(),
+  "event_type": zod.string(),
+  "status": zod.enum(['pending', 'succeeded', 'gave_up']).describe('* `pending` - Pending\n* `succeeded` - Delivered\n* `gave_up` - Gave up'),
+  "attempts": zod.int(),
+  "next_attempt_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_attempt_at": zod.iso.datetime({"offset":true}).nullable(),
+  "response_status": zod.int().nullable(),
+  "error": zod.string(),
+  "duration_ms": zod.int(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "response_excerpt": zod.string(),
+  "payload": zod.record(zod.string(), zod.unknown())
+})
+
+
+export const WebhooksEventsListResponseItem = zod.object({
+  "type": zod.string(),
+  "description": zod.string()
+})
+export const WebhooksEventsListResponse = zod.array(WebhooksEventsListResponseItem)

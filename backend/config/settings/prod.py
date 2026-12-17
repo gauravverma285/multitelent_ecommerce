@@ -38,6 +38,11 @@ if not PAYMENT_ENCRYPTION_KEY:  # noqa: F405
     from django.core.exceptions import ImproperlyConfigured
 
     raise ImproperlyConfigured("PAYMENT_ENCRYPTION_KEY is required in production.")
+if WEBHOOKS_ALLOW_PRIVATE_TARGETS:  # noqa: F405
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("WEBHOOKS_ALLOW_PRIVATE_TARGETS must be off in production.")
+
 if PAYMENTS_SIMULATOR:  # noqa: F405
     from django.core.exceptions import ImproperlyConfigured
 

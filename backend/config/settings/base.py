@@ -86,6 +86,7 @@ INSTALLED_APPS = [
     "apps.promotions",
     "apps.pos",
     "apps.integrations",
+    "apps.webhooks",
     "apps.analytics",
     "apps.ai",
 ]
@@ -255,6 +256,7 @@ SPECTACULAR_SETTINGS = {
         "ReviewStatusEnum": "apps.orders.models.Review.Status",
         "CouponKindEnum": "apps.promotions.models.Coupon.Kind",
         "CouponAppliesToEnum": "apps.promotions.models.Coupon.AppliesTo",
+        "WebhookDeliveryStatusEnum": "apps.webhooks.models.WebhookDelivery.Status",
         "ShipmentUpdateStatusEnum": [
             ("out_for_delivery", "Out for delivery"),
             ("delivered", "Delivered"),
@@ -298,6 +300,14 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.platform_ops.tasks.ops_heartbeat",
         "schedule": 60.0,
     },
+    "send-due-webhooks": {
+        "task": "apps.webhooks.tasks.send_due_webhooks",
+        "schedule": 60.0,
+    },
+    "prune-webhook-events": {
+        "task": "apps.webhooks.tasks.prune_webhook_events",
+        "schedule": crontab(hour=3, minute=30),
+    },
     "prune-integration-calls": {
         "task": "apps.integrations.tasks.prune_integration_calls",
         "schedule": crontab(hour=3, minute=15),
@@ -328,6 +338,9 @@ EMAIL_ENCRYPTION_OLD_KEYS = env.list("EMAIL_ENCRYPTION_OLD_KEYS", default=[])
 FCM_CREDENTIALS_FILE = env("FCM_CREDENTIALS_FILE", default="")
 # Stores may only use public mail servers. Development can allow e.g. a local Mailpit.
 STORE_SMTP_ALLOW_PRIVATE_HOSTS = env.bool("STORE_SMTP_ALLOW_PRIVATE_HOSTS", default=False)
+# Outgoing webhooks may only call public HTTPS addresses. Development can allow private hosts and
+# plain HTTP for a local test receiver; production refuses it.
+WEBHOOKS_ALLOW_PRIVATE_TARGETS = env.bool("WEBHOOKS_ALLOW_PRIVATE_TARGETS", default=False)
 
 # ---------------------------------------------------------------------------
 # Object storage (S3 compatible). Tenant files are prefixed tenants/{tenant_id}/

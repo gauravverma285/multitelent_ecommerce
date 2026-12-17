@@ -31,3 +31,5 @@ if env.bool("USE_LOCAL_MEDIA", default=True):
 
 # Local development: online payments run through the simulator unless a store sets real keys.
 PAYMENTS_SIMULATOR = env.bool("PAYMENTS_SIMULATOR", default=True)
+# A local test receiver (http://127.0.0.1:...) may receive webhooks in development.
+WEBHOOKS_ALLOW_PRIVATE_TARGETS = env.bool("WEBHOOKS_ALLOW_PRIVATE_TARGETS", default=True)

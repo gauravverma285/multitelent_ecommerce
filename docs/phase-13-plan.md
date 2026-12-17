@@ -178,6 +178,39 @@ New app `apps/integrations`.
   - tenant isolation;
   - resend.
 
+**As built (2026-12-17):**
+
+- **App and permission:** new app `apps.webhooks`, module `webhooks` (off by default), permission
+  `webhooks.endpoint.manage_settings`.
+- **Outbox:** `WebhookEvent` and one `WebhookDelivery` per subscribed endpoint are written in the
+  business transaction, so a rolled-back change sends nothing. The first attempt is queued on
+  commit, and beat `send_due_webhooks` runs every minute for retries. A claimed delivery holds a
+  2-minute lease, so two workers never send it at once.
+- **Hooks:**
+  - The order timeline helper (`orders.services._event`) covers `order.created`, `order.paid`,
+    `order.delivered` and `order.cancelled`. `order.paid` fires on the payment event that
+    completes payment, or at creation for till sales, never on unrelated later events.
+  - `create_shipment` emits `order.shipped` and `_refund` emits `refund.created`.
+  - `save_product`, `duplicate_product` and `bulk_update` emit the product events.
+  - `inventory._apply` emits `stock.low` when total available stock crosses the store-wide
+    threshold downwards. Per-location reorder rules are not used for this event.
+- **Once-only events:** `order.*` and `refund.created` carry a key (`order.paid:<id>`). Pruning
+  after 30 days keeps keyed rows with an empty payload, so they never fire twice.
+- **Order of payment status:** `_settle_installment` now saves the payment status before writing
+  the timeline event, so a balance payment is seen as fully paid.
+- **SSRF guard:**
+  - HTTPS only.
+  - No IP literals, localhost or credentials in the URL.
+  - Every resolved address must be public, and the connection is pinned to the checked address
+    (TLS verifies the host name).
+  - No redirects; 10 s timeout.
+  - `WEBHOOKS_ALLOW_PRIVATE_TARGETS` (on in development, refused by production settings) allows
+    a local receiver for tests.
+- **Headers:** `X-Commerce-Event`, `X-Commerce-Event-Id` (stable across resends, used for
+  de-duplication), `X-Commerce-Delivery` and `X-Commerce-Signature`.
+- **Limits:** at most 10 endpoints per store. The delivery log lists the last 200 deliveries.
+  Product deletions send no event.
+
 ## 3. Public API (module `public_api`)
 
 - **Model `ApiKey`:**

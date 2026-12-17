@@ -103,8 +103,10 @@ def _event(
         created_by_id=actor.pk if actor else None,
     )
     from apps.notifications.push import on_order_event
+    from apps.webhooks.events import on_order_event as webhook_order_event
 
     on_order_event(order, event, push)
+    webhook_order_event(order, event)
 
 
 def checkout_settings() -> CheckoutSettings:
@@ -663,6 +665,13 @@ def _settle_installment(order: Order, payment: Payment, actor: User | None, how:
             payment.paid_at or timezone.now(),
         )
         inst.save(update_fields=["status", "payment", "paid_at", "updated_at"])
+    # The status is saved before the timeline event, so the event sees the order as it now is.
+    if order.installments.filter(status=OrderInstallment.Status.DUE).exists():
+        order.payment_status = Order.PaymentStatus.PARTIALLY_PAID
+    else:
+        order.payment_status, order.paid_at = Order.PaymentStatus.PAID, payment.paid_at
+    order.save(update_fields=["payment_status", "paid_at", "updated_at"])
+    if inst is not None:
         label = "Deposit" if inst.kind == OrderInstallment.Kind.DEPOSIT else "Balance"
         _event(
             order,
@@ -670,11 +679,6 @@ def _settle_installment(order: Order, payment: Payment, actor: User | None, how:
             f"{label} of {order.currency} {inst.amount} received ({how}).",
             actor=actor,
         )
-    if order.installments.filter(status=OrderInstallment.Status.DUE).exists():
-        order.payment_status = Order.PaymentStatus.PARTIALLY_PAID
-    else:
-        order.payment_status, order.paid_at = Order.PaymentStatus.PAID, payment.paid_at
-    order.save(update_fields=["payment_status", "paid_at", "updated_at"])
 
 
 @transaction.atomic
@@ -1614,6 +1618,9 @@ def create_shipment(actor: User, order: Order, data: dict[str, Any]) -> Shipment
     audit.record(
         "orders.shipment_created", actor=actor, target=order, changes={"shipment": shipment.number}
     )
+    from apps.webhooks.events import on_shipment
+
+    on_shipment(order, shipment)
     return shipment
 
 
@@ -1751,6 +1758,9 @@ def _refund(
             push="returns",
         )
     audit.record("orders.refund", actor=actor, target=order, changes={"amount": str(amount)})
+    from apps.webhooks.events import on_refund
+
+    on_refund(order, refund)
     return refund
 
 

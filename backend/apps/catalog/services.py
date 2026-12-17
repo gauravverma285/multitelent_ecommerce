@@ -1017,6 +1017,9 @@ def save_product(
         target=product,
         changes={"slug": product.slug, "status": product.status},
     )
+    from apps.webhooks.events import on_product
+
+    on_product(product, created=created)
     return product
 
 
@@ -1232,6 +1235,9 @@ def duplicate_product(actor: User, product: Product) -> Product:
     audit.record(
         "catalog.product_duplicated", actor=actor, target=copy, changes={"source": str(src.pk)}
     )
+    from apps.webhooks.events import on_product
+
+    on_product(copy, created=True)
     return copy
 
 
@@ -1293,6 +1299,9 @@ def bulk_update(actor: User, products: list[Product], action: str) -> int:
         audit.record(
             "catalog.product_status_changed", actor=actor, target=p, changes={"status": status}
         )
+        from apps.webhooks.events import on_product
+
+        on_product(p, created=False)
     return len(products)
 
 

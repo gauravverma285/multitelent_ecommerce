@@ -65,6 +65,12 @@ MODULES: tuple[ModuleDef, ...] = (
         "Stock is taken from the shop location.",
     ),
     ModuleDef(
+        "webhooks",
+        "Webhooks",
+        "Send order, refund, product and low-stock events to your own systems (signed HTTPS "
+        "calls with retries and a delivery log).",
+    ),
+    ModuleDef(
         "ai",
         "AI assistant",
         "Draft product descriptions and SEO text from your product details. Staff review every "

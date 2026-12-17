@@ -216,6 +216,10 @@ def _apply(
             level.save(update_fields=["on_hand", "reserved", "damaged", "updated_at"])
     except IntegrityError as exc:  # CHECK constraints: the last line of defence
         raise InventoryError("insufficient_stock", "Not enough stock.", 409) from exc
+    if on_hand - reserved < 0:
+        from apps.webhooks.events import on_stock_change
+
+        on_stock_change(level.variant_id, level.location_id, on_hand - reserved)
     return StockMovement.objects.create(
         variant_id=level.variant_id,
         location_id=level.location_id,

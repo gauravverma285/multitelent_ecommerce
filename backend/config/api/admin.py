@@ -26,6 +26,7 @@ from apps.rbac.api import (
 from apps.support.api.views import TenantTicketViewSet
 from apps.tax import api as tax
 from apps.tenancy.api import admin as store_admin
+from apps.webhooks import api as webhooks
 
 router = SimpleRouter(trailing_slash=False)
 router.register("support/tickets", TenantTicketViewSet, basename="ticket")
@@ -203,6 +204,46 @@ urlpatterns = [
         "api/v1/admin/integrations/accounts/<uuid:account_id>/calls",
         integrations.IntegrationAccountCallsView.as_view(),
         name="integration-account-calls",
+    ),
+    path(
+        "api/v1/admin/webhooks/events",
+        webhooks.WebhookEventTypesView.as_view(),
+        name="webhook-events",
+    ),
+    path(
+        "api/v1/admin/webhooks/endpoints",
+        webhooks.WebhookEndpointsView.as_view(),
+        name="webhook-endpoints",
+    ),
+    path(
+        "api/v1/admin/webhooks/endpoints/<uuid:endpoint_id>",
+        webhooks.WebhookEndpointView.as_view(),
+        name="webhook-endpoint",
+    ),
+    path(
+        "api/v1/admin/webhooks/endpoints/<uuid:endpoint_id>/rotate-secret",
+        webhooks.WebhookEndpointRotateView.as_view(),
+        name="webhook-endpoint-rotate",
+    ),
+    path(
+        "api/v1/admin/webhooks/endpoints/<uuid:endpoint_id>/test",
+        webhooks.WebhookEndpointTestView.as_view(),
+        name="webhook-endpoint-test",
+    ),
+    path(
+        "api/v1/admin/webhooks/deliveries",
+        webhooks.WebhookDeliveriesView.as_view(),
+        name="webhook-deliveries",
+    ),
+    path(
+        "api/v1/admin/webhooks/deliveries/<uuid:delivery_id>",
+        webhooks.WebhookDeliveryView.as_view(),
+        name="webhook-delivery",
+    ),
+    path(
+        "api/v1/admin/webhooks/deliveries/<uuid:delivery_id>/resend",
+        webhooks.WebhookDeliveryResendView.as_view(),
+        name="webhook-delivery-resend",
     ),
     path("api/v1/admin/pos/context", pos.PosContextView.as_view(), name="pos-context"),
     path("api/v1/admin/pos/lookup", pos.PosLookupView.as_view(), name="pos-lookup"),
