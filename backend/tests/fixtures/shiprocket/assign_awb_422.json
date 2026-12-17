@@ -1,0 +1,9 @@
+{
+ "message": "Required field missing",
+ "errors": {
+  "shipment_id": [
+   "The shipment id field is required."
+  ]
+ },
+ "status_code": 422
+}

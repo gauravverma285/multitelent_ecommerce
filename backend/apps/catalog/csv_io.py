@@ -53,6 +53,9 @@ BASE_COLUMNS = [
     "compare_at_price",
     "cost",
     "weight_grams",
+    "length_cm",
+    "width_cm",
+    "height_cm",
     "is_default",
     "is_active",
 ]
@@ -76,6 +79,9 @@ VARIANT_COLUMNS = {
     "compare_at_price",
     "cost",
     "weight_grams",
+    "length_cm",
+    "width_cm",
+    "height_cm",
     "is_default",
     "is_active",
 }
@@ -228,6 +234,9 @@ def export_rows() -> Iterator[list[Any]]:
                 "compare_at_price": _money(v.compare_at_price),
                 "cost": _money(v.cost),
                 "weight_grams": "" if v.weight_grams is None else str(v.weight_grams),
+                "length_cm": "" if v.length_cm is None else str(v.length_cm),
+                "width_cm": "" if v.width_cm is None else str(v.width_cm),
+                "height_cm": "" if v.height_cm is None else str(v.height_cm),
                 "is_default": "yes" if v.is_default else "no",
                 "is_active": "yes" if v.is_active else "no",
             }
@@ -372,6 +381,9 @@ def document(p: Product) -> dict[str, Any]:
                 "compare_at_price": _money(v.compare_at_price) or None,
                 "cost": _money(v.cost) or None,
                 "weight_grams": v.weight_grams,
+                "length_cm": v.length_cm,
+                "width_cm": v.width_cm,
+                "height_cm": v.height_cm,
                 "options": dict(v.options or {}),
                 "is_default": v.is_default,
                 "is_active": v.is_active,
@@ -658,6 +670,13 @@ class Importer:
                         v[col] = int(raw)
                     else:
                         err(r, col, "Weight in whole grams.")
+                elif col in ("length_cm", "width_cm", "height_cm"):
+                    if raw == "":
+                        v[col] = None
+                    elif raw.isdigit():
+                        v[col] = int(raw)
+                    else:
+                        err(r, col, "Size in whole centimetres.")
                 elif col in ("compare_at_price", "cost"):
                     v[col] = raw or None
                 elif col != "sku":

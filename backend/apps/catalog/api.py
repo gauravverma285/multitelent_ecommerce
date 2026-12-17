@@ -201,6 +201,9 @@ class VariantSerializer(serializers.ModelSerializer):
             "compare_at_price",
             "cost",
             "weight_grams",
+            "length_cm",
+            "width_cm",
+            "height_cm",
             "options",
             "position",
             "is_default",
@@ -346,6 +349,9 @@ class VariantWriteSerializer(serializers.Serializer):
     compare_at_price = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     cost = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     weight_grams = serializers.IntegerField(required=False, allow_null=True)
+    length_cm = serializers.IntegerField(required=False, allow_null=True)
+    width_cm = serializers.IntegerField(required=False, allow_null=True)
+    height_cm = serializers.IntegerField(required=False, allow_null=True)
     options = serializers.DictField(child=serializers.CharField(), required=False)
     is_default = serializers.BooleanField(required=False)
     is_active = serializers.BooleanField(required=False)

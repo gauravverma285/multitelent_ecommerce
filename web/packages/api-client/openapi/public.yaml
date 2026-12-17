@@ -1975,6 +1975,21 @@ components:
           maximum: 2147483647
           minimum: 0
           nullable: true
+        length_cm:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        width_cm:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        height_cm:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
         options: {}
         position:
           type: integer
@@ -2040,6 +2055,15 @@ components:
           type: string
           nullable: true
         weight_grams:
+          type: integer
+          nullable: true
+        length_cm:
+          type: integer
+          nullable: true
+        width_cm:
+          type: integer
+          nullable: true
+        height_cm:
           type: integer
           nullable: true
         options:

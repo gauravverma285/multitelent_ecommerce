@@ -84,6 +84,11 @@ urlpatterns = [
         integrations.SellerIntegrationAccountCallsView.as_view(),
         name="integration-account-calls",
     ),
+    path(
+        "api/v1/seller/integrations/accounts/<uuid:account_id>/rates",
+        integrations.SellerIntegrationAccountRatesView.as_view(),
+        name="integration-account-rates",
+    ),
     path("api/v1/seller/payouts", marketplace.SellerPayoutsView.as_view(), name="payouts"),
     path("api/v1/seller/", include(router.urls)),
 ]

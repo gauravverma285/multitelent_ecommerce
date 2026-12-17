@@ -1848,6 +1848,37 @@ paths:
                 items:
                   $ref: '#/components/schemas/IntegrationCall'
           description: ''
+  /api/v1/admin/integrations/accounts/{account_id}/rates:
+    post:
+      operationId: integrations_accounts_rates_create
+      description: Mixed into the admin and seller bases below, which say who owns
+        the accounts.
+      parameters:
+      - in: path
+        name: account_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourierRatesRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourierRate'
+          description: ''
   /api/v1/admin/integrations/accounts/{account_id}/test:
     post:
       operationId: integrations_accounts_test_create
@@ -7622,6 +7653,57 @@ components:
       required:
       - kind
       - name
+    CourierRate:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        cod_charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        estimated_days:
+          type: integer
+          nullable: true
+        etd:
+          type: string
+      required:
+      - charge
+      - cod_charge
+      - code
+      - estimated_days
+      - etd
+      - name
+    CourierRatesRequestRequest:
+      type: object
+      properties:
+        delivery_postcode:
+          type: string
+          minLength: 1
+        weight_g:
+          type: integer
+          nullable: true
+        length_cm:
+          type: integer
+          nullable: true
+        width_cm:
+          type: integer
+          nullable: true
+        height_cm:
+          type: integer
+          nullable: true
+        cod:
+          type: boolean
+        value:
+          type: string
+      required:
+      - delivery_postcode
     CustomerSellerOrder:
       type: object
       properties:
@@ -13877,6 +13959,21 @@ components:
           maximum: 2147483647
           minimum: 0
           nullable: true
+        length_cm:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        width_cm:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+        height_cm:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
         options: {}
         position:
           type: integer
@@ -13944,6 +14041,15 @@ components:
         weight_grams:
           type: integer
           nullable: true
+        length_cm:
+          type: integer
+          nullable: true
+        width_cm:
+          type: integer
+          nullable: true
+        height_cm:
+          type: integer
+          nullable: true
         options:
           type: object
           additionalProperties:
@@ -13982,6 +14088,15 @@ components:
           type: string
           nullable: true
         weight_grams:
+          type: integer
+          nullable: true
+        length_cm:
+          type: integer
+          nullable: true
+        width_cm:
+          type: integer
+          nullable: true
+        height_cm:
           type: integer
           nullable: true
         options:

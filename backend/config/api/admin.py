@@ -207,6 +207,11 @@ urlpatterns = [
         name="integration-account-calls",
     ),
     path(
+        "api/v1/admin/integrations/accounts/<uuid:account_id>/rates",
+        integrations.IntegrationAccountRatesView.as_view(),
+        name="integration-account-rates",
+    ),
+    path(
         "api/v1/admin/webhooks/events",
         webhooks.WebhookEventTypesView.as_view(),
         name="webhook-events",

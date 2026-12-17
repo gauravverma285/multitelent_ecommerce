@@ -620,6 +620,9 @@ class _Variant:
     compare_at_price: Decimal | None
     cost: Decimal | None
     weight_grams: int | None
+    length_cm: int | None
+    width_cm: int | None
+    height_cm: int | None
     options: dict[str, str]
     is_default: bool
     is_active: bool
@@ -726,6 +729,16 @@ def _clean_variants(
         elif not isinstance(weight, int) or not 0 <= weight <= 10_000_000:
             errors[f"{p}.weight_grams"] = "Weight in grams, up to 10,000 kg."
             weight = None
+        dims: dict[str, int | None] = {}
+        for dim in ("length_cm", "width_cm", "height_cm"):
+            size = v.get(dim)
+            if size in ("", None):
+                dims[dim] = None
+            elif not isinstance(size, int) or isinstance(size, bool) or not 1 <= size <= 1000:
+                errors[f"{p}.{dim}"] = "Whole centimetres, from 1 to 1000."
+                dims[dim] = None
+            else:
+                dims[dim] = size
         options = v.get("options") or {}
         clean_opts: dict[str, str] = {}
         if product_type == Product.Type.VARIABLE:
@@ -759,6 +772,9 @@ def _clean_variants(
                 compare_at_price=compare,
                 cost=cost,
                 weight_grams=weight,
+                length_cm=dims["length_cm"],
+                width_cm=dims["width_cm"],
+                height_cm=dims["height_cm"],
                 options=clean_opts,
                 is_default=bool(v.get("is_default")),
                 is_active=v.get("is_active", True) is not False,
@@ -1088,6 +1104,9 @@ def _write_variants(product: Product, variants: list[_Variant]) -> None:
                     compare_at_price=v.compare_at_price,
                     cost=v.cost,
                     weight_grams=v.weight_grams,
+                    length_cm=v.length_cm,
+                    width_cm=v.width_cm,
+                    height_cm=v.height_cm,
                     options=v.options,
                     position=pos,
                     is_default=v.is_default,
@@ -1193,6 +1212,9 @@ def duplicate_product(actor: User, product: Product) -> Product:
             compare_at_price=v.compare_at_price,
             cost=v.cost,
             weight_grams=v.weight_grams,
+            length_cm=v.length_cm,
+            width_cm=v.width_cm,
+            height_cm=v.height_cm,
             options=v.options,
             position=v.position,
             is_default=v.is_default,
@@ -1352,6 +1374,9 @@ def variant_matrix(
                 "compare_at_price": None,
                 "cost": None,
                 "weight_grams": None,
+                "length_cm": None,
+                "width_cm": None,
+                "height_cm": None,
                 "options": dict(zip(codes, combo, strict=True)),
                 "is_default": False,
                 "is_active": True,

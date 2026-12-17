@@ -308,6 +308,10 @@ class ProductVariant(TenantOwnedModel):
     compare_at_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     cost = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     weight_grams = models.PositiveIntegerField(null=True, blank=True)
+    # Packed size, for courier rates and bookings (Phase 13). Whole centimetres.
+    length_cm = models.PositiveSmallIntegerField(null=True, blank=True)
+    width_cm = models.PositiveSmallIntegerField(null=True, blank=True)
+    height_cm = models.PositiveSmallIntegerField(null=True, blank=True)
     options = models.JSONField(default=dict, blank=True)  # {variant attribute code: option value}
     position = models.PositiveIntegerField(default=0)
     is_default = models.BooleanField(default=False)

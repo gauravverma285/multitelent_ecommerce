@@ -1,7 +1,7 @@
 import type * as adminApi from "@platform/api-client/admin";
 import { describe, expect, it } from "vitest";
 
-import { errorMap, initialForm, secretHint, statusBadge, toPayload } from "./model";
+import { deliveryText, errorMap, initialForm, ratesPayload, secretHint, statusBadge, toPayload } from "./model";
 
 const field = (over: Partial<adminApi.IntegrationField>): adminApi.IntegrationField => ({
   name: "x",
@@ -99,5 +99,20 @@ describe("integration account form", () => {
     expect(secretHint(undefined, "password", "From the API user page")).toBe("From the API user page");
     expect(errorMap({ "credentials.email": ["This field is required."] })).toEqual({ "credentials.email": "This field is required." });
     expect(statusBadge("error")).toEqual({ label: "Needs attention", tone: "danger" });
+  });
+});
+
+describe("courier rates", () => {
+  it("builds the rate check body and delivery text", () => {
+    expect(ratesPayload({ delivery_postcode: " 560001 ", weight_g: "", cod: true, value: "999" })).toEqual({
+      delivery_postcode: "560001",
+      weight_g: null,
+      cod: true,
+      value: "999",
+    });
+    expect(ratesPayload({ delivery_postcode: "560001", weight_g: "750", cod: false, value: "" }).weight_g).toBe(750);
+    expect(deliveryText({ estimated_days: 4, etd: "Jul 01, 2024" })).toBe("4 days (by Jul 01, 2024)");
+    expect(deliveryText({ estimated_days: 1, etd: "" })).toBe("1 day");
+    expect(deliveryText({ estimated_days: null, etd: "" })).toBe("—");
   });
 });

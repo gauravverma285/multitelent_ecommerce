@@ -26,7 +26,19 @@ import { useState } from "react";
 
 import { formatDateTime } from "@/lib/format";
 
-import { errorMap, type FormState, initialForm, KIND_LABEL, secretHint, statusBadge, toPayload } from "./model";
+import {
+  deliveryText,
+  emptyRates,
+  errorMap,
+  type FormState,
+  initialForm,
+  KIND_LABEL,
+  ratesPayload,
+  type RatesForm,
+  secretHint,
+  statusBadge,
+  toPayload,
+} from "./model";
 
 const PROVIDERS = ["/api/v1/admin/integrations/providers"];
 const ACCOUNTS = ["/api/v1/admin/integrations/accounts"];
@@ -358,6 +370,8 @@ function AccountEditor({
           ) : null}
         </form>
 
+        {account && provider.kind === "courier" && account.last_check_ok ? <RatesCheck account={account} /> : null}
+
         {account ? (
           <div className="mt-6 grid gap-2">
             <Button type="button" variant="ghost" size="sm" className="justify-self-start" onClick={() => setShowCalls((s) => !s)}>
@@ -393,5 +407,61 @@ function AccountEditor({
         ) : null}
       </CardContent>
     </Card>
+  );
+}
+
+function RatesCheck({ account }: { account: adminApi.IntegrationAccount }) {
+  const [form, setForm] = useState<RatesForm>(emptyRates);
+  const rates = useMutation({
+    mutationFn: async () => (await adminApi.integrationsAccountsRatesCreate(account.id, ratesPayload(form))).data,
+  });
+  const errs = rates.error instanceof ApiError ? errorMap(rates.error.fields) : {};
+  return (
+    <section className="mt-6 grid gap-3 rounded-lg border border-border p-4" aria-labelledby="rates-title">
+      <div>
+        <h3 id="rates-title" className="text-sm font-medium">Check rates</h3>
+        <p className="text-xs text-muted-foreground">
+          Live courier rates from your pickup location. Checking is free and books nothing. Leave the weight empty to use the default parcel.
+        </p>
+      </div>
+      <form className="grid items-start gap-3 md:grid-cols-4" onSubmit={(e) => { e.preventDefault(); rates.mutate(); }}>
+        <FormField label="Deliver to PIN code" name="rates-pin" inputMode="numeric" value={form.delivery_postcode} error={errs.delivery_postcode} onChange={(e) => setForm((f) => ({ ...f, delivery_postcode: e.target.value }))} />
+        <FormField label="Weight (g)" name="rates-weight" inputMode="numeric" value={form.weight_g} error={errs.weight_g} onChange={(e) => setForm((f) => ({ ...f, weight_g: e.target.value }))} />
+        <FormField label="Parcel value (₹)" name="rates-value" inputMode="decimal" value={form.value} error={errs.value} onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))} />
+        <label className="flex items-center gap-2 self-center text-sm">
+          <input type="checkbox" checked={form.cod} onChange={(e) => setForm((f) => ({ ...f, cod: e.target.checked }))} /> Cash on delivery
+        </label>
+        <Button type="submit" variant="outline" className="justify-self-start" disabled={rates.isPending}>
+          {rates.isPending ? "Checking…" : "Check rates"}
+        </Button>
+      </form>
+      {rates.error && !Object.keys(errs).length ? <Alert variant="destructive">{errText(rates.error)}</Alert> : null}
+      {rates.data ? (
+        rates.data.length ? (
+          <Table>
+            <THead>
+              <tr>
+                <TH>Courier</TH>
+                <TH>Charge</TH>
+                <TH>COD charge</TH>
+                <TH>Delivery</TH>
+              </tr>
+            </THead>
+            <tbody>
+              {rates.data.map((r) => (
+                <tr key={r.code} className="border-t border-border">
+                  <TD>{r.name}</TD>
+                  <TD>₹{r.charge}</TD>
+                  <TD>₹{r.cod_charge}</TD>
+                  <TD>{deliveryText(r)}</TD>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : (
+          <p className="text-sm text-muted-foreground">No courier serves this PIN code for this parcel.</p>
+        )
+      ) : null}
+    </section>
   );
 }

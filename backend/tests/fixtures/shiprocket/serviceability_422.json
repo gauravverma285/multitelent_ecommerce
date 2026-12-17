@@ -1,0 +1,15 @@
+{
+ "message": "Required field missing",
+ "errors": {
+  "weight": [
+   "The weight field is required when order id is not present."
+  ],
+  "cod": [
+   "The cod field is required when order id is not present."
+  ],
+  "order_id": [
+   "The order id field is required when pickup postcode / delivery postcode / cod / weight is not present."
+  ]
+ },
+ "status_code": 422
+}

@@ -16,6 +16,9 @@ export interface VariantForm {
   compare_at_price: string;
   cost: string;
   weight_grams: string;
+  length_cm: string;
+  width_cm: string;
+  height_cm: string;
   options: Record<string, string>;
   is_default: boolean;
   is_active: boolean;
@@ -89,6 +92,9 @@ export function emptyVariant(over: Partial<VariantForm> = {}): VariantForm {
     compare_at_price: "",
     cost: "",
     weight_grams: "",
+    length_cm: "",
+    width_cm: "",
+    height_cm: "",
     options: {},
     is_default: false,
     is_active: true,
@@ -171,6 +177,9 @@ export function fromDetail(p: ProductDetail): ProductForm {
         compare_at_price: str(v.compare_at_price),
         cost: str(v.cost),
         weight_grams: str(v.weight_grams),
+        length_cm: str(v.length_cm),
+        width_cm: str(v.width_cm),
+        height_cm: str(v.height_cm),
         options: (v.options as Record<string, string>) ?? {},
         is_default: Boolean(v.is_default),
         is_active: v.is_active !== false,
@@ -228,6 +237,9 @@ export function toPayload(f: ProductForm): adminApi.ProductWriteRequest {
       compare_at_price: blankToNull(v.compare_at_price),
       cost: blankToNull(v.cost),
       weight_grams: intOrNull(v.weight_grams),
+      length_cm: intOrNull(v.length_cm),
+      width_cm: intOrNull(v.width_cm),
+      height_cm: intOrNull(v.height_cm),
       options: f.type === "variable" ? v.options : {},
       is_default: all.length === 1 ? true : v.is_default,
       is_active: v.is_active,

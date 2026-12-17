@@ -1,0 +1,15 @@
+{
+ "pickup_status": 1,
+ "response": {
+  "pickup_scheduled_date": "2021-12-10 12:39:54",
+  "pickup_token_number": "Reference No: 194_BIGFOOT 1966840_11122021",
+  "status": 3,
+  "others": "{\"tier_id\":5,\"etd_zone\":\"z_e\",\"etd_hours\":\"{\\\"assign_to_pick\\\":6.9000000000000004,\\\"pick_to_ship\\\":22.600000000000001,\\\"ship_to_deliver\\\":151.40000000000001,\\\"etd_zone\\\":\\\"z_e\\\",\\\"pick_to_ship_table\\\":\\\"dev_etd_pickup_to_ship\\\",\\\"ship_to_deliver_table\\\":\\\"dev_etd_ship_to_deliver\\\"}\",\"actual_etd\":\"2021-12-18 00:36:03\",\"routing_code\":\"S2\\/S-69\\/1B\\/016\",\"addition_in_etd\":[\"deduction_of_6_and_half_hours\"],\"shipment_metadata\":{\"type\":\"ship\",\"device\":\"WebKit\",\"platform\":\"desktop\",\"client_ip\":\"94.237.77.195\",\"created_at\":\"2021-12-10 12:36:03\",\"request_type\":\"web\"},\"templatized_pricing\":0,\"selected_courier_type\":\"Best in price\",\"recommended_courier_data\":{\"etd\":\"Dec 19, 2021\",\"price\":153,\"rating\":3.6,\"courier_id\":54},\"recommendation_advance_rule\":null,\"dynamic_weight\":\"1.00\"}",
+  "pickup_generated_date": {
+   "date": "2021-12-10 12:39:54.034695",
+   "timezone_type": 3,
+   "timezone": "Asia/Kolkata"
+  },
+  "data": "Pickup is confirmed by Xpressbees 1kg For AWB :- 143254213727423"
+ }
+}

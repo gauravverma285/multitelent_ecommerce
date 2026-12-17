@@ -140,6 +140,25 @@ class IntegrationCallSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField()
 
 
+class CourierRatesRequestSerializer(serializers.Serializer):
+    delivery_postcode = serializers.CharField()
+    weight_g = serializers.IntegerField(required=False, allow_null=True)
+    length_cm = serializers.IntegerField(required=False, allow_null=True)
+    width_cm = serializers.IntegerField(required=False, allow_null=True)
+    height_cm = serializers.IntegerField(required=False, allow_null=True)
+    cod = serializers.BooleanField(required=False)
+    value = serializers.CharField(required=False, allow_blank=True)
+
+
+class CourierRateSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+    charge = serializers.DecimalField(max_digits=12, decimal_places=2)
+    cod_charge = serializers.DecimalField(max_digits=12, decimal_places=2)
+    estimated_days = serializers.IntegerField(allow_null=True)
+    etd = serializers.CharField()
+
+
 def _out(account: IntegrationAccount) -> dict[str, Any]:
     return IntegrationAccountSerializer(services.public(account)).data
 
@@ -255,6 +274,21 @@ class _Test(_Lookup):
         return Response(_out(account))
 
 
+class _Rates(_Lookup):
+    @extend_schema(
+        request=CourierRatesRequestSerializer, responses={200: CourierRateSerializer(many=True)}
+    )
+    def post(self, request: Request, account_id: Any) -> Response:
+        from apps.integrations.couriers import services as couriers
+
+        account = self.account(request, account_id)
+        try:
+            rates = couriers.check_rates(account, _body(request))
+        except services.IntegrationError as exc:
+            _raise(exc)
+        return Response(CourierRateSerializer(rates, many=True).data)
+
+
 class _Calls(_Lookup):
     @extend_schema(responses={200: IntegrationCallSerializer(many=True)})
     def get(self, request: Request, account_id: Any) -> Response:
@@ -296,6 +330,10 @@ class IntegrationAccountCallsView(_Admin, _Calls):
     pass
 
 
+class IntegrationAccountRatesView(_Admin, _Rates):
+    pass
+
+
 # ---------------------------------------------------------------------------
 # Marketplace sellers
 # ---------------------------------------------------------------------------
@@ -328,4 +366,8 @@ class SellerIntegrationAccountTestView(_SellerOwned, _Test):
 
 
 class SellerIntegrationAccountCallsView(_SellerOwned, _Calls):
+    pass
+
+
+class SellerIntegrationAccountRatesView(_SellerOwned, _Rates):
     pass

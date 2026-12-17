@@ -1250,6 +1250,33 @@ export interface CouponWriteRequest {
   is_active?: boolean;
 }
 
+export interface CourierRate {
+  code: string;
+  name: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  charge: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  cod_charge: string;
+  /** @nullable */
+  estimated_days: number | null;
+  etd: string;
+}
+
+export interface CourierRatesRequestRequest {
+  /** @minLength 1 */
+  delivery_postcode: string;
+  /** @nullable */
+  weight_g?: number | null;
+  /** @nullable */
+  length_cm?: number | null;
+  /** @nullable */
+  width_cm?: number | null;
+  /** @nullable */
+  height_cm?: number | null;
+  cod?: boolean;
+  value?: string;
+}
+
 /**
  * * `text` - Single line
  * * `textarea` - Multiple lines
@@ -3543,6 +3570,24 @@ export interface Variant {
      * @nullable
      */
   weight_grams?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     * @nullable
+     */
+  length_cm?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     * @nullable
+     */
+  width_cm?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     * @nullable
+     */
+  height_cm?: number | null;
   options?: unknown;
   /**
      * @minimum 0
@@ -3674,6 +3719,12 @@ export interface VariantWriteRequest {
   cost?: string | null;
   /** @nullable */
   weight_grams?: number | null;
+  /** @nullable */
+  length_cm?: number | null;
+  /** @nullable */
+  width_cm?: number | null;
+  /** @nullable */
+  height_cm?: number | null;
   options?: VariantWriteRequestOptions;
   is_default?: boolean;
   is_active?: boolean;
@@ -4426,6 +4477,12 @@ export interface VariantWrite {
   cost?: string | null;
   /** @nullable */
   weight_grams?: number | null;
+  /** @nullable */
+  length_cm?: number | null;
+  /** @nullable */
+  width_cm?: number | null;
+  /** @nullable */
+  height_cm?: number | null;
   options?: VariantWriteOptions;
   is_default?: boolean;
   is_active?: boolean;
@@ -12731,6 +12788,91 @@ export function useIntegrationsAccountsCallsList<TData = Awaited<ReturnType<type
 
 
 
+
+export type integrationsAccountsRatesCreateResponse200 = {
+  data: CourierRate[]
+  status: 200
+}
+
+export type integrationsAccountsRatesCreateResponseSuccess = (integrationsAccountsRatesCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type integrationsAccountsRatesCreateResponse = (integrationsAccountsRatesCreateResponseSuccess)
+
+export const getIntegrationsAccountsRatesCreateUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/v1/admin/integrations/accounts/${accountId}/rates`
+}
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const integrationsAccountsRatesCreate = async (accountId: string,
+    courierRatesRequestRequest: CourierRatesRequestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<integrationsAccountsRatesCreateResponse> => {
+
+  return apiFetch<integrationsAccountsRatesCreateResponse>(getIntegrationsAccountsRatesCreateUrl(accountId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(courierRatesRequestRequest)
+  }
+);}
+
+
+
+
+
+export const getIntegrationsAccountsRatesCreateMutationKey = () => ['integrationsAccountsRatesCreate'] as const;
+
+export const getIntegrationsAccountsRatesCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsRatesCreate>>, TError,IntegrationsAccountsRatesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsRatesCreate>>, TError,IntegrationsAccountsRatesCreateMutationVariables, TContext> => {
+
+const mutationKey = getIntegrationsAccountsRatesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof integrationsAccountsRatesCreate>>, IntegrationsAccountsRatesCreateMutationVariables> = (props) => {
+          const {accountId,data} = props ?? {};
+
+          return  integrationsAccountsRatesCreate(accountId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IntegrationsAccountsRatesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof integrationsAccountsRatesCreate>>>
+    export type IntegrationsAccountsRatesCreateMutationBody = CourierRatesRequestRequest
+    export type IntegrationsAccountsRatesCreateMutationError = ErrorType<unknown>
+    export type IntegrationsAccountsRatesCreateMutationVariables = {accountId: string;data: CourierRatesRequestRequest}
+
+    /** Mixed into the admin and seller bases below, which say who owns the accounts. */
+export const useIntegrationsAccountsRatesCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof integrationsAccountsRatesCreate>>, TError,IntegrationsAccountsRatesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof integrationsAccountsRatesCreate>>,
+        TError,
+        IntegrationsAccountsRatesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIntegrationsAccountsRatesCreateMutationOptions(options), queryClient);
+    }
 
 export type integrationsAccountsTestCreateResponse200 = {
   data: IntegrationAccount

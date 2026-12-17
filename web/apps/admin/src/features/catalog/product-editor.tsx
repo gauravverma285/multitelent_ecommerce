@@ -375,6 +375,9 @@ function SingleVariant({ v, err, onChange, onPickImage }: { v: VariantForm; err:
       <FormField label="SKU" name="v-sku" value={v.sku} error={err("sku")} required onChange={(e) => onChange({ sku: e.target.value })} />
       <FormField label="Barcode" name="v-barcode" value={v.barcode} error={err("barcode")} onChange={(e) => onChange({ barcode: e.target.value })} />
       <FormField label="Weight (grams)" name="v-weight" inputMode="numeric" value={v.weight_grams} error={err("weight_grams")} onChange={(e) => onChange({ weight_grams: e.target.value })} />
+      <FormField label="Length (cm)" name="v-length" hint="Packed size, for courier rates" inputMode="numeric" value={v.length_cm} error={err("length_cm")} onChange={(e) => onChange({ length_cm: e.target.value })} />
+      <FormField label="Width (cm)" name="v-width" inputMode="numeric" value={v.width_cm} error={err("width_cm")} onChange={(e) => onChange({ width_cm: e.target.value })} />
+      <FormField label="Height (cm)" name="v-height" inputMode="numeric" value={v.height_cm} error={err("height_cm")} onChange={(e) => onChange({ height_cm: e.target.value })} />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={v.track_inventory} onChange={(e) => onChange({ track_inventory: e.target.checked })} /> Track inventory
       </label>
@@ -407,7 +410,7 @@ function VariantMatrix({ form, setForm, variantAttrs, errors }: {
     }).catch(() => null);
     if (!rows) return;
     const generated = (rows as unknown as Omit<VariantForm, "key" | "id">[]).map((r) =>
-      emptyVariant({ ...r, price: r.price ?? "", compare_at_price: "", cost: "", weight_grams: "", barcode: "" }),
+      emptyVariant({ ...r, price: r.price ?? "", compare_at_price: "", cost: "", weight_grams: "", length_cm: "", width_cm: "", height_cm: "", barcode: "" }),
     );
     setForm({ ...form, variants: mergeMatrix(form.variants, generated, form.variant_attributes) });
   };

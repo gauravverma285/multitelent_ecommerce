@@ -13,6 +13,11 @@
  * scopes in Settings → API keys (shown once), and a separate HTTP client (not the browser) reads
  * products on the store's domain with it. Writing without the scope is refused, the API docs
  * page is served, and after revoking the key in the admin the same call is rejected.
+ *
+ * Step 4: couriers. With the Couriers module on, Shiprocket is offered in Integrations with its
+ * setup notes. The owner saves an account (not tested: that would call Shiprocket with made-up
+ * keys), the password is never shown back, and "Check rates" stays hidden until a test passes.
+ * The product editor saves a packed size (cm) for courier rates.
  */
 import crypto from "node:crypto";
 import http from "node:http";
@@ -74,13 +79,13 @@ test("owner opens the integrations page", async ({ page }) => {
   await expect(page.getByText("Services appear here when their module is turned on in Modules.")).toBeVisible();
 });
 
-test("platform: a store on a plan with webhooks and the public API", async ({ page }) => {
+test("platform: a store on a plan with webhooks, the public API and couriers", async ({ page }) => {
   await page.goto(consoleUrl("/login"));
   await page.getByLabel("Email").fill(PLATFORM_ADMIN);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
-  await api(page, "POST", "/api/v1/platform/plans", { code: `hooks-plan-${run}`, name: `Hooks ${run}`, price_minor: 0, trial_days: 0, modules: ["webhooks", "public_api"] });
+  await api(page, "POST", "/api/v1/platform/plans", { code: `hooks-plan-${run}`, name: `Hooks ${run}`, price_minor: 0, trial_days: 0, modules: ["webhooks", "public_api", "couriers"] });
   await api(page, "POST", "/api/v1/platform/tenants", { slug, name: `Hooks ${run}`, owner_email: ownerEmail, plan_code: `hooks-plan-${run}` });
   const link = await latestLinkFor(ownerEmail);
   await page.goto(adminUrl(slug, `/reset-password${new URL(link).search}`));
@@ -194,4 +199,41 @@ test("owner creates a scoped API key and another system uses it", async ({ page,
   } finally {
     await other.dispose();
   }
+});
+
+test("owner connects Shiprocket and gives a product its packed size", async ({ page }) => {
+  await signIn(page, slug, ownerEmail, OWNER_PASSWORD);
+  await page.getByRole("link", { name: "Integrations" }).click();
+  await expect(page.getByRole("button", { name: "Connect Shiprocket" })).toHaveCount(0); // module off
+  await api(page, "PATCH", "/api/v1/admin/modules/couriers", { enabled: true });
+  await page.reload();
+  await page.getByRole("button", { name: "Connect Shiprocket" }).click();
+  await expect(page.getByText(/Shiprocket has no test mode/)).toBeVisible();
+  await page.getByLabel("API user email").fill(`api-user+${run}@example.com`);
+  await page.getByLabel("API user password").fill("Not-A-Real-Password-1");
+  await page.getByLabel("Pickup location").fill("Main warehouse");
+  await page.getByRole("button", { name: "Save account" }).click();
+  await expect(page.getByRole("button", { name: "Test connection" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enable" })).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Check rates" })).toHaveCount(0);
+  const accounts = (await api(page, "GET", "/api/v1/admin/integrations/accounts")) as {
+    provider: string; status: string; credentials: { name: string; set: boolean; value: string }[];
+  }[];
+  const sr = accounts.find((a) => a.provider === "shiprocket")!;
+  expect(sr.status).toBe("draft");
+  expect(sr.credentials.find((c) => c.name === "password")).toMatchObject({ set: true, value: "" });
+  expect(JSON.stringify(accounts)).not.toContain("Not-A-Real-Password-1");
+
+  const list = (await api(page, "GET", "/api/v1/admin/catalog/products?q=Hook")) as { results: { id: string }[] };
+  await page.goto(adminUrl(slug, `/catalog/products/${list.results[0]!.id}`));
+  await page.getByLabel("Weight (grams)").fill("700");
+  await page.getByLabel("Length (cm)").fill("30");
+  await page.getByLabel("Width (cm)").fill("20");
+  await page.getByLabel("Height (cm)").fill("12");
+  await page.getByRole("button", { name: "Save product" }).click();
+  await expect(page.getByText("Product saved.")).toBeVisible();
+  const saved = (await api(page, "GET", `/api/v1/admin/catalog/products/${list.results[0]!.id}`)) as {
+    variants: { weight_grams: number; length_cm: number; width_cm: number; height_cm: number }[];
+  };
+  expect(saved.variants[0]).toMatchObject({ weight_grams: 700, length_cm: 30, width_cm: 20, height_cm: 12 });
 });

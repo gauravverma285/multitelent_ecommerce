@@ -100,3 +100,24 @@ export function secretHint(account: adminApi.IntegrationAccount | undefined, nam
   if (saved?.set) return `Saved${saved.hint ? ` (${saved.hint})` : ""}. Leave empty to keep it.`;
   return help;
 }
+
+export type RatesForm = { delivery_postcode: string; weight_g: string; cod: boolean; value: string };
+
+export const emptyRates: RatesForm = { delivery_postcode: "", weight_g: "", cod: false, value: "" };
+
+/** Body for "Check rates": empty weight uses the account's default parcel. */
+export function ratesPayload(f: RatesForm): adminApi.CourierRatesRequestRequest {
+  const weight = f.weight_g.trim();
+  return {
+    delivery_postcode: f.delivery_postcode.trim(),
+    weight_g: weight === "" ? null : Number(weight),
+    cod: f.cod,
+    value: f.value.trim(),
+  };
+}
+
+export function deliveryText(rate: Pick<adminApi.CourierRate, "estimated_days" | "etd">): string {
+  if (rate.estimated_days == null) return rate.etd || "—";
+  const days = `${rate.estimated_days} day${rate.estimated_days === 1 ? "" : "s"}`;
+  return rate.etd ? `${days} (by ${rate.etd})` : days;
+}

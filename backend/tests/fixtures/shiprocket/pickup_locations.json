@@ -1,0 +1,47 @@
+{
+ "data": {
+  "shipping_address": [
+   {
+    "id": 4984500,
+    "pickup_location": "Casa Moderna",
+    "address_type": null,
+    "address": "1900 GF, Sector 45",
+    "address_2": "near Park 1",
+    "updated_address": false,
+    "old_address": "",
+    "old_address2": "",
+    "tag": "",
+    "tag_value": "",
+    "instruction": "",
+    "city": "Gurgaon",
+    "state": "Haryana",
+    "country": "India",
+    "pin_code": "122003",
+    "email": "abcxyz@gmail.com",
+    "is_first_mile_pickup": 0,
+    "phone": "9667667496",
+    "name": "CASA MODERNA",
+    "company_id": 1138022,
+    "gstin": null,
+    "vendor_name": null,
+    "status": 2,
+    "phone_verified": 1,
+    "lat": "28.44786453607",
+    "long": "77.074250297017",
+    "open_time": null,
+    "close_time": null,
+    "warehouse_code": null,
+    "alternate_phone": "",
+    "rto_address_id": 4984500,
+    "lat_long_status": 1,
+    "new": 1,
+    "associated_rto_address": null,
+    "is_primary_location": 1
+   }
+  ],
+  "allow_more": "true",
+  "is_blackbox_seller": false,
+  "company_name": "CASA MODERNA",
+  "recent_addresses": []
+ }
+}

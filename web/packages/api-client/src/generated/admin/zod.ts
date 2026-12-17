@@ -1816,6 +1816,9 @@ export const CatalogProductsCreateBody = zod.object({
   "compare_at_price": zod.string().nullish(),
   "cost": zod.string().nullish(),
   "weight_grams": zod.int().nullish(),
+  "length_cm": zod.int().nullish(),
+  "width_cm": zod.int().nullish(),
+  "height_cm": zod.int().nullish(),
   "options": zod.record(zod.string(), zod.string().min(catalogProductsCreateBodyVariantsItemOptionsMinOne)).optional(),
   "is_default": zod.boolean().optional(),
   "is_active": zod.boolean().optional(),
@@ -1879,6 +1882,15 @@ export const catalogProductsCreateResponseVariantsItemCostRegExp = new RegExp('^
 export const catalogProductsCreateResponseVariantsItemWeightGramsMin = 0;
 export const catalogProductsCreateResponseVariantsItemWeightGramsMax = 2147483647;
 
+export const catalogProductsCreateResponseVariantsItemLengthCmMin = 0;
+export const catalogProductsCreateResponseVariantsItemLengthCmMax = 32767;
+
+export const catalogProductsCreateResponseVariantsItemWidthCmMin = 0;
+export const catalogProductsCreateResponseVariantsItemWidthCmMax = 32767;
+
+export const catalogProductsCreateResponseVariantsItemHeightCmMin = 0;
+export const catalogProductsCreateResponseVariantsItemHeightCmMax = 32767;
+
 export const catalogProductsCreateResponseVariantsItemPositionMin = 0;
 export const catalogProductsCreateResponseVariantsItemPositionMax = 2147483647;
 
@@ -1932,6 +1944,9 @@ export const CatalogProductsCreateResponse = zod.object({
   "compare_at_price": zod.stringFormat('decimal', catalogProductsCreateResponseVariantsItemCompareAtPriceRegExp).nullish(),
   "cost": zod.stringFormat('decimal', catalogProductsCreateResponseVariantsItemCostRegExp).nullish(),
   "weight_grams": zod.int().min(catalogProductsCreateResponseVariantsItemWeightGramsMin).max(catalogProductsCreateResponseVariantsItemWeightGramsMax).nullish(),
+  "length_cm": zod.int().min(catalogProductsCreateResponseVariantsItemLengthCmMin).max(catalogProductsCreateResponseVariantsItemLengthCmMax).nullish(),
+  "width_cm": zod.int().min(catalogProductsCreateResponseVariantsItemWidthCmMin).max(catalogProductsCreateResponseVariantsItemWidthCmMax).nullish(),
+  "height_cm": zod.int().min(catalogProductsCreateResponseVariantsItemHeightCmMin).max(catalogProductsCreateResponseVariantsItemHeightCmMax).nullish(),
   "options": zod.unknown().optional(),
   "position": zod.int().min(catalogProductsCreateResponseVariantsItemPositionMin).max(catalogProductsCreateResponseVariantsItemPositionMax).optional(),
   "is_default": zod.boolean().optional(),
@@ -2012,6 +2027,15 @@ export const catalogProductsRetrieveResponseVariantsItemCostRegExp = new RegExp(
 export const catalogProductsRetrieveResponseVariantsItemWeightGramsMin = 0;
 export const catalogProductsRetrieveResponseVariantsItemWeightGramsMax = 2147483647;
 
+export const catalogProductsRetrieveResponseVariantsItemLengthCmMin = 0;
+export const catalogProductsRetrieveResponseVariantsItemLengthCmMax = 32767;
+
+export const catalogProductsRetrieveResponseVariantsItemWidthCmMin = 0;
+export const catalogProductsRetrieveResponseVariantsItemWidthCmMax = 32767;
+
+export const catalogProductsRetrieveResponseVariantsItemHeightCmMin = 0;
+export const catalogProductsRetrieveResponseVariantsItemHeightCmMax = 32767;
+
 export const catalogProductsRetrieveResponseVariantsItemPositionMin = 0;
 export const catalogProductsRetrieveResponseVariantsItemPositionMax = 2147483647;
 
@@ -2065,6 +2089,9 @@ export const CatalogProductsRetrieveResponse = zod.object({
   "compare_at_price": zod.stringFormat('decimal', catalogProductsRetrieveResponseVariantsItemCompareAtPriceRegExp).nullish(),
   "cost": zod.stringFormat('decimal', catalogProductsRetrieveResponseVariantsItemCostRegExp).nullish(),
   "weight_grams": zod.int().min(catalogProductsRetrieveResponseVariantsItemWeightGramsMin).max(catalogProductsRetrieveResponseVariantsItemWeightGramsMax).nullish(),
+  "length_cm": zod.int().min(catalogProductsRetrieveResponseVariantsItemLengthCmMin).max(catalogProductsRetrieveResponseVariantsItemLengthCmMax).nullish(),
+  "width_cm": zod.int().min(catalogProductsRetrieveResponseVariantsItemWidthCmMin).max(catalogProductsRetrieveResponseVariantsItemWidthCmMax).nullish(),
+  "height_cm": zod.int().min(catalogProductsRetrieveResponseVariantsItemHeightCmMin).max(catalogProductsRetrieveResponseVariantsItemHeightCmMax).nullish(),
   "options": zod.unknown().optional(),
   "position": zod.int().min(catalogProductsRetrieveResponseVariantsItemPositionMin).max(catalogProductsRetrieveResponseVariantsItemPositionMax).optional(),
   "is_default": zod.boolean().optional(),
@@ -2148,6 +2175,9 @@ export const CatalogProductsUpdateBody = zod.object({
   "compare_at_price": zod.string().nullish(),
   "cost": zod.string().nullish(),
   "weight_grams": zod.int().nullish(),
+  "length_cm": zod.int().nullish(),
+  "width_cm": zod.int().nullish(),
+  "height_cm": zod.int().nullish(),
   "options": zod.record(zod.string(), zod.string().min(catalogProductsUpdateBodyVariantsItemOptionsMinOne)).optional(),
   "is_default": zod.boolean().optional(),
   "is_active": zod.boolean().optional(),
@@ -2211,6 +2241,15 @@ export const catalogProductsUpdateResponseVariantsItemCostRegExp = new RegExp('^
 export const catalogProductsUpdateResponseVariantsItemWeightGramsMin = 0;
 export const catalogProductsUpdateResponseVariantsItemWeightGramsMax = 2147483647;
 
+export const catalogProductsUpdateResponseVariantsItemLengthCmMin = 0;
+export const catalogProductsUpdateResponseVariantsItemLengthCmMax = 32767;
+
+export const catalogProductsUpdateResponseVariantsItemWidthCmMin = 0;
+export const catalogProductsUpdateResponseVariantsItemWidthCmMax = 32767;
+
+export const catalogProductsUpdateResponseVariantsItemHeightCmMin = 0;
+export const catalogProductsUpdateResponseVariantsItemHeightCmMax = 32767;
+
 export const catalogProductsUpdateResponseVariantsItemPositionMin = 0;
 export const catalogProductsUpdateResponseVariantsItemPositionMax = 2147483647;
 
@@ -2264,6 +2303,9 @@ export const CatalogProductsUpdateResponse = zod.object({
   "compare_at_price": zod.stringFormat('decimal', catalogProductsUpdateResponseVariantsItemCompareAtPriceRegExp).nullish(),
   "cost": zod.stringFormat('decimal', catalogProductsUpdateResponseVariantsItemCostRegExp).nullish(),
   "weight_grams": zod.int().min(catalogProductsUpdateResponseVariantsItemWeightGramsMin).max(catalogProductsUpdateResponseVariantsItemWeightGramsMax).nullish(),
+  "length_cm": zod.int().min(catalogProductsUpdateResponseVariantsItemLengthCmMin).max(catalogProductsUpdateResponseVariantsItemLengthCmMax).nullish(),
+  "width_cm": zod.int().min(catalogProductsUpdateResponseVariantsItemWidthCmMin).max(catalogProductsUpdateResponseVariantsItemWidthCmMax).nullish(),
+  "height_cm": zod.int().min(catalogProductsUpdateResponseVariantsItemHeightCmMin).max(catalogProductsUpdateResponseVariantsItemHeightCmMax).nullish(),
   "options": zod.unknown().optional(),
   "position": zod.int().min(catalogProductsUpdateResponseVariantsItemPositionMin).max(catalogProductsUpdateResponseVariantsItemPositionMax).optional(),
   "is_default": zod.boolean().optional(),
@@ -2351,6 +2393,15 @@ export const catalogProductsDuplicateCreateResponseVariantsItemCostRegExp = new 
 export const catalogProductsDuplicateCreateResponseVariantsItemWeightGramsMin = 0;
 export const catalogProductsDuplicateCreateResponseVariantsItemWeightGramsMax = 2147483647;
 
+export const catalogProductsDuplicateCreateResponseVariantsItemLengthCmMin = 0;
+export const catalogProductsDuplicateCreateResponseVariantsItemLengthCmMax = 32767;
+
+export const catalogProductsDuplicateCreateResponseVariantsItemWidthCmMin = 0;
+export const catalogProductsDuplicateCreateResponseVariantsItemWidthCmMax = 32767;
+
+export const catalogProductsDuplicateCreateResponseVariantsItemHeightCmMin = 0;
+export const catalogProductsDuplicateCreateResponseVariantsItemHeightCmMax = 32767;
+
 export const catalogProductsDuplicateCreateResponseVariantsItemPositionMin = 0;
 export const catalogProductsDuplicateCreateResponseVariantsItemPositionMax = 2147483647;
 
@@ -2404,6 +2455,9 @@ export const CatalogProductsDuplicateCreateResponse = zod.object({
   "compare_at_price": zod.stringFormat('decimal', catalogProductsDuplicateCreateResponseVariantsItemCompareAtPriceRegExp).nullish(),
   "cost": zod.stringFormat('decimal', catalogProductsDuplicateCreateResponseVariantsItemCostRegExp).nullish(),
   "weight_grams": zod.int().min(catalogProductsDuplicateCreateResponseVariantsItemWeightGramsMin).max(catalogProductsDuplicateCreateResponseVariantsItemWeightGramsMax).nullish(),
+  "length_cm": zod.int().min(catalogProductsDuplicateCreateResponseVariantsItemLengthCmMin).max(catalogProductsDuplicateCreateResponseVariantsItemLengthCmMax).nullish(),
+  "width_cm": zod.int().min(catalogProductsDuplicateCreateResponseVariantsItemWidthCmMin).max(catalogProductsDuplicateCreateResponseVariantsItemWidthCmMax).nullish(),
+  "height_cm": zod.int().min(catalogProductsDuplicateCreateResponseVariantsItemHeightCmMin).max(catalogProductsDuplicateCreateResponseVariantsItemHeightCmMax).nullish(),
   "options": zod.unknown().optional(),
   "position": zod.int().min(catalogProductsDuplicateCreateResponseVariantsItemPositionMin).max(catalogProductsDuplicateCreateResponseVariantsItemPositionMax).optional(),
   "is_default": zod.boolean().optional(),
@@ -2551,6 +2605,9 @@ export const CatalogProductsVariantMatrixCreateResponseItem = zod.object({
   "compare_at_price": zod.string().nullish(),
   "cost": zod.string().nullish(),
   "weight_grams": zod.int().nullish(),
+  "length_cm": zod.int().nullish(),
+  "width_cm": zod.int().nullish(),
+  "height_cm": zod.int().nullish(),
   "options": zod.record(zod.string(), zod.string()).optional(),
   "is_default": zod.boolean().optional(),
   "is_active": zod.boolean().optional(),
@@ -2762,6 +2819,42 @@ export const IntegrationsAccountsCallsListResponseItem = zod.object({
   "created_at": zod.iso.datetime({"offset":true})
 })
 export const IntegrationsAccountsCallsListResponse = zod.array(IntegrationsAccountsCallsListResponseItem)
+
+
+/**
+ * Mixed into the admin and seller bases below, which say who owns the accounts.
+ */
+export const IntegrationsAccountsRatesCreateParams = zod.object({
+  "account_id": zod.uuid()
+})
+
+export const integrationsAccountsRatesCreateBodyDeliveryPostcodeMin = 1;
+
+
+
+export const IntegrationsAccountsRatesCreateBody = zod.object({
+  "delivery_postcode": zod.string().min(integrationsAccountsRatesCreateBodyDeliveryPostcodeMin),
+  "weight_g": zod.int().nullish(),
+  "length_cm": zod.int().nullish(),
+  "width_cm": zod.int().nullish(),
+  "height_cm": zod.int().nullish(),
+  "cod": zod.boolean().optional(),
+  "value": zod.string().optional()
+})
+
+export const integrationsAccountsRatesCreateResponseChargeRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const integrationsAccountsRatesCreateResponseCodChargeRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const IntegrationsAccountsRatesCreateResponseItem = zod.object({
+  "code": zod.string(),
+  "name": zod.string(),
+  "charge": zod.stringFormat('decimal', integrationsAccountsRatesCreateResponseChargeRegExp),
+  "cod_charge": zod.stringFormat('decimal', integrationsAccountsRatesCreateResponseCodChargeRegExp),
+  "estimated_days": zod.int().nullable(),
+  "etd": zod.string()
+})
+export const IntegrationsAccountsRatesCreateResponse = zod.array(IntegrationsAccountsRatesCreateResponseItem)
 
 
 /**

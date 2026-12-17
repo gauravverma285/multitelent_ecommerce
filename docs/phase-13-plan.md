@@ -314,6 +314,64 @@ New app `apps/integrations`.
 - **Start of step:** re-read the current official API docs, and record the endpoint list and doc
   links in this plan's "As built" notes.
 
+**As built (2026-12-17):**
+
+- **Docs read:** https://apidocs.shiprocket.in (the official Postman collection behind it,
+  `documenter.gw.postman.com/api/collections/8407119/SzYW1zB2`), read 2026-12-17. The response
+  examples used by the tests are copied from it into `backend/tests/fixtures/shiprocket/`.
+- **Endpoints used** (base `https://apiv2.shiprocket.in/v1/external`):
+  - `POST auth/login`: the API user's email and password; the token lasts 240 hours. It is cached
+    encrypted with the keys and renewed a day before it expires, or after any 401 (once).
+  - `GET settings/company/pickup`, `GET account/details/wallet-balance` (connection test).
+  - `GET courier/serviceability/` (rates).
+  - `POST orders/create/adhoc`, then `POST courier/assign/awb`. If no courier can be assigned, the
+    half-made Shiprocket order is cancelled with `POST orders/cancel`.
+  - `POST courier/generate/pickup`, `POST courier/generate/label`, `GET courier/track/awb/{awb}`.
+  - `POST orders/cancel/shipment/awbs` (before "out for pickup"), `POST ndr/{awb}/action`
+    (`re-attempt` or `return`).
+  - Tracking webhook: a JSON POST with the store's token in `x-api-key`. Shiprocket asks that the
+    URL does not contain "shiprocket", "kartrocket", "sr" or "kr".
+- **Code:** `apps/integrations/couriers/`:
+  - `base.py`: the interface (`CourierDriver`) and its values: `Parcel`, `Address`, `Item`,
+    `BookingRequest`, `CourierRate`, `Booking`, `TrackingEvent`, `Tracking`, `CourierError`, and
+    our courier statuses;
+  - `shiprocket.py`: the driver, its status table (every documented id, each mapped or left
+    unmapped on purpose), and its `ProviderDef`;
+  - `services.py`: `parcel_for` (product weights and sizes, else the account's default box) and
+    `check_rates`.
+- **Changes from the plan:**
+  - **Pickup address:** Shiprocket only books from pickup locations registered in Shiprocket, so
+    the setting is that location's nickname, not one of our store locations. The connection test
+    checks that the nickname exists and caches its PIN code for rates.
+  - **No test mode:** Shiprocket has no sandbox, so the account has `live` only, and the setup
+    notes say that booking charges the Shiprocket wallet.
+  - **Packed size:** the dimensions are on the variant (`length_cm`, `width_cm`, `height_cm`,
+    whole centimetres), next to the existing `weight_grams`. They are in the admin product
+    editor, the CSV import and export, and the public API. The seller app sends them back
+    unchanged.
+  - **New "Check rates" action** (`POST …/integrations/accounts/<id>/rates`, store and seller)
+    and a panel on a courier account once its test passes. It is free and books nothing.
+  - **The tracking webhook receiver moves to step 6**, with the shipment fields it updates, so
+    the admin never shows a callback URL that does nothing yet. The driver's `parse_webhook` is
+    built and tested now.
+- **Module** `couriers` (off by default). Its description says booking from orders is still to
+  come; step 6 updates it.
+- **Tests:** `backend/tests/test_phase13_couriers.py` (7):
+  - module gate and connection test (sign in, pickup lookup, wallet, token cached encrypted, clear
+    messages for a wrong pickup name and a wrong API user);
+  - rates (query built from the cached PIN and default parcel, Shiprocket's 422 message shown,
+    re-login on 401, unreachable gives 502);
+  - sellers' own accounts only;
+  - booking, pickup, label, tracking, cancel and NDR against the documented responses, and the
+    clean-up when no courier is assigned;
+  - webhook parsing and the status table;
+  - parcel sizing;
+  - variant sizes.
+
+  E2E: Shiprocket is offered once the module is on; it is saved without testing, the password
+  is never returned, and the product editor saves a packed size.
+- **Status:** built to the published API, not yet verified with live keys.
+
 ## 5. Delhivery driver
 
 - **API:** `track.delhivery.com` (live) or the documented staging host (test). The header is

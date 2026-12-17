@@ -1,0 +1,51 @@
+{
+ "awb_assign_status": 1,
+ "response": {
+  "data": {
+   "courier_company_id": 142,
+   "awb_code": "321055706540",
+   "cod": 0,
+   "order_id": 281248157,
+   "shipment_id": 16090281,
+   "awb_code_status": 1,
+   "assigned_date_time": {
+    "date": "2022-11-25 11:17:52.878599",
+    "timezone_type": 3,
+    "timezone": "Asia/Kolkata"
+   },
+   "applied_weight": 0.5,
+   "company_id": 25149,
+   "courier_name": "Amazon Surface",
+   "child_courier_name": null,
+   "pickup_scheduled_date": "2022-11-25 14:00:00",
+   "routing_code": "",
+   "rto_routing_code": "",
+   "invoice_no": "retail5769122647118",
+   "transporter_id": "",
+   "transporter_name": "",
+   "shipped_by": {
+    "shipper_company_name": "manoj",
+    "shipper_address_1": "Aligarh",
+    "shipper_address_2": "noida",
+    "shipper_city": "Jammu",
+    "shipper_state": "Jammu & Kashmir",
+    "shipper_country": "India",
+    "shipper_postcode": "110030",
+    "shipper_first_mile_activated": 0,
+    "shipper_phone": "8976967989",
+    "lat": "32.731899",
+    "long": "74.860376",
+    "shipper_email": "hdhd@gshd.com",
+    "rto_company_name": "test",
+    "rto_address_1": "Unnamed Road, Bengaluru, Karnataka 560060, India",
+    "rto_address_2": "Katrabrahmpur",
+    "rto_city": "Bangalore",
+    "rto_state": "Karnataka",
+    "rto_country": "India",
+    "rto_postcode": "560060",
+    "rto_phone": "9999999999",
+    "rto_email": "test@test.com"
+   }
+  }
+ }
+}
