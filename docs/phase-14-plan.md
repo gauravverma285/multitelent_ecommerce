@@ -1,0 +1,395 @@
+# Phase 14 plan: marketing growth
+
+Status: **planned** (2026-12-18). The owner asked for this phase to start. Source:
+[roadmap-next.md](roadmap-next.md) § Phase 14.
+
+## Decisions taken for this plan
+
+No provider account is needed in this phase. These choices were made by default, and the owner
+can change any of them before the step that uses it.
+
+- **Campaign email goes through the store's own email server.** It uses the store SMTP from
+  Phase 11 (Admin → Email settings). The shared platform sender is a Gmail account, with a
+  daily limit and a reputation shared by every store, so it is never used for bulk mail. A store
+  without its own server can still send test emails to itself.
+- **SMS is not built.** The owner chose WhatsApp only in Phase 13, so "SMS / WhatsApp campaigns"
+  becomes WhatsApp campaigns through the Phase 13 WhatsApp account.
+- **WhatsApp marketing needs its own consent.** Agreeing to order updates is not agreeing to
+  offers, so marketing consent is asked for and stored separately. Meta's rules and pricing
+  require the same.
+- **Points are a discount; gift cards are a payment.**
+  - Redeemed points lower the price, like a coupon, so GST is worked out on what the customer
+    pays.
+  - A gift card pays for the order, like exchange credit (Phase 12). GST is unchanged, refunds go
+    back to the card, and buying a gift card is not a taxable sale. Under the GST rules for
+    vouchers, tax is charged when the card is spent. This needs the store's accountant to
+    confirm, and the report says so.
+- **Rewards wait for the return window.**
+  - Points for an order are pending until the order is delivered and the store's return window
+    has passed.
+  - Referral rewards are granted only then, and only for the friend's first such order.
+  - A return or refund before that point cancels the pending reward. After it, a refund takes
+    back points in proportion, and the balance may not go below zero.
+
+## Principles
+
+- **Off by default.** New modules: `loyalty`, `referrals`, `gift_cards`, `campaigns` and
+  `comparison`. A store that turns nothing on sees today's behaviour.
+- **Ledgers, never edited balances.**
+  - Points and gift card values live in append-only ledgers. The balance is the sum of the
+    entries, also kept on the account row.
+  - Every change takes the account's row lock (`select_for_update`). A database check keeps the
+    balance at zero or more, so two checkouts racing for the same points or card cannot both win.
+  - Tests prove this with real concurrent transactions.
+- **The server decides money.** Points value, gift card amounts and discounts are worked out on
+  the server when the order is placed. The client only says "use my points" or gives a card code.
+- **Gift card codes are secrets.**
+  - Each code is 16 characters from an unambiguous alphabet. The database stores an HMAC of the
+    code (looked up by HMAC) and the last 4 characters.
+  - The full code is shown once to staff who issue it, and emailed to the recipient.
+  - Balance checks and checkout attempts are rate-limited per IP address and per session, so
+    codes cannot be guessed.
+- **Consent is recorded.**
+  - Every opt-in and opt-out is stored with its channel (email or WhatsApp), source (checkout,
+    account, newsletter form, import, reply STOP, unsubscribe link) and time.
+  - Campaigns go only to people whose latest record for that channel is an opt-in.
+  - The existing newsletter subscribers and marketing opt-outs are migrated into it.
+- **Every marketing email can be undone in one click.** An unsubscribe link and the
+  `List-Unsubscribe` / `List-Unsubscribe-Post` headers (RFC 8058). The landing page asks for a
+  button press, as today, so link scanners cannot unsubscribe people.
+- **Tenant isolation everywhere.** Every new model is a `TenantOwnedModel` under RLS with
+  same-tenant triggers, and the tests check isolation between stores.
+- **No deployment** without the owner's approval.
+
+## Order of work
+
+| Step | Item | Module |
+| --- | --- | --- |
+| 1 | Loyalty points: settings, ledger, earning, expiry, admin | `loyalty` |
+| 2 | Redeeming points at checkout (web and API) | `loyalty` |
+| 3 | Gift cards: issuing, ledger, balance check, admin | `gift_cards` |
+| 4 | Selling gift cards and paying with them at checkout | `gift_cards` |
+| 5 | Referrals: codes, links, rewards after the return window, fraud limits | `referrals` |
+| 6 | Marketing consent and customer segments | `campaigns` |
+| 7 | Email campaigns: editor, test, schedule, send, unsubscribe, opens and clicks | `campaigns` |
+| 8 | WhatsApp campaigns | `campaigns` + `whatsapp` |
+| 9 | Product comparison (storefront and app) | `comparison` |
+| 10 | Customer app: points, gift cards, referrals, marketing consent | all |
+
+Every step can be verified fully on this machine. A WhatsApp campaign (step 8) is tested
+against Meta's documented responses, like Phase 13, and needs a live check with the owner's
+WhatsApp account.
+
+## 1. Loyalty points (module `loyalty`)
+
+- **Settings (per store):**
+  - points per ₹100 spent;
+  - a bonus for the first order;
+  - a bonus for signing up (off by default);
+  - what one point is worth when redeemed (₹ per point);
+  - the minimum points to redeem;
+  - the most of an order that points may pay (percent);
+  - expiry in months (0 = never).
+- **Models:**
+  - `LoyaltyAccount`: one per customer, holding the balance and pending points. A check
+    constraint keeps the balance ≥ 0.
+  - `PointsEntry`, the ledger:
+    - kind: earn, bonus, redeem, restore, expire, adjust or reverse;
+    - points (signed), order link, a note;
+    - for earned points, the date they expire and the part not used yet, so expiry can use them
+      up oldest first.
+- **Earning:**
+  - On delivery the order's points become pending, worked out on what was paid for items
+    (excluding shipping, gift card value and points).
+  - A beat task makes them available once the return window has passed. Cancelling or
+    returning the order before then removes them.
+  - A refund after that takes back points in proportion, never below zero; the shortfall is
+    noted.
+- **Expiry:** a daily beat task expires unused earned points (oldest first). Customers are told
+  by email 14 days before, if they have not opted out of marketing.
+- **Admin:**
+  - Marketing → Loyalty: settings, a customer's balance and history, and manual adjustments
+    with a required reason.
+  - Customers page: a points column.
+  - New permissions: `loyalty.points.view`, `loyalty.points.adjust` and
+    `loyalty.settings.manage_settings`.
+- **Storefront:** the account page shows the balance, pending points, history and what expires
+  next. Product and cart pages show "earn N points".
+- **Tests:** earning rules, the pending-to-available move, a return before and after the
+  window, expiry order, adjustments, isolation, and **two concurrent adjustments that would take
+  the balance below zero (one must fail)**.
+
+## 2. Redeeming points at checkout
+
+- **Cart:** the cart gets "use points" (on/off). The cart's price shows the points used and the
+  discount, worked out on the server. The discount is the whole balance up to the store's
+  percent limit, in steps of whole points, and never more than the items' total after coupons.
+- **Discount:** spread across the lines like a coupon discount, so GST is worked out on what
+  is paid. It is stored on the order as `points_discount` with `points_redeemed`, inside
+  `discount_total`, so the existing total checks still hold.
+- **Placing the order:**
+  - The redeem entry is written in the checkout transaction under the account lock. Too few
+    points by then means a clear 409, and the cart is re-priced.
+  - Cancelling an unpaid or a cancelled order writes a restore entry, once.
+  - A refund gives points back in proportion to the refunded share, as a restore entry.
+- **API:** the store API cart and checkout accept `use_points`. Admin manual orders (Phase 12)
+  do not redeem points in this phase.
+- **Tests:** limit rules, GST split with points, cancel and restore once, refund restore,
+  **two checkouts spending the same points at the same time (one gets 409)**, and coupons plus
+  points together.
+
+## 3. Gift cards (module `gift_cards`)
+
+- **Models:**
+  - `GiftCard`:
+    - code HMAC and last 4 characters;
+    - initial value, balance (check ≥ 0), currency;
+    - expires on;
+    - status: active, disabled or expired;
+    - recipient name and email, sender name, message;
+    - issued by (staff) or bought on an order.
+  - `GiftCardEntry`, the ledger: issue, redeem, refund back, adjust, expire.
+- **Expiry:** issued cards last 12 months by default (store setting, at least 12 months by
+  default to suit Indian voucher practice). A daily task expires them, and the remaining value
+  is recorded.
+- **Admin (Marketing → Gift cards):**
+  - issue a card: amount, recipient, message, send now or on a date. The code is shown once;
+  - list cards (last 4 characters, balance, status), disable or enable, adjust with a reason,
+    resend the email, view the ledger.
+  - New permissions: `gift_cards.card.view`, `gift_cards.card.issue` and
+    `gift_cards.card.adjust`.
+- **Email:** the recipient gets the code, amount, expiry, message and a link to the store. The
+  sender is told when it has been sent.
+- **Balance check:** a storefront page checks a code's balance and expiry. It is rate-limited
+  (per IP address: 10 per hour) and every failure is logged.
+- **Tests:** code format and storage (no plain code in the database), issue, email, disable,
+  expiry, rate limit, isolation, and **two concurrent redemptions of the same card that would
+  exceed the balance (one fails)**.
+
+## 4. Selling gift cards and paying with them
+
+- **Selling:**
+  - A "Gift cards" page on the storefront (when the module is on): preset amounts set by the
+    store and an optional custom amount within limits, the recipient's name and email, a
+    message, and the send date.
+  - It creates an order with a gift-card line. This is a system product, created once per store
+    when the module is turned on: digital, no shipping, no GST. The order is paid online only,
+    since COD and gift cards cannot pay for gift cards.
+  - The card is issued and emailed when the order is paid (on the send date, if one was set).
+  - The order needs no shipping and becomes delivered once the card is sent.
+  - A gift card order is never a GST tax invoice. It gets a receipt, and the GST report leaves it
+    out.
+  - Refunding an unsent card cancels it. A card that was sent can be refunded only by staff,
+    and only its unused balance, which disables the card.
+- **Paying:**
+  - At checkout the customer enters one or more card codes. The server checks them and takes
+    the most it can from each, oldest expiry first.
+  - Each card becomes a `Payment` with method `gift_card`, taken in the checkout transaction
+    under the card's lock.
+  - If the cards cover everything, the order is paid at once. Otherwise the rest is paid online
+    or COD, as exchange credit does (Phase 12).
+- **Refunds and cancels:** `refund_paid` already refunds across payments, newest first. A gift
+  card payment is refunded to its card as a ledger entry, not to the bank.
+- **Admin:** the order page shows the cards used (last 4 characters).
+- **Tests:** a full-cover and a split payment (online and COD), a cancel restoring the card, a
+  partial refund back to the card, an expired or disabled card refused, the GST report leaving
+  out gift card sales, paid-then-issued, and a scheduled send.
+
+## 5. Referrals (module `referrals`)
+
+- **Codes:** each customer gets a referral code (8 characters) and a link
+  `https://<store>/r/<code>`. The link sets a 30-day cookie, and the code can also be typed at
+  sign-up.
+- **Rewards (store settings):**
+  - The friend gets a welcome reward on sign-up: a single-use coupon for their first order (a
+    percent or an amount, with a minimum order), or points if loyalty is on.
+  - The referrer gets points or a coupon once the friend's first order passes the return window
+    (as in step 1).
+- **Fraud limits:**
+  - No self-referral: the same account, email, phone or shipping address as the referrer is
+    refused.
+  - One referral per friend, for new customers only (no earlier orders).
+  - A cap on rewards per referrer per month (store setting, 10 by default).
+  - The friend's order must reach a minimum value.
+  - Rewards are reviewed by staff if the store turns that on.
+  - Every refusal is recorded with its reason.
+- **Admin (Marketing → Referrals):** settings, the referrals list (pending, rewarded, refused
+  with reason), top referrers, and manual approve or refuse. New permissions:
+  `referrals.referral.view` and `referrals.settings.manage_settings`.
+- **Storefront:** the account page shows the code, link and share buttons, plus the person's
+  referrals and rewards.
+- **Tests:** the link, cookie and sign-up path; the reward only after the window (not on
+  delivery); a refused self-referral and same address; the monthly cap; a return cancelling the
+  reward; the friend's coupon being single-use; isolation.
+
+## 6. Marketing consent and segments (module `campaigns`)
+
+- **Consent:**
+  - New `MarketingConsent` ledger: channel (email, WhatsApp), address (email or phone), the
+    customer if known, opt-in or opt-out, source, time, and IP address or user agent where the
+    web gave them.
+  - The current state is the latest entry per channel and address.
+  - The migration copies the newsletter subscribers in as email opt-ins (source newsletter) and
+    the existing marketing opt-outs as opt-outs.
+  - The abandoned-cart reminders then read this ledger instead of the old opt-out table.
+- **Where consent is asked:**
+  - checkout: an unticked "Email me offers" box, and "WhatsApp me offers" when WhatsApp is set
+    up;
+  - account preferences;
+  - the newsletter section;
+  - the unsubscribe page;
+  - a WhatsApp STOP reply.
+- **Segments:**
+  - Saved rules, combined with AND:
+    - orders count;
+    - total spent;
+    - last order before or after N days ago;
+    - bought a product or category;
+    - city or state;
+    - has points or none;
+    - signed up within N days;
+    - opted in to a channel.
+  - The editor shows a live count. A segment is worked out when a campaign is sent, not stored
+    as a list.
+- **Admin:** Marketing → Audience: consent counts per channel, a person's consent history,
+  segments, and an export of opted-in emails (CSV, formula-safe). New permissions:
+  `campaigns.audience.view` and `campaigns.segment.manage`.
+- **Tests:** the migration of old data, the latest-wins rule, each segment rule, consent
+  recorded from each source, isolation.
+
+## 7. Email campaigns
+
+- **Editor:** a campaign has:
+  - a subject, a preheader and a segment;
+  - blocks: heading, text (bold, italic and links only), image from the media library, button,
+    up to 8 products from the catalog, and a coupon code.
+
+  The blocks are rendered on the server into email-safe HTML with a plain-text part. The same
+  renderer drives the editor's preview, so what staff see is what gets sent.
+- **Test send:** to the staff member's own email (limited to 5 per 10 minutes, as today).
+- **Sending:**
+  - Now or at a set time. A beat task starts due campaigns.
+  - Recipients are worked out at send time: the segment plus email opt-in, minus anyone who
+    unsubscribed. One `CampaignRecipient` row each, so nobody gets it twice.
+  - Sent in batches through the store's own SMTP, with a store-set hourly limit (500 by
+    default).
+  - A failed batch is retried. The campaign can be paused or cancelled while it is going out.
+- **Every email has:**
+  - the store's name and postal address (the registered address in the tax settings, which
+    must be filled in before sending);
+  - the unsubscribe link;
+  - `List-Unsubscribe` with the one-click POST header.
+- **Tracking:**
+  - Opens: a 1×1 image with a signed per-recipient token. Apple Mail and others load images
+    ahead of time, so opens are shown as approximate.
+  - Clicks: each link goes through a signed redirect. The target is fixed inside the signature,
+    so this is not an open redirect.
+  - Orders placed within 7 days of a click are credited to the campaign.
+- **Report:** sent, failed, opened (approximate), clicked, unsubscribed, orders and revenue.
+- **Gate:** sending needs the store's own email server, set and tested. Without one, the screen
+  explains why and offers only test sends.
+- **New permissions:** `campaigns.campaign.view`, `campaigns.campaign.edit` and
+  `campaigns.campaign.send`.
+- **Tests:**
+  - **only opted-in people receive it; an unsubscribe during sending stops later batches;**
+  - one email per person;
+  - the unsubscribe link and header work;
+  - tracking tokens cannot be forged and the redirect cannot be changed;
+  - the hourly limit;
+  - pause and cancel;
+  - attribution;
+  - isolation;
+  - HTML escaping of every block.
+
+## 8. WhatsApp campaigns
+
+- **Setup:** uses the Phase 13 WhatsApp account. Only templates Meta approved in the
+  **MARKETING** category can be chosen, loaded with "Load approved templates". The values are
+  mapped as in Phase 13, plus a coupon code.
+- **Recipients:** the segment plus **WhatsApp marketing opt-in**. Order-update consent does not
+  count. A STOP reply records an opt-out for both.
+- **Sending:**
+  - In batches, with Phase 13's retry rules.
+  - Meta limits how many marketing messages one person receives, and its error codes for that
+    are recorded as "not delivered (Meta limit)", not retried.
+  - Delivery and read receipts come through the existing webhook.
+- **Report:** sent, delivered, read and failed with reasons. Clicks are not tracked: links in
+  approved templates are fixed by Meta.
+- **Cost note:** the screen says that Meta bills marketing messages per message to the store's
+  account.
+- **Tests:** only marketing opt-ins, a STOP stopping later batches, the per-user limit code not
+  retried, the category filter, isolation. No call reaches Meta: the tests use the documented
+  responses.
+- **Status in the report:** "built to the published API, not yet verified with live keys",
+  until the owner tries it.
+
+## 9. Product comparison (module `comparison`)
+
+- **Storefront:**
+  - A "Compare" toggle on product cards and the product page. It allows up to 4 products,
+    stored in the browser.
+  - A floating bar shows the chosen products and links to `/compare?ids=…`.
+  - The compare page shows a table: image, name, price, rating, stock, then every attribute any
+    of them has (Phase 4 attributes), with differences highlighted and an add-to-cart button.
+- **API:** `GET /api/v1/store/compare?ids=` returns only visible products, at most 4, with
+  their attributes in the store's attribute order.
+- **App:** the same toggle, kept on the device, and a compare screen that scrolls sideways.
+- **Tests:** the backend limit, hidden products, mixed categories and attribute order; a
+  storefront unit test of the table model; a Flutter widget test.
+
+## 10. Customer app
+
+- **Account:**
+  - points balance, pending points and history;
+  - referral code with the share sheet;
+  - "email me offers" and "WhatsApp me offers" switches, with WhatsApp order updates next to
+    them (the Phase 13 gap).
+- **Checkout:**
+  - "Use my points" with the discount from the server;
+  - gift card codes (add or remove) with the amount each covers;
+  - the remainder paid with Razorpay or COD as today.
+- **Gift card balance check screen.**
+- **Tests:** widget tests with a fake API for each screen. Builds stay compatible with servers
+  where the modules are off: nothing is shown, as today.
+
+## Out of scope (listed as gaps in the report)
+
+- **SMS** (the owner chose WhatsApp only).
+- **Visual drag-and-drop email design.** The editor uses blocks, and full builder sections are
+  not rendered in email.
+- **A/B testing, automated flows** (welcome series, win-back) beyond the existing abandoned-cart
+  reminder, and send-time optimisation.
+- **Points and gift cards for marketplace sellers.** Their cost is borne by the store, and
+  seller payouts are unchanged. The report states this.
+- **Selling gift cards in the app.** The app can redeem them; buying is on the website.
+- **Physical gift cards** (printed codes) and gift card use at the POS till.
+
+## Tests
+
+- **Backend:** each step lists its tests. The concurrency tests use real separate database
+  connections (transactional tests with threads) for:
+  - points redemption;
+  - points adjustment;
+  - gift card redemption;
+  - campaign recipient creation.
+- **Web:** unit tests for the points and gift card checkout display, the segment rule editor,
+  the email block model and the comparison table.
+- **E2E (Playwright):**
+  - earn points on a delivered order (with the return window set to 0 for the test) and redeem
+    them;
+  - issue a gift card and pay part of an order with it;
+  - a referral link sign-up;
+  - a segment count;
+  - an email campaign test send and a real send to a local mail directory, then unsubscribe;
+  - comparing 3 products.
+
+  No WhatsApp campaign is sent.
+- **Flutter:** step 9 comparison and step 10 screens.
+- **Regression at the end:** backend, web, Flutter, and Playwright twice. Then the report and the
+  roadmap update.
+
+## Docs
+
+`docs/marketing/` gets a short guide per module: loyalty, gift cards (including the GST note
+for the accountant), referrals, campaigns (email server, consent, unsubscribe and the WhatsApp
+cost note) and comparison.

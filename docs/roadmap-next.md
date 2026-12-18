@@ -103,6 +103,8 @@ Tests:
 
 ## Phase 14 — Marketing growth
 
+**In progress** (started 2026-12-18): see [phase-14-plan.md](phase-14-plan.md).
+
 The brief calls these "future marketing modules". Each is an optional module, off by default.
 
 | Item | Scope |
