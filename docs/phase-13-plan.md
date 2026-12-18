@@ -1,6 +1,6 @@
 # Phase 13 plan: integrations
 
-Status: **planned** (2026-12-17). The owner asked for this phase to start. Source:
+Status: **built** (2026-12-18; see [phase-13-report.md](phase-13-report.md)), not deployed. Planned 2026-12-17 when the owner asked for this phase to start. Source:
 [roadmap-next.md](roadmap-next.md) § Phase 13.
 
 ## Owner decisions (2026-12-17)
