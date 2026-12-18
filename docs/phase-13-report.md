@@ -3,7 +3,13 @@
 Status date: 2026-12-18. Scope as planned in [phase-13-plan.md](phase-13-plan.md). The plan's
 "As built" notes give the detail of each step.
 
-**Built and tested, not deployed.** Every provider driver is **built to the provider's published
+**Deployed** to eco.atro.in on 2026-12-18 with the owner's approval (code 07a658f; rollback point
+5d245ed; database backup eco-db-20261218T1438Z taken just before). All 10 migrations applied,
+the 7 new permissions synced, every other site on the shared server answered as before, and the
+server reaches every provider host. All new modules are off for existing stores. The seller app
+build has not been released yet.
+
+Every provider driver is **built to the provider's published
 API and tested against the documented responses. None is verified with live keys yet**, because
 the owner has no provider accounts yet. They are off by default and stay off until a store enters
 its own keys and "Test connection" passes.
