@@ -1362,6 +1362,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/OrderDetail'
           description: ''
+  /api/v1/store/loyalty:
+    get:
+      operationId: loyalty_retrieve
+      description: |-
+        The store's points programme (for "earn N points" hints) and, when signed in, the
+        customer's points and history.
+      tags:
+      - loyalty
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreLoyalty'
+          description: ''
   /api/v1/store/marketing/unsubscribe:
     post:
       operationId: marketing_unsubscribe_create
@@ -2400,6 +2418,35 @@ components:
       required:
       - email
       - password
+    LoyaltySettings:
+      type: object
+      properties:
+        points_per_100:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        first_order_bonus:
+          type: integer
+        signup_bonus:
+          type: integer
+        point_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        min_redeem_points:
+          type: integer
+        max_redeem_percent:
+          type: integer
+        expiry_months:
+          type: integer
+      required:
+      - expiry_months
+      - first_order_bonus
+      - max_redeem_percent
+      - min_redeem_points
+      - point_value
+      - points_per_100
+      - signup_bonus
     MarketplaceInfo:
       type: object
       properties:
@@ -2978,6 +3025,107 @@ components:
       description: |-
         * `android` - Android
         * `ios` - iOS
+    PointsEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/PointsEntryKindEnum'
+        kind_label:
+          type: string
+        status:
+          $ref: '#/components/schemas/PointsEntryStatusEnum'
+        status_label:
+          type: string
+        points:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        order_number:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          maxLength: 200
+        available_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        remaining:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - kind
+      - kind_label
+      - order_number
+      - points
+      - status_label
+    PointsEntryKindEnum:
+      enum:
+      - earn
+      - bonus
+      - redeem
+      - restore
+      - expire
+      - adjust
+      - reverse
+      type: string
+      description: |-
+        * `earn` - Earned on an order
+        * `bonus` - Bonus
+        * `redeem` - Spent on an order
+        * `restore` - Given back
+        * `expire` - Expired
+        * `adjust` - Adjusted by the store
+        * `reverse` - Taken back (refund)
+    PointsEntryStatusEnum:
+      enum:
+      - pending
+      - posted
+      - cancelled
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `posted` - Posted
+        * `cancelled` - Cancelled
+    PointsSummary:
+      type: object
+      properties:
+        balance:
+          type: integer
+        pending:
+          type: integer
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: What the balance is worth now, in rupees.
+        next_expiry_points:
+          type: integer
+        next_expiry_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - balance
+      - next_expiry_at
+      - next_expiry_points
+      - pending
+      - value
     PolicyLink:
       type: object
       properties:
@@ -3890,6 +4038,28 @@ components:
       - modules
       - policies
       - tenant
+    StoreLoyalty:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        program:
+          allOf:
+          - $ref: '#/components/schemas/LoyaltySettings'
+          nullable: true
+        account:
+          allOf:
+          - $ref: '#/components/schemas/PointsSummary'
+          nullable: true
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/PointsEntry'
+      required:
+      - account
+      - enabled
+      - entries
+      - program
     TenantSummary:
       type: object
       properties:

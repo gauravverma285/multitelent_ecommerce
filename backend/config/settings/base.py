@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     "apps.integrations",
     "apps.webhooks",
     "apps.whatsapp",
+    "apps.loyalty",
     "apps.public_api",
     "apps.analytics",
     "apps.ai",
@@ -338,6 +339,14 @@ CELERY_BEAT_SCHEDULE = {
     "poll-razorpayx-payouts": {
         "task": "apps.marketplace.tasks.poll_razorpayx_payouts",
         "schedule": crontab(minute=40),
+    },
+    "release-loyalty-points": {
+        "task": "apps.loyalty.tasks.release_loyalty_points",
+        "schedule": crontab(minute=10),
+    },
+    "expire-loyalty-points": {
+        "task": "apps.loyalty.tasks.expire_loyalty_points",
+        "schedule": crontab(hour=4, minute=10),
     },
 }
 

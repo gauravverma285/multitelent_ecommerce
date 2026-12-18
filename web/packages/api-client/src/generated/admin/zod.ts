@@ -5567,6 +5567,190 @@ export const InventoryTransfersReceiveCreateResponse = zod.object({
 })
 
 
+/**
+ * Customers with points, highest balance first (at most 100).
+ */
+export const LoyaltyAccountsRetrieveQueryParams = zod.object({
+  "search": zod.string().optional()
+})
+
+export const loyaltyAccountsRetrieveResponseResultsItemBalanceMin = -2147483648;
+export const loyaltyAccountsRetrieveResponseResultsItemBalanceMax = 2147483647;
+
+export const loyaltyAccountsRetrieveResponseResultsItemPendingMin = -2147483648;
+export const loyaltyAccountsRetrieveResponseResultsItemPendingMax = 2147483647;
+
+
+
+export const LoyaltyAccountsRetrieveResponse = zod.object({
+  "total_balance": zod.int(),
+  "total_pending": zod.int(),
+  "results": zod.array(zod.object({
+  "customer_id": zod.uuid(),
+  "email": zod.email(),
+  "name": zod.string(),
+  "balance": zod.int().min(loyaltyAccountsRetrieveResponseResultsItemBalanceMin).max(loyaltyAccountsRetrieveResponseResultsItemBalanceMax).optional(),
+  "pending": zod.int().min(loyaltyAccountsRetrieveResponseResultsItemPendingMin).max(loyaltyAccountsRetrieveResponseResultsItemPendingMax).optional(),
+  "updated_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+/**
+ * Find any customer by email, name or phone (to see or adjust points).
+ */
+export const LoyaltyCustomerSearchListQueryParams = zod.object({
+  "q": zod.string()
+})
+
+export const LoyaltyCustomerSearchListResponseItem = zod.object({
+  "customer_id": zod.uuid(),
+  "email": zod.email(),
+  "name": zod.string()
+})
+export const LoyaltyCustomerSearchListResponse = zod.array(LoyaltyCustomerSearchListResponseItem)
+
+
+export const LoyaltyCustomersRetrieveParams = zod.object({
+  "customer_id": zod.uuid()
+})
+
+export const loyaltyCustomersRetrieveResponseSummaryValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const loyaltyCustomersRetrieveResponseEntriesItemPointsMin = -2147483648;
+export const loyaltyCustomersRetrieveResponseEntriesItemPointsMax = 2147483647;
+
+export const loyaltyCustomersRetrieveResponseEntriesItemNoteMax = 200;
+
+export const loyaltyCustomersRetrieveResponseEntriesItemRemainingMin = -2147483648;
+export const loyaltyCustomersRetrieveResponseEntriesItemRemainingMax = 2147483647;
+
+
+
+export const LoyaltyCustomersRetrieveResponse = zod.object({
+  "customer_id": zod.uuid(),
+  "email": zod.email(),
+  "name": zod.string(),
+  "summary": zod.object({
+  "balance": zod.int(),
+  "pending": zod.int(),
+  "value": zod.stringFormat('decimal', loyaltyCustomersRetrieveResponseSummaryValueRegExp).describe('What the balance is worth now, in rupees.'),
+  "next_expiry_points": zod.int(),
+  "next_expiry_at": zod.iso.datetime({"offset":true}).nullable()
+}),
+  "entries": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['earn', 'bonus', 'redeem', 'restore', 'expire', 'adjust', 'reverse']).describe('* `earn` - Earned on an order\n* `bonus` - Bonus\n* `redeem` - Spent on an order\n* `restore` - Given back\n* `expire` - Expired\n* `adjust` - Adjusted by the store\n* `reverse` - Taken back (refund)'),
+  "kind_label": zod.string(),
+  "status": zod.enum(['pending', 'posted', 'cancelled']).optional().describe('* `pending` - Pending\n* `posted` - Posted\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "points": zod.int().min(loyaltyCustomersRetrieveResponseEntriesItemPointsMin).max(loyaltyCustomersRetrieveResponseEntriesItemPointsMax),
+  "order_number": zod.string(),
+  "note": zod.string().max(loyaltyCustomersRetrieveResponseEntriesItemNoteMax).optional(),
+  "available_at": zod.iso.datetime({"offset":true}).nullish(),
+  "expires_at": zod.iso.datetime({"offset":true}).nullish(),
+  "remaining": zod.int().min(loyaltyCustomersRetrieveResponseEntriesItemRemainingMin).max(loyaltyCustomersRetrieveResponseEntriesItemRemainingMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const LoyaltyCustomersAdjustCreateParams = zod.object({
+  "customer_id": zod.uuid()
+})
+
+export const loyaltyCustomersAdjustCreateBodyNoteMin = 1;
+export const loyaltyCustomersAdjustCreateBodyNoteMax = 200;
+
+
+
+export const LoyaltyCustomersAdjustCreateBody = zod.object({
+  "points": zod.int().describe('Positive to add, negative to remove.'),
+  "note": zod.string().min(loyaltyCustomersAdjustCreateBodyNoteMin).max(loyaltyCustomersAdjustCreateBodyNoteMax)
+})
+
+export const loyaltyCustomersAdjustCreateResponseSummaryValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const loyaltyCustomersAdjustCreateResponseEntriesItemPointsMin = -2147483648;
+export const loyaltyCustomersAdjustCreateResponseEntriesItemPointsMax = 2147483647;
+
+export const loyaltyCustomersAdjustCreateResponseEntriesItemNoteMax = 200;
+
+export const loyaltyCustomersAdjustCreateResponseEntriesItemRemainingMin = -2147483648;
+export const loyaltyCustomersAdjustCreateResponseEntriesItemRemainingMax = 2147483647;
+
+
+
+export const LoyaltyCustomersAdjustCreateResponse = zod.object({
+  "customer_id": zod.uuid(),
+  "email": zod.email(),
+  "name": zod.string(),
+  "summary": zod.object({
+  "balance": zod.int(),
+  "pending": zod.int(),
+  "value": zod.stringFormat('decimal', loyaltyCustomersAdjustCreateResponseSummaryValueRegExp).describe('What the balance is worth now, in rupees.'),
+  "next_expiry_points": zod.int(),
+  "next_expiry_at": zod.iso.datetime({"offset":true}).nullable()
+}),
+  "entries": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['earn', 'bonus', 'redeem', 'restore', 'expire', 'adjust', 'reverse']).describe('* `earn` - Earned on an order\n* `bonus` - Bonus\n* `redeem` - Spent on an order\n* `restore` - Given back\n* `expire` - Expired\n* `adjust` - Adjusted by the store\n* `reverse` - Taken back (refund)'),
+  "kind_label": zod.string(),
+  "status": zod.enum(['pending', 'posted', 'cancelled']).optional().describe('* `pending` - Pending\n* `posted` - Posted\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "points": zod.int().min(loyaltyCustomersAdjustCreateResponseEntriesItemPointsMin).max(loyaltyCustomersAdjustCreateResponseEntriesItemPointsMax),
+  "order_number": zod.string(),
+  "note": zod.string().max(loyaltyCustomersAdjustCreateResponseEntriesItemNoteMax).optional(),
+  "available_at": zod.iso.datetime({"offset":true}).nullish(),
+  "expires_at": zod.iso.datetime({"offset":true}).nullish(),
+  "remaining": zod.int().min(loyaltyCustomersAdjustCreateResponseEntriesItemRemainingMin).max(loyaltyCustomersAdjustCreateResponseEntriesItemRemainingMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const loyaltySettingsRetrieveResponsePointsPer100RegExp = new RegExp('^-?\\d{0,4}(?:\\.\\d{0,2})?$');
+export const loyaltySettingsRetrieveResponsePointValueRegExp = new RegExp('^-?\\d{0,4}(?:\\.\\d{0,2})?$');
+
+
+export const LoyaltySettingsRetrieveResponse = zod.object({
+  "points_per_100": zod.stringFormat('decimal', loyaltySettingsRetrieveResponsePointsPer100RegExp),
+  "first_order_bonus": zod.int(),
+  "signup_bonus": zod.int(),
+  "point_value": zod.stringFormat('decimal', loyaltySettingsRetrieveResponsePointValueRegExp),
+  "min_redeem_points": zod.int(),
+  "max_redeem_percent": zod.int(),
+  "expiry_months": zod.int()
+})
+
+
+export const loyaltySettingsPartialUpdateBodyPointsPer100RegExp = new RegExp('^-?\\d{0,6}(?:\\.\\d{0,2})?$');
+export const loyaltySettingsPartialUpdateBodyPointValueRegExp = new RegExp('^-?\\d{0,6}(?:\\.\\d{0,2})?$');
+
+
+export const LoyaltySettingsPartialUpdateBody = zod.object({
+  "points_per_100": zod.stringFormat('decimal', loyaltySettingsPartialUpdateBodyPointsPer100RegExp).optional(),
+  "first_order_bonus": zod.int().optional(),
+  "signup_bonus": zod.int().optional(),
+  "point_value": zod.stringFormat('decimal', loyaltySettingsPartialUpdateBodyPointValueRegExp).optional(),
+  "min_redeem_points": zod.int().optional(),
+  "max_redeem_percent": zod.int().optional(),
+  "expiry_months": zod.int().optional()
+})
+
+export const loyaltySettingsPartialUpdateResponsePointsPer100RegExp = new RegExp('^-?\\d{0,4}(?:\\.\\d{0,2})?$');
+export const loyaltySettingsPartialUpdateResponsePointValueRegExp = new RegExp('^-?\\d{0,4}(?:\\.\\d{0,2})?$');
+
+
+export const LoyaltySettingsPartialUpdateResponse = zod.object({
+  "points_per_100": zod.stringFormat('decimal', loyaltySettingsPartialUpdateResponsePointsPer100RegExp),
+  "first_order_bonus": zod.int(),
+  "signup_bonus": zod.int(),
+  "point_value": zod.stringFormat('decimal', loyaltySettingsPartialUpdateResponsePointValueRegExp),
+  "min_redeem_points": zod.int(),
+  "max_redeem_percent": zod.int(),
+  "expiry_months": zod.int()
+})
+
+
 export const MarketingCouponsListQueryParams = zod.object({
   "page": zod.int().optional().describe('A page number within the paginated result set.'),
   "page_size": zod.int().optional().describe('Number of results to return per page.')

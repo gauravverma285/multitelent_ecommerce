@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { useCustomer } from "@/features/auth/hooks";
 import { RecentlyViewedStrip } from "@/features/catalog/recently-viewed";
+import { EarnPoints } from "@/features/marketing/loyalty";
 import { useStore } from "@/features/store/store-context";
 
 import { apiErrorText, formatMoney, useCart, useCartMutations, useCheckoutOptions } from "./hooks";
@@ -72,6 +73,7 @@ export function CartView() {
           <DiscountLines cart={c} currency={currency} />
           <div className="flex justify-between"><span>Shipping</span><span>{Number(c.shipping_total) ? formatMoney(c.shipping_total, currency) : "Free"}</span></div>
           <div className="flex justify-between border-t border-border pt-3 text-base font-semibold"><span>Total</span><span data-testid="cart-total">{formatMoney(c.total, currency)}</span></div>
+          <EarnPoints amount={Number(c.subtotal) - Number(c.discount_total ?? 0)} />
           <CouponForm code={code} setCode={setCode} cart={c} />
           <p className="text-xs text-muted-foreground">Prices include taxes.</p>
           {blocked ? <p className="text-red-700">Remove unavailable items to continue.</p> : null}

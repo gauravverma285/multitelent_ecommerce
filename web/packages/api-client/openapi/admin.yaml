@@ -3202,6 +3202,129 @@ paths:
               schema:
                 $ref: '#/components/schemas/Transfer'
           description: ''
+  /api/v1/admin/loyalty/accounts:
+    get:
+      operationId: loyalty_accounts_retrieve
+      description: Customers with points, highest balance first (at most 100).
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - loyalty
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltyAccounts'
+          description: ''
+  /api/v1/admin/loyalty/customer-search:
+    get:
+      operationId: loyalty_customer_search_list
+      description: Find any customer by email, name or phone (to see or adjust points).
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        required: true
+      tags:
+      - loyalty
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerSearchRow'
+          description: ''
+  /api/v1/admin/loyalty/customers/{customer_id}:
+    get:
+      operationId: loyalty_customers_retrieve
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - loyalty
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltyCustomer'
+          description: ''
+  /api/v1/admin/loyalty/customers/{customer_id}/adjust:
+    post:
+      operationId: loyalty_customers_adjust_create
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - loyalty
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltyCustomer'
+          description: ''
+  /api/v1/admin/loyalty/settings:
+    get:
+      operationId: loyalty_settings_retrieve
+      tags:
+      - loyalty
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltySettings'
+          description: ''
+    patch:
+      operationId: loyalty_settings_partial_update
+      tags:
+      - loyalty
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLoyaltySettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoyaltySettings'
+          description: ''
   /api/v1/admin/marketing/coupons:
     get:
       operationId: marketing_coupons_list
@@ -6480,6 +6603,19 @@ components:
         * `user` - User
         * `system` - System
         * `anonymous` - Anonymous
+    AdjustRequest:
+      type: object
+      properties:
+        points:
+          type: integer
+          description: Positive to add, negative to remove.
+        note:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - note
+      - points
     AdminOrderDetail:
       type: object
       properties:
@@ -8596,6 +8732,21 @@ components:
       - default_account
       - rates_at_checkout
       - sellers_may_use_store_courier
+    CustomerSearchRow:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+      required:
+      - customer_id
+      - email
+      - name
     CustomerSellerOrder:
       type: object
       properties:
@@ -9629,6 +9780,102 @@ components:
       - reorder_point
       - suggested_quantity
       - variant
+    LoyaltyAccountRow:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+          readOnly: true
+        balance:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        pending:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - customer_id
+      - email
+      - name
+      - updated_at
+    LoyaltyAccounts:
+      type: object
+      properties:
+        total_balance:
+          type: integer
+        total_pending:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoyaltyAccountRow'
+      required:
+      - results
+      - total_balance
+      - total_pending
+    LoyaltyCustomer:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        summary:
+          $ref: '#/components/schemas/PointsSummary'
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/PointsEntry'
+      required:
+      - customer_id
+      - email
+      - entries
+      - name
+      - summary
+    LoyaltySettings:
+      type: object
+      properties:
+        points_per_100:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        first_order_bonus:
+          type: integer
+        signup_bonus:
+          type: integer
+        point_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+        min_redeem_points:
+          type: integer
+        max_redeem_percent:
+          type: integer
+        expiry_months:
+          type: integer
+      required:
+      - expiry_months
+      - first_order_bonus
+      - max_redeem_percent
+      - min_redeem_points
+      - point_value
+      - points_per_100
+      - signup_bonus
     ManualItem:
       type: object
       properties:
@@ -11324,6 +11571,27 @@ components:
           type: boolean
         fulfils_online:
           type: boolean
+    PatchedLoyaltySettingsWriteRequest:
+      type: object
+      properties:
+        points_per_100:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        first_order_bonus:
+          type: integer
+        signup_bonus:
+          type: integer
+        point_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        min_redeem_points:
+          type: integer
+        max_redeem_percent:
+          type: integer
+        expiry_months:
+          type: integer
     PatchedMarketingSettingsRequest:
       type: object
       properties:
@@ -11926,6 +12194,107 @@ components:
       - limit
       - resource
       - used
+    PointsEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/PointsEntryKindEnum'
+        kind_label:
+          type: string
+        status:
+          $ref: '#/components/schemas/PointsEntryStatusEnum'
+        status_label:
+          type: string
+        points:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        order_number:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          maxLength: 200
+        available_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        remaining:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - kind
+      - kind_label
+      - order_number
+      - points
+      - status_label
+    PointsEntryKindEnum:
+      enum:
+      - earn
+      - bonus
+      - redeem
+      - restore
+      - expire
+      - adjust
+      - reverse
+      type: string
+      description: |-
+        * `earn` - Earned on an order
+        * `bonus` - Bonus
+        * `redeem` - Spent on an order
+        * `restore` - Given back
+        * `expire` - Expired
+        * `adjust` - Adjusted by the store
+        * `reverse` - Taken back (refund)
+    PointsEntryStatusEnum:
+      enum:
+      - pending
+      - posted
+      - cancelled
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `posted` - Posted
+        * `cancelled` - Cancelled
+    PointsSummary:
+      type: object
+      properties:
+        balance:
+          type: integer
+        pending:
+          type: integer
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: What the balance is worth now, in rupees.
+        next_expiry_points:
+          type: integer
+        next_expiry_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - balance
+      - next_expiry_at
+      - next_expiry_points
+      - pending
+      - value
     Policy:
       type: object
       properties:

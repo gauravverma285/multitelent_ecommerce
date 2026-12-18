@@ -185,6 +185,9 @@ def verify_email(raw: str, request: HttpRequest) -> User:
         from apps.orders.services import attach_guest_orders
 
         attach_guest_orders(user)  # Phase 11: orders placed as a guest with this email
+        from apps.loyalty.services import signup_bonus
+
+        signup_bonus(user)  # Phase 14: once per customer, after the email is verified
     return user
 
 

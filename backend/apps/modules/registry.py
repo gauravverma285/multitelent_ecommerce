@@ -91,6 +91,12 @@ MODULES: tuple[ModuleDef, ...] = (
         "keys you create and limit (scopes). Refunds and payments are not available through it.",
     ),
     ModuleDef(
+        "loyalty",
+        "Loyalty points",
+        "Customers earn points on delivered orders, posted after the return window, with "
+        "bonuses and expiry you set. Spending points at checkout is still to come.",
+    ),
+    ModuleDef(
         "ai",
         "AI assistant",
         "Draft product descriptions and SEO text from your product details. Staff review every "

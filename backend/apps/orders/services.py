@@ -102,6 +102,7 @@ def _event(
         to_status=to_status,
         created_by_id=actor.pk if actor else None,
     )
+    from apps.loyalty.services import on_order_event as loyalty_order_event
     from apps.notifications.push import on_order_event
     from apps.webhooks.events import on_order_event as webhook_order_event
     from apps.whatsapp.services import on_order_event as whatsapp_order_event
@@ -109,6 +110,7 @@ def _event(
     on_order_event(order, event, push)
     webhook_order_event(order, event)
     whatsapp_order_event(order, event)
+    loyalty_order_event(order, event)
 
 
 def checkout_settings() -> CheckoutSettings:
@@ -1824,11 +1826,13 @@ def _refund(
             push="returns",
         )
     audit.record("orders.refund", actor=actor, target=order, changes={"amount": str(amount)})
+    from apps.loyalty.services import on_refund as loyalty_refund
     from apps.webhooks.events import on_refund
     from apps.whatsapp.services import on_refund as whatsapp_refund
 
     on_refund(order, refund)
     whatsapp_refund(order, refund)
+    loyalty_refund(order)
     return refund
 
 

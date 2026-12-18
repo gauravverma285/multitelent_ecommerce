@@ -748,6 +748,18 @@ export interface LoginRequest {
   token_transport?: TokenTransportEnum;
 }
 
+export interface LoyaltySettings {
+  /** @pattern ^-?\d{0,4}(?:\.\d{0,2})?$ */
+  points_per_100: string;
+  first_order_bonus: number;
+  signup_bonus: number;
+  /** @pattern ^-?\d{0,4}(?:\.\d{0,2})?$ */
+  point_value: string;
+  min_redeem_points: number;
+  max_redeem_percent: number;
+  expiry_months: number;
+}
+
 export interface MarketplaceInfo {
   enabled: boolean;
 }
@@ -883,6 +895,81 @@ export interface PatchedCustomerWhatsAppWriteRequest {
 
 export interface PatchedQuantityRequest {
   quantity?: number;
+}
+
+/**
+ * * `earn` - Earned on an order
+ * * `bonus` - Bonus
+ * * `redeem` - Spent on an order
+ * * `restore` - Given back
+ * * `expire` - Expired
+ * * `adjust` - Adjusted by the store
+ * * `reverse` - Taken back (refund)
+ */
+export type PointsEntryKindEnum = typeof PointsEntryKindEnum[keyof typeof PointsEntryKindEnum];
+
+
+export const PointsEntryKindEnum = {
+  earn: 'earn',
+  bonus: 'bonus',
+  redeem: 'redeem',
+  restore: 'restore',
+  expire: 'expire',
+  adjust: 'adjust',
+  reverse: 'reverse',
+} as const;
+
+/**
+ * * `pending` - Pending
+ * * `posted` - Posted
+ * * `cancelled` - Cancelled
+ */
+export type PointsEntryStatusEnum = typeof PointsEntryStatusEnum[keyof typeof PointsEntryStatusEnum];
+
+
+export const PointsEntryStatusEnum = {
+  pending: 'pending',
+  posted: 'posted',
+  cancelled: 'cancelled',
+} as const;
+
+export interface PointsEntry {
+  readonly id: string;
+  kind: PointsEntryKindEnum;
+  kind_label: string;
+  status?: PointsEntryStatusEnum;
+  status_label: string;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  points: number;
+  readonly order_number: string;
+  /** @maxLength 200 */
+  note?: string;
+  /** @nullable */
+  available_at?: string | null;
+  /** @nullable */
+  expires_at?: string | null;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  remaining?: number;
+  readonly created_at: string;
+}
+
+export interface PointsSummary {
+  balance: number;
+  pending: number;
+  /**
+     * What the balance is worth now, in rupees.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  value: string;
+  next_expiry_points: number;
+  /** @nullable */
+  next_expiry_at: string | null;
 }
 
 export interface PolicyLink {
@@ -1235,6 +1322,13 @@ export interface StoreBootstrap {
   branding: Branding;
   modules: string[];
   policies: PolicyLink[];
+}
+
+export interface StoreLoyalty {
+  enabled: boolean;
+  program: LoyaltySettings | null;
+  account: PointsSummary | null;
+  entries: PointsEntry[];
 }
 
 export interface TokenRequest {
@@ -7366,6 +7460,132 @@ export const useGuestOrdersVerifyPaymentCreate = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getGuestOrdersVerifyPaymentCreateMutationOptions(options), queryClient);
     }
+
+export type loyaltyRetrieveResponse200 = {
+  data: StoreLoyalty
+  status: 200
+}
+
+export type loyaltyRetrieveResponseSuccess = (loyaltyRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type loyaltyRetrieveResponse = (loyaltyRetrieveResponseSuccess)
+
+export const getLoyaltyRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/store/loyalty`
+}
+
+/**
+ * The store's points programme (for "earn N points" hints) and, when signed in, the
+ * customer's points and history.
+ */
+export const loyaltyRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<loyaltyRetrieveResponse> => {
+
+  return apiFetch<loyaltyRetrieveResponse>(getLoyaltyRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLoyaltyRetrieveQueryKey = () => {
+    return [
+    `/api/v1/store/loyalty`
+    ] as const;
+    }
+
+
+export const getLoyaltyRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof loyaltyRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLoyaltyRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof loyaltyRetrieve>>> = ({ signal }) => loyaltyRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof loyaltyRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LoyaltyRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof loyaltyRetrieve>>>
+export type LoyaltyRetrieveQueryError = ErrorType<unknown>
+
+
+/**
+ * The store's points programme (for "earn N points" hints) and, when signed in, the
+ * customer's points and history.
+ */
+export function useLoyaltyRetrieve<TData = Awaited<ReturnType<typeof loyaltyRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The store's points programme (for "earn N points" hints) and, when signed in, the
+ * customer's points and history.
+ */
+export function useLoyaltyRetrieve<TData = Awaited<ReturnType<typeof loyaltyRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The store's points programme (for "earn N points" hints) and, when signed in, the
+ * customer's points and history.
+ */
+export function useLoyaltyRetrieve<TData = Awaited<ReturnType<typeof loyaltyRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * The store's points programme (for "earn N points" hints) and, when signed in, the
+ * customer's points and history.
+ */
+export function useLoyaltyRetrieve<TData = Awaited<ReturnType<typeof loyaltyRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLoyaltyRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type marketingUnsubscribeCreateResponse204 = {
   data: void

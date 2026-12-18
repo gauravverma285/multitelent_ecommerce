@@ -1,0 +1,173 @@
+/**
+ * Phase 14: marketing growth.
+ *
+ * Step 1: loyalty points. A fresh store on a plan with the Loyalty module sees "Loyalty points
+ * are off" until the module is turned on, then sets 2 points per ₹100 and a 50-point first-order
+ * bonus (the page explains what that means for a ₹1,000 order). A customer signs up, sees "Earn
+ * 10 points" on a ₹500 product and in the cart, and pays cash on delivery. Once the store
+ * delivers, the customer's account shows 60 pending points (10 + the bonus) and none to spend yet,
+ * because the 7-day return window has not passed. The owner finds the customer in Marketing →
+ * Loyalty points, sees the pending entries, and adds 25 points with a reason; the customer then
+ * has 25 points to spend, with the reason in their history.
+ */
+import { expect, test, type Page } from "@playwright/test";
+
+import { PASSWORD, PLATFORM_ADMIN, adminUrl, consoleUrl, latestLinkFor, storeUrl, uniqueEmail } from "./env";
+
+test.describe.configure({ mode: "serial" });
+
+const run = `${Date.now()}`.slice(-6);
+const slug = `grow14${run}`;
+const ownerEmail = `p14-owner+${run}@example.com`;
+const OWNER_PASSWORD = "E2e-Owner-Pass-2026";
+const buyerEmail = uniqueEmail("points");
+const productName = `Terracotta Pot ${run}`;
+const productSlug = `pot-${run}`;
+
+async function api(page: Page, method: string, path: string, body?: unknown) {
+  return page.evaluate(
+    async ({ method, path, body }) => {
+      const csrf = document.cookie.split("; ").find((c) => c.startsWith("csrf_token="))?.split("=")[1] ?? "";
+      const r = await fetch(path, {
+        method,
+        credentials: "same-origin",
+        headers: { "content-type": "application/json", "x-csrf-token": decodeURIComponent(csrf) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await r.text();
+      if (!r.ok) throw new Error(`${method} ${path} -> ${r.status}: ${text}`);
+      return text ? JSON.parse(text) : null;
+    },
+    { method, path, body },
+  );
+}
+
+async function ownerSignIn(page: Page) {
+  await page.goto(adminUrl(slug, "/login"));
+  await page.getByLabel("Email").fill(ownerEmail);
+  await page.getByLabel("Password").fill(OWNER_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("link", { name: "Orders" })).toBeVisible();
+}
+
+test("platform: a store on a plan with loyalty points", async ({ page }) => {
+  await page.goto(consoleUrl("/login"));
+  await page.getByLabel("Email").fill(PLATFORM_ADMIN);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
+  await api(page, "POST", "/api/v1/platform/plans", { code: `p14-plan-${run}`, name: `Growth 14 ${run}`, price_minor: 0, trial_days: 0, modules: ["loyalty"] });
+  await api(page, "POST", "/api/v1/platform/tenants", { slug, name: `Grow ${run}`, owner_email: ownerEmail, plan_code: `p14-plan-${run}` });
+  const link = await latestLinkFor(ownerEmail);
+  await page.goto(adminUrl(slug, `/reset-password${new URL(link).search}`));
+  await page.getByLabel("New password").fill(OWNER_PASSWORD);
+  await page.getByLabel("Confirm password").fill(OWNER_PASSWORD);
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(page.getByText("Password saved.")).toBeVisible();
+});
+
+test("owner turns loyalty on and sets the rules", async ({ page }) => {
+  await ownerSignIn(page);
+  await page.goto(adminUrl(slug, "/marketing/loyalty"));
+  await expect(page.getByText("Loyalty points are off for this store.")).toBeVisible();
+  await api(page, "PATCH", "/api/v1/admin/modules/loyalty", { enabled: true });
+  await page.reload();
+  const rules = page.getByRole("form", { name: "Loyalty rules" });
+  await expect(rules.getByLabel("Points per ₹100")).toHaveValue("1.00");
+  await rules.getByLabel("Points per ₹100").fill("2");
+  await rules.getByLabel("First order bonus").fill("50");
+  await expect(rules.getByText("A ₹1,000 order earns 20 points, worth ₹20 later (2% back).")).toBeVisible();
+  await rules.getByRole("button", { name: "Save rules" }).click();
+  await expect(page.getByText("Loyalty rules saved.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Loyalty points" })).toHaveAttribute("aria-current", "page");
+
+  // A product to sell, cash on delivery, free shipping, and a 7-day return window.
+  const p = await api(page, "POST", "/api/v1/admin/catalog/products", {
+    name: productName, slug: productSlug, type: "simple", fulfilment: "physical", status: "active",
+    variants: [{ sku: `POT-${run}`, price: "500" }],
+  });
+  const loc = await api(page, "POST", "/api/v1/admin/inventory/locations", { name: `Store ${run}` });
+  await api(page, "POST", "/api/v1/admin/inventory/stock/adjust", { variant: p.variants[0].id, location: loc.id, quantity_change: 5, reason: "found" });
+  await api(page, "PATCH", "/api/v1/admin/settings/checkout", { shipping_fee: "0", free_shipping_threshold: null, return_window_days: 7 });
+  await api(page, "PATCH", "/api/v1/admin/settings/payments", { cod_enabled: true, cod_max_amount: null });
+});
+
+test("a customer earns pending points on a delivered order", async ({ page, browser }) => {
+  const shop = await (await browser.newContext()).newPage();
+  await shop.goto(storeUrl(slug, "/register"));
+  await shop.getByLabel("First name").fill("Ishaan");
+  await shop.getByLabel("Email").fill(buyerEmail);
+  await shop.getByLabel("Password").fill(PASSWORD);
+  await shop.getByRole("button", { name: "Create account" }).click();
+  await expect(shop.getByText(`We sent a verification link to ${buyerEmail}`)).toBeVisible();
+
+  await shop.goto(storeUrl(slug, `/p/${productSlug}`));
+  await expect(shop.getByTestId("earn-points")).toHaveText("Earn 10 points once delivered");
+  await shop.getByRole("button", { name: "Add to cart" }).click();
+  await expect(shop.getByText("Added to your cart.")).toBeVisible();
+  await shop.goto(storeUrl(slug, "/cart"));
+  await expect(shop.getByTestId("earn-points")).toHaveText("Earn 10 points once delivered");
+  await shop.goto(storeUrl(slug, "/checkout"));
+  await shop.getByLabel("Full name").fill("Ishaan Mehta");
+  await shop.getByLabel("Mobile number").fill("9123456781");
+  await shop.getByLabel("House / flat, street").fill("3 Lake View");
+  await shop.getByLabel("City").fill("Pune");
+  await shop.getByLabel("State").selectOption("Maharashtra");
+  await shop.getByLabel("PIN code").fill("411001");
+  await shop.getByRole("radio", { name: /Cash on delivery/ }).check();
+  await shop.getByRole("button", { name: "Place order" }).click();
+  await expect(shop.getByText("Thank you! Your order is confirmed.")).toBeVisible();
+  const number = (await shop.getByRole("heading", { level: 1 }).textContent())!.replace("Order ", "").trim();
+
+  // The store packs, ships and delivers.
+  await ownerSignIn(page);
+  const list = await api(page, "GET", `/api/v1/admin/orders?q=${encodeURIComponent(number)}`);
+  const id = list.results.find((o: { number: string }) => o.number === number).id;
+  await api(page, "POST", `/api/v1/admin/orders/${id}/status`, { status: "packed" });
+  const shipped = await api(page, "POST", `/api/v1/admin/orders/${id}/shipments`, { carrier: "Hand delivery" });
+  for (const s of shipped.shipments) {
+    await api(page, "PATCH", `/api/v1/admin/orders/${id}/shipments/${s.id}`, { status: "delivered" });
+  }
+
+  await shop.goto(storeUrl(slug, "/account"));
+  await expect(shop.getByTestId("points-pending")).toHaveText("60");
+  await expect(shop.getByTestId("points-balance")).toHaveText("0");
+  await expect(shop.getByText("Pending points become yours once the return period for the order has passed.")).toBeVisible();
+  const history = shop.getByRole("list", { name: "Points history" });
+  await expect(history.getByText(`First order bonus (${number})`)).toBeVisible();
+  await expect(history.getByText(`Order ${number}`)).toBeVisible();
+  await shop.context().close();
+});
+
+test("the owner sees the customer's points and adds some", async ({ page, browser }) => {
+  await ownerSignIn(page);
+  await page.goto(adminUrl(slug, "/marketing/loyalty"));
+  await expect(page.getByText("0 points to spend · 60 pending")).toBeVisible();
+  await page.getByLabel("Find a customer").fill(buyerEmail);
+  await page.getByRole("button", { name: "Find" }).click();
+  await page.getByRole("list", { name: "Search results" }).getByRole("button", { name: /Ishaan/ }).click();
+  await expect(page.getByLabel("Points summary")).toContainText("Pending60");
+  const history = page.getByRole("table", { name: "Points history" });
+  await expect(history.getByText("First order bonus", { exact: false })).toBeVisible();
+  await expect(history.getByText("Pending").first()).toBeVisible();
+
+  const adjust = page.getByRole("form", { name: "Adjust points" });
+  await adjust.getByLabel("Points").fill("-5");
+  await adjust.getByLabel("Reason (shown to the customer)").fill("Too many");
+  await adjust.getByRole("button", { name: "Adjust points" }).click();
+  await expect(adjust.getByText("The customer has only 0 points.")).toBeVisible();
+  await adjust.getByLabel("Points").fill("25");
+  await adjust.getByLabel("Reason (shown to the customer)").fill("Thanks for your patience");
+  await adjust.getByRole("button", { name: "Adjust points" }).click();
+  await expect(adjust.getByText("Added 25 points.")).toBeVisible();
+  await expect(history.getByText("Thanks for your patience")).toBeVisible();
+
+  const shop = await (await browser.newContext()).newPage();
+  await shop.goto(storeUrl(slug, "/login?next=/account"));
+  await shop.getByLabel("Email").fill(buyerEmail);
+  await shop.getByLabel("Password").fill(PASSWORD);
+  await shop.getByRole("button", { name: "Sign in" }).click();
+  await expect(shop.getByTestId("points-balance")).toHaveText("25");
+  await expect(shop.getByRole("list", { name: "Points history" }).getByText("Thanks for your patience")).toBeVisible();
+  await shop.context().close();
+});

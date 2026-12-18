@@ -1,0 +1,10 @@
+{% autoescape off %}Hello{% if customer.first_name %} {{ customer.first_name }}{% endif %},
+
+{{ points }} of your points at {{ store }} expire on {{ date }}.
+
+Use them on your next order: they are taken off the price at checkout.{% if account_link %}
+
+See your points:
+{{ account_link }}{% endif %}
+
+{{ store }}{% endautoescape %}

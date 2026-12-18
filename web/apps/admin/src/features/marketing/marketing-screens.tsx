@@ -39,13 +39,15 @@ export function MarketingNav() {
   const { me } = useSession();
   const path = usePathname();
   const tabs = [
-    { href: "/marketing", label: "Coupons & promotions", p: "marketing.coupon.view", exact: false },
-    { href: "/marketing/settings", label: "Cart reminders", p: "marketing.settings.manage_settings", exact: true },
+    { href: "/marketing", label: "Coupons & promotions", p: "marketing.coupon.view", exact: false, module: "" },
+    { href: "/marketing/loyalty", label: "Loyalty points", p: "loyalty.points.view", exact: true, module: "loyalty" },
+    { href: "/marketing/settings", label: "Cart reminders", p: "marketing.settings.manage_settings", exact: true, module: "" },
   ];
+  const own = tabs.filter((t) => t.exact).map((t) => t.href);
   return (
     <nav aria-label="Marketing" className="flex flex-wrap gap-1 border-b border-border">
-      {tabs.filter((t) => can(me.permissions, t.p)).map((t) => {
-        const active = t.exact ? path === t.href : path.startsWith(t.href) && !path.startsWith("/marketing/settings");
+      {tabs.filter((t) => can(me.permissions, t.p) && (!t.module || me.modules.includes(t.module))).map((t) => {
+        const active = t.exact ? path === t.href : path.startsWith(t.href) && !own.some((h) => path.startsWith(h));
         return (
           <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined}
             className={cn("-mb-px border-b-2 px-3 py-2 text-sm", active ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>

@@ -7,6 +7,7 @@ from apps.accounts.api import views as auth
 from apps.builder.api import NewsletterView, PublicPageView
 from apps.catalog import api as catalog
 from apps.customers import api as customers
+from apps.loyalty import api as loyalty
 from apps.marketplace import api as marketplace
 from apps.notifications.api import views as notifications
 from apps.orders import api as orders
@@ -152,6 +153,11 @@ urlpatterns = [
         "api/v1/store/whatsapp-webhook",
         whatsapp.WhatsAppWebhookView.as_view(),
         name="whatsapp-webhook",
+    ),
+    path(
+        "api/v1/store/loyalty",
+        loyalty.StoreLoyaltyView.as_view(),
+        name="store-loyalty",
     ),
     path(
         "api/v1/store/account/whatsapp",

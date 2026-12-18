@@ -3066,6 +3066,58 @@ export const GuestOrdersVerifyPaymentCreateResponse = zod.object({
 
 
 /**
+ * The store's points programme (for "earn N points" hints) and, when signed in, the
+ * customer's points and history.
+ */
+export const loyaltyRetrieveResponseProgramOnePointsPer100RegExp = new RegExp('^-?\\d{0,4}(?:\\.\\d{0,2})?$');
+export const loyaltyRetrieveResponseProgramOnePointValueRegExp = new RegExp('^-?\\d{0,4}(?:\\.\\d{0,2})?$');
+export const loyaltyRetrieveResponseAccountOneValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const loyaltyRetrieveResponseEntriesItemPointsMin = -2147483648;
+export const loyaltyRetrieveResponseEntriesItemPointsMax = 2147483647;
+
+export const loyaltyRetrieveResponseEntriesItemNoteMax = 200;
+
+export const loyaltyRetrieveResponseEntriesItemRemainingMin = -2147483648;
+export const loyaltyRetrieveResponseEntriesItemRemainingMax = 2147483647;
+
+
+
+export const LoyaltyRetrieveResponse = zod.object({
+  "enabled": zod.boolean(),
+  "program": zod.union([zod.object({
+  "points_per_100": zod.stringFormat('decimal', loyaltyRetrieveResponseProgramOnePointsPer100RegExp),
+  "first_order_bonus": zod.int(),
+  "signup_bonus": zod.int(),
+  "point_value": zod.stringFormat('decimal', loyaltyRetrieveResponseProgramOnePointValueRegExp),
+  "min_redeem_points": zod.int(),
+  "max_redeem_percent": zod.int(),
+  "expiry_months": zod.int()
+}),zod.null()]),
+  "account": zod.union([zod.object({
+  "balance": zod.int(),
+  "pending": zod.int(),
+  "value": zod.stringFormat('decimal', loyaltyRetrieveResponseAccountOneValueRegExp).describe('What the balance is worth now, in rupees.'),
+  "next_expiry_points": zod.int(),
+  "next_expiry_at": zod.iso.datetime({"offset":true}).nullable()
+}),zod.null()]),
+  "entries": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['earn', 'bonus', 'redeem', 'restore', 'expire', 'adjust', 'reverse']).describe('* `earn` - Earned on an order\n* `bonus` - Bonus\n* `redeem` - Spent on an order\n* `restore` - Given back\n* `expire` - Expired\n* `adjust` - Adjusted by the store\n* `reverse` - Taken back (refund)'),
+  "kind_label": zod.string(),
+  "status": zod.enum(['pending', 'posted', 'cancelled']).optional().describe('* `pending` - Pending\n* `posted` - Posted\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "points": zod.int().min(loyaltyRetrieveResponseEntriesItemPointsMin).max(loyaltyRetrieveResponseEntriesItemPointsMax),
+  "order_number": zod.string(),
+  "note": zod.string().max(loyaltyRetrieveResponseEntriesItemNoteMax).optional(),
+  "available_at": zod.iso.datetime({"offset":true}).nullish(),
+  "expires_at": zod.iso.datetime({"offset":true}).nullish(),
+  "remaining": zod.int().min(loyaltyRetrieveResponseEntriesItemRemainingMin).max(loyaltyRetrieveResponseEntriesItemRemainingMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+/**
  * Opt out of cart reminders from the emailed link (POST from the storefront page, so mail
  * scanners that prefetch links cannot unsubscribe people).
  */

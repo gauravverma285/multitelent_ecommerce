@@ -8,6 +8,7 @@ import type { PublicProduct } from "@/lib/server-api";
 import { type VariantLike, choose, initialSelection, matchVariant, optionState } from "@/lib/variants";
 
 import { AddToCart } from "@/features/cart/add-to-cart";
+import { EarnPoints } from "@/features/marketing/loyalty";
 
 import { WishlistButton } from "./wishlist-button";
 
@@ -143,6 +144,7 @@ export function ProductView({ product, currency }: { product: PublicProduct; cur
         {product.is_made_to_order ? <p className="text-sm">Made to order: ships in about {product.lead_time_days} days.</p> : null}
         {product.is_customizable ? <p className="text-sm">You can personalise this item at checkout.</p> : null}
         {product.is_downloadable ? <p className="text-sm">Digital download, available right after purchase.</p> : null}
+        <EarnPoints amount={variant?.price ?? product.price_min} />
         <AddToCart
           variantId={variant?.id}
           soldOut={(variant?.availability ?? product.availability) === "out_of_stock"}

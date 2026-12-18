@@ -11,6 +11,7 @@ from apps.builder import api as builder
 from apps.catalog import api as catalog
 from apps.integrations import api as integrations
 from apps.inventory import api as inventory
+from apps.loyalty import api as loyalty
 from apps.marketplace import api as marketplace
 from apps.notifications.api import views as notifications
 from apps.orders import api as orders
@@ -228,6 +229,31 @@ urlpatterns = [
         "api/v1/admin/integrations/accounts/<uuid:account_id>/calls",
         integrations.IntegrationAccountCallsView.as_view(),
         name="integration-account-calls",
+    ),
+    path(
+        "api/v1/admin/loyalty/settings",
+        loyalty.LoyaltySettingsView.as_view(),
+        name="loyalty-settings",
+    ),
+    path(
+        "api/v1/admin/loyalty/accounts",
+        loyalty.LoyaltyAccountsView.as_view(),
+        name="loyalty-accounts",
+    ),
+    path(
+        "api/v1/admin/loyalty/customer-search",
+        loyalty.LoyaltyCustomerSearchView.as_view(),
+        name="loyalty-customer-search",
+    ),
+    path(
+        "api/v1/admin/loyalty/customers/<uuid:customer_id>",
+        loyalty.LoyaltyCustomerView.as_view(),
+        name="loyalty-customer",
+    ),
+    path(
+        "api/v1/admin/loyalty/customers/<uuid:customer_id>/adjust",
+        loyalty.LoyaltyAdjustView.as_view(),
+        name="loyalty-adjust",
     ),
     path(
         "api/v1/admin/integrations/whatsapp",

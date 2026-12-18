@@ -39,6 +39,16 @@ export const ActorTypeEnum = {
   anonymous: 'anonymous',
 } as const;
 
+export interface AdjustRequest {
+  /** Positive to add, negative to remove. */
+  points: number;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  note: string;
+}
+
 export type AdminOrderDetailShippingAddress = {[key: string]: unknown};
 
 export type AdminOrderDetailBillingAddress = {[key: string]: unknown};
@@ -1425,6 +1435,12 @@ export interface CourierSettings {
   readonly callback_url_path: string;
 }
 
+export interface CustomerSearchRow {
+  customer_id: string;
+  email: string;
+  name: string;
+}
+
 /**
  * * `text` - Single line
  * * `textarea` - Multiple lines
@@ -2023,6 +2039,124 @@ export interface LowStockRow {
   available: number;
   reorder_point: number;
   suggested_quantity: number;
+}
+
+export interface LoyaltyAccountRow {
+  customer_id: string;
+  email: string;
+  readonly name: string;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  balance?: number;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  pending?: number;
+  readonly updated_at: string;
+}
+
+export interface LoyaltyAccounts {
+  total_balance: number;
+  total_pending: number;
+  results: LoyaltyAccountRow[];
+}
+
+export interface PointsSummary {
+  balance: number;
+  pending: number;
+  /**
+     * What the balance is worth now, in rupees.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  value: string;
+  next_expiry_points: number;
+  /** @nullable */
+  next_expiry_at: string | null;
+}
+
+/**
+ * * `earn` - Earned on an order
+ * * `bonus` - Bonus
+ * * `redeem` - Spent on an order
+ * * `restore` - Given back
+ * * `expire` - Expired
+ * * `adjust` - Adjusted by the store
+ * * `reverse` - Taken back (refund)
+ */
+export type PointsEntryKindEnum = typeof PointsEntryKindEnum[keyof typeof PointsEntryKindEnum];
+
+
+export const PointsEntryKindEnum = {
+  earn: 'earn',
+  bonus: 'bonus',
+  redeem: 'redeem',
+  restore: 'restore',
+  expire: 'expire',
+  adjust: 'adjust',
+  reverse: 'reverse',
+} as const;
+
+/**
+ * * `pending` - Pending
+ * * `posted` - Posted
+ * * `cancelled` - Cancelled
+ */
+export type PointsEntryStatusEnum = typeof PointsEntryStatusEnum[keyof typeof PointsEntryStatusEnum];
+
+
+export const PointsEntryStatusEnum = {
+  pending: 'pending',
+  posted: 'posted',
+  cancelled: 'cancelled',
+} as const;
+
+export interface PointsEntry {
+  readonly id: string;
+  kind: PointsEntryKindEnum;
+  kind_label: string;
+  status?: PointsEntryStatusEnum;
+  status_label: string;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  points: number;
+  readonly order_number: string;
+  /** @maxLength 200 */
+  note?: string;
+  /** @nullable */
+  available_at?: string | null;
+  /** @nullable */
+  expires_at?: string | null;
+  /**
+     * @minimum -2147483648
+     * @maximum 2147483647
+     */
+  remaining?: number;
+  readonly created_at: string;
+}
+
+export interface LoyaltyCustomer {
+  customer_id: string;
+  email: string;
+  name: string;
+  summary: PointsSummary;
+  entries: PointsEntry[];
+}
+
+export interface LoyaltySettings {
+  /** @pattern ^-?\d{0,4}(?:\.\d{0,2})?$ */
+  points_per_100: string;
+  first_order_bonus: number;
+  signup_bonus: number;
+  /** @pattern ^-?\d{0,4}(?:\.\d{0,2})?$ */
+  point_value: string;
+  min_redeem_points: number;
+  max_redeem_percent: number;
+  expiry_months: number;
 }
 
 export interface ManualItem {
@@ -3313,6 +3447,18 @@ export interface PatchedLocationWriteRequest {
   is_active?: boolean;
   is_default?: boolean;
   fulfils_online?: boolean;
+}
+
+export interface PatchedLoyaltySettingsWriteRequest {
+  /** @pattern ^-?\d{0,6}(?:\.\d{0,2})?$ */
+  points_per_100?: string;
+  first_order_bonus?: number;
+  signup_bonus?: number;
+  /** @pattern ^-?\d{0,6}(?:\.\d{0,2})?$ */
+  point_value?: string;
+  min_redeem_points?: number;
+  max_redeem_percent?: number;
+  expiry_months?: number;
 }
 
 export interface PatchedMarketingSettingsRequest {
@@ -5368,6 +5514,14 @@ export type InventoryTransfersListParams = {
   page?: number;
   /** Number of results to return per page. */
   page_size?: number;
+};
+
+export type LoyaltyAccountsRetrieveParams = {
+  search?: string;
+};
+
+export type LoyaltyCustomerSearchListParams = {
+  q: string;
 };
 
 export type MarketingCouponsListParams = {
@@ -18887,6 +19041,619 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getInventoryTransfersReceiveCreateMutationOptions(options), queryClient);
+    }
+
+export type loyaltyAccountsRetrieveResponse200 = {
+  data: LoyaltyAccounts
+  status: 200
+}
+
+export type loyaltyAccountsRetrieveResponseSuccess = (loyaltyAccountsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type loyaltyAccountsRetrieveResponse = (loyaltyAccountsRetrieveResponseSuccess)
+
+export const getLoyaltyAccountsRetrieveUrl = (params?: LoyaltyAccountsRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/loyalty/accounts?${stringifiedParams}` : `/api/v1/admin/loyalty/accounts`
+}
+
+/**
+ * Customers with points, highest balance first (at most 100).
+ */
+export const loyaltyAccountsRetrieve = async (params?: LoyaltyAccountsRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<loyaltyAccountsRetrieveResponse> => {
+
+  return apiFetch<loyaltyAccountsRetrieveResponse>(getLoyaltyAccountsRetrieveUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLoyaltyAccountsRetrieveQueryKey = (params?: LoyaltyAccountsRetrieveParams,) => {
+    return [
+    `/api/v1/admin/loyalty/accounts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getLoyaltyAccountsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>, TError = ErrorType<unknown>>(params?: LoyaltyAccountsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLoyaltyAccountsRetrieveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>> = ({ signal }) => loyaltyAccountsRetrieve(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LoyaltyAccountsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>>
+export type LoyaltyAccountsRetrieveQueryError = ErrorType<unknown>
+
+
+/** Customers with points, highest balance first (at most 100). */
+export function useLoyaltyAccountsRetrieve<TData = Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>, TError = ErrorType<unknown>>(
+ params: undefined |  LoyaltyAccountsRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Customers with points, highest balance first (at most 100). */
+export function useLoyaltyAccountsRetrieve<TData = Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>, TError = ErrorType<unknown>>(
+ params?: LoyaltyAccountsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Customers with points, highest balance first (at most 100). */
+export function useLoyaltyAccountsRetrieve<TData = Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>, TError = ErrorType<unknown>>(
+ params?: LoyaltyAccountsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Customers with points, highest balance first (at most 100). */
+export function useLoyaltyAccountsRetrieve<TData = Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>, TError = ErrorType<unknown>>(
+ params?: LoyaltyAccountsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyAccountsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLoyaltyAccountsRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type loyaltyCustomerSearchListResponse200 = {
+  data: CustomerSearchRow[]
+  status: 200
+}
+
+export type loyaltyCustomerSearchListResponseSuccess = (loyaltyCustomerSearchListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type loyaltyCustomerSearchListResponse = (loyaltyCustomerSearchListResponseSuccess)
+
+export const getLoyaltyCustomerSearchListUrl = (params: LoyaltyCustomerSearchListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/loyalty/customer-search?${stringifiedParams}` : `/api/v1/admin/loyalty/customer-search`
+}
+
+/**
+ * Find any customer by email, name or phone (to see or adjust points).
+ */
+export const loyaltyCustomerSearchList = async (params: LoyaltyCustomerSearchListParams, options?: Parameters<typeof apiFetch>[1]): Promise<loyaltyCustomerSearchListResponse> => {
+
+  return apiFetch<loyaltyCustomerSearchListResponse>(getLoyaltyCustomerSearchListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLoyaltyCustomerSearchListQueryKey = (params?: LoyaltyCustomerSearchListParams,) => {
+    return [
+    `/api/v1/admin/loyalty/customer-search`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getLoyaltyCustomerSearchListQueryOptions = <TData = Awaited<ReturnType<typeof loyaltyCustomerSearchList>>, TError = ErrorType<unknown>>(params: LoyaltyCustomerSearchListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomerSearchList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLoyaltyCustomerSearchListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof loyaltyCustomerSearchList>>> = ({ signal }) => loyaltyCustomerSearchList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomerSearchList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LoyaltyCustomerSearchListQueryResult = NonNullable<Awaited<ReturnType<typeof loyaltyCustomerSearchList>>>
+export type LoyaltyCustomerSearchListQueryError = ErrorType<unknown>
+
+
+/** Find any customer by email, name or phone (to see or adjust points). */
+export function useLoyaltyCustomerSearchList<TData = Awaited<ReturnType<typeof loyaltyCustomerSearchList>>, TError = ErrorType<unknown>>(
+ params: LoyaltyCustomerSearchListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomerSearchList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyCustomerSearchList>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyCustomerSearchList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Find any customer by email, name or phone (to see or adjust points). */
+export function useLoyaltyCustomerSearchList<TData = Awaited<ReturnType<typeof loyaltyCustomerSearchList>>, TError = ErrorType<unknown>>(
+ params: LoyaltyCustomerSearchListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomerSearchList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyCustomerSearchList>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyCustomerSearchList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Find any customer by email, name or phone (to see or adjust points). */
+export function useLoyaltyCustomerSearchList<TData = Awaited<ReturnType<typeof loyaltyCustomerSearchList>>, TError = ErrorType<unknown>>(
+ params: LoyaltyCustomerSearchListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomerSearchList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Find any customer by email, name or phone (to see or adjust points). */
+export function useLoyaltyCustomerSearchList<TData = Awaited<ReturnType<typeof loyaltyCustomerSearchList>>, TError = ErrorType<unknown>>(
+ params: LoyaltyCustomerSearchListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomerSearchList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLoyaltyCustomerSearchListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type loyaltyCustomersRetrieveResponse200 = {
+  data: LoyaltyCustomer
+  status: 200
+}
+
+export type loyaltyCustomersRetrieveResponseSuccess = (loyaltyCustomersRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type loyaltyCustomersRetrieveResponse = (loyaltyCustomersRetrieveResponseSuccess)
+
+export const getLoyaltyCustomersRetrieveUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/v1/admin/loyalty/customers/${customerId}`
+}
+
+export const loyaltyCustomersRetrieve = async (customerId: string, options?: Parameters<typeof apiFetch>[1]): Promise<loyaltyCustomersRetrieveResponse> => {
+
+  return apiFetch<loyaltyCustomersRetrieveResponse>(getLoyaltyCustomersRetrieveUrl(customerId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLoyaltyCustomersRetrieveQueryKey = (customerId: string,) => {
+    return [
+    `/api/v1/admin/loyalty/customers/${customerId}`
+    ] as const;
+    }
+
+
+export const getLoyaltyCustomersRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>, TError = ErrorType<unknown>>(customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLoyaltyCustomersRetrieveQueryKey(customerId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>> = ({ signal }) => loyaltyCustomersRetrieve(customerId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: customerId !== null && customerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LoyaltyCustomersRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>>
+export type LoyaltyCustomersRetrieveQueryError = ErrorType<unknown>
+
+
+export function useLoyaltyCustomersRetrieve<TData = Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>, TError = ErrorType<unknown>>(
+ customerId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltyCustomersRetrieve<TData = Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>, TError = ErrorType<unknown>>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltyCustomersRetrieve<TData = Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>, TError = ErrorType<unknown>>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltyCustomersRetrieve<TData = Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>, TError = ErrorType<unknown>>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltyCustomersRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLoyaltyCustomersRetrieveQueryOptions(customerId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type loyaltyCustomersAdjustCreateResponse200 = {
+  data: LoyaltyCustomer
+  status: 200
+}
+
+export type loyaltyCustomersAdjustCreateResponseSuccess = (loyaltyCustomersAdjustCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type loyaltyCustomersAdjustCreateResponse = (loyaltyCustomersAdjustCreateResponseSuccess)
+
+export const getLoyaltyCustomersAdjustCreateUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/v1/admin/loyalty/customers/${customerId}/adjust`
+}
+
+export const loyaltyCustomersAdjustCreate = async (customerId: string,
+    adjustRequest: AdjustRequest, options?: Parameters<typeof apiFetch>[1]): Promise<loyaltyCustomersAdjustCreateResponse> => {
+
+  return apiFetch<loyaltyCustomersAdjustCreateResponse>(getLoyaltyCustomersAdjustCreateUrl(customerId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adjustRequest)
+  }
+);}
+
+
+
+
+
+export const getLoyaltyCustomersAdjustCreateMutationKey = () => ['loyaltyCustomersAdjustCreate'] as const;
+
+export const getLoyaltyCustomersAdjustCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loyaltyCustomersAdjustCreate>>, TError,LoyaltyCustomersAdjustCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof loyaltyCustomersAdjustCreate>>, TError,LoyaltyCustomersAdjustCreateMutationVariables, TContext> => {
+
+const mutationKey = getLoyaltyCustomersAdjustCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loyaltyCustomersAdjustCreate>>, LoyaltyCustomersAdjustCreateMutationVariables> = (props) => {
+          const {customerId,data} = props ?? {};
+
+          return  loyaltyCustomersAdjustCreate(customerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoyaltyCustomersAdjustCreateMutationResult = NonNullable<Awaited<ReturnType<typeof loyaltyCustomersAdjustCreate>>>
+    export type LoyaltyCustomersAdjustCreateMutationBody = AdjustRequest
+    export type LoyaltyCustomersAdjustCreateMutationError = ErrorType<unknown>
+    export type LoyaltyCustomersAdjustCreateMutationVariables = {customerId: string;data: AdjustRequest}
+
+    export const useLoyaltyCustomersAdjustCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loyaltyCustomersAdjustCreate>>, TError,LoyaltyCustomersAdjustCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof loyaltyCustomersAdjustCreate>>,
+        TError,
+        LoyaltyCustomersAdjustCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLoyaltyCustomersAdjustCreateMutationOptions(options), queryClient);
+    }
+
+export type loyaltySettingsRetrieveResponse200 = {
+  data: LoyaltySettings
+  status: 200
+}
+
+export type loyaltySettingsRetrieveResponseSuccess = (loyaltySettingsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type loyaltySettingsRetrieveResponse = (loyaltySettingsRetrieveResponseSuccess)
+
+export const getLoyaltySettingsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/loyalty/settings`
+}
+
+export const loyaltySettingsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<loyaltySettingsRetrieveResponse> => {
+
+  return apiFetch<loyaltySettingsRetrieveResponse>(getLoyaltySettingsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLoyaltySettingsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/loyalty/settings`
+    ] as const;
+    }
+
+
+export const getLoyaltySettingsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof loyaltySettingsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltySettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLoyaltySettingsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof loyaltySettingsRetrieve>>> = ({ signal }) => loyaltySettingsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof loyaltySettingsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LoyaltySettingsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof loyaltySettingsRetrieve>>>
+export type LoyaltySettingsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useLoyaltySettingsRetrieve<TData = Awaited<ReturnType<typeof loyaltySettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltySettingsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltySettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltySettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltySettingsRetrieve<TData = Awaited<ReturnType<typeof loyaltySettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltySettingsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof loyaltySettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof loyaltySettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltySettingsRetrieve<TData = Awaited<ReturnType<typeof loyaltySettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltySettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useLoyaltySettingsRetrieve<TData = Awaited<ReturnType<typeof loyaltySettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof loyaltySettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLoyaltySettingsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type loyaltySettingsPartialUpdateResponse200 = {
+  data: LoyaltySettings
+  status: 200
+}
+
+export type loyaltySettingsPartialUpdateResponseSuccess = (loyaltySettingsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type loyaltySettingsPartialUpdateResponse = (loyaltySettingsPartialUpdateResponseSuccess)
+
+export const getLoyaltySettingsPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/loyalty/settings`
+}
+
+export const loyaltySettingsPartialUpdate = async (patchedLoyaltySettingsWriteRequest?: PatchedLoyaltySettingsWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<loyaltySettingsPartialUpdateResponse> => {
+
+  return apiFetch<loyaltySettingsPartialUpdateResponse>(getLoyaltySettingsPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedLoyaltySettingsWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getLoyaltySettingsPartialUpdateMutationKey = () => ['loyaltySettingsPartialUpdate'] as const;
+
+export const getLoyaltySettingsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loyaltySettingsPartialUpdate>>, TError,LoyaltySettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof loyaltySettingsPartialUpdate>>, TError,LoyaltySettingsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getLoyaltySettingsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loyaltySettingsPartialUpdate>>, LoyaltySettingsPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  loyaltySettingsPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoyaltySettingsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof loyaltySettingsPartialUpdate>>>
+    export type LoyaltySettingsPartialUpdateMutationBody = PatchedLoyaltySettingsWriteRequest | undefined
+    export type LoyaltySettingsPartialUpdateMutationError = ErrorType<unknown>
+    export type LoyaltySettingsPartialUpdateMutationVariables = {data?: PatchedLoyaltySettingsWriteRequest}
+
+    export const useLoyaltySettingsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loyaltySettingsPartialUpdate>>, TError,LoyaltySettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof loyaltySettingsPartialUpdate>>,
+        TError,
+        LoyaltySettingsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLoyaltySettingsPartialUpdateMutationOptions(options), queryClient);
     }
 
 export type marketingCouponsListResponse200 = {

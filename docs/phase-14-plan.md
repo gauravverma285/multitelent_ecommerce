@@ -119,6 +119,75 @@ WhatsApp account.
   window, expiry order, adjustments, isolation, and **two concurrent adjustments that would take
   the balance below zero (one must fail)**.
 
+**As built (2026-12-18):**
+
+- **App** `apps.loyalty` (module `loyalty`, off by default):
+  - Models:
+    - `LoyaltySettings` (one per store);
+    - `LoyaltyAccount` (balance and pending; database checks keep both at zero or more);
+    - `PointsEntry`, the ledger: kind, status `pending` / `posted` / `cancelled`, signed points,
+      order link, note, available date, unused part and expiry (for lots), points taken back.
+  - Unique rules: one earn entry per order, one first-order bonus and one sign-up bonus per
+    customer.
+  - RLS on all three, and same-tenant triggers on the customer, account and order links.
+- **Lots:** each posted positive entry is a lot with its unused points and expiry. Spending,
+  expiry and take-backs use the lot that expires first (lots that never expire last), so the
+  balance always equals the sum of the lots. Every change takes the account's row lock.
+- **Hooks:**
+  - The order timeline helper calls `loyalty.on_order_event`: delivered makes points pending,
+    and cancelled drops pending points.
+  - `_refund` calls `loyalty.on_refund`, which shrinks pending points or takes back posted ones
+    (never below zero; the shortfall is noted on the entry).
+  - Points are earned on `(subtotal − discount_total)` × the share of the total still kept after
+    cancelled lines and refunds, so shipping never earns.
+  - Guests, staff accounts and exchange replacement orders earn nothing.
+- **Change from the plan:** the sign-up bonus is given when the customer **verifies their
+  email**, not at registration, so throwaway accounts cannot collect it.
+- **Beat tasks:**
+  - `release_loyalty_points` runs hourly at :10. It posts points whose return window has passed.
+    With a 0-day window they are posted at delivery.
+  - `expire_loyalty_points` runs daily at 04:10. It expires lots that are past their date, then
+    emails customers whose points expire within 14 days, once per lot. Customers who opted out
+    of marketing email are skipped.
+- **Admin:**
+  - Marketing → Loyalty points, a tab shown when the module is on:
+    - a rules form with a plain-language explanation of the settings;
+    - totals and the customers with points;
+    - search for any customer by email, name or phone;
+    - a customer's summary, history (pending and cancelled entries are marked) and "Adjust
+      points" (a reason is required and shown to the customer).
+  - Permissions: `loyalty.points.view`, `loyalty.points.edit` and
+    `loyalty.settings.manage_settings`. The RBAC vocabulary has no "adjust", so `edit` is used.
+  - There is no Customers page in the admin, so the plan's "points column" is the list on this
+    page.
+- **API:**
+  - Admin: `/api/v1/admin/loyalty/settings`, `/accounts`, `/customer-search`,
+    `/customers/<id>` and `/customers/<id>/adjust`.
+  - Store: `GET /api/v1/store/loyalty`. It returns the programme, and when signed in the
+    customer's points and their last 50 entries. While the module is off it says
+    `enabled: false`.
+- **Storefront:**
+  - "Earn N points once delivered" on the product page and in the cart. This is display only,
+    rounded down like the server.
+  - A "Your points" card on the account page: to spend, worth, pending, next expiry and the
+    last 10 entries.
+- **Not yet:** spending points (step 2). The module description and the admin hint for the two
+  spending settings say so.
+- **Tests:**
+  - `tests/test_phase14_loyalty.py` (8):
+    - module gate and settings validation;
+    - the return window, with the bonus given once;
+    - a refund before and after posting, including the already-spent shortfall;
+    - guest orders;
+    - adjustments, oldest-lot-first spending, the expiry email once and expiry;
+    - the sign-up bonus after verification;
+    - isolation;
+    - **4 concurrent spends of 40 from 100 points, of which exactly 2 succeed and the lots
+      still match the balance**.
+  - Admin `loyalty-model.test.ts` (4) and storefront `loyalty.test.ts` (2).
+  - `phase14.spec.ts` (4).
+- **Guide:** [docs/marketing/loyalty.md](marketing/loyalty.md).
+
 ## 2. Redeeming points at checkout
 
 - **Cart:** the cart gets "use points" (on/off). The cart's price shows the points used and the
