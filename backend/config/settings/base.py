@@ -331,6 +331,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.integrations.tasks.prune_integration_calls",
         "schedule": crontab(hour=3, minute=15),
     },
+    "fetch-razorpay-settlements": {
+        "task": "apps.payments.tasks.fetch_razorpay_settlements",
+        "schedule": crontab(hour=7, minute=30),
+    },
     "poll-razorpayx-payouts": {
         "task": "apps.marketplace.tasks.poll_razorpayx_payouts",
         "schedule": crontab(minute=40),

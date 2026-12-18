@@ -17,6 +17,14 @@ class PaymentSettings(TenantOwnedModel):
     razorpay_webhook_secret_enc = models.TextField(blank=True)
     cod_enabled = models.BooleanField(default=True)
     cod_max_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    # Go-live checklist (Phase 13): what Razorpay has actually sent us.
+    last_webhook_at = models.DateTimeField(null=True, blank=True)
+    last_webhook_event = models.CharField(max_length=60, blank=True)
+    live_payment_at = models.DateTimeField(null=True, blank=True)
+    # Settlement reconciliation: last fetch, its error, and when a paid payment counts as late.
+    recon_last_run_at = models.DateTimeField(null=True, blank=True)
+    recon_last_error = models.CharField(max_length=300, blank=True)
+    recon_unsettled_days = models.PositiveSmallIntegerField(default=3)
 
     class Meta:
         db_table = "payments_settings"
@@ -109,4 +117,51 @@ class WebhookEvent(TenantOwnedModel):
             models.UniqueConstraint(
                 fields=["tenant", "provider", "event_id"], name="uniq_webhook_event"
             )
+        ]
+
+
+class SettlementItem(TenantOwnedModel):
+    """One line of Razorpay's settlement recon (``/v1/settlements/recon/combined``): a payment,
+    refund, transfer or adjustment and the settlement that paid it out. Amounts are in rupees
+    (Razorpay sends paise). Matched to our payment or refund by Razorpay's id."""
+
+    class Type(models.TextChoices):
+        PAYMENT = "payment", "Payment"
+        REFUND = "refund", "Refund"
+        TRANSFER = "transfer", "Transfer"
+        ADJUSTMENT = "adjustment", "Adjustment"
+
+    entity_id = models.CharField(max_length=64)
+    type = models.CharField(max_length=12)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    credit = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    debit = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    fee = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    tax = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    currency = models.CharField(max_length=3, default="INR")
+    settled = models.BooleanField(default=False)
+    settlement_id = models.CharField(max_length=64, blank=True)
+    settlement_utr = models.CharField(max_length=64, blank=True)
+    settled_at = models.DateTimeField(null=True, blank=True)
+    occurred_at = models.DateTimeField(null=True, blank=True)  # Razorpay's created_at
+    provider_order_id = models.CharField(max_length=64, blank=True)
+    provider_payment_id = models.CharField(max_length=64, blank=True)  # for refunds, transfers
+    method = models.CharField(max_length=20, blank=True)
+    description = models.CharField(max_length=255, blank=True)
+    payment = models.ForeignKey(
+        Payment, null=True, blank=True, on_delete=models.SET_NULL, related_name="settlements"
+    )
+    refund = models.ForeignKey(
+        Refund, null=True, blank=True, on_delete=models.SET_NULL, related_name="settlements"
+    )
+
+    class Meta:
+        db_table = "payments_settlement_item"
+        ordering = ["-settled_at", "-occurred_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "entity_id"], name="uniq_settlement_entity")
+        ]
+        indexes = [
+            models.Index(fields=["tenant", "settlement_id"]),
+            models.Index(fields=["tenant", "settled_at"]),
         ]

@@ -1595,6 +1595,16 @@ export interface ExchangeOption {
   available: number | null;
 }
 
+export interface FetchRequestRequest {
+  start: string;
+  end: string;
+}
+
+export interface FetchResult {
+  items: number;
+  days: number;
+}
+
 export interface FileUploadRequest {
   file: Blob | File;
 }
@@ -1612,6 +1622,13 @@ export const FulfilmentEnum = {
   digital: 'digital',
   service: 'service',
 } as const;
+
+export interface GoLiveStep {
+  code: string;
+  label: string;
+  done: boolean;
+  detail: string;
+}
 
 export interface Grant {
   /** @maxLength 150 */
@@ -2173,6 +2190,17 @@ export interface MissingTaxProduct {
   status: string;
   /** @nullable */
   primary_category_name: string | null;
+}
+
+export interface MonthlyFee {
+  month: string;
+  items: number;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  gross: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  fees: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  tax: string;
 }
 
 export interface MoveRequest {
@@ -3341,6 +3369,14 @@ export interface PatchedPosSettingsRequest {
   require_shift?: boolean;
 }
 
+export interface PatchedReconSettingsRequest {
+  /**
+     * @minimum 1
+     * @maximum 30
+     */
+  unsettled_days?: number;
+}
+
 /**
  * * `published` - Published
  * * `hidden` - Hidden
@@ -3539,6 +3575,15 @@ export interface PaymentSettings {
      */
   cod_max_amount: string | null;
   simulator: boolean;
+  /** live, test or empty (from the key id prefix). */
+  key_mode: string;
+  webhook_path: string;
+  /** @nullable */
+  last_webhook_at: string | null;
+  last_webhook_event: string;
+  /** @nullable */
+  live_payment_at: string | null;
+  checklist: GoLiveStep[];
 }
 
 export interface PayoutAccountChoice {
@@ -4157,6 +4202,14 @@ export interface ReceiveTransferRequest {
   quantities?: ReceiveTransferRequestQuantities;
 }
 
+export interface ReconSettings {
+  /**
+     * @minimum 1
+     * @maximum 30
+     */
+  unsettled_days: number;
+}
+
 export interface RecountRequest {
   lines: string[];
 }
@@ -4350,6 +4403,56 @@ export interface Settings {
   default_commission_type: string;
   /** @pattern ^-?\d{0,8}(?:\.\d{0,2})?$ */
   default_commission_value: string;
+}
+
+export interface SettlementRow {
+  settlement_id: string;
+  utr: string;
+  /** @nullable */
+  settled_at: string | null;
+  items: number;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  gross: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  refunds: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  fees: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  tax: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  net: string;
+}
+
+export interface UnsettledRow {
+  payment_id: string;
+  order_number: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  amount: string;
+  /** @nullable */
+  paid_at: string | null;
+  days: number;
+}
+
+export interface UnmatchedRow {
+  entity_id: string;
+  type: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  amount: string;
+  settlement_id: string;
+  /** @nullable */
+  settled_at: string | null;
+  order_id: string;
+}
+
+export interface SettlementReport {
+  settlements: SettlementRow[];
+  unsettled: UnsettledRow[];
+  unmatched: UnmatchedRow[];
+  monthly_fees: MonthlyFee[];
+  unsettled_days: number;
+  /** @nullable */
+  last_run_at: string | null;
+  last_error: string;
 }
 
 /**
@@ -5333,6 +5436,27 @@ export type OrdersManualItemsListParams = {
   /** Name, SKU or barcode */
   q?: string;
 };
+
+export type PaymentsSettlementsRetrieveParams = {
+  end?: string;
+  start?: string;
+};
+
+export type PaymentsSettlementsExportRetrieveParams = {
+  end?: string;
+  kind: PaymentsSettlementsExportRetrieveKind;
+  start?: string;
+};
+
+export type PaymentsSettlementsExportRetrieveKind = typeof PaymentsSettlementsExportRetrieveKind[keyof typeof PaymentsSettlementsExportRetrieveKind];
+
+
+export const PaymentsSettlementsExportRetrieveKind = {
+  monthly_fees: 'monthly_fees',
+  settlements: 'settlements',
+  unmatched: 'unmatched',
+  unsettled: 'unsettled',
+} as const;
 
 export type PosLookupListParams = {
   location?: string;
@@ -24298,6 +24422,392 @@ export const useOrdersManualQuoteCreate = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getOrdersManualQuoteCreateMutationOptions(options), queryClient);
+    }
+
+export type paymentsSettlementsRetrieveResponse200 = {
+  data: SettlementReport
+  status: 200
+}
+
+export type paymentsSettlementsRetrieveResponseSuccess = (paymentsSettlementsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type paymentsSettlementsRetrieveResponse = (paymentsSettlementsRetrieveResponseSuccess)
+
+export const getPaymentsSettlementsRetrieveUrl = (params?: PaymentsSettlementsRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/payments/settlements?${stringifiedParams}` : `/api/v1/admin/payments/settlements`
+}
+
+export const paymentsSettlementsRetrieve = async (params?: PaymentsSettlementsRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<paymentsSettlementsRetrieveResponse> => {
+
+  return apiFetch<paymentsSettlementsRetrieveResponse>(getPaymentsSettlementsRetrieveUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPaymentsSettlementsRetrieveQueryKey = (params?: PaymentsSettlementsRetrieveParams,) => {
+    return [
+    `/api/v1/admin/payments/settlements`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPaymentsSettlementsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>, TError = ErrorType<unknown>>(params?: PaymentsSettlementsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPaymentsSettlementsRetrieveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>> = ({ signal }) => paymentsSettlementsRetrieve(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PaymentsSettlementsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>>
+export type PaymentsSettlementsRetrieveQueryError = ErrorType<unknown>
+
+
+export function usePaymentsSettlementsRetrieve<TData = Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>, TError = ErrorType<unknown>>(
+ params: undefined |  PaymentsSettlementsRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePaymentsSettlementsRetrieve<TData = Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>, TError = ErrorType<unknown>>(
+ params?: PaymentsSettlementsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePaymentsSettlementsRetrieve<TData = Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>, TError = ErrorType<unknown>>(
+ params?: PaymentsSettlementsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePaymentsSettlementsRetrieve<TData = Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>, TError = ErrorType<unknown>>(
+ params?: PaymentsSettlementsRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPaymentsSettlementsRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type paymentsSettlementsExportRetrieveResponse200 = {
+  data: string
+  status: 200
+}
+
+export type paymentsSettlementsExportRetrieveResponseSuccess = (paymentsSettlementsExportRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type paymentsSettlementsExportRetrieveResponse = (paymentsSettlementsExportRetrieveResponseSuccess)
+
+export const getPaymentsSettlementsExportRetrieveUrl = (params: PaymentsSettlementsExportRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/payments/settlements/export?${stringifiedParams}` : `/api/v1/admin/payments/settlements/export`
+}
+
+export const paymentsSettlementsExportRetrieve = async (params: PaymentsSettlementsExportRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<paymentsSettlementsExportRetrieveResponse> => {
+
+  return apiFetch<paymentsSettlementsExportRetrieveResponse>(getPaymentsSettlementsExportRetrieveUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPaymentsSettlementsExportRetrieveQueryKey = (params?: PaymentsSettlementsExportRetrieveParams,) => {
+    return [
+    `/api/v1/admin/payments/settlements/export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPaymentsSettlementsExportRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>, TError = ErrorType<unknown>>(params: PaymentsSettlementsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPaymentsSettlementsExportRetrieveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>> = ({ signal }) => paymentsSettlementsExportRetrieve(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PaymentsSettlementsExportRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>>
+export type PaymentsSettlementsExportRetrieveQueryError = ErrorType<unknown>
+
+
+export function usePaymentsSettlementsExportRetrieve<TData = Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params: PaymentsSettlementsExportRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePaymentsSettlementsExportRetrieve<TData = Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params: PaymentsSettlementsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePaymentsSettlementsExportRetrieve<TData = Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params: PaymentsSettlementsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePaymentsSettlementsExportRetrieve<TData = Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>, TError = ErrorType<unknown>>(
+ params: PaymentsSettlementsExportRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof paymentsSettlementsExportRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPaymentsSettlementsExportRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type paymentsSettlementsFetchCreateResponse200 = {
+  data: FetchResult
+  status: 200
+}
+
+export type paymentsSettlementsFetchCreateResponseSuccess = (paymentsSettlementsFetchCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type paymentsSettlementsFetchCreateResponse = (paymentsSettlementsFetchCreateResponseSuccess)
+
+export const getPaymentsSettlementsFetchCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/payments/settlements/fetch`
+}
+
+export const paymentsSettlementsFetchCreate = async (fetchRequestRequest: FetchRequestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<paymentsSettlementsFetchCreateResponse> => {
+
+  return apiFetch<paymentsSettlementsFetchCreateResponse>(getPaymentsSettlementsFetchCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(fetchRequestRequest)
+  }
+);}
+
+
+
+
+
+export const getPaymentsSettlementsFetchCreateMutationKey = () => ['paymentsSettlementsFetchCreate'] as const;
+
+export const getPaymentsSettlementsFetchCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paymentsSettlementsFetchCreate>>, TError,PaymentsSettlementsFetchCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof paymentsSettlementsFetchCreate>>, TError,PaymentsSettlementsFetchCreateMutationVariables, TContext> => {
+
+const mutationKey = getPaymentsSettlementsFetchCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof paymentsSettlementsFetchCreate>>, PaymentsSettlementsFetchCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  paymentsSettlementsFetchCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PaymentsSettlementsFetchCreateMutationResult = NonNullable<Awaited<ReturnType<typeof paymentsSettlementsFetchCreate>>>
+    export type PaymentsSettlementsFetchCreateMutationBody = FetchRequestRequest
+    export type PaymentsSettlementsFetchCreateMutationError = ErrorType<unknown>
+    export type PaymentsSettlementsFetchCreateMutationVariables = {data: FetchRequestRequest}
+
+    export const usePaymentsSettlementsFetchCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paymentsSettlementsFetchCreate>>, TError,PaymentsSettlementsFetchCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof paymentsSettlementsFetchCreate>>,
+        TError,
+        PaymentsSettlementsFetchCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPaymentsSettlementsFetchCreateMutationOptions(options), queryClient);
+    }
+
+export type paymentsSettlementsSettingsPartialUpdateResponse200 = {
+  data: ReconSettings
+  status: 200
+}
+
+export type paymentsSettlementsSettingsPartialUpdateResponseSuccess = (paymentsSettlementsSettingsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type paymentsSettlementsSettingsPartialUpdateResponse = (paymentsSettlementsSettingsPartialUpdateResponseSuccess)
+
+export const getPaymentsSettlementsSettingsPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/payments/settlements/settings`
+}
+
+export const paymentsSettlementsSettingsPartialUpdate = async (patchedReconSettingsRequest?: PatchedReconSettingsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<paymentsSettlementsSettingsPartialUpdateResponse> => {
+
+  return apiFetch<paymentsSettlementsSettingsPartialUpdateResponse>(getPaymentsSettlementsSettingsPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedReconSettingsRequest)
+  }
+);}
+
+
+
+
+
+export const getPaymentsSettlementsSettingsPartialUpdateMutationKey = () => ['paymentsSettlementsSettingsPartialUpdate'] as const;
+
+export const getPaymentsSettlementsSettingsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paymentsSettlementsSettingsPartialUpdate>>, TError,PaymentsSettlementsSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof paymentsSettlementsSettingsPartialUpdate>>, TError,PaymentsSettlementsSettingsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getPaymentsSettlementsSettingsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof paymentsSettlementsSettingsPartialUpdate>>, PaymentsSettlementsSettingsPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  paymentsSettlementsSettingsPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PaymentsSettlementsSettingsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof paymentsSettlementsSettingsPartialUpdate>>>
+    export type PaymentsSettlementsSettingsPartialUpdateMutationBody = PatchedReconSettingsRequest | undefined
+    export type PaymentsSettlementsSettingsPartialUpdateMutationError = ErrorType<unknown>
+    export type PaymentsSettlementsSettingsPartialUpdateMutationVariables = {data?: PatchedReconSettingsRequest}
+
+    export const usePaymentsSettlementsSettingsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof paymentsSettlementsSettingsPartialUpdate>>, TError,PaymentsSettlementsSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof paymentsSettlementsSettingsPartialUpdate>>,
+        TError,
+        PaymentsSettlementsSettingsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPaymentsSettlementsSettingsPartialUpdateMutationOptions(options), queryClient);
     }
 
 export type permissionsListResponse200 = {

@@ -39,6 +39,11 @@
  * chooses it in Marketplace → Payouts with a minimum and NEFT. Since the account is not enabled,
  * the page says so and offers no "Propose payouts"; the store's RazorpayX webhook refuses a
  * wrong signature. No payout is sent.
+ *
+ * Step 10: Razorpay go-live. The owner saves test keys and a webhook secret in Payments &
+ * shipping; the go-live checklist shows test mode with the secret step done and the live steps
+ * still to do. Orders → Settlements shows the empty report and its CSV downloads the header row.
+ * "Fetch now" is not pressed: it would call Razorpay with made-up keys.
  */
 import crypto from "node:crypto";
 import http from "node:http";
@@ -463,4 +468,40 @@ test("owner sets up RazorpayX payouts; the webhook refuses a wrong signature", a
   } finally {
     await razorpay.dispose();
   }
+});
+
+// Step 10. Fetching settlements and matching them are covered by the backend tests against
+// Razorpay's documented recon response.
+test("owner sees the Razorpay go-live checklist and the settlements report", async ({ page }) => {
+  await signIn(page, slug, ownerEmail, OWNER_PASSWORD);
+  await page.goto(adminUrl(slug, "/orders/settings"));
+  const checklist = page.getByRole("list", { name: "Go-live checklist" });
+  await expect(checklist).toBeVisible();
+  await expect(page.getByText("No Razorpay keys yet.", { exact: false })).toBeVisible();
+  await page.getByLabel("Razorpay key id").fill("rzp_test_NotARealKey01");
+  await page.getByLabel("Key secret").fill("not-a-real-razorpay-secret");
+  await page.getByLabel("Webhook secret").fill("not-a-real-webhook-secret");
+  await page.getByRole("button", { name: "Save payment settings" }).click();
+  await expect(page.getByText("Payment settings saved.")).toBeVisible();
+  await expect(page.getByText(/Test keys: no real money moves\./).first()).toBeVisible();
+  const steps = await checklist.getByRole("listitem").allInnerTexts();
+  expect(steps.map((s) => s.replace(/\s+/g, " ").trim())).toEqual([
+    "To do Live API keys saved (key id starts with rzp_live_) Test keys: no real money moves.",
+    "To do Razorpay turned on for checkout",
+    "Done Webhook secret saved",
+    "To do A signed webhook received from Razorpay",
+    "To do A live payment received",
+  ]);
+  await expect(page.getByText("No webhook received yet.")).toBeVisible();
+  const settings = (await api(page, "GET", "/api/v1/admin/settings/payments")) as Record<string, unknown>;
+  expect(settings).toMatchObject({ key_mode: "test", razorpay_key_secret_set: true, razorpay_webhook_secret_set: true });
+  expect(JSON.stringify(settings)).not.toContain("not-a-real-razorpay-secret");
+
+  await page.getByRole("link", { name: "Settlements" }).click();
+  await expect(page.getByRole("heading", { name: "Settlements", level: 1 })).toBeVisible();
+  await expect(page.getByText("No settlements fetched yet.")).toBeVisible();
+  await expect(page.getByText("Never fetched.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fetch now" })).toBeVisible();
+  const csv = await page.evaluate(async () => (await fetch("/api/v1/admin/payments/settlements/export?kind=settlements", { credentials: "same-origin" })).text());
+  expect(csv.trim()).toBe("settlement_id,utr,settled_at,items,gross,refunds,fees,tax,net");
 });

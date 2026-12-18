@@ -14,6 +14,7 @@ import { formatDateTime } from "@/lib/format";
 import { OrderWhatsAppCard } from "@/features/integrations/whatsapp";
 
 import { CourierShipForm, DeliveryProblemsView, ShipmentCard, useStoreCouriers } from "./courier";
+import { GoLiveChecklist, SettlementsView } from "./settlements";
 
 const P = "/api/v1/admin/orders";
 const can = (perms: readonly string[], p: string) => perms.includes(p);
@@ -62,6 +63,7 @@ export function OrdersNav() {
     { href: "/orders/delivery-problems", label: "Delivery problems", p: "orders.order.view" },
     { href: "/orders/reviews", label: "Reviews", p: "orders.review.view" },
     { href: "/orders/settings", label: "Payments & shipping", p: "payments.settings.manage_settings" },
+    { href: "/orders/settlements", label: "Settlements", p: "payments.settlement.view" },
     { href: "/orders/shipping-zones", label: "Shipping zones", p: "orders.settings.manage_settings" },
   ];
   return (
@@ -544,20 +546,34 @@ export function ReviewsScreen() {
   );
 }
 
+export function SettlementsScreen() {
+  const { me } = useSession();
+  return (
+    <div className="grid gap-6">
+      <OrdersNav />
+      <PageHeader title="Settlements" description="What Razorpay paid into your bank: each settlement with its fees, payments not settled yet, and anything that does not match an order here." />
+      <SettlementsView canManage={me.permissions.includes("payments.settings.manage_settings")} />
+    </div>
+  );
+}
+
 export function SettingsScreen() {
   const pay = useQuery({ queryKey: ["/api/v1/admin/settings/payments"], queryFn: async ({ signal }) => (await adminApi.settingsPaymentsRetrieve({ signal })).data });
   const ship = useQuery({ queryKey: ["/api/v1/admin/settings/checkout"], queryFn: async ({ signal }) => (await adminApi.settingsCheckoutRetrieve({ signal })).data });
+  // Kept here: the form remounts with the saved values, which would drop its own success state.
+  const [paySaved, setPaySaved] = useState(false);
   return (
     <div className="grid gap-6">
       <OrdersNav />
       <PageHeader title="Payments & shipping" description="How customers pay, and what shipping costs." />
-      {pay.data ? <PaymentForm key={JSON.stringify(pay.data)} initial={pay.data} /> : null}
+      {pay.data ? <PaymentForm key={JSON.stringify(pay.data)} initial={pay.data} saved={paySaved} onSaved={setPaySaved} /> : null}
+      {pay.data ? <GoLiveChecklist settings={pay.data} /> : null}
       {ship.data ? <ShippingForm key={JSON.stringify(ship.data)} initial={ship.data} /> : null}
     </div>
   );
 }
 
-function PaymentForm({ initial }: { initial: adminApi.PaymentSettings }) {
+function PaymentForm({ initial, saved, onSaved }: { initial: adminApi.PaymentSettings; saved: boolean; onSaved: (saved: boolean) => void }) {
   const qc = useQueryClient();
   const [v, setV] = useState({ razorpay_enabled: initial.razorpay_enabled, razorpay_key_id: initial.razorpay_key_id, cod_enabled: initial.cod_enabled, cod_max_amount: initial.cod_max_amount ?? "" });
   const [secret, setSecret] = useState("");
@@ -567,7 +583,8 @@ function PaymentForm({ initial }: { initial: adminApi.PaymentSettings }) {
       ...v, cod_max_amount: v.cod_max_amount === "" ? null : String(v.cod_max_amount),
       ...(secret ? { razorpay_key_secret: secret } : {}), ...(webhook ? { razorpay_webhook_secret: webhook } : {}),
     })).data,
-    onSuccess: (d) => { setSecret(""); setWebhook(""); qc.setQueryData(["/api/v1/admin/settings/payments"], d); },
+    onMutate: () => onSaved(false),
+    onSuccess: (d) => { setSecret(""); setWebhook(""); onSaved(true); qc.setQueryData(["/api/v1/admin/settings/payments"], d); },
   });
   return (
     <Card>
@@ -575,7 +592,7 @@ function PaymentForm({ initial }: { initial: adminApi.PaymentSettings }) {
       <CardContent>
         <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
           {save.error ? <Alert variant="destructive">{errText(save.error)}</Alert> : null}
-          {save.isSuccess ? <Alert variant="success">Payment settings saved.</Alert> : null}
+          {saved && !save.error ? <Alert variant="success">Payment settings saved.</Alert> : null}
           {initial.simulator ? <Alert>Development mode: online payments use the built-in simulator unless Razorpay keys are set and enabled.</Alert> : null}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.razorpay_enabled} onChange={(e) => setV((s) => ({ ...s, razorpay_enabled: e.target.checked }))} /> Accept online payments with Razorpay</label>
           <div className="grid gap-4 md:grid-cols-3">

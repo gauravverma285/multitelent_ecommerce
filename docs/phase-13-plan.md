@@ -914,6 +914,53 @@ API. **Not yet verified with live courier keys or on a device.**
     - fee totals per month.
 - **Tests:** parsing fixtures, matching, the unmatched lists, isolation.
 
+**As built (2026-12-18):**
+
+- **Status:** settlement fetching is built to Razorpay's published Settlements API (read
+  2026-12-18) and **not yet verified with live data**. Razorpay's docs do not say whether test
+  keys produce settlement data.
+- **Go-live checklist** (Orders → Payments & shipping) has five steps:
+  - live keys saved (`rzp_live_` and a secret);
+  - Razorpay turned on;
+  - webhook secret saved;
+  - a signed webhook received (the last event and time are shown);
+  - a live payment received.
+
+  Only signed webhooks count. Only a real, non-simulated Razorpay payment taken with live keys
+  ticks the last step. The settings API adds `key_mode`, `checklist`, `last_webhook_at`,
+  `last_webhook_event`, `live_payment_at` and `webhook_path`.
+- **Guide:** `docs/integrations/razorpay.md` covers test mode first, live keys, the webhook URL
+  on the store's domain, the events (`payment.captured`, `payment.failed`, `refund.processed`),
+  the first live payment, the settlements page and troubleshooting.
+- **Reconciliation:**
+  - `GET /v1/settlements/recon/combined?year&month&day&count=1000&skip`, one call per day,
+    paged. It goes through `integrations.http.send`.
+  - Items are upserted as `SettlementItem` (unique Razorpay id per store, RLS, same-tenant
+    trigger). Paise become rupees.
+  - Payments match `Payment.provider_payment_id`; refunds match `Refund.provider_refund_id`.
+  - The daily beat task `fetch_razorpay_settlements` (07:30) fetches the last three days for
+    every active store with Razorpay on.
+  - "Fetch now" takes up to 31 past days. The last run and error are saved and shown; a fetch
+    error is answered without rolling that note back.
+- **Report** (Orders → Settlements, new permission `payments.settlement.view`; fetching and
+  settings need `payments.settings.manage_settings`):
+  - per settlement: UTR, items, gross (payments), refunds, fees, tax, net (credit − debit);
+  - paid online payments not settled after N days (3 by default, 1–30). Simulated payments are
+    left out;
+  - settled payments and refunds with no match here;
+  - fees and tax per month.
+
+  Each table downloads as CSV. Cells starting with = + - @ are prefixed with ' unless they are
+  numbers.
+- **Fixed along the way:** the Payments form's "saved" message was lost when the form
+  remounted after saving.
+- **Tests:**
+  - `tests/test_phase13_settlements.py` (4) against the documented recon example in
+    `tests/fixtures/razorpay_settlements/`.
+  - Admin `settlements.test.ts` (2).
+  - `phase13.spec.ts` step 10: checklist with test keys, the empty settlements report and its
+    CSV header. "Fetch now" is not pressed.
+
 ## Out of scope (listed as gaps in the report)
 
 - SMS provider (the owner chose WhatsApp only). The messaging interface leaves room for one.

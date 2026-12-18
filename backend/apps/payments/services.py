@@ -69,6 +69,20 @@ def public_settings(s: PaymentSettings) -> dict[str, Any]:
         "cod_enabled": s.cod_enabled,
         "cod_max_amount": s.cod_max_amount,
         "simulator": simulator_enabled(),
+        **_go_live(s),
+    }
+
+
+def _go_live(s: PaymentSettings) -> dict[str, Any]:
+    from apps.payments.recon import checklist, key_mode
+
+    return {
+        "key_mode": key_mode(s.razorpay_key_id),
+        "webhook_path": "/api/v1/store/payments/razorpay/webhook",
+        "last_webhook_at": s.last_webhook_at,
+        "last_webhook_event": s.last_webhook_event,
+        "live_payment_at": s.live_payment_at,
+        "checklist": checklist(s),
     }
 
 

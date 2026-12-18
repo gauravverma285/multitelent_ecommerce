@@ -4678,6 +4678,105 @@ paths:
               schema:
                 $ref: '#/components/schemas/Cart'
           description: ''
+  /api/v1/admin/payments/settlements:
+    get:
+      operationId: payments_settlements_retrieve
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+      tags:
+      - payments
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettlementReport'
+          description: ''
+  /api/v1/admin/payments/settlements/export:
+    get:
+      operationId: payments_settlements_export_retrieve
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - monthly_fees
+          - settlements
+          - unmatched
+          - unsettled
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+      tags:
+      - payments
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/v1/admin/payments/settlements/fetch:
+    post:
+      operationId: payments_settlements_fetch_create
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FetchRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FetchResult'
+          description: ''
+  /api/v1/admin/payments/settlements/settings:
+    patch:
+      operationId: payments_settlements_settings_partial_update
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReconSettingsRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconSettings'
+          description: ''
   /api/v1/admin/permissions:
     get:
       operationId: permissions_list
@@ -8822,6 +8921,28 @@ components:
       - product_id
       - sku
       - variant
+    FetchRequestRequest:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+      required:
+      - end
+      - start
+    FetchResult:
+      type: object
+      properties:
+        items:
+          type: integer
+        days:
+          type: integer
+      required:
+      - days
+      - items
     FileUploadRequest:
       type: object
       properties:
@@ -8840,6 +8961,22 @@ components:
         * `physical` - Physical
         * `digital` - Digital
         * `service` - Service
+    GoLiveStep:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        done:
+          type: boolean
+        detail:
+          type: string
+      required:
+      - code
+      - detail
+      - done
+      - label
     Grant:
       type: object
       properties:
@@ -9755,6 +9892,31 @@ components:
       description: |-
         * `test` - Test (sandbox)
         * `live` - Live
+    MonthlyFee:
+      type: object
+      properties:
+        month:
+          type: string
+        items:
+          type: integer
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        fees:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - fees
+      - gross
+      - items
+      - month
+      - tax
     MoveRequest:
       type: object
       properties:
@@ -11230,6 +11392,13 @@ components:
       properties:
         require_shift:
           type: boolean
+    PatchedReconSettingsRequest:
+      type: object
+      properties:
+        unsettled_days:
+          type: integer
+          maximum: 30
+          minimum: 1
     PatchedReviewStatusRequest:
       type: object
       properties:
@@ -11476,14 +11645,39 @@ components:
           nullable: true
         simulator:
           type: boolean
+        key_mode:
+          type: string
+          description: live, test or empty (from the key id prefix).
+        webhook_path:
+          type: string
+        last_webhook_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_webhook_event:
+          type: string
+        live_payment_at:
+          type: string
+          format: date-time
+          nullable: true
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoLiveStep'
       required:
+      - checklist
       - cod_enabled
       - cod_max_amount
+      - key_mode
+      - last_webhook_at
+      - last_webhook_event
+      - live_payment_at
       - razorpay_enabled
       - razorpay_key_id
       - razorpay_key_secret_set
       - razorpay_webhook_secret_set
       - simulator
+      - webhook_path
     Payout:
       type: object
       properties:
@@ -12852,6 +13046,15 @@ components:
             type: integer
           nullable: true
           description: '{line id: quantity}; omit to receive everything'
+    ReconSettings:
+      type: object
+      properties:
+        unsettled_days:
+          type: integer
+          maximum: 30
+          minimum: 1
+      required:
+      - unsettled_days
     RecountRequest:
       type: object
       properties:
@@ -13561,6 +13764,84 @@ components:
       - enabled
       - module_enabled
       - require_product_approval
+    SettlementReport:
+      type: object
+      properties:
+        settlements:
+          type: array
+          items:
+            $ref: '#/components/schemas/SettlementRow'
+        unsettled:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnsettledRow'
+        unmatched:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnmatchedRow'
+        monthly_fees:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthlyFee'
+        unsettled_days:
+          type: integer
+        last_run_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_error:
+          type: string
+      required:
+      - last_error
+      - last_run_at
+      - monthly_fees
+      - settlements
+      - unmatched
+      - unsettled
+      - unsettled_days
+    SettlementRow:
+      type: object
+      properties:
+        settlement_id:
+          type: string
+        utr:
+          type: string
+        settled_at:
+          type: string
+          format: date-time
+          nullable: true
+        items:
+          type: integer
+        gross:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        refunds:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        fees:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        tax:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - fees
+      - gross
+      - items
+      - net
+      - refunds
+      - settled_at
+      - settlement_id
+      - tax
+      - utr
     SeverityEnum:
       enum:
       - info
@@ -14914,6 +15195,55 @@ components:
       - from_location
       - lines
       - to_location
+    UnmatchedRow:
+      type: object
+      properties:
+        entity_id:
+          type: string
+        type:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        settlement_id:
+          type: string
+        settled_at:
+          type: string
+          format: date-time
+          nullable: true
+        order_id:
+          type: string
+      required:
+      - amount
+      - entity_id
+      - order_id
+      - settled_at
+      - settlement_id
+      - type
+    UnsettledRow:
+      type: object
+      properties:
+        payment_id:
+          type: string
+        order_number:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        days:
+          type: integer
+      required:
+      - amount
+      - days
+      - order_number
+      - paid_at
+      - payment_id
     UploadRequest:
       type: object
       properties:

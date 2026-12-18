@@ -10773,6 +10773,102 @@ export const OrdersManualQuoteCreateResponse = zod.object({
 })
 
 
+export const PaymentsSettlementsRetrieveQueryParams = zod.object({
+  "end": zod.iso.date().optional(),
+  "start": zod.iso.date().optional()
+})
+
+export const paymentsSettlementsRetrieveResponseSettlementsItemGrossRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+export const paymentsSettlementsRetrieveResponseSettlementsItemRefundsRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+export const paymentsSettlementsRetrieveResponseSettlementsItemFeesRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+export const paymentsSettlementsRetrieveResponseSettlementsItemTaxRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+export const paymentsSettlementsRetrieveResponseSettlementsItemNetRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+export const paymentsSettlementsRetrieveResponseUnsettledItemAmountRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+export const paymentsSettlementsRetrieveResponseUnmatchedItemAmountRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+export const paymentsSettlementsRetrieveResponseMonthlyFeesItemGrossRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+export const paymentsSettlementsRetrieveResponseMonthlyFeesItemFeesRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+export const paymentsSettlementsRetrieveResponseMonthlyFeesItemTaxRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const PaymentsSettlementsRetrieveResponse = zod.object({
+  "settlements": zod.array(zod.object({
+  "settlement_id": zod.string(),
+  "utr": zod.string(),
+  "settled_at": zod.iso.datetime({"offset":true}).nullable(),
+  "items": zod.int(),
+  "gross": zod.stringFormat('decimal', paymentsSettlementsRetrieveResponseSettlementsItemGrossRegExp),
+  "refunds": zod.stringFormat('decimal', paymentsSettlementsRetrieveResponseSettlementsItemRefundsRegExp),
+  "fees": zod.stringFormat('decimal', paymentsSettlementsRetrieveResponseSettlementsItemFeesRegExp),
+  "tax": zod.stringFormat('decimal', paymentsSettlementsRetrieveResponseSettlementsItemTaxRegExp),
+  "net": zod.stringFormat('decimal', paymentsSettlementsRetrieveResponseSettlementsItemNetRegExp)
+})),
+  "unsettled": zod.array(zod.object({
+  "payment_id": zod.string(),
+  "order_number": zod.string(),
+  "amount": zod.stringFormat('decimal', paymentsSettlementsRetrieveResponseUnsettledItemAmountRegExp),
+  "paid_at": zod.iso.datetime({"offset":true}).nullable(),
+  "days": zod.int()
+})),
+  "unmatched": zod.array(zod.object({
+  "entity_id": zod.string(),
+  "type": zod.string(),
+  "amount": zod.stringFormat('decimal', paymentsSettlementsRetrieveResponseUnmatchedItemAmountRegExp),
+  "settlement_id": zod.string(),
+  "settled_at": zod.iso.datetime({"offset":true}).nullable(),
+  "order_id": zod.string()
+})),
+  "monthly_fees": zod.array(zod.object({
+  "month": zod.string(),
+  "items": zod.int(),
+  "gross": zod.stringFormat('decimal', paymentsSettlementsRetrieveResponseMonthlyFeesItemGrossRegExp),
+  "fees": zod.stringFormat('decimal', paymentsSettlementsRetrieveResponseMonthlyFeesItemFeesRegExp),
+  "tax": zod.stringFormat('decimal', paymentsSettlementsRetrieveResponseMonthlyFeesItemTaxRegExp)
+})),
+  "unsettled_days": zod.int(),
+  "last_run_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_error": zod.string()
+})
+
+
+export const PaymentsSettlementsExportRetrieveQueryParams = zod.object({
+  "end": zod.iso.date().optional(),
+  "kind": zod.enum(['monthly_fees', 'settlements', 'unmatched', 'unsettled']),
+  "start": zod.iso.date().optional()
+})
+
+export const PaymentsSettlementsExportRetrieveResponse = zod.unknown()
+
+
+export const PaymentsSettlementsFetchCreateBody = zod.object({
+  "start": zod.iso.date(),
+  "end": zod.iso.date()
+})
+
+export const PaymentsSettlementsFetchCreateResponse = zod.object({
+  "items": zod.int(),
+  "days": zod.int()
+})
+
+
+export const paymentsSettlementsSettingsPartialUpdateBodyUnsettledDaysMin = 1;
+export const paymentsSettlementsSettingsPartialUpdateBodyUnsettledDaysMax = 30;
+
+
+
+export const PaymentsSettlementsSettingsPartialUpdateBody = zod.object({
+  "unsettled_days": zod.int().min(paymentsSettlementsSettingsPartialUpdateBodyUnsettledDaysMin).max(paymentsSettlementsSettingsPartialUpdateBodyUnsettledDaysMax).optional()
+})
+
+export const paymentsSettlementsSettingsPartialUpdateResponseUnsettledDaysMin = 1;
+export const paymentsSettlementsSettingsPartialUpdateResponseUnsettledDaysMax = 30;
+
+
+
+export const PaymentsSettlementsSettingsPartialUpdateResponse = zod.object({
+  "unsettled_days": zod.int().min(paymentsSettlementsSettingsPartialUpdateResponseUnsettledDaysMin).max(paymentsSettlementsSettingsPartialUpdateResponseUnsettledDaysMax)
+})
+
+
 export const PermissionsListResponseItem = zod.object({
   "code": zod.string(),
   "module_code": zod.string(),
@@ -12066,7 +12162,18 @@ export const SettingsPaymentsRetrieveResponse = zod.object({
   "razorpay_webhook_secret_set": zod.boolean(),
   "cod_enabled": zod.boolean(),
   "cod_max_amount": zod.stringFormat('decimal', settingsPaymentsRetrieveResponseCodMaxAmountRegExp).nullable(),
-  "simulator": zod.boolean()
+  "simulator": zod.boolean(),
+  "key_mode": zod.string().describe('live, test or empty (from the key id prefix).'),
+  "webhook_path": zod.string(),
+  "last_webhook_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_webhook_event": zod.string(),
+  "live_payment_at": zod.iso.datetime({"offset":true}).nullable(),
+  "checklist": zod.array(zod.object({
+  "code": zod.string(),
+  "label": zod.string(),
+  "done": zod.boolean(),
+  "detail": zod.string()
+}))
 })
 
 
@@ -12089,7 +12196,18 @@ export const SettingsPaymentsPartialUpdateResponse = zod.object({
   "razorpay_webhook_secret_set": zod.boolean(),
   "cod_enabled": zod.boolean(),
   "cod_max_amount": zod.stringFormat('decimal', settingsPaymentsPartialUpdateResponseCodMaxAmountRegExp).nullable(),
-  "simulator": zod.boolean()
+  "simulator": zod.boolean(),
+  "key_mode": zod.string().describe('live, test or empty (from the key id prefix).'),
+  "webhook_path": zod.string(),
+  "last_webhook_at": zod.iso.datetime({"offset":true}).nullable(),
+  "last_webhook_event": zod.string(),
+  "live_payment_at": zod.iso.datetime({"offset":true}).nullable(),
+  "checklist": zod.array(zod.object({
+  "code": zod.string(),
+  "label": zod.string(),
+  "done": zod.boolean(),
+  "detail": zod.string()
+}))
 })
 
 

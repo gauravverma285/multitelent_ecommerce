@@ -15,6 +15,7 @@ from apps.marketplace import api as marketplace
 from apps.notifications.api import views as notifications
 from apps.orders import api as orders
 from apps.orders import courier_api
+from apps.payments import api as payments_api
 from apps.policies import api as policies
 from apps.pos import api as pos
 from apps.promotions import api as promotions
@@ -134,6 +135,26 @@ urlpatterns = [
         "api/v1/admin/inventory/reports/valuation",
         inventory.ValuationView.as_view(),
         name="inventory-valuation",
+    ),
+    path(
+        "api/v1/admin/payments/settlements",
+        payments_api.SettlementReportView.as_view(),
+        name="settlements",
+    ),
+    path(
+        "api/v1/admin/payments/settlements/export",
+        payments_api.SettlementExportView.as_view(),
+        name="settlements-export",
+    ),
+    path(
+        "api/v1/admin/payments/settlements/fetch",
+        payments_api.SettlementFetchView.as_view(),
+        name="settlements-fetch",
+    ),
+    path(
+        "api/v1/admin/payments/settlements/settings",
+        payments_api.ReconSettingsView.as_view(),
+        name="settlements-settings",
     ),
     path(
         "api/v1/admin/settings/payments",

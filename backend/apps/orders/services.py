@@ -1171,6 +1171,9 @@ def mark_paid(payment: Payment, provider_payment_id: str, *, source: str) -> Ord
         timezone.now(),
     )
     payment.save(update_fields=["status", "provider_payment_id", "paid_at", "updated_at"])
+    from apps.payments.recon import note_paid
+
+    note_paid(payment)
     if order.installments.exists():
         _settle_installment(order, payment, None, source)
     else:
@@ -1232,6 +1235,9 @@ def handle_webhook(raw_body: bytes, signature_header: str, event_id: str) -> str
         raise OrderError("invalid", "Invalid JSON.", 400) from exc
     kind = str(event.get("event") or "")
     event_id = (event_id or str(event.get("id") or ""))[:80]
+    from apps.payments.recon import note_webhook
+
+    note_webhook(kind)
     with transaction.atomic():
         if not event_id:
             raise OrderError("invalid", "Missing event id.", 400)

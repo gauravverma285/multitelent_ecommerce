@@ -1633,6 +1633,13 @@ class AdminReviewViewSet(mixins.ListModelMixin, TenantAdminModelViewSet):
         return Response(AdminReviewSerializer(review).data)
 
 
+class GoLiveStepSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    label = serializers.CharField()
+    done = serializers.BooleanField()
+    detail = serializers.CharField()
+
+
 class PaymentSettingsSerializer(serializers.Serializer):
     razorpay_enabled = serializers.BooleanField()
     razorpay_key_id = serializers.CharField(allow_blank=True)
@@ -1641,6 +1648,12 @@ class PaymentSettingsSerializer(serializers.Serializer):
     cod_enabled = serializers.BooleanField()
     cod_max_amount = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
     simulator = serializers.BooleanField()
+    key_mode = serializers.CharField(help_text="live, test or empty (from the key id prefix).")
+    webhook_path = serializers.CharField()
+    last_webhook_at = serializers.DateTimeField(allow_null=True)
+    last_webhook_event = serializers.CharField()
+    live_payment_at = serializers.DateTimeField(allow_null=True)
+    checklist = GoLiveStepSerializer(many=True)
 
 
 class PaymentSettingsWriteSerializer(serializers.Serializer):
