@@ -273,6 +273,7 @@ export const accountOrdersRetrieveResponseTotalRegExp = new RegExp('^-?\\d{0,10}
 export const accountOrdersRetrieveResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersRetrieveResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersRetrieveResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -315,6 +316,8 @@ export const AccountOrdersRetrieveResponse = zod.object({
   "discount_total": zod.stringFormat('decimal', accountOrdersRetrieveResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', accountOrdersRetrieveResponseShippingDiscountRegExp),
   "coupon_code": zod.string(),
+  "points_redeemed": zod.int().describe('Loyalty points spent on the order.'),
+  "points_discount": zod.stringFormat('decimal', accountOrdersRetrieveResponsePointsDiscountRegExp).describe('Part of discount_total paid with points.'),
   "shipping_total": zod.stringFormat('decimal', accountOrdersRetrieveResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', accountOrdersRetrieveResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', accountOrdersRetrieveResponseCancelledTotalRegExp),
@@ -455,6 +458,7 @@ export const accountOrdersCancelCreateResponseTotalRegExp = new RegExp('^-?\\d{0
 export const accountOrdersCancelCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersCancelCreateResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersCancelCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -497,6 +501,8 @@ export const AccountOrdersCancelCreateResponse = zod.object({
   "discount_total": zod.stringFormat('decimal', accountOrdersCancelCreateResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', accountOrdersCancelCreateResponseShippingDiscountRegExp),
   "coupon_code": zod.string(),
+  "points_redeemed": zod.int().describe('Loyalty points spent on the order.'),
+  "points_discount": zod.stringFormat('decimal', accountOrdersCancelCreateResponsePointsDiscountRegExp).describe('Part of discount_total paid with points.'),
   "shipping_total": zod.stringFormat('decimal', accountOrdersCancelCreateResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', accountOrdersCancelCreateResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', accountOrdersCancelCreateResponseCancelledTotalRegExp),
@@ -713,6 +719,7 @@ export const accountOrdersReturnsCreateResponseTotalRegExp = new RegExp('^-?\\d{
 export const accountOrdersReturnsCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersReturnsCreateResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersReturnsCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -755,6 +762,8 @@ export const AccountOrdersReturnsCreateResponse = zod.object({
   "discount_total": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseShippingDiscountRegExp),
   "coupon_code": zod.string(),
+  "points_redeemed": zod.int().describe('Loyalty points spent on the order.'),
+  "points_discount": zod.stringFormat('decimal', accountOrdersReturnsCreateResponsePointsDiscountRegExp).describe('Part of discount_total paid with points.'),
   "shipping_total": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', accountOrdersReturnsCreateResponseCancelledTotalRegExp),
@@ -922,6 +931,7 @@ export const accountOrdersVerifyPaymentCreateResponseTotalRegExp = new RegExp('^
 export const accountOrdersVerifyPaymentCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const accountOrdersVerifyPaymentCreateResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const accountOrdersVerifyPaymentCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -964,6 +974,8 @@ export const AccountOrdersVerifyPaymentCreateResponse = zod.object({
   "discount_total": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseShippingDiscountRegExp),
   "coupon_code": zod.string(),
+  "points_redeemed": zod.int().describe('Loyalty points spent on the order.'),
+  "points_discount": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponsePointsDiscountRegExp).describe('Part of discount_total paid with points.'),
   "shipping_total": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', accountOrdersVerifyPaymentCreateResponseCancelledTotalRegExp),
@@ -1542,10 +1554,14 @@ export const BootstrapRetrieveResponse = zod.object({
 export const cartRetrieveResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartRetrieveResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartRetrieveResponseLinesItemDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartRetrieveResponseLinesItemPointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartRetrieveResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartRetrieveResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartRetrieveResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartRetrieveResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartRetrieveResponsePointsOneValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartRetrieveResponsePointsDiscountDefault = `0.00`;
+export const cartRetrieveResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartRetrieveResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartRetrieveResponseDepositNowRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
@@ -1562,6 +1578,7 @@ export const CartRetrieveResponse = zod.object({
   "quantity": zod.int(),
   "line_total": zod.stringFormat('decimal', cartRetrieveResponseLinesItemLineTotalRegExp),
   "discount": zod.stringFormat('decimal', cartRetrieveResponseLinesItemDiscountRegExp),
+  "points_discount": zod.stringFormat('decimal', cartRetrieveResponseLinesItemPointsDiscountRegExp).describe('The part of ``discount`` paid with points.'),
   "status": zod.enum(['ok', 'unavailable', 'out_of_stock']).describe('* `ok` - ok\n* `unavailable` - unavailable\n* `out_of_stock` - out_of_stock'),
   "customization": zod.array(zod.object({
   "label": zod.string(),
@@ -1581,6 +1598,15 @@ export const CartRetrieveResponse = zod.object({
 }),zod.null()]),
   "coupon_code": zod.string().describe('The code the shopper entered, if any.'),
   "coupon_problem": zod.string().describe('Why the entered code does not apply.'),
+  "points": zod.union([zod.object({
+  "available": zod.int().describe('The customer\'s points balance.'),
+  "usable": zod.int().describe('Points this cart can use now (0 if none).'),
+  "value": zod.stringFormat('decimal', cartRetrieveResponsePointsOneValueRegExp).describe('What the usable points take off.'),
+  "min_points": zod.int(),
+  "problem": zod.string().describe('Why points cannot be used, if they cannot.'),
+  "using": zod.boolean().describe('Points are applied to this cart.')
+}),zod.null()]).optional().describe('Loyalty points (signed-in customers of stores with the Loyalty module).'),
+  "points_discount": zod.stringFormat('decimal', cartRetrieveResponsePointsDiscountRegExp).default(cartRetrieveResponsePointsDiscountDefault).describe('Included in discount_total.'),
   "total": zod.stringFormat('decimal', cartRetrieveResponseTotalRegExp),
   "deposit_now": zod.stringFormat('decimal', cartRetrieveResponseDepositNowRegExp).nullable().describe('Paid now when items take a deposit (online only); the rest is due later.'),
   "problems": zod.array(zod.object({
@@ -1607,10 +1633,14 @@ export const CartCouponCreateBody = zod.object({
 export const cartCouponCreateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponCreateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponCreateResponseLinesItemDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartCouponCreateResponseLinesItemPointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponCreateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartCouponCreateResponsePointsOneValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartCouponCreateResponsePointsDiscountDefault = `0.00`;
+export const cartCouponCreateResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponCreateResponseDepositNowRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
@@ -1627,6 +1657,7 @@ export const CartCouponCreateResponse = zod.object({
   "quantity": zod.int(),
   "line_total": zod.stringFormat('decimal', cartCouponCreateResponseLinesItemLineTotalRegExp),
   "discount": zod.stringFormat('decimal', cartCouponCreateResponseLinesItemDiscountRegExp),
+  "points_discount": zod.stringFormat('decimal', cartCouponCreateResponseLinesItemPointsDiscountRegExp).describe('The part of ``discount`` paid with points.'),
   "status": zod.enum(['ok', 'unavailable', 'out_of_stock']).describe('* `ok` - ok\n* `unavailable` - unavailable\n* `out_of_stock` - out_of_stock'),
   "customization": zod.array(zod.object({
   "label": zod.string(),
@@ -1646,6 +1677,15 @@ export const CartCouponCreateResponse = zod.object({
 }),zod.null()]),
   "coupon_code": zod.string().describe('The code the shopper entered, if any.'),
   "coupon_problem": zod.string().describe('Why the entered code does not apply.'),
+  "points": zod.union([zod.object({
+  "available": zod.int().describe('The customer\'s points balance.'),
+  "usable": zod.int().describe('Points this cart can use now (0 if none).'),
+  "value": zod.stringFormat('decimal', cartCouponCreateResponsePointsOneValueRegExp).describe('What the usable points take off.'),
+  "min_points": zod.int(),
+  "problem": zod.string().describe('Why points cannot be used, if they cannot.'),
+  "using": zod.boolean().describe('Points are applied to this cart.')
+}),zod.null()]).optional().describe('Loyalty points (signed-in customers of stores with the Loyalty module).'),
+  "points_discount": zod.stringFormat('decimal', cartCouponCreateResponsePointsDiscountRegExp).default(cartCouponCreateResponsePointsDiscountDefault).describe('Included in discount_total.'),
   "total": zod.stringFormat('decimal', cartCouponCreateResponseTotalRegExp),
   "deposit_now": zod.stringFormat('decimal', cartCouponCreateResponseDepositNowRegExp).nullable().describe('Paid now when items take a deposit (online only); the rest is due later.'),
   "problems": zod.array(zod.object({
@@ -1663,10 +1703,14 @@ export const CartCouponCreateResponse = zod.object({
 export const cartCouponDestroyResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponDestroyResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponDestroyResponseLinesItemDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartCouponDestroyResponseLinesItemPointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponDestroyResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponDestroyResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponDestroyResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponDestroyResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartCouponDestroyResponsePointsOneValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartCouponDestroyResponsePointsDiscountDefault = `0.00`;
+export const cartCouponDestroyResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponDestroyResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartCouponDestroyResponseDepositNowRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
@@ -1683,6 +1727,7 @@ export const CartCouponDestroyResponse = zod.object({
   "quantity": zod.int(),
   "line_total": zod.stringFormat('decimal', cartCouponDestroyResponseLinesItemLineTotalRegExp),
   "discount": zod.stringFormat('decimal', cartCouponDestroyResponseLinesItemDiscountRegExp),
+  "points_discount": zod.stringFormat('decimal', cartCouponDestroyResponseLinesItemPointsDiscountRegExp).describe('The part of ``discount`` paid with points.'),
   "status": zod.enum(['ok', 'unavailable', 'out_of_stock']).describe('* `ok` - ok\n* `unavailable` - unavailable\n* `out_of_stock` - out_of_stock'),
   "customization": zod.array(zod.object({
   "label": zod.string(),
@@ -1702,6 +1747,15 @@ export const CartCouponDestroyResponse = zod.object({
 }),zod.null()]),
   "coupon_code": zod.string().describe('The code the shopper entered, if any.'),
   "coupon_problem": zod.string().describe('Why the entered code does not apply.'),
+  "points": zod.union([zod.object({
+  "available": zod.int().describe('The customer\'s points balance.'),
+  "usable": zod.int().describe('Points this cart can use now (0 if none).'),
+  "value": zod.stringFormat('decimal', cartCouponDestroyResponsePointsOneValueRegExp).describe('What the usable points take off.'),
+  "min_points": zod.int(),
+  "problem": zod.string().describe('Why points cannot be used, if they cannot.'),
+  "using": zod.boolean().describe('Points are applied to this cart.')
+}),zod.null()]).optional().describe('Loyalty points (signed-in customers of stores with the Loyalty module).'),
+  "points_discount": zod.stringFormat('decimal', cartCouponDestroyResponsePointsDiscountRegExp).default(cartCouponDestroyResponsePointsDiscountDefault).describe('Included in discount_total.'),
   "total": zod.stringFormat('decimal', cartCouponDestroyResponseTotalRegExp),
   "deposit_now": zod.stringFormat('decimal', cartCouponDestroyResponseDepositNowRegExp).nullable().describe('Paid now when items take a deposit (online only); the rest is due later.'),
   "problems": zod.array(zod.object({
@@ -1727,10 +1781,14 @@ export const CartLinesCreateBody = zod.object({
 export const cartLinesCreateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesCreateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesCreateResponseLinesItemDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartLinesCreateResponseLinesItemPointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesCreateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartLinesCreateResponsePointsOneValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartLinesCreateResponsePointsDiscountDefault = `0.00`;
+export const cartLinesCreateResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesCreateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesCreateResponseDepositNowRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
@@ -1747,6 +1805,7 @@ export const CartLinesCreateResponse = zod.object({
   "quantity": zod.int(),
   "line_total": zod.stringFormat('decimal', cartLinesCreateResponseLinesItemLineTotalRegExp),
   "discount": zod.stringFormat('decimal', cartLinesCreateResponseLinesItemDiscountRegExp),
+  "points_discount": zod.stringFormat('decimal', cartLinesCreateResponseLinesItemPointsDiscountRegExp).describe('The part of ``discount`` paid with points.'),
   "status": zod.enum(['ok', 'unavailable', 'out_of_stock']).describe('* `ok` - ok\n* `unavailable` - unavailable\n* `out_of_stock` - out_of_stock'),
   "customization": zod.array(zod.object({
   "label": zod.string(),
@@ -1766,6 +1825,15 @@ export const CartLinesCreateResponse = zod.object({
 }),zod.null()]),
   "coupon_code": zod.string().describe('The code the shopper entered, if any.'),
   "coupon_problem": zod.string().describe('Why the entered code does not apply.'),
+  "points": zod.union([zod.object({
+  "available": zod.int().describe('The customer\'s points balance.'),
+  "usable": zod.int().describe('Points this cart can use now (0 if none).'),
+  "value": zod.stringFormat('decimal', cartLinesCreateResponsePointsOneValueRegExp).describe('What the usable points take off.'),
+  "min_points": zod.int(),
+  "problem": zod.string().describe('Why points cannot be used, if they cannot.'),
+  "using": zod.boolean().describe('Points are applied to this cart.')
+}),zod.null()]).optional().describe('Loyalty points (signed-in customers of stores with the Loyalty module).'),
+  "points_discount": zod.stringFormat('decimal', cartLinesCreateResponsePointsDiscountRegExp).default(cartLinesCreateResponsePointsDiscountDefault).describe('Included in discount_total.'),
   "total": zod.stringFormat('decimal', cartLinesCreateResponseTotalRegExp),
   "deposit_now": zod.stringFormat('decimal', cartLinesCreateResponseDepositNowRegExp).nullable().describe('Paid now when items take a deposit (online only); the rest is due later.'),
   "problems": zod.array(zod.object({
@@ -1791,10 +1859,14 @@ export const CartLinesPartialUpdateBody = zod.object({
 export const cartLinesPartialUpdateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesPartialUpdateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesPartialUpdateResponseLinesItemDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartLinesPartialUpdateResponseLinesItemPointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesPartialUpdateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesPartialUpdateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesPartialUpdateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesPartialUpdateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartLinesPartialUpdateResponsePointsOneValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartLinesPartialUpdateResponsePointsDiscountDefault = `0.00`;
+export const cartLinesPartialUpdateResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesPartialUpdateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesPartialUpdateResponseDepositNowRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
@@ -1811,6 +1883,7 @@ export const CartLinesPartialUpdateResponse = zod.object({
   "quantity": zod.int(),
   "line_total": zod.stringFormat('decimal', cartLinesPartialUpdateResponseLinesItemLineTotalRegExp),
   "discount": zod.stringFormat('decimal', cartLinesPartialUpdateResponseLinesItemDiscountRegExp),
+  "points_discount": zod.stringFormat('decimal', cartLinesPartialUpdateResponseLinesItemPointsDiscountRegExp).describe('The part of ``discount`` paid with points.'),
   "status": zod.enum(['ok', 'unavailable', 'out_of_stock']).describe('* `ok` - ok\n* `unavailable` - unavailable\n* `out_of_stock` - out_of_stock'),
   "customization": zod.array(zod.object({
   "label": zod.string(),
@@ -1830,6 +1903,15 @@ export const CartLinesPartialUpdateResponse = zod.object({
 }),zod.null()]),
   "coupon_code": zod.string().describe('The code the shopper entered, if any.'),
   "coupon_problem": zod.string().describe('Why the entered code does not apply.'),
+  "points": zod.union([zod.object({
+  "available": zod.int().describe('The customer\'s points balance.'),
+  "usable": zod.int().describe('Points this cart can use now (0 if none).'),
+  "value": zod.stringFormat('decimal', cartLinesPartialUpdateResponsePointsOneValueRegExp).describe('What the usable points take off.'),
+  "min_points": zod.int(),
+  "problem": zod.string().describe('Why points cannot be used, if they cannot.'),
+  "using": zod.boolean().describe('Points are applied to this cart.')
+}),zod.null()]).optional().describe('Loyalty points (signed-in customers of stores with the Loyalty module).'),
+  "points_discount": zod.stringFormat('decimal', cartLinesPartialUpdateResponsePointsDiscountRegExp).default(cartLinesPartialUpdateResponsePointsDiscountDefault).describe('Included in discount_total.'),
   "total": zod.stringFormat('decimal', cartLinesPartialUpdateResponseTotalRegExp),
   "deposit_now": zod.stringFormat('decimal', cartLinesPartialUpdateResponseDepositNowRegExp).nullable().describe('Paid now when items take a deposit (online only); the rest is due later.'),
   "problems": zod.array(zod.object({
@@ -1851,10 +1933,14 @@ export const CartLinesDestroyParams = zod.object({
 export const cartLinesDestroyResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesDestroyResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesDestroyResponseLinesItemDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartLinesDestroyResponseLinesItemPointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesDestroyResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesDestroyResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesDestroyResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesDestroyResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartLinesDestroyResponsePointsOneValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartLinesDestroyResponsePointsDiscountDefault = `0.00`;
+export const cartLinesDestroyResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesDestroyResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const cartLinesDestroyResponseDepositNowRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 
@@ -1871,6 +1957,7 @@ export const CartLinesDestroyResponse = zod.object({
   "quantity": zod.int(),
   "line_total": zod.stringFormat('decimal', cartLinesDestroyResponseLinesItemLineTotalRegExp),
   "discount": zod.stringFormat('decimal', cartLinesDestroyResponseLinesItemDiscountRegExp),
+  "points_discount": zod.stringFormat('decimal', cartLinesDestroyResponseLinesItemPointsDiscountRegExp).describe('The part of ``discount`` paid with points.'),
   "status": zod.enum(['ok', 'unavailable', 'out_of_stock']).describe('* `ok` - ok\n* `unavailable` - unavailable\n* `out_of_stock` - out_of_stock'),
   "customization": zod.array(zod.object({
   "label": zod.string(),
@@ -1890,8 +1977,92 @@ export const CartLinesDestroyResponse = zod.object({
 }),zod.null()]),
   "coupon_code": zod.string().describe('The code the shopper entered, if any.'),
   "coupon_problem": zod.string().describe('Why the entered code does not apply.'),
+  "points": zod.union([zod.object({
+  "available": zod.int().describe('The customer\'s points balance.'),
+  "usable": zod.int().describe('Points this cart can use now (0 if none).'),
+  "value": zod.stringFormat('decimal', cartLinesDestroyResponsePointsOneValueRegExp).describe('What the usable points take off.'),
+  "min_points": zod.int(),
+  "problem": zod.string().describe('Why points cannot be used, if they cannot.'),
+  "using": zod.boolean().describe('Points are applied to this cart.')
+}),zod.null()]).optional().describe('Loyalty points (signed-in customers of stores with the Loyalty module).'),
+  "points_discount": zod.stringFormat('decimal', cartLinesDestroyResponsePointsDiscountRegExp).default(cartLinesDestroyResponsePointsDiscountDefault).describe('Included in discount_total.'),
   "total": zod.stringFormat('decimal', cartLinesDestroyResponseTotalRegExp),
   "deposit_now": zod.stringFormat('decimal', cartLinesDestroyResponseDepositNowRegExp).nullable().describe('Paid now when items take a deposit (online only); the rest is due later.'),
+  "problems": zod.array(zod.object({
+  "line": zod.string(),
+  "problem": zod.string()
+})),
+  "item_count": zod.int(),
+  "cart_token": zod.string().optional().describe('Mobile clients only (X-Cart-Client: mobile).')
+})
+
+
+/**
+ * Spend (or stop spending) loyalty points on the cart. The amount is decided by the
+ * server: the whole balance up to the store's limit.
+ */
+export const CartPointsUpdateBody = zod.object({
+  "use": zod.boolean()
+})
+
+export const cartPointsUpdateResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartPointsUpdateResponseLinesItemLineTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartPointsUpdateResponseLinesItemDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartPointsUpdateResponseLinesItemPointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartPointsUpdateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartPointsUpdateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartPointsUpdateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartPointsUpdateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartPointsUpdateResponsePointsOneValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartPointsUpdateResponsePointsDiscountDefault = `0.00`;
+export const cartPointsUpdateResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartPointsUpdateResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const cartPointsUpdateResponseDepositNowRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const CartPointsUpdateResponse = zod.object({
+  "lines": zod.array(zod.object({
+  "id": zod.uuid(),
+  "variant": zod.uuid(),
+  "product_slug": zod.string(),
+  "product_name": zod.string(),
+  "variant_label": zod.string(),
+  "sku": zod.string(),
+  "unit_price": zod.stringFormat('decimal', cartPointsUpdateResponseLinesItemUnitPriceRegExp),
+  "quantity": zod.int(),
+  "line_total": zod.stringFormat('decimal', cartPointsUpdateResponseLinesItemLineTotalRegExp),
+  "discount": zod.stringFormat('decimal', cartPointsUpdateResponseLinesItemDiscountRegExp),
+  "points_discount": zod.stringFormat('decimal', cartPointsUpdateResponseLinesItemPointsDiscountRegExp).describe('The part of ``discount`` paid with points.'),
+  "status": zod.enum(['ok', 'unavailable', 'out_of_stock']).describe('* `ok` - ok\n* `unavailable` - unavailable\n* `out_of_stock` - out_of_stock'),
+  "customization": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "image_url": zod.string().nullable()
+})),
+  "subtotal": zod.stringFormat('decimal', cartPointsUpdateResponseSubtotalRegExp),
+  "discount_total": zod.stringFormat('decimal', cartPointsUpdateResponseDiscountTotalRegExp),
+  "shipping_discount": zod.stringFormat('decimal', cartPointsUpdateResponseShippingDiscountRegExp),
+  "shipping_total": zod.stringFormat('decimal', cartPointsUpdateResponseShippingTotalRegExp).describe('After any free-shipping offer.'),
+  "coupon": zod.union([zod.object({
+  "code": zod.string().describe('Empty for an automatic promotion.'),
+  "name": zod.string(),
+  "description": zod.string(),
+  "automatic": zod.boolean()
+}),zod.null()]),
+  "coupon_code": zod.string().describe('The code the shopper entered, if any.'),
+  "coupon_problem": zod.string().describe('Why the entered code does not apply.'),
+  "points": zod.union([zod.object({
+  "available": zod.int().describe('The customer\'s points balance.'),
+  "usable": zod.int().describe('Points this cart can use now (0 if none).'),
+  "value": zod.stringFormat('decimal', cartPointsUpdateResponsePointsOneValueRegExp).describe('What the usable points take off.'),
+  "min_points": zod.int(),
+  "problem": zod.string().describe('Why points cannot be used, if they cannot.'),
+  "using": zod.boolean().describe('Points are applied to this cart.')
+}),zod.null()]).optional().describe('Loyalty points (signed-in customers of stores with the Loyalty module).'),
+  "points_discount": zod.stringFormat('decimal', cartPointsUpdateResponsePointsDiscountRegExp).default(cartPointsUpdateResponsePointsDiscountDefault).describe('Included in discount_total.'),
+  "total": zod.stringFormat('decimal', cartPointsUpdateResponseTotalRegExp),
+  "deposit_now": zod.stringFormat('decimal', cartPointsUpdateResponseDepositNowRegExp).nullable().describe('Paid now when items take a deposit (online only); the rest is due later.'),
   "problems": zod.array(zod.object({
   "line": zod.string(),
   "problem": zod.string()
@@ -2156,6 +2327,7 @@ export const checkoutCreateResponseOrderTotalRegExp = new RegExp('^-?\\d{0,10}(?
 export const checkoutCreateResponseOrderSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const checkoutCreateResponseOrderPointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutCreateResponseOrderCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -2199,6 +2371,8 @@ export const CheckoutCreateResponse = zod.object({
   "discount_total": zod.stringFormat('decimal', checkoutCreateResponseOrderDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', checkoutCreateResponseOrderShippingDiscountRegExp),
   "coupon_code": zod.string(),
+  "points_redeemed": zod.int().describe('Loyalty points spent on the order.'),
+  "points_discount": zod.stringFormat('decimal', checkoutCreateResponseOrderPointsDiscountRegExp).describe('Part of discount_total paid with points.'),
   "shipping_total": zod.stringFormat('decimal', checkoutCreateResponseOrderShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', checkoutCreateResponseOrderRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', checkoutCreateResponseOrderCancelledTotalRegExp),
@@ -2368,6 +2542,7 @@ export const checkoutGuestCreateResponseOrderTotalRegExp = new RegExp('^-?\\d{0,
 export const checkoutGuestCreateResponseOrderSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const checkoutGuestCreateResponseOrderPointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutGuestCreateResponseOrderCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -2411,6 +2586,8 @@ export const CheckoutGuestCreateResponse = zod.object({
   "discount_total": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderShippingDiscountRegExp),
   "coupon_code": zod.string(),
+  "points_redeemed": zod.int().describe('Loyalty points spent on the order.'),
+  "points_discount": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderPointsDiscountRegExp).describe('Part of discount_total paid with points.'),
   "shipping_total": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', checkoutGuestCreateResponseOrderCancelledTotalRegExp),
@@ -2606,6 +2783,7 @@ export const guestOrdersRetrieveResponseTotalRegExp = new RegExp('^-?\\d{0,10}(?
 export const guestOrdersRetrieveResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const guestOrdersRetrieveResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersRetrieveResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -2648,6 +2826,8 @@ export const GuestOrdersRetrieveResponse = zod.object({
   "discount_total": zod.stringFormat('decimal', guestOrdersRetrieveResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', guestOrdersRetrieveResponseShippingDiscountRegExp),
   "coupon_code": zod.string(),
+  "points_redeemed": zod.int().describe('Loyalty points spent on the order.'),
+  "points_discount": zod.stringFormat('decimal', guestOrdersRetrieveResponsePointsDiscountRegExp).describe('Part of discount_total paid with points.'),
   "shipping_total": zod.stringFormat('decimal', guestOrdersRetrieveResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', guestOrdersRetrieveResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', guestOrdersRetrieveResponseCancelledTotalRegExp),
@@ -2898,6 +3078,7 @@ export const guestOrdersVerifyPaymentCreateResponseTotalRegExp = new RegExp('^-?
 export const guestOrdersVerifyPaymentCreateResponseSubtotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseDiscountTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseShippingDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const guestOrdersVerifyPaymentCreateResponsePointsDiscountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseShippingTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseRefundedTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const guestOrdersVerifyPaymentCreateResponseCancelledTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -2940,6 +3121,8 @@ export const GuestOrdersVerifyPaymentCreateResponse = zod.object({
   "discount_total": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseDiscountTotalRegExp),
   "shipping_discount": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseShippingDiscountRegExp),
   "coupon_code": zod.string(),
+  "points_redeemed": zod.int().describe('Loyalty points spent on the order.'),
+  "points_discount": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponsePointsDiscountRegExp).describe('Part of discount_total paid with points.'),
   "shipping_total": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseShippingTotalRegExp),
   "refunded_total": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseRefundedTotalRegExp),
   "cancelled_total": zod.stringFormat('decimal', guestOrdersVerifyPaymentCreateResponseCancelledTotalRegExp),

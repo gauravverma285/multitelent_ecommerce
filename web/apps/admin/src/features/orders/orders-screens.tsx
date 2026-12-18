@@ -213,6 +213,8 @@ export function OrderScreen({ id }: { id: string }) {
               </Table>
               <div className="ml-auto mt-3 grid w-60 gap-1 text-sm">
                 <div className="flex justify-between"><span>Subtotal</span><span>{money(o.subtotal, o.currency)}</span></div>
+                {Number(o.discount_total) - Number(o.points_discount) > 0 ? <div className="flex justify-between"><span>Discount{o.coupon_code ? ` (${o.coupon_code})` : ""}</span><span>−{money(Number(o.discount_total) - Number(o.points_discount), o.currency)}</span></div> : null}
+                {o.points_redeemed ? <div className="flex justify-between"><span>Points ({o.points_redeemed})</span><span data-testid="order-points">−{money(o.points_discount, o.currency)}</span></div> : null}
                 <div className="flex justify-between"><span>Shipping</span><span>{money(o.shipping_total, o.currency)}</span></div>
                 <div className="flex justify-between font-semibold"><span>Total</span><span>{money(o.total, o.currency)}</span></div>
                 {o.seller_gstin ? <div className="flex justify-between text-muted-foreground"><span>Includes GST</span><span>{money(o.tax_total, o.currency)}</span></div> : null}

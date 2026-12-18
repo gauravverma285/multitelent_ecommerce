@@ -93,8 +93,8 @@ MODULES: tuple[ModuleDef, ...] = (
     ModuleDef(
         "loyalty",
         "Loyalty points",
-        "Customers earn points on delivered orders, posted after the return window, with "
-        "bonuses and expiry you set. Spending points at checkout is still to come.",
+        "Customers earn points on delivered orders (added after the return window) and spend "
+        "them as a discount at checkout. Earn rate, bonuses, value, limits and expiry are yours.",
     ),
     ModuleDef(
         "ai",

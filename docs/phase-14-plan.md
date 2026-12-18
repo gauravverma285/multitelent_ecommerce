@@ -172,7 +172,7 @@ WhatsApp account.
   - A "Your points" card on the account page: to spend, worth, pending, next expiry and the
     last 10 entries.
 - **Not yet:** spending points (step 2). The module description and the admin hint for the two
-  spending settings say so.
+  spending settings said so until step 2.
 - **Tests:**
   - `tests/test_phase14_loyalty.py` (8):
     - module gate and settings validation;
@@ -206,6 +206,55 @@ WhatsApp account.
 - **Tests:** limit rules, GST split with points, cancel and restore once, refund restore,
   **two checkouts spending the same points at the same time (one gets 409)**, and coupons plus
   points together.
+
+**As built (2026-12-18):**
+
+- **Models** (migration `orders.0015_loyalty_points`):
+  - `Cart.use_points`;
+  - `Order.points_redeemed` and `Order.points_discount`;
+  - `OrderLine.points_discount`.
+  Database checks keep the points part inside `discount_total` and each line's discount.
+- **Pricing** (`price_cart`): `loyalty.quote` works out what the customer may use on the items
+  after the coupon, capped so that at least ₹1 is left to pay (otherwise a ₹0 online payment
+  would fail). The value is spread over the lines in proportion to what is left on each, and
+  added to each line's `discount_amount`, so GST and earning both use what is paid. The cart
+  returns `points` (available, usable, value, minimum, problem, using) and `points_discount`.
+- **API:** `PUT /api/v1/store/cart/points {use}` instead of a `use_points` field on checkout.
+  The choice is kept on the cart, like the coupon. It returns 403 for guests and 409
+  `points_unavailable` when there are none to use. Order details include `points_redeemed` and
+  `points_discount`.
+- **Checkout:** the cart is priced again inside the checkout transaction, then
+  `loyalty.redeem` writes the redeem entry under the account lock. If another order spent the
+  points in between, it raises 409 `points_changed` and nothing is placed. The cart's choice is
+  cleared when the order is placed.
+- **Restores:** cancelling restores all spent points. A refund restores
+  `(refunded + cancelled lines) / total` of them, less what was already restored, as a new lot.
+  The hooks are the step 1 hooks (the cancelled event and `_refund`).
+- **Marketplace:** `OrderLine.seller_total` (= line total − discount + points share) is used for
+  the seller's subtotal, commission and returns, so the store bears the points cost. This is
+  the plan's decision.
+- **Change from the plan:** staff manual orders use customer-less carts, so they never use
+  points. The plan already said so.
+- **Storefront:**
+  - "Use N points (₹X off)" checkbox in the cart and the checkout summary; below the minimum
+    the reason is shown instead;
+  - a separate "Points" line in the totals and "Points (N)" on the order page.
+- **Admin:**
+  - the order page now shows the discount (it showed none before) and a "Points (N)" line;
+  - the loyalty rules hints describe spending.
+- **Tests:**
+  - `tests/test_phase14_points_checkout.py` (8):
+    - quote, use and place an order, with earning on what was paid;
+    - GST on what is left to pay;
+    - the minimum and guests;
+    - a coupon plus a 100% cap leaving ₹1;
+    - cancel and two refunds restoring once;
+    - points changed between cart and checkout;
+    - marketplace sellers paid before points;
+    - **3 concurrent orders of 200 points from 300, of which exactly one succeeds and the lots
+      still match the balance**.
+  - Storefront `loyalty.test.ts` (+2).
+  - `phase14.spec.ts` (+1).
 
 ## 3. Gift cards (module `gift_cards`)
 

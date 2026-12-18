@@ -50,6 +50,7 @@ class Cart(TenantOwnedModel):
     # NULL for customer carts (NULLs never collide in the unique constraint below).
     token_hash = models.CharField(max_length=64, null=True, blank=True)  # noqa: DJ001
     coupon_code = models.CharField(max_length=40, blank=True)  # entered by the shopper (Phase 10)
+    use_points = models.BooleanField(default=False)  # Phase 14: spend loyalty points
 
     class Meta:
         db_table = "orders_cart"
@@ -142,6 +143,10 @@ class Order(TenantOwnedModel):
     discount_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     shipping_discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     coupon_code = models.CharField(max_length=40, blank=True)
+    # Phase 14: loyalty points spent on the order. ``points_discount`` is part of
+    # ``discount_total`` (allocated to the lines like a coupon, so GST follows what is paid).
+    points_redeemed = models.PositiveIntegerField(default=0)
+    points_discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=12, decimal_places=2)
     refunded_total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     # Value of lines cancelled after the order was placed (Phase 12: a marketplace seller
@@ -195,6 +200,10 @@ class Order(TenantOwnedModel):
             models.CheckConstraint(
                 condition=Q(refunded_total__gte=0) & Q(refunded_total__lte=F("total")),
                 name="order_refund_within_total",
+            ),
+            models.CheckConstraint(
+                condition=Q(points_discount__gte=0) & Q(points_discount__lte=F("discount_total")),
+                name="order_points_within_discount",
             ),
             models.CheckConstraint(
                 condition=Q(cancelled_total__gte=0) & Q(cancelled_total__lte=F("total")),
@@ -261,6 +270,8 @@ class OrderLine(TenantOwnedModel):
     quantity = models.PositiveSmallIntegerField()
     line_total = models.DecimalField(max_digits=12, decimal_places=2)
     discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)  # Phase 10
+    # Phase 14: the part of ``discount_amount`` paid with loyalty points (borne by the store).
+    points_discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     shipped_quantity = models.PositiveSmallIntegerField(default=0)
     returned_quantity = models.PositiveSmallIntegerField(default=0)
     # Units cancelled after placing (Phase 12: the seller rejected them); never shipped.
@@ -289,6 +300,11 @@ class OrderLine(TenantOwnedModel):
         return self.line_total - self.discount_amount
 
     @property
+    def seller_total(self):  # type: ignore[no-untyped-def]
+        """What a marketplace seller is paid on: points are the store's cost, not the seller's."""
+        return self.line_total - self.discount_amount + self.points_discount
+
+    @property
     def to_ship(self) -> int:
         return self.quantity - self.cancelled_quantity - self.shipped_quantity
 
@@ -313,6 +329,10 @@ class OrderLine(TenantOwnedModel):
             models.CheckConstraint(
                 condition=Q(discount_amount__gte=0) & Q(discount_amount__lte=F("line_total")),
                 name="order_line_discount_within_total",
+            ),
+            models.CheckConstraint(
+                condition=Q(points_discount__gte=0) & Q(points_discount__lte=F("discount_amount")),
+                name="order_line_points_within_discount",
             ),
         ]
 

@@ -11,7 +11,7 @@ import { useCustomer } from "@/features/auth/hooks";
 import { useStore } from "@/features/store/store-context";
 
 import { CART_KEY, ORDERS_KEY, apiErrorText, formatMoney, useCart, useCheckoutOptions } from "./hooks";
-import { DiscountLines } from "./cart-view";
+import { DiscountLines, PointsChoice } from "./cart-view";
 import { paySimulated, payWithRazorpay } from "./payment";
 
 const EMPTY = { full_name: "", phone: "", line1: "", line2: "", city: "", state: "", postal_code: "", country: "IN" };
@@ -211,6 +211,7 @@ export function CheckoutView() {
         ))}
         <div className="border-t border-border pt-3" />
         <DiscountLines cart={c} currency={currency} />
+        <PointsChoice cart={c} currency={currency} />
         <div className="flex justify-between"><span>Shipping</span><span>{Number(c.shipping_total) ? formatMoney(c.shipping_total, currency) : "Free"}</span></div>
         <div className="flex justify-between text-base font-semibold"><span>Total</span><span>{formatMoney(c.total, currency)}</span></div>
         {deposit ? (

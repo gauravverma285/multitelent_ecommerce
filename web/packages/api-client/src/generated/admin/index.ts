@@ -286,6 +286,13 @@ export interface AdminOrderDetail {
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   shipping_discount: string;
   coupon_code: string;
+  /** Loyalty points spent on the order. */
+  points_redeemed: number;
+  /**
+     * Part of discount_total paid with points.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  points_discount: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   shipping_total: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
@@ -737,10 +744,32 @@ export interface CartLine {
   line_total: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   discount: string;
+  /**
+     * The part of ``discount`` paid with points.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  points_discount: string;
   status: CartLineStatusEnum;
   customization: CartCustomization[];
   /** @nullable */
   image_url: string | null;
+}
+
+export interface CartPoints {
+  /** The customer's points balance. */
+  available: number;
+  /** Points this cart can use now (0 if none). */
+  usable: number;
+  /**
+     * What the usable points take off.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  value: string;
+  min_points: number;
+  /** Why points cannot be used, if they cannot. */
+  problem: string;
+  /** Points are applied to this cart. */
+  using: boolean;
 }
 
 export interface CartProblem {
@@ -766,6 +795,13 @@ export interface Cart {
   coupon_code: string;
   /** Why the entered code does not apply. */
   coupon_problem: string;
+  /** Loyalty points (signed-in customers of stores with the Loyalty module). */
+  points?: CartPoints | null;
+  /**
+     * Included in discount_total.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  points_discount?: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   total: string;
   /**

@@ -462,6 +462,14 @@ components:
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
         coupon_code:
           type: string
+        points_redeemed:
+          type: integer
+          description: Loyalty points spent on the order.
+        points_discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Part of discount_total paid with points.
         shipping_total:
           type: string
           format: decimal
@@ -610,6 +618,8 @@ components:
       - payments
       - phone
       - place_of_supply
+      - points_discount
+      - points_redeemed
       - refunded_total
       - reservation_expires_at
       - returns

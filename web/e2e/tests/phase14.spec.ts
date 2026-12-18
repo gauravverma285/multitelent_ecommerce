@@ -9,6 +9,11 @@
  * because the 7-day return window has not passed. The owner finds the customer in Marketing →
  * Loyalty points, sees the pending entries, and adds 25 points with a reason; the customer then
  * has 25 points to spend, with the reason in their history.
+ *
+ * Step 2: spending points. With 25 points the cart explains the 100-point minimum. After the
+ * owner adds 275, the customer ticks "Use 250 points" (half of the ₹500 order is the most) in
+ * the cart, still sees it ticked at checkout, pays the rest cash on delivery and keeps 50 points;
+ * the order shows "Points (250)" to the customer and to the store.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -169,5 +174,59 @@ test("the owner sees the customer's points and adds some", async ({ page, browse
   await shop.getByRole("button", { name: "Sign in" }).click();
   await expect(shop.getByTestId("points-balance")).toHaveText("25");
   await expect(shop.getByRole("list", { name: "Points history" }).getByText("Thanks for your patience")).toBeVisible();
+  await shop.context().close();
+});
+
+test("the customer spends points at checkout", async ({ page, browser }) => {
+  const shop = await (await browser.newContext()).newPage();
+  await shop.goto(storeUrl(slug, "/login?next=/cart"));
+  await shop.getByLabel("Email").fill(buyerEmail);
+  await shop.getByLabel("Password").fill(PASSWORD);
+  await shop.getByRole("button", { name: "Sign in" }).click();
+  await shop.goto(storeUrl(slug, `/p/${productSlug}`));
+  await shop.getByRole("button", { name: "Add to cart" }).click();
+  await expect(shop.getByText("Added to your cart.")).toBeVisible();
+
+  // 25 points is below the store's minimum of 100.
+  await shop.goto(storeUrl(slug, "/cart"));
+  await expect(shop.getByTestId("points-problem")).toHaveText("You have 25 points. You can use points once you have 100.");
+
+  await ownerSignIn(page);
+  await page.goto(adminUrl(slug, "/marketing/loyalty"));
+  await page.getByLabel("Find a customer").fill(buyerEmail);
+  await page.getByRole("button", { name: "Find" }).click();
+  await page.getByRole("list", { name: "Search results" }).getByRole("button", { name: /Ishaan/ }).click();
+  const adjust = page.getByRole("form", { name: "Adjust points" });
+  await adjust.getByLabel("Points").fill("275");
+  await adjust.getByLabel("Reason (shown to the customer)").fill("Festival gift");
+  await adjust.getByRole("button", { name: "Adjust points" }).click();
+  await expect(adjust.getByText("Added 275 points.")).toBeVisible();
+
+  // 300 points, but at most half of a ₹500 order: 250 points.
+  await shop.reload();
+  const choice = shop.getByRole("checkbox", { name: /Use 250 points/ });
+  await expect(choice).not.toBeChecked();
+  await choice.click();
+  await expect(choice).toBeChecked();
+  await expect(shop.getByTestId("points-discount")).toContainText("250.00");
+
+  await shop.goto(storeUrl(slug, "/checkout"));
+  await expect(shop.getByRole("checkbox", { name: /Use 250 points/ })).toBeChecked();
+  await expect(shop.getByTestId("points-discount")).toContainText("250.00");
+  await expect(shop.getByRole("radio", { name: /Ishaan Mehta/ })).toBeChecked(); // the saved address
+  await shop.getByRole("radio", { name: /Cash on delivery/ }).check();
+  await shop.getByRole("button", { name: "Place order" }).click();
+  await expect(shop.getByText("Thank you! Your order is confirmed.")).toBeVisible();
+  await expect(shop.getByText("Points (250)")).toBeVisible();
+  const number = (await shop.getByRole("heading", { level: 1 }).textContent())!.replace("Order ", "").trim();
+
+  await shop.goto(storeUrl(slug, "/account"));
+  await expect(shop.getByTestId("points-balance")).toHaveText("50");
+
+  // The store sees the points on the order.
+  const list = await api(page, "GET", `/api/v1/admin/orders?q=${encodeURIComponent(number)}`);
+  const id = list.results.find((o: { number: string }) => o.number === number).id;
+  await page.goto(adminUrl(slug, `/orders/${id}`));
+  await expect(page.getByTestId("order-points")).toContainText("250.00");
   await shop.context().close();
 });

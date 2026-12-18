@@ -43,6 +43,10 @@ export function useCartMutations() {
       mutationFn: async () => (await store.cartCouponDestroy()).data,
       onSuccess: set,
     }),
+    setPoints: useMutation({
+      mutationFn: async (use: boolean) => (await store.cartPointsUpdate({ use })).data,
+      onSuccess: set,
+    }),
   };
 }
 

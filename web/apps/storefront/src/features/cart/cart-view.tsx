@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useCustomer } from "@/features/auth/hooks";
 import { RecentlyViewedStrip } from "@/features/catalog/recently-viewed";
 import { EarnPoints } from "@/features/marketing/loyalty";
+import { splitDiscount, pointsChoiceLabel } from "@/lib/loyalty";
 import { useStore } from "@/features/store/store-context";
 
 import { apiErrorText, formatMoney, useCart, useCartMutations, useCheckoutOptions } from "./hooks";
@@ -75,6 +76,7 @@ export function CartView() {
           <div className="flex justify-between border-t border-border pt-3 text-base font-semibold"><span>Total</span><span data-testid="cart-total">{formatMoney(c.total, currency)}</span></div>
           <EarnPoints amount={Number(c.subtotal) - Number(c.discount_total ?? 0)} />
           <CouponForm code={code} setCode={setCode} cart={c} />
+          <PointsChoice cart={c} currency={currency} />
           <p className="text-xs text-muted-foreground">Prices include taxes.</p>
           {blocked ? <p className="text-red-700">Remove unavailable items to continue.</p> : null}
           {blocked ? (
@@ -96,15 +98,39 @@ type CartData = NonNullable<ReturnType<typeof useCart>["data"]>;
 /** Discount rows shared by the cart and checkout summaries (amounts always come from the server). */
 export function DiscountLines({ cart, currency }: { cart: CartData; currency: string }) {
   const label = cart.coupon ? (cart.coupon.code ? `Discount (${cart.coupon.code})` : cart.coupon.name) : "Discount";
+  const parts = splitDiscount(cart.discount_total, cart.points_discount);
   return (
     <>
-      {Number(cart.discount_total) ? (
-        <div className="flex justify-between text-green-700"><span>{label}</span><span data-testid="cart-discount">−{formatMoney(cart.discount_total, currency)}</span></div>
+      {parts.coupon ? (
+        <div className="flex justify-between text-green-700"><span>{label}</span><span data-testid="cart-discount">−{formatMoney(parts.coupon, currency)}</span></div>
+      ) : null}
+      {parts.points ? (
+        <div className="flex justify-between text-green-700"><span>Points</span><span data-testid="points-discount">−{formatMoney(parts.points, currency)}</span></div>
       ) : null}
       {Number(cart.shipping_discount) ? (
         <div className="flex justify-between text-green-700"><span>{cart.coupon?.code ? `Free shipping (${cart.coupon.code})` : "Free shipping"}</span><span>−{formatMoney(cart.shipping_discount, currency)}</span></div>
       ) : null}
     </>
+  );
+}
+
+/** "Use N points": the amount is decided by the server (whole balance up to the store's limit). */
+export function PointsChoice({ cart, currency }: { cart: CartData; currency: string }) {
+  const { setPoints } = useCartMutations();
+  const p = cart.points;
+  if (!p || p.available <= 0) return null;
+  if (!p.usable && !p.using) {
+    return <p className="text-muted-foreground" data-testid="points-problem">You have {p.available.toLocaleString("en-IN")} points. {p.problem}</p>;
+  }
+  return (
+    <div className="grid gap-1">
+      <label className="flex items-start gap-2">
+        <input type="checkbox" className="mt-1" checked={p.using} disabled={setPoints.isPending}
+          onChange={(e) => setPoints.mutate(e.target.checked)} />
+        <span>{pointsChoiceLabel(p.usable, formatMoney(p.value, currency))}<span className="block text-xs text-muted-foreground">You have {p.available.toLocaleString("en-IN")} points.</span></span>
+      </label>
+      {setPoints.error ? <p role="alert" className="text-red-700">{apiErrorText(setPoints.error)}</p> : null}
+    </div>
   );
 }
 

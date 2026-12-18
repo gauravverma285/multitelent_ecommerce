@@ -25,8 +25,8 @@ const LABELS: Record<keyof LoyaltyForm, { label: string; hint: string }> = {
   first_order_bonus: { label: "First order bonus", hint: "Extra points on a customer's first delivered order. 0 for none." },
   signup_bonus: { label: "Sign-up bonus", hint: "Points when a new customer verifies their email. 0 for none." },
   point_value: { label: "Value of 1 point (₹)", hint: "What a point is worth when it is spent." },
-  min_redeem_points: { label: "Minimum points to spend", hint: "Used when spending points at checkout arrives." },
-  max_redeem_percent: { label: "Most of an order points may pay (%)", hint: "Of the items after coupons." },
+  min_redeem_points: { label: "Minimum points to spend", hint: "Customers can use points at checkout once they have this many." },
+  max_redeem_percent: { label: "Most of an order points may pay (%)", hint: "Of the items after coupons. At least ₹1 is always left to pay." },
   expiry_months: { label: "Points expire after (months)", hint: "0 = never. Customers are emailed 14 days before." },
 };
 

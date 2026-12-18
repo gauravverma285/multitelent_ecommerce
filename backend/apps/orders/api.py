@@ -71,6 +71,9 @@ class CartLineSerializer(serializers.Serializer):
     quantity = serializers.IntegerField()
     line_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     discount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    points_discount = serializers.DecimalField(
+        max_digits=12, decimal_places=2, help_text="The part of ``discount`` paid with points."
+    )
     status = serializers.ChoiceField(choices=["ok", "unavailable", "out_of_stock"])
     customization = CartCustomizationSerializer(many=True)
     image_url = serializers.CharField(allow_null=True)
@@ -88,6 +91,17 @@ class AppliedCouponSerializer(serializers.Serializer):
     automatic = serializers.BooleanField()
 
 
+class CartPointsSerializer(serializers.Serializer):
+    available = serializers.IntegerField(help_text="The customer's points balance.")
+    usable = serializers.IntegerField(help_text="Points this cart can use now (0 if none).")
+    value = serializers.DecimalField(
+        max_digits=12, decimal_places=2, help_text="What the usable points take off."
+    )
+    min_points = serializers.IntegerField()
+    problem = serializers.CharField(help_text="Why points cannot be used, if they cannot.")
+    using = serializers.BooleanField(help_text="Points are applied to this cart.")
+
+
 class CartSerializer(serializers.Serializer):
     lines = CartLineSerializer(many=True)
     subtotal = serializers.DecimalField(max_digits=12, decimal_places=2)
@@ -99,6 +113,14 @@ class CartSerializer(serializers.Serializer):
     coupon = AppliedCouponSerializer(allow_null=True)
     coupon_code = serializers.CharField(help_text="The code the shopper entered, if any.")
     coupon_problem = serializers.CharField(help_text="Why the entered code does not apply.")
+    points = CartPointsSerializer(
+        allow_null=True,
+        default=None,
+        help_text="Loyalty points (signed-in customers of stores with the Loyalty module).",
+    )
+    points_discount = serializers.DecimalField(
+        max_digits=12, decimal_places=2, default=0, help_text="Included in discount_total."
+    )
     total = serializers.DecimalField(max_digits=12, decimal_places=2)
     deposit_now = serializers.DecimalField(
         max_digits=12,
@@ -111,6 +133,10 @@ class CartSerializer(serializers.Serializer):
     cart_token = serializers.CharField(
         required=False, help_text="Mobile clients only (X-Cart-Client: mobile)."
     )
+
+
+class UsePointsSerializer(serializers.Serializer):
+    use = serializers.BooleanField()
 
 
 class CouponCodeSerializer(serializers.Serializer):
@@ -418,6 +444,10 @@ class OrderDetailSerializer(OrderSummarySerializer):
     discount_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     shipping_discount = serializers.DecimalField(max_digits=12, decimal_places=2)
     coupon_code = serializers.CharField()
+    points_redeemed = serializers.IntegerField(help_text="Loyalty points spent on the order.")
+    points_discount = serializers.DecimalField(
+        max_digits=12, decimal_places=2, help_text="Part of discount_total paid with points."
+    )
     shipping_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     refunded_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     cancelled_total = serializers.DecimalField(max_digits=12, decimal_places=2)
@@ -746,6 +776,24 @@ class CartCouponView(_PublicOrCustomer):
         if cart is None:
             raise ApiError("Your cart is empty.", "not_found", 404)
         services.set_coupon(cart, "")
+        return _cart_response(request, cart, None)
+
+
+class CartPointsView(_PublicOrCustomer):
+    """Spend (or stop spending) loyalty points on the cart. The amount is decided by the
+    server: the whole balance up to the store's limit."""
+
+    @extend_schema(request=UsePointsSerializer, responses={200: CartSerializer})
+    def put(self, request: Request) -> Response:
+        data = UsePointsSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        cart = services.find_cart(_customer(request), _token(request))
+        if cart is None:
+            raise ApiError("Your cart is empty.", "not_found", 404)
+        try:
+            services.set_points(cart, data.validated_data["use"])
+        except services.OrderError as exc:
+            _raise(exc)
         return _cart_response(request, cart, None)
 
 

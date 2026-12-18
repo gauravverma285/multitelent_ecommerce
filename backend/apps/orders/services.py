@@ -16,7 +16,7 @@ import json
 import secrets
 from collections import defaultdict
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from django.core.exceptions import ValidationError
@@ -465,8 +465,31 @@ def price_cart(cart: Cart, address: dict[str, Any] | None = None) -> dict[str, A
     discounts = offer.line_discounts
     for ln in out_lines:
         ln["discount"] = discounts.get(ln["id"], Decimal("0.00"))
+        ln["points_discount"] = Decimal("0.00")
     c = offer.coupon
-    total = subtotal - offer.discount + shipping - offer.shipping_discount
+    # Phase 14: loyalty points, after coupons, spread over the lines like a coupon discount.
+    from apps.loyalty import services as loyalty
+
+    # At least 1.00 is always left to pay, so every order has a payment to take or collect.
+    payable = subtotal - offer.discount + shipping - offer.shipping_discount
+    points_quote = (
+        loyalty.quote(cart.customer, subtotal - offer.discount, most=payable - Decimal("1.00"))
+        if subtotal > 0
+        else None
+    )
+    points_used, points_value = 0, Decimal("0.00")
+    if points_quote is not None and cart.use_points and points_quote.points > 0:
+        points_used, points_value = points_quote.points, points_quote.value
+        shares = _spread(
+            points_value,
+            {o["id"]: o["line_total"] - o["discount"] for o in out_lines if o["status"] == "ok"},
+        )
+        for o in out_lines:
+            share = shares.get(o["id"], Decimal("0.00"))
+            o["discount"] += share
+            o["points_discount"] = share
+    discount_total = offer.discount + points_value
+    total = subtotal - discount_total + shipping - offer.shipping_discount
     deposit = deposit_for(
         [
             (visible[ln.variant.product_id], o["line_total"] - o["discount"])
@@ -479,10 +502,22 @@ def price_cart(cart: Cart, address: dict[str, Any] | None = None) -> dict[str, A
         "deposit_now": deposit if deposit is not None and 0 < deposit < total else None,
         "lines": out_lines,
         "subtotal": subtotal,
-        "discount_total": offer.discount,
+        "discount_total": discount_total,
         "shipping_discount": offer.shipping_discount,
         "shipping_total": shipping - offer.shipping_discount,
-        "total": subtotal - offer.discount + shipping - offer.shipping_discount,
+        "total": total,
+        "points": {
+            "available": points_quote.balance,
+            "usable": points_quote.points,
+            "value": points_quote.value,
+            "min_points": points_quote.min_points,
+            "problem": points_quote.problem,
+            "using": points_used > 0,
+        }
+        if points_quote is not None
+        else None,
+        "points_redeemed": points_used,
+        "points_discount": points_value,
         "problems": problems,
         "item_count": sum(ln.quantity for ln in lines),
         "coupon_code": cart.coupon_code,
@@ -497,6 +532,43 @@ def price_cart(cart: Cart, address: dict[str, Any] | None = None) -> dict[str, A
         "coupon_problem": offer.problem,
         "_offer": offer,  # for checkout; never serialised
     }
+
+
+def _spread(amount: Decimal, weights: dict[Any, Decimal]) -> dict[Any, Decimal]:
+    """Split ``amount`` over keys in proportion to their weights, never more than a weight; the
+    shares add up exactly (the rounding remainder goes to the largest weights)."""
+    total = sum(weights.values(), Decimal("0"))
+    if amount <= 0 or total <= 0:
+        return {}
+    amount = min(amount, total)
+    shares = {
+        k: min(w, (amount * w / total).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+        for k, w in weights.items()
+    }
+    rest = amount - sum(shares.values(), Decimal("0"))
+    for k in sorted(weights, key=lambda key: weights[key], reverse=True):
+        if rest == 0:
+            break
+        step = min(rest, weights[k] - shares[k]) if rest > 0 else max(rest, -shares[k])
+        shares[k] += step
+        rest -= step
+    return {k: v for k, v in shares.items() if v > 0}
+
+
+def set_points(cart: Cart, use: bool) -> None:
+    """Phase 14: the shopper chooses to spend their loyalty points on this cart."""
+    if use:
+        if cart.customer is None:
+            raise OrderError("sign_in_required", "Sign in to use your points.", 403)
+        q = price_cart(cart)["points"]
+        if q is None:
+            raise OrderError("points_unavailable", "Points cannot be used in this store.", 409)
+        if not q["usable"]:
+            raise OrderError(
+                "points_unavailable", q["problem"] or "Points cannot be used on this order.", 409
+            )
+    cart.use_points = bool(use)
+    cart.save(update_fields=["use_points", "updated_at"])
 
 
 def _offer_for(
@@ -869,6 +941,8 @@ def checkout(
             discount_total=priced["discount_total"],
             shipping_discount=priced["shipping_discount"],
             coupon_code=priced["coupon"]["code"] if priced["coupon"] else "",
+            points_redeemed=priced["points_redeemed"],
+            points_discount=priced["points_discount"],
             shipping_total=priced["shipping_total"],
             total=total,
             shipping_address=address,
@@ -898,6 +972,7 @@ def checkout(
                 quantity=ln.quantity,
                 line_total=v.price * ln.quantity,
                 discount_amount=priced_line["discount"],
+                points_discount=priced_line["points_discount"],
                 customization=priced_line["customization"],
                 is_downloadable=p.is_downloadable,
                 requires_shipping=p.fulfilment == Product.Fulfilment.PHYSICAL,
@@ -929,6 +1004,15 @@ def checkout(
             try:
                 redeem(order, offer, customer)
             except PromotionError as exc:
+                raise OrderError(exc.code, exc.detail, exc.status) from exc
+        if order.points_redeemed:
+            from apps.loyalty import services as loyalty
+
+            try:
+                if customer is None:  # a guest cart never prices points; refuse to be safe
+                    raise loyalty.LoyaltyError("points_changed", "Sign in to use points.", 409)
+                loyalty.redeem(order, customer, order.points_redeemed)
+            except loyalty.LoyaltyError as exc:
                 raise OrderError(exc.code, exc.detail, exc.status) from exc
         from apps.marketplace.services import split_order
 
@@ -984,9 +1068,9 @@ def checkout(
             order.payment_status = Order.PaymentStatus.COD_PENDING
             _confirm(order, "Order confirmed (cash on delivery).")
             cart.lines.all().delete()
-            if cart.coupon_code:
-                cart.coupon_code = ""
-                cart.save(update_fields=["coupon_code", "updated_at"])
+            if cart.coupon_code or cart.use_points:
+                cart.coupon_code, cart.use_points = "", False
+                cart.save(update_fields=["coupon_code", "use_points", "updated_at"])
             audit.record(
                 "orders.order_placed",
                 actor=staff or customer,

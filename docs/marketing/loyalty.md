@@ -12,8 +12,8 @@ store's plan), then open **Marketing → Loyalty points**.
 | First order bonus | 0 | Extra points on a customer's first delivered order. |
 | Sign-up bonus | 0 | Points when a new customer verifies their email address. |
 | Value of 1 point | ₹1 | What a point is worth when it is spent. |
-| Minimum points to spend | 100 | Used when spending points at checkout arrives. |
-| Most of an order points may pay | 50% | Of the items after coupons, when spending arrives. |
+| Minimum points to spend | 100 | Customers can use points at checkout once they have this many. |
+| Most of an order points may pay | 50% | Of the items after coupons. At least ₹1 is always left to pay. |
 | Points expire after | 12 months | 0 means points never expire. |
 
 The page explains the rules in one line, for example: "A ₹1,000 order earns 10 points, worth ₹10
@@ -59,4 +59,24 @@ The owner role has all three. Other roles need them assigned in Access → Roles
   - the next expiry;
   - the last 10 entries of their history.
 
-Spending points at checkout is the next step of Phase 14 and is not available yet.
+- In the cart and at checkout, signed-in customers with points see "Use N points (₹X off)".
+  Below the minimum they see why, for example "You have 25 points. You can use points once you
+  have 100."
+
+## Spending points
+
+- **How much:** ticking "Use N points" uses the whole balance, up to the store's percent of the
+  items after coupons, in whole points. At least ₹1 is always left to pay, so online payment
+  still works. The store cannot choose a smaller number for the customer; the customer can
+  untick it.
+- **On the order:** the points show as their own "Points (N)" line, to the customer and in the
+  admin order page. They are a discount: GST is worked out on what is left to pay, and points
+  are not earned on the part paid with points.
+- **Checked again when the order is placed:** if the balance changed since the cart was
+  priced (for example in a second tab), the order uses what is available now, or none.
+- **Cancelled orders** give all the points back. **Refunds** give back the same share of the
+  points as the share of the order refunded; points are never given back twice. Restored
+  points are a new lot that expires on the store's usual rule.
+- **Marketplace stores:** the store pays for points. Sellers are paid, and commission is
+  worked out, as if no points were used.
+- **Guests and staff manual orders** cannot use points.

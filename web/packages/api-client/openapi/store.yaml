@@ -893,6 +893,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/Cart'
           description: ''
+  /api/v1/store/cart/points:
+    put:
+      operationId: cart_points_update
+      description: |-
+        Spend (or stop spending) loyalty points on the cart. The amount is decided by the
+        server: the whole balance up to the store's limit.
+      tags:
+      - cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsePointsRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
   /api/v1/store/catalog/categories:
     get:
       operationId: catalog_categories_list
@@ -1852,6 +1876,18 @@ components:
         coupon_problem:
           type: string
           description: Why the entered code does not apply.
+        points:
+          allOf:
+          - $ref: '#/components/schemas/CartPoints'
+          nullable: true
+          description: Loyalty points (signed-in customers of stores with the Loyalty
+            module).
+        points_discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          default: '0.00'
+          description: Included in discount_total.
         total:
           type: string
           format: decimal
@@ -1926,6 +1962,11 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        points_discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: The part of ``discount`` paid with points.
         status:
           $ref: '#/components/schemas/CartLineStatusEnum'
         customization:
@@ -1941,6 +1982,7 @@ components:
       - id
       - image_url
       - line_total
+      - points_discount
       - product_name
       - product_slug
       - quantity
@@ -1959,6 +2001,35 @@ components:
         * `ok` - ok
         * `unavailable` - unavailable
         * `out_of_stock` - out_of_stock
+    CartPoints:
+      type: object
+      properties:
+        available:
+          type: integer
+          description: The customer's points balance.
+        usable:
+          type: integer
+          description: Points this cart can use now (0 if none).
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: What the usable points take off.
+        min_points:
+          type: integer
+        problem:
+          type: string
+          description: Why points cannot be used, if they cannot.
+        using:
+          type: boolean
+          description: Points are applied to this cart.
+      required:
+      - available
+      - min_points
+      - problem
+      - usable
+      - using
+      - value
     CartProblem:
       type: object
       properties:
@@ -2557,6 +2628,14 @@ components:
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
         coupon_code:
           type: string
+        points_redeemed:
+          type: integer
+          description: Loyalty points spent on the order.
+        points_discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Part of discount_total paid with points.
         shipping_total:
           type: string
           format: decimal
@@ -2699,6 +2778,8 @@ components:
       - payment_status_label
       - phone
       - place_of_supply
+      - points_discount
+      - points_redeemed
       - refunded_total
       - reservation_expires_at
       - returns
@@ -4117,6 +4198,13 @@ components:
           maxLength: 500
       required:
       - token
+    UsePointsRequest:
+      type: object
+      properties:
+        use:
+          type: boolean
+      required:
+      - use
     User:
       type: object
       properties:

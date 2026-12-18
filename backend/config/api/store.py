@@ -120,6 +120,7 @@ urlpatterns = [
     ),
     path("api/v1/store/cart/lines", orders.CartLinesView.as_view(), name="cart-lines"),
     path("api/v1/store/cart/coupon", orders.CartCouponView.as_view(), name="cart-coupon"),
+    path("api/v1/store/cart/points", orders.CartPointsView.as_view(), name="cart-points"),
     path(
         "api/v1/store/marketing/unsubscribe",
         promotions.UnsubscribeView.as_view(),

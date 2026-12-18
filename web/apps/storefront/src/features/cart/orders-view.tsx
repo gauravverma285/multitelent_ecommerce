@@ -170,7 +170,8 @@ export function OrderView({ number, guestKey }: { number: string; guestKey?: str
         </ul>
         <div className="ml-auto grid w-64 gap-1 text-sm">
           <div className="flex justify-between"><span>Subtotal</span><span>{formatMoney(o.subtotal, currency)}</span></div>
-          {Number(o.discount_total) ? <div className="flex justify-between text-green-700"><span>Discount{o.coupon_code ? ` (${o.coupon_code})` : ""}</span><span>−{formatMoney(o.discount_total, currency)}</span></div> : null}
+          {Number(o.discount_total) - Number(o.points_discount ?? 0) > 0 ? <div className="flex justify-between text-green-700"><span>Discount{o.coupon_code ? ` (${o.coupon_code})` : ""}</span><span>−{formatMoney(Number(o.discount_total) - Number(o.points_discount ?? 0), currency)}</span></div> : null}
+          {Number(o.points_discount ?? 0) ? <div className="flex justify-between text-green-700"><span>Points ({o.points_redeemed})</span><span>−{formatMoney(o.points_discount, currency)}</span></div> : null}
           <div className="flex justify-between"><span>Shipping</span><span>{Number(o.shipping_total) ? formatMoney(o.shipping_total, currency) : "Free"}</span></div>
           <div className="flex justify-between font-semibold"><span>Total</span><span>{formatMoney(o.total, currency)}</span></div>
           {o.seller_gstin ? <div className="flex justify-between text-muted-foreground"><span>Includes GST</span><span>{formatMoney(o.tax_total, currency)}</span></div> : null}

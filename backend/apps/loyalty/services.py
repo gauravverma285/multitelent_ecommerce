@@ -332,6 +332,7 @@ def on_order_cancelled(order: Any) -> None:
         order=order, status=E.Status.PENDING, kind__in=[E.Kind.EARN, E.Kind.BONUS]
     ):
         _cancel_pending(account, entry, "order cancelled")
+    _restore_spent(account, order, Decimal("1"))
 
 
 @transaction.atomic
@@ -380,6 +381,9 @@ def on_refund(order: Any) -> None:
         PointsEntry.objects.create(
             account=account, kind=E.Kind.REVERSE, points=-take, order=order, note=note[:200]
         )
+    if order.points_redeemed and order.total > 0:
+        back = (order.refunded_total + order.cancelled_total) / order.total
+        _restore_spent(account, order, min(Decimal("1"), back))
 
 
 def on_order_event(order: Any, event: Any) -> None:
@@ -634,3 +638,91 @@ def accounts(search: str = ""):  # type: ignore[no-untyped-def]
 def totals() -> dict[str, int]:
     agg = LoyaltyAccount.objects.aggregate(balance=Sum("balance"), pending=Sum("pending"))
     return {"balance": agg["balance"] or 0, "pending": agg["pending"] or 0}
+
+
+# --- spending points at checkout (step 2) ----------------------------------------------------
+
+
+@dataclass
+class Quote:
+    balance: int
+    points: int  # the points this order can use now (0 when it cannot)
+    value: Decimal  # what they take off the price
+    min_points: int
+    problem: str
+
+
+def quote(
+    customer: User | None, items_amount: Decimal, most: Decimal | None = None
+) -> Quote | None:
+    """What the customer's points can pay on ``items_amount`` (items after coupons): the whole
+    balance up to the store's percent limit (and at most ``most``), in whole points. None when
+    loyalty is off or the shopper is a guest."""
+    if customer is None or not enabled():
+        return None
+    s = get_settings()
+    account = LoyaltyAccount.objects.filter(customer=customer).first()
+    balance = account.balance if account else 0
+    cap_value = (max(items_amount, Decimal("0")) * s.max_redeem_percent / Decimal("100")).quantize(
+        CENT, rounding=ROUND_DOWN
+    )
+    if most is not None:
+        cap_value = max(Decimal("0"), min(cap_value, most))
+    cap_points = int((cap_value / s.point_value).to_integral_value(ROUND_DOWN))
+    points = max(0, min(balance, cap_points))
+    problem = ""
+    if balance < s.min_redeem_points:
+        problem = f"You can use points once you have {s.min_redeem_points}."
+    elif points < s.min_redeem_points:
+        problem = f"This order is too small to use {s.min_redeem_points} points."
+    if problem:
+        points = 0
+    value = min((Decimal(points) * s.point_value).quantize(CENT, rounding=ROUND_DOWN), cap_value)
+    return Quote(balance, points, value, s.min_redeem_points, problem)
+
+
+@transaction.atomic
+def redeem(order: Any, customer: User, points: int) -> PointsEntry:
+    """Spend ``points`` on ``order`` (inside checkout's transaction, under the account lock)."""
+    account = account_for(customer, lock=True)
+    if points <= 0 or account.balance < points:
+        raise LoyaltyError(
+            "points_changed",
+            "Your points balance changed. Review your cart and try again.",
+            409,
+        )
+    _consume(account, points)
+    account.balance -= points
+    account.save(update_fields=["balance", "updated_at"])
+    return PointsEntry.objects.create(
+        account=account,
+        kind=E.Kind.REDEEM,
+        points=-points,
+        order=order,
+        posted_at=timezone.now(),
+        note=f"Order {order.number}",
+    )
+
+
+def _restore_spent(account: LoyaltyAccount, order: Any, share: Decimal) -> None:
+    """Give back ``share`` of the points spent on ``order`` (cancellations and refunds), as a
+    new lot. Never more than was spent, however often it is called. Caller holds the lock."""
+    spent = order.points_redeemed or 0
+    if spent <= 0:
+        return
+    target = spent if share >= 1 else int((Decimal(spent) * share).to_integral_value(ROUND_DOWN))
+    given = (
+        PointsEntry.objects.filter(order=order, kind=E.Kind.RESTORE).aggregate(n=Sum("points"))["n"]
+        or 0
+    )
+    back = min(target, spent) - given
+    if back <= 0:
+        return
+    entry = PointsEntry(
+        account=account,
+        kind=E.Kind.RESTORE,
+        points=back,
+        order=order,
+        note=f"Points from order {order.number} given back",
+    )
+    _post(account, entry, get_settings(), timezone.now())
