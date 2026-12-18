@@ -21,6 +21,7 @@ class Balance {
     required this.held,
     required this.paidOut,
     required this.lifetime,
+    this.inPayout = '0.00',
   });
 
   factory Balance.fromJson(Map<String, dynamic> j) => Balance(
@@ -28,10 +29,14 @@ class Balance {
     held: j['held'] as String,
     paidOut: j['paid_out'] as String,
     lifetime: j['lifetime_earnings'] as String,
+    inPayout: (j['in_payout'] as String?) ?? '0.00',
   );
 
   final String available;
   final String held;
+
+  /// Proposed, approved or being paid (already out of [available]).
+  final String inPayout;
   final String paidOut;
   final String lifetime;
 }
@@ -542,6 +547,67 @@ Map<String, dynamic> parcelBody({
   };
 }
 
+/// Where automatic payouts go: the bank account given when applying, or a UPI id.
+class PayoutDetails {
+  const PayoutDetails({
+    required this.method,
+    required this.bankAccountName,
+    required this.bankIfsc,
+    required this.bankAccount,
+    required this.upiId,
+    required this.destination,
+    required this.locked,
+  });
+
+  factory PayoutDetails.fromJson(Map<String, dynamic> j) => PayoutDetails(
+    method: j['method'] as String,
+    bankAccountName: j['bank_account_name'] as String,
+    bankIfsc: j['bank_ifsc'] as String,
+    bankAccount: j['bank_account'] as String,
+    upiId: j['upi_id'] as String,
+    destination: j['destination'] as String,
+    locked: j['locked'] as bool? ?? false,
+  );
+
+  final String method; // bank or upi
+  final String bankAccountName;
+  final String bankIfsc;
+  final String bankAccount; // masked
+  final String upiId; // masked
+  final String destination;
+
+  /// A payout is approved or being paid: details cannot change until it finishes.
+  final bool locked;
+}
+
+/// Body for saving payout details. The account number is sent only when typed (it is never
+/// shown back); changing the bank needs it.
+Map<String, dynamic> payoutDetailsBody({
+  required String method,
+  String name = '',
+  String ifsc = '',
+  String accountNumber = '',
+  String upiId = '',
+}) => method == 'upi'
+    ? {'method': 'upi', 'upi_id': upiId.trim()}
+    : {
+        'method': 'bank',
+        'bank_account_name': name.trim(),
+        'bank_ifsc': ifsc.trim().toUpperCase(),
+        if (accountNumber.replaceAll(RegExp(r'\s'), '').isNotEmpty)
+          'bank_account_number': accountNumber.replaceAll(RegExp(r'\s'), ''),
+      };
+
+const payoutStatusLabels = {
+  'proposed': 'Proposed',
+  'approved': 'Approved',
+  'processing': 'Being paid',
+  'processed': 'Paid',
+  'reversed': 'Returned by the bank',
+  'failed': 'Failed',
+  'cancelled': 'Cancelled',
+};
+
 class Earnings {
   const Earnings({required this.balance, required this.entries});
 
@@ -789,6 +855,18 @@ class SellerApi {
 
   Future<List<Map<String, dynamic>>> payouts() => _guard(() async {
     return _list((await _dio.get<List<dynamic>>(_p('/payouts'))).data);
+  });
+
+  Future<PayoutDetails> payoutDetails() => _guard(() async {
+    return PayoutDetails.fromJson(
+      (await _dio.get<Map<String, dynamic>>(_p('/payout-details'))).data!,
+    );
+  });
+
+  Future<PayoutDetails> savePayoutDetails(Map<String, dynamic> body) => _guard(() async {
+    return PayoutDetails.fromJson(
+      (await _dio.put<Map<String, dynamic>>(_p('/payout-details'), data: body)).data!,
+    );
   });
 }
 

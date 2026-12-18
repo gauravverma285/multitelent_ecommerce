@@ -229,6 +229,7 @@ REST_FRAMEWORK = {
         "public_api": env("THROTTLE_PUBLIC_API", default="120/min"),
         "courier_updates": env("THROTTLE_COURIER_UPDATES", default="600/min"),
         "whatsapp_webhook": env("THROTTLE_WHATSAPP_WEBHOOK", default="600/min"),
+        "razorpayx_webhook": env("THROTTLE_RAZORPAYX_WEBHOOK", default="600/min"),
     },
     "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
@@ -243,6 +244,8 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/v1/(platform|admin|store)",
     "ENUM_NAME_OVERRIDES": {
         "PolicyKindEnum": "apps.policies.models.StorePolicy.Kind",
+        "PayoutMethodEnum": "apps.marketplace.models.Payout.Method",
+        "PayoutDestinationMethodEnum": [("bank", "bank"), ("upi", "upi")],
         "TenantStatusEnum": "apps.tenancy.models.Tenant.Status",
         "TenantStatusChangeEnum": [
             ("active", "Active"),
@@ -327,6 +330,10 @@ CELERY_BEAT_SCHEDULE = {
     "prune-integration-calls": {
         "task": "apps.integrations.tasks.prune_integration_calls",
         "schedule": crontab(hour=3, minute=15),
+    },
+    "poll-razorpayx-payouts": {
+        "task": "apps.marketplace.tasks.poll_razorpayx_payouts",
+        "schedule": crontab(minute=40),
     },
 }
 

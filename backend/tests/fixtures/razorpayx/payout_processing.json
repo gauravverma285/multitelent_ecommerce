@@ -1,0 +1,1 @@
+{"id": "pout_00000000000001", "entity": "payout", "fund_account_id": "fa_00000000000001", "amount": 180000, "currency": "INR", "notes": {}, "fees": 590, "tax": 90, "status": "processing", "utr": null, "mode": "IMPS", "purpose": "payout", "reference_id": "REF", "narration": "Alpha payout", "batch_id": null, "status_details": null, "created_at": 1545383037}

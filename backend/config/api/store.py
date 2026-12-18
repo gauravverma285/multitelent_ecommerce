@@ -105,6 +105,11 @@ urlpatterns = [
     path("api/v1/store/sitemap", customers.SitemapView.as_view(), name="sitemap"),
     path("api/v1/store/cart", orders.CartView.as_view(), name="cart"),
     path("api/v1/store/marketplace", marketplace.MarketplaceInfoView.as_view(), name="marketplace"),
+    path(
+        "api/v1/store/razorpayx-webhook",
+        marketplace.RazorpayXWebhookView.as_view(),
+        name="razorpayx-webhook",
+    ),
     path("api/v1/store/sellers/apply", marketplace.SellerApplyView.as_view(), name="seller-apply"),
     path("api/v1/store/sellers/<slug:slug>", marketplace.PublicSellerView.as_view(), name="seller"),
     path(

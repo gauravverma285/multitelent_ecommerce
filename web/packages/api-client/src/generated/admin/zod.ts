@@ -5994,15 +5994,79 @@ export const MarketplaceCommissionRulesDestroyParams = zod.object({
 export const MarketplaceCommissionRulesDestroyResponse = zod.void()
 
 
+/**
+ * Automatic payouts: the RazorpayX account to pay from, the minimum and the bank mode.
+ */
+export const marketplacePayoutSettingsRetrieveResponseMinimumRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplacePayoutSettingsRetrieveResponse = zod.object({
+  "account": zod.uuid().nullable(),
+  "account_ready": zod.boolean(),
+  "minimum": zod.stringFormat('decimal', marketplacePayoutSettingsRetrieveResponseMinimumRegExp),
+  "mode": zod.string(),
+  "mode_choices": zod.array(zod.string()),
+  "accounts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "label": zod.string(),
+  "status": zod.string()
+})),
+  "webhook_path": zod.string()
+})
+
+
+/**
+ * Automatic payouts: the RazorpayX account to pay from, the minimum and the bank mode.
+ */
+export const marketplacePayoutSettingsPartialUpdateBodyMinimumMin = 1;
+
+export const marketplacePayoutSettingsPartialUpdateBodyModeMin = 1;
+
+
+
+export const MarketplacePayoutSettingsPartialUpdateBody = zod.object({
+  "account": zod.uuid().nullish(),
+  "minimum": zod.string().min(marketplacePayoutSettingsPartialUpdateBodyMinimumMin).optional(),
+  "mode": zod.string().min(marketplacePayoutSettingsPartialUpdateBodyModeMin).optional()
+})
+
+export const marketplacePayoutSettingsPartialUpdateResponseMinimumRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const MarketplacePayoutSettingsPartialUpdateResponse = zod.object({
+  "account": zod.uuid().nullable(),
+  "account_ready": zod.boolean(),
+  "minimum": zod.stringFormat('decimal', marketplacePayoutSettingsPartialUpdateResponseMinimumRegExp),
+  "mode": zod.string(),
+  "mode_choices": zod.array(zod.string()),
+  "accounts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "label": zod.string(),
+  "status": zod.string()
+})),
+  "webhook_path": zod.string()
+})
+
+
 export const MarketplacePayoutsListQueryParams = zod.object({
   "page": zod.int().optional().describe('A page number within the paginated result set.'),
-  "page_size": zod.int().optional().describe('Number of results to return per page.')
+  "page_size": zod.int().optional().describe('Number of results to return per page.'),
+  "status": zod.enum(['approved', 'cancelled', 'failed', 'processed', 'processing', 'proposed', 'reversed']).optional()
 })
 
 export const marketplacePayoutsListResponseResultsItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplacePayoutsListResponseResultsItemReferenceMax = 60;
 
 export const marketplacePayoutsListResponseResultsItemNoteMax = 300;
+
+export const marketplacePayoutsListResponseResultsItemModeMax = 4;
+
+export const marketplacePayoutsListResponseResultsItemProviderPayoutIdMax = 40;
+
+export const marketplacePayoutsListResponseResultsItemFailureReasonMax = 300;
+
+export const marketplacePayoutsListResponseResultsItemAttemptsMin = 0;
+export const marketplacePayoutsListResponseResultsItemAttemptsMax = 32767;
 
 
 
@@ -6015,8 +6079,18 @@ export const MarketplacePayoutsListResponse = zod.object({
   "seller": zod.uuid(),
   "seller_name": zod.string(),
   "amount": zod.stringFormat('decimal', marketplacePayoutsListResponseResultsItemAmountRegExp),
-  "reference": zod.string().max(marketplacePayoutsListResponseResultsItemReferenceMax),
+  "reference": zod.string().max(marketplacePayoutsListResponseResultsItemReferenceMax).optional(),
   "note": zod.string().max(marketplacePayoutsListResponseResultsItemNoteMax).optional(),
+  "method": zod.enum(['manual', 'razorpayx']).optional().describe('* `manual` - Recorded by hand\n* `razorpayx` - RazorpayX'),
+  "status": zod.enum(['proposed', 'approved', 'processing', 'processed', 'reversed', 'failed', 'cancelled']).optional().describe('* `proposed` - Proposed\n* `approved` - Approved\n* `processing` - Processing\n* `processed` - Paid\n* `reversed` - Reversed\n* `failed` - Failed\n* `cancelled` - Cancelled'),
+  "mode": zod.string().max(marketplacePayoutsListResponseResultsItemModeMax).optional(),
+  "destination": zod.string().describe('Where the seller\'s payouts go now (masked).'),
+  "details_changed": zod.boolean().describe('The seller changed their payout details after this payout was proposed.'),
+  "provider_payout_id": zod.string().max(marketplacePayoutsListResponseResultsItemProviderPayoutIdMax).optional(),
+  "failure_reason": zod.string().max(marketplacePayoutsListResponseResultsItemFailureReasonMax).optional(),
+  "attempts": zod.int().min(marketplacePayoutsListResponseResultsItemAttemptsMin).max(marketplacePayoutsListResponseResultsItemAttemptsMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "processed_at": zod.iso.datetime({"offset":true}).nullish(),
   "created_at": zod.iso.datetime({"offset":true})
 }))
 })
@@ -6038,6 +6112,15 @@ export const marketplacePayoutsCreateResponseReferenceMax = 60;
 
 export const marketplacePayoutsCreateResponseNoteMax = 300;
 
+export const marketplacePayoutsCreateResponseModeMax = 4;
+
+export const marketplacePayoutsCreateResponseProviderPayoutIdMax = 40;
+
+export const marketplacePayoutsCreateResponseFailureReasonMax = 300;
+
+export const marketplacePayoutsCreateResponseAttemptsMin = 0;
+export const marketplacePayoutsCreateResponseAttemptsMax = 32767;
+
 
 
 export const MarketplacePayoutsCreateResponse = zod.object({
@@ -6045,10 +6128,237 @@ export const MarketplacePayoutsCreateResponse = zod.object({
   "seller": zod.uuid(),
   "seller_name": zod.string(),
   "amount": zod.stringFormat('decimal', marketplacePayoutsCreateResponseAmountRegExp),
-  "reference": zod.string().max(marketplacePayoutsCreateResponseReferenceMax),
+  "reference": zod.string().max(marketplacePayoutsCreateResponseReferenceMax).optional(),
   "note": zod.string().max(marketplacePayoutsCreateResponseNoteMax).optional(),
+  "method": zod.enum(['manual', 'razorpayx']).optional().describe('* `manual` - Recorded by hand\n* `razorpayx` - RazorpayX'),
+  "status": zod.enum(['proposed', 'approved', 'processing', 'processed', 'reversed', 'failed', 'cancelled']).optional().describe('* `proposed` - Proposed\n* `approved` - Approved\n* `processing` - Processing\n* `processed` - Paid\n* `reversed` - Reversed\n* `failed` - Failed\n* `cancelled` - Cancelled'),
+  "mode": zod.string().max(marketplacePayoutsCreateResponseModeMax).optional(),
+  "destination": zod.string().describe('Where the seller\'s payouts go now (masked).'),
+  "details_changed": zod.boolean().describe('The seller changed their payout details after this payout was proposed.'),
+  "provider_payout_id": zod.string().max(marketplacePayoutsCreateResponseProviderPayoutIdMax).optional(),
+  "failure_reason": zod.string().max(marketplacePayoutsCreateResponseFailureReasonMax).optional(),
+  "attempts": zod.int().min(marketplacePayoutsCreateResponseAttemptsMin).max(marketplacePayoutsCreateResponseAttemptsMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "processed_at": zod.iso.datetime({"offset":true}).nullish(),
   "created_at": zod.iso.datetime({"offset":true})
 })
+
+
+export const MarketplacePayoutsCancelCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this payout.')
+})
+
+export const marketplacePayoutsCancelCreateResponseAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplacePayoutsCancelCreateResponseReferenceMax = 60;
+
+export const marketplacePayoutsCancelCreateResponseNoteMax = 300;
+
+export const marketplacePayoutsCancelCreateResponseModeMax = 4;
+
+export const marketplacePayoutsCancelCreateResponseProviderPayoutIdMax = 40;
+
+export const marketplacePayoutsCancelCreateResponseFailureReasonMax = 300;
+
+export const marketplacePayoutsCancelCreateResponseAttemptsMin = 0;
+export const marketplacePayoutsCancelCreateResponseAttemptsMax = 32767;
+
+
+
+export const MarketplacePayoutsCancelCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "seller": zod.uuid(),
+  "seller_name": zod.string(),
+  "amount": zod.stringFormat('decimal', marketplacePayoutsCancelCreateResponseAmountRegExp),
+  "reference": zod.string().max(marketplacePayoutsCancelCreateResponseReferenceMax).optional(),
+  "note": zod.string().max(marketplacePayoutsCancelCreateResponseNoteMax).optional(),
+  "method": zod.enum(['manual', 'razorpayx']).optional().describe('* `manual` - Recorded by hand\n* `razorpayx` - RazorpayX'),
+  "status": zod.enum(['proposed', 'approved', 'processing', 'processed', 'reversed', 'failed', 'cancelled']).optional().describe('* `proposed` - Proposed\n* `approved` - Approved\n* `processing` - Processing\n* `processed` - Paid\n* `reversed` - Reversed\n* `failed` - Failed\n* `cancelled` - Cancelled'),
+  "mode": zod.string().max(marketplacePayoutsCancelCreateResponseModeMax).optional(),
+  "destination": zod.string().describe('Where the seller\'s payouts go now (masked).'),
+  "details_changed": zod.boolean().describe('The seller changed their payout details after this payout was proposed.'),
+  "provider_payout_id": zod.string().max(marketplacePayoutsCancelCreateResponseProviderPayoutIdMax).optional(),
+  "failure_reason": zod.string().max(marketplacePayoutsCancelCreateResponseFailureReasonMax).optional(),
+  "attempts": zod.int().min(marketplacePayoutsCancelCreateResponseAttemptsMin).max(marketplacePayoutsCancelCreateResponseAttemptsMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "processed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * Ask RazorpayX for the payout's current status.
+ */
+export const MarketplacePayoutsRefreshCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this payout.')
+})
+
+export const marketplacePayoutsRefreshCreateResponseAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplacePayoutsRefreshCreateResponseReferenceMax = 60;
+
+export const marketplacePayoutsRefreshCreateResponseNoteMax = 300;
+
+export const marketplacePayoutsRefreshCreateResponseModeMax = 4;
+
+export const marketplacePayoutsRefreshCreateResponseProviderPayoutIdMax = 40;
+
+export const marketplacePayoutsRefreshCreateResponseFailureReasonMax = 300;
+
+export const marketplacePayoutsRefreshCreateResponseAttemptsMin = 0;
+export const marketplacePayoutsRefreshCreateResponseAttemptsMax = 32767;
+
+
+
+export const MarketplacePayoutsRefreshCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "seller": zod.uuid(),
+  "seller_name": zod.string(),
+  "amount": zod.stringFormat('decimal', marketplacePayoutsRefreshCreateResponseAmountRegExp),
+  "reference": zod.string().max(marketplacePayoutsRefreshCreateResponseReferenceMax).optional(),
+  "note": zod.string().max(marketplacePayoutsRefreshCreateResponseNoteMax).optional(),
+  "method": zod.enum(['manual', 'razorpayx']).optional().describe('* `manual` - Recorded by hand\n* `razorpayx` - RazorpayX'),
+  "status": zod.enum(['proposed', 'approved', 'processing', 'processed', 'reversed', 'failed', 'cancelled']).optional().describe('* `proposed` - Proposed\n* `approved` - Approved\n* `processing` - Processing\n* `processed` - Paid\n* `reversed` - Reversed\n* `failed` - Failed\n* `cancelled` - Cancelled'),
+  "mode": zod.string().max(marketplacePayoutsRefreshCreateResponseModeMax).optional(),
+  "destination": zod.string().describe('Where the seller\'s payouts go now (masked).'),
+  "details_changed": zod.boolean().describe('The seller changed their payout details after this payout was proposed.'),
+  "provider_payout_id": zod.string().max(marketplacePayoutsRefreshCreateResponseProviderPayoutIdMax).optional(),
+  "failure_reason": zod.string().max(marketplacePayoutsRefreshCreateResponseFailureReasonMax).optional(),
+  "attempts": zod.int().min(marketplacePayoutsRefreshCreateResponseAttemptsMin).max(marketplacePayoutsRefreshCreateResponseAttemptsMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "processed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const MarketplacePayoutsRetryCreateParams = zod.object({
+  "id": zod.uuid().describe('A UUID string identifying this payout.')
+})
+
+export const marketplacePayoutsRetryCreateResponseAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplacePayoutsRetryCreateResponseReferenceMax = 60;
+
+export const marketplacePayoutsRetryCreateResponseNoteMax = 300;
+
+export const marketplacePayoutsRetryCreateResponseModeMax = 4;
+
+export const marketplacePayoutsRetryCreateResponseProviderPayoutIdMax = 40;
+
+export const marketplacePayoutsRetryCreateResponseFailureReasonMax = 300;
+
+export const marketplacePayoutsRetryCreateResponseAttemptsMin = 0;
+export const marketplacePayoutsRetryCreateResponseAttemptsMax = 32767;
+
+
+
+export const MarketplacePayoutsRetryCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "seller": zod.uuid(),
+  "seller_name": zod.string(),
+  "amount": zod.stringFormat('decimal', marketplacePayoutsRetryCreateResponseAmountRegExp),
+  "reference": zod.string().max(marketplacePayoutsRetryCreateResponseReferenceMax).optional(),
+  "note": zod.string().max(marketplacePayoutsRetryCreateResponseNoteMax).optional(),
+  "method": zod.enum(['manual', 'razorpayx']).optional().describe('* `manual` - Recorded by hand\n* `razorpayx` - RazorpayX'),
+  "status": zod.enum(['proposed', 'approved', 'processing', 'processed', 'reversed', 'failed', 'cancelled']).optional().describe('* `proposed` - Proposed\n* `approved` - Approved\n* `processing` - Processing\n* `processed` - Paid\n* `reversed` - Reversed\n* `failed` - Failed\n* `cancelled` - Cancelled'),
+  "mode": zod.string().max(marketplacePayoutsRetryCreateResponseModeMax).optional(),
+  "destination": zod.string().describe('Where the seller\'s payouts go now (masked).'),
+  "details_changed": zod.boolean().describe('The seller changed their payout details after this payout was proposed.'),
+  "provider_payout_id": zod.string().max(marketplacePayoutsRetryCreateResponseProviderPayoutIdMax).optional(),
+  "failure_reason": zod.string().max(marketplacePayoutsRetryCreateResponseFailureReasonMax).optional(),
+  "attempts": zod.int().min(marketplacePayoutsRetryCreateResponseAttemptsMin).max(marketplacePayoutsRetryCreateResponseAttemptsMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "processed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+/**
+ * Approve proposed payouts; each is then sent to RazorpayX.
+ */
+export const marketplacePayoutsApproveCreateBodyIdsMax = 500;
+
+
+
+export const MarketplacePayoutsApproveCreateBody = zod.object({
+  "ids": zod.array(zod.uuid()).max(marketplacePayoutsApproveCreateBodyIdsMax)
+})
+
+export const marketplacePayoutsApproveCreateResponseAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplacePayoutsApproveCreateResponseReferenceMax = 60;
+
+export const marketplacePayoutsApproveCreateResponseNoteMax = 300;
+
+export const marketplacePayoutsApproveCreateResponseModeMax = 4;
+
+export const marketplacePayoutsApproveCreateResponseProviderPayoutIdMax = 40;
+
+export const marketplacePayoutsApproveCreateResponseFailureReasonMax = 300;
+
+export const marketplacePayoutsApproveCreateResponseAttemptsMin = 0;
+export const marketplacePayoutsApproveCreateResponseAttemptsMax = 32767;
+
+
+
+export const MarketplacePayoutsApproveCreateResponseItem = zod.object({
+  "id": zod.uuid(),
+  "seller": zod.uuid(),
+  "seller_name": zod.string(),
+  "amount": zod.stringFormat('decimal', marketplacePayoutsApproveCreateResponseAmountRegExp),
+  "reference": zod.string().max(marketplacePayoutsApproveCreateResponseReferenceMax).optional(),
+  "note": zod.string().max(marketplacePayoutsApproveCreateResponseNoteMax).optional(),
+  "method": zod.enum(['manual', 'razorpayx']).optional().describe('* `manual` - Recorded by hand\n* `razorpayx` - RazorpayX'),
+  "status": zod.enum(['proposed', 'approved', 'processing', 'processed', 'reversed', 'failed', 'cancelled']).optional().describe('* `proposed` - Proposed\n* `approved` - Approved\n* `processing` - Processing\n* `processed` - Paid\n* `reversed` - Reversed\n* `failed` - Failed\n* `cancelled` - Cancelled'),
+  "mode": zod.string().max(marketplacePayoutsApproveCreateResponseModeMax).optional(),
+  "destination": zod.string().describe('Where the seller\'s payouts go now (masked).'),
+  "details_changed": zod.boolean().describe('The seller changed their payout details after this payout was proposed.'),
+  "provider_payout_id": zod.string().max(marketplacePayoutsApproveCreateResponseProviderPayoutIdMax).optional(),
+  "failure_reason": zod.string().max(marketplacePayoutsApproveCreateResponseFailureReasonMax).optional(),
+  "attempts": zod.int().min(marketplacePayoutsApproveCreateResponseAttemptsMin).max(marketplacePayoutsApproveCreateResponseAttemptsMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "processed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+export const MarketplacePayoutsApproveCreateResponse = zod.array(MarketplacePayoutsApproveCreateResponseItem)
+
+
+/**
+ * Propose a RazorpayX payout for each seller whose available balance reaches the
+ * minimum (and who has no payout in progress).
+ */
+export const marketplacePayoutsProposeCreateResponseAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplacePayoutsProposeCreateResponseReferenceMax = 60;
+
+export const marketplacePayoutsProposeCreateResponseNoteMax = 300;
+
+export const marketplacePayoutsProposeCreateResponseModeMax = 4;
+
+export const marketplacePayoutsProposeCreateResponseProviderPayoutIdMax = 40;
+
+export const marketplacePayoutsProposeCreateResponseFailureReasonMax = 300;
+
+export const marketplacePayoutsProposeCreateResponseAttemptsMin = 0;
+export const marketplacePayoutsProposeCreateResponseAttemptsMax = 32767;
+
+
+
+export const MarketplacePayoutsProposeCreateResponseItem = zod.object({
+  "id": zod.uuid(),
+  "seller": zod.uuid(),
+  "seller_name": zod.string(),
+  "amount": zod.stringFormat('decimal', marketplacePayoutsProposeCreateResponseAmountRegExp),
+  "reference": zod.string().max(marketplacePayoutsProposeCreateResponseReferenceMax).optional(),
+  "note": zod.string().max(marketplacePayoutsProposeCreateResponseNoteMax).optional(),
+  "method": zod.enum(['manual', 'razorpayx']).optional().describe('* `manual` - Recorded by hand\n* `razorpayx` - RazorpayX'),
+  "status": zod.enum(['proposed', 'approved', 'processing', 'processed', 'reversed', 'failed', 'cancelled']).optional().describe('* `proposed` - Proposed\n* `approved` - Approved\n* `processing` - Processing\n* `processed` - Paid\n* `reversed` - Reversed\n* `failed` - Failed\n* `cancelled` - Cancelled'),
+  "mode": zod.string().max(marketplacePayoutsProposeCreateResponseModeMax).optional(),
+  "destination": zod.string().describe('Where the seller\'s payouts go now (masked).'),
+  "details_changed": zod.boolean().describe('The seller changed their payout details after this payout was proposed.'),
+  "provider_payout_id": zod.string().max(marketplacePayoutsProposeCreateResponseProviderPayoutIdMax).optional(),
+  "failure_reason": zod.string().max(marketplacePayoutsProposeCreateResponseFailureReasonMax).optional(),
+  "attempts": zod.int().min(marketplacePayoutsProposeCreateResponseAttemptsMin).max(marketplacePayoutsProposeCreateResponseAttemptsMax).optional(),
+  "approved_at": zod.iso.datetime({"offset":true}).nullish(),
+  "processed_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+export const MarketplacePayoutsProposeCreateResponse = zod.array(MarketplacePayoutsProposeCreateResponseItem)
 
 
 export const MarketplaceProductApprovalsListQueryParams = zod.object({
@@ -6232,6 +6542,7 @@ export const marketplaceSellersListResponseResultsItemRejectionReasonMax = 300;
 
 export const marketplaceSellersListResponseResultsItemBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersListResponseResultsItemBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersListResponseResultsItemBalanceOneInPayoutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersListResponseResultsItemBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersListResponseResultsItemBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersListResponseResultsItemCourierPickupLocationMax = 100;
@@ -6270,6 +6581,7 @@ export const MarketplaceSellersListResponse = zod.object({
   "balance": zod.object({
   "available": zod.stringFormat('decimal', marketplaceSellersListResponseResultsItemBalanceOneAvailableRegExp),
   "held": zod.stringFormat('decimal', marketplaceSellersListResponseResultsItemBalanceOneHeldRegExp),
+  "in_payout": zod.stringFormat('decimal', marketplaceSellersListResponseResultsItemBalanceOneInPayoutRegExp).describe('Proposed, approved or being paid.'),
   "paid_out": zod.stringFormat('decimal', marketplaceSellersListResponseResultsItemBalanceOnePaidOutRegExp),
   "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersListResponseResultsItemBalanceOneLifetimeEarningsRegExp)
 }),
@@ -6311,6 +6623,7 @@ export const marketplaceSellersRetrieveResponseRejectionReasonMax = 300;
 
 export const marketplaceSellersRetrieveResponseBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersRetrieveResponseBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersRetrieveResponseBalanceOneInPayoutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersRetrieveResponseBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersRetrieveResponseBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersRetrieveResponseCourierPickupLocationMax = 100;
@@ -6345,6 +6658,7 @@ export const MarketplaceSellersRetrieveResponse = zod.object({
   "balance": zod.object({
   "available": zod.stringFormat('decimal', marketplaceSellersRetrieveResponseBalanceOneAvailableRegExp),
   "held": zod.stringFormat('decimal', marketplaceSellersRetrieveResponseBalanceOneHeldRegExp),
+  "in_payout": zod.stringFormat('decimal', marketplaceSellersRetrieveResponseBalanceOneInPayoutRegExp).describe('Proposed, approved or being paid.'),
   "paid_out": zod.stringFormat('decimal', marketplaceSellersRetrieveResponseBalanceOnePaidOutRegExp),
   "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersRetrieveResponseBalanceOneLifetimeEarningsRegExp)
 }),
@@ -6385,6 +6699,7 @@ export const marketplaceSellersApproveCreateResponseRejectionReasonMax = 300;
 
 export const marketplaceSellersApproveCreateResponseBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersApproveCreateResponseBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersApproveCreateResponseBalanceOneInPayoutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersApproveCreateResponseBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersApproveCreateResponseBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersApproveCreateResponseCourierPickupLocationMax = 100;
@@ -6419,6 +6734,7 @@ export const MarketplaceSellersApproveCreateResponse = zod.object({
   "balance": zod.object({
   "available": zod.stringFormat('decimal', marketplaceSellersApproveCreateResponseBalanceOneAvailableRegExp),
   "held": zod.stringFormat('decimal', marketplaceSellersApproveCreateResponseBalanceOneHeldRegExp),
+  "in_payout": zod.stringFormat('decimal', marketplaceSellersApproveCreateResponseBalanceOneInPayoutRegExp).describe('Proposed, approved or being paid.'),
   "paid_out": zod.stringFormat('decimal', marketplaceSellersApproveCreateResponseBalanceOnePaidOutRegExp),
   "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersApproveCreateResponseBalanceOneLifetimeEarningsRegExp)
 }),
@@ -6467,6 +6783,7 @@ export const marketplaceSellersCourierPickupCreateResponseRejectionReasonMax = 3
 
 export const marketplaceSellersCourierPickupCreateResponseBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersCourierPickupCreateResponseBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersCourierPickupCreateResponseBalanceOneInPayoutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersCourierPickupCreateResponseBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersCourierPickupCreateResponseBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersCourierPickupCreateResponseCourierPickupLocationMax = 100;
@@ -6501,6 +6818,7 @@ export const MarketplaceSellersCourierPickupCreateResponse = zod.object({
   "balance": zod.object({
   "available": zod.stringFormat('decimal', marketplaceSellersCourierPickupCreateResponseBalanceOneAvailableRegExp),
   "held": zod.stringFormat('decimal', marketplaceSellersCourierPickupCreateResponseBalanceOneHeldRegExp),
+  "in_payout": zod.stringFormat('decimal', marketplaceSellersCourierPickupCreateResponseBalanceOneInPayoutRegExp).describe('Proposed, approved or being paid.'),
   "paid_out": zod.stringFormat('decimal', marketplaceSellersCourierPickupCreateResponseBalanceOnePaidOutRegExp),
   "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersCourierPickupCreateResponseBalanceOneLifetimeEarningsRegExp)
 }),
@@ -6541,6 +6859,7 @@ export const marketplaceSellersReactivateCreateResponseRejectionReasonMax = 300;
 
 export const marketplaceSellersReactivateCreateResponseBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersReactivateCreateResponseBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersReactivateCreateResponseBalanceOneInPayoutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersReactivateCreateResponseBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersReactivateCreateResponseBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersReactivateCreateResponseCourierPickupLocationMax = 100;
@@ -6575,6 +6894,7 @@ export const MarketplaceSellersReactivateCreateResponse = zod.object({
   "balance": zod.object({
   "available": zod.stringFormat('decimal', marketplaceSellersReactivateCreateResponseBalanceOneAvailableRegExp),
   "held": zod.stringFormat('decimal', marketplaceSellersReactivateCreateResponseBalanceOneHeldRegExp),
+  "in_payout": zod.stringFormat('decimal', marketplaceSellersReactivateCreateResponseBalanceOneInPayoutRegExp).describe('Proposed, approved or being paid.'),
   "paid_out": zod.stringFormat('decimal', marketplaceSellersReactivateCreateResponseBalanceOnePaidOutRegExp),
   "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersReactivateCreateResponseBalanceOneLifetimeEarningsRegExp)
 }),
@@ -6619,6 +6939,7 @@ export const marketplaceSellersRejectCreateResponseRejectionReasonMax = 300;
 
 export const marketplaceSellersRejectCreateResponseBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersRejectCreateResponseBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersRejectCreateResponseBalanceOneInPayoutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersRejectCreateResponseBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersRejectCreateResponseBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersRejectCreateResponseCourierPickupLocationMax = 100;
@@ -6653,6 +6974,7 @@ export const MarketplaceSellersRejectCreateResponse = zod.object({
   "balance": zod.object({
   "available": zod.stringFormat('decimal', marketplaceSellersRejectCreateResponseBalanceOneAvailableRegExp),
   "held": zod.stringFormat('decimal', marketplaceSellersRejectCreateResponseBalanceOneHeldRegExp),
+  "in_payout": zod.stringFormat('decimal', marketplaceSellersRejectCreateResponseBalanceOneInPayoutRegExp).describe('Proposed, approved or being paid.'),
   "paid_out": zod.stringFormat('decimal', marketplaceSellersRejectCreateResponseBalanceOnePaidOutRegExp),
   "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersRejectCreateResponseBalanceOneLifetimeEarningsRegExp)
 }),
@@ -6697,6 +7019,7 @@ export const marketplaceSellersSuspendCreateResponseRejectionReasonMax = 300;
 
 export const marketplaceSellersSuspendCreateResponseBalanceOneAvailableRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersSuspendCreateResponseBalanceOneHeldRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const marketplaceSellersSuspendCreateResponseBalanceOneInPayoutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersSuspendCreateResponseBalanceOnePaidOutRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersSuspendCreateResponseBalanceOneLifetimeEarningsRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const marketplaceSellersSuspendCreateResponseCourierPickupLocationMax = 100;
@@ -6731,6 +7054,7 @@ export const MarketplaceSellersSuspendCreateResponse = zod.object({
   "balance": zod.object({
   "available": zod.stringFormat('decimal', marketplaceSellersSuspendCreateResponseBalanceOneAvailableRegExp),
   "held": zod.stringFormat('decimal', marketplaceSellersSuspendCreateResponseBalanceOneHeldRegExp),
+  "in_payout": zod.stringFormat('decimal', marketplaceSellersSuspendCreateResponseBalanceOneInPayoutRegExp).describe('Proposed, approved or being paid.'),
   "paid_out": zod.stringFormat('decimal', marketplaceSellersSuspendCreateResponseBalanceOnePaidOutRegExp),
   "lifetime_earnings": zod.stringFormat('decimal', marketplaceSellersSuspendCreateResponseBalanceOneLifetimeEarningsRegExp)
 }),

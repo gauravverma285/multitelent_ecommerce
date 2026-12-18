@@ -114,6 +114,41 @@ def payout(payout: Any) -> None:
     )
 
 
+def payout_returned(payout: Any) -> None:
+    """An automatic payout failed, was reversed or cancelled by RazorpayX: the money is back."""
+    seller = payout.seller
+    key = f"payout:{payout.pk}:{payout.status}"
+    status = payout.get_status_display().lower()
+    text = f"Payout of {payout.amount} {status}; the amount is back in your balance."
+    _push(seller, "payouts", key, text, {"type": "payout", "id": str(payout.pk)})
+    reason = f"\n\nReason: {payout.failure_reason}" if payout.failure_reason else ""
+    _email(
+        seller,
+        "payouts",
+        key,
+        f"Payout of {payout.amount} {status}",
+        _signoff(
+            f"Your payout of {payout.amount} was {status} and the amount is back in your "
+            f"available balance.{reason}\n\nCheck your payout details in the seller app."
+        ),
+    )
+
+
+def payout_details_changed(seller: Any) -> None:
+    """Always emailed: a change of where money goes must never pass unnoticed."""
+    key = f"payout-details:{seller.pk}:{seller.payout_details_changed_at.timestamp():.0f}"
+    _email(
+        seller,
+        "",
+        key,
+        "Your payout details were changed",
+        _signoff(
+            "The bank account or UPI id your payouts go to was changed in the seller app. "
+            "If you did not make this change, contact the store immediately."
+        ),
+    )
+
+
 def product_reviewed(product: Any) -> None:
     seller = product.seller
     if seller is None:

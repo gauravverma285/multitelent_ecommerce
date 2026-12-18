@@ -369,6 +369,11 @@ urlpatterns = [
         name="marketing-settings",
     ),
     path(
+        "api/v1/admin/marketplace/payout-settings",
+        marketplace.PayoutSettingsView.as_view(),
+        name="marketplace-payout-settings",
+    ),
+    path(
         "api/v1/admin/marketplace/settings",
         marketplace.MarketplaceSettingsView.as_view(),
         name="marketplace-settings",

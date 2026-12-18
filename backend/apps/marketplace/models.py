@@ -23,6 +23,17 @@ class MarketplaceSettings(TenantOwnedModel):
         max_length=10, choices=CommissionType.choices, default=CommissionType.PERCENTAGE
     )
     default_commission_value = models.DecimalField(max_digits=10, decimal_places=2, default=10)
+    # Automatic payouts (Phase 13): the RazorpayX account to pay from (None: manual only), the
+    # smallest balance worth proposing and the bank transfer mode for bank accounts.
+    payout_account = models.ForeignKey(
+        "integrations.IntegrationAccount",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    payout_minimum = models.DecimalField(max_digits=12, decimal_places=2, default=500)
+    payout_mode = models.CharField(max_length=4, default="IMPS")  # IMPS or NEFT
 
     class Meta:
         db_table = "marketplace_settings"
@@ -70,6 +81,15 @@ class Seller(TenantOwnedModel):
     # Fernet-encrypted (apps.payments.services.encrypt); only the last 4 digits are ever shown.
     bank_account_number_enc = models.TextField()
     bank_account_last4 = models.CharField(max_length=4)
+    # Where automatic payouts go: the bank account above or a UPI id (Phase 13).
+    payout_method = models.CharField(max_length=4, default="bank")  # bank or upi
+    upi_id = models.CharField(max_length=100, blank=True)
+    payout_details_changed_at = models.DateTimeField(null=True, blank=True)
+    # RazorpayX contact and fund account, created on the first automatic payout. The fund key is
+    # a hash of the account and details it was made for: new details get a new fund account.
+    rzpx_contact_id = models.CharField(max_length=40, blank=True)
+    rzpx_fund_account_id = models.CharField(max_length=40, blank=True)
+    rzpx_fund_key = models.CharField(max_length=64, blank=True)
     rejection_reason = models.CharField(max_length=300, blank=True)
     approved_at = models.DateTimeField(null=True, blank=True)
 
@@ -205,6 +225,9 @@ class LedgerEntry(TenantOwnedModel):
     reference = models.CharField(max_length=60, blank=True)
     note = models.CharField(max_length=300, blank=True)
     created_by_id = models.UUIDField(null=True, blank=True)
+    payout = models.ForeignKey(
+        "Payout", null=True, blank=True, on_delete=models.PROTECT, related_name="ledger"
+    )
 
     class Meta:
         db_table = "marketplace_ledger_entry"
@@ -213,16 +236,67 @@ class LedgerEntry(TenantOwnedModel):
 
 
 class Payout(TenantOwnedModel):
+    """Money sent to a seller. Manual payouts are recorded after the transfer (``processed``).
+    RazorpayX payouts are proposed, approved by staff, then sent; the amount leaves the seller's
+    available balance when proposed and comes back if the payout is cancelled, fails or is
+    reversed."""
+
+    class Method(models.TextChoices):
+        MANUAL = "manual", "Recorded by hand"
+        RAZORPAYX = "razorpayx", "RazorpayX"
+
+    class Status(models.TextChoices):
+        PROPOSED = "proposed", "Proposed"
+        APPROVED = "approved", "Approved"
+        PROCESSING = "processing", "Processing"
+        PROCESSED = "processed", "Paid"
+        REVERSED = "reversed", "Reversed"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+
     seller = models.ForeignKey(Seller, on_delete=models.PROTECT, related_name="payouts")
     amount = models.DecimalField(max_digits=12, decimal_places=2)
-    reference = models.CharField(max_length=60)  # bank transfer UTR
+    reference = models.CharField(max_length=60, blank=True)  # bank transfer UTR
     note = models.CharField(max_length=300, blank=True)
     created_by_id = models.UUIDField(null=True, blank=True)
+    method = models.CharField(max_length=10, choices=Method.choices, default=Method.MANUAL)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PROCESSED)
+    mode = models.CharField(max_length=4, blank=True)  # IMPS, NEFT or UPI
+    account = models.ForeignKey(
+        "integrations.IntegrationAccount",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    fund_account_id = models.CharField(max_length=40, blank=True)
+    provider_payout_id = models.CharField(max_length=40, blank=True)
+    provider_status = models.CharField(max_length=20, blank=True)
+    idempotency_key = models.CharField(max_length=36, blank=True)
+    failure_reason = models.CharField(max_length=300, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    approved_by_id = models.UUIDField(null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "marketplace_payout"
         ordering = ["-created_at"]
-        constraints = [models.CheckConstraint(condition=Q(amount__gt=0), name="payout_positive")]
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="payout_positive"),
+            models.UniqueConstraint(
+                fields=["tenant", "provider_payout_id"],
+                condition=~Q(provider_payout_id=""),
+                name="uniq_payout_provider_id",
+            ),
+            models.UniqueConstraint(
+                fields=["tenant", "idempotency_key"],
+                condition=~Q(idempotency_key=""),
+                name="uniq_payout_idempotency_key",
+            ),
+        ]
+        indexes = [models.Index(fields=["tenant", "status"])]
 
 
 class SellerReview(TenantOwnedModel):

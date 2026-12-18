@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../seller_api.dart';
 import 'common.dart';
+import 'payout_details_screen.dart';
 
 final dashboardProvider = FutureProvider.autoDispose<Dashboard>(
   (ref) => ref.watch(sellerApiProvider).dashboard(),
@@ -130,11 +131,30 @@ class EarningsScreen extends ConsumerWidget {
                 _Tile('Lifetime earnings', rupees(e.balance.lifetime)),
               ],
             ),
+            if ((double.tryParse(e.balance.inPayout) ?? 0) > 0)
+              ListTile(
+                key: const Key('in-payout'),
+                leading: const Icon(Icons.schedule_send_outlined),
+                title: const Text('Being paid out'),
+                trailing: Text(rupees(e.balance.inPayout)),
+              ),
             const Padding(
               padding: EdgeInsets.all(8),
               child: Text(
                 'Earnings are held until the return window ends, then the store pays them to '
-                'your bank account.',
+                'your bank account or UPI id.',
+              ),
+            ),
+            Card(
+              child: ListTile(
+                key: const Key('open-payout-details'),
+                leading: const Icon(Icons.account_balance_outlined),
+                title: const Text('Payout details'),
+                subtitle: const Text('Bank account or UPI id for payouts'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () =>
+                    Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => const PayoutDetailsScreen())),
               ),
             ),
             Text('Activity', style: Theme.of(context).textTheme.titleSmall),
@@ -151,18 +171,38 @@ class EarningsScreen extends ConsumerWidget {
             if (payouts.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text('Payouts', style: Theme.of(context).textTheme.titleSmall),
-              for (final p in payouts)
-                ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.account_balance_outlined),
-                  title: Text(rupees(p['amount'] as String)),
-                  subtitle: Text('UTR ${p['reference']}'),
-                  trailing: Text((p['created_at'] as String).split('T').first),
-                ),
+              for (final p in payouts) _PayoutTile(p),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PayoutTile extends StatelessWidget {
+  const _PayoutTile(this.p);
+
+  final Map<String, dynamic> p;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = (p['status'] as String?) ?? 'processed';
+    final reference = (p['reference'] as String?) ?? '';
+    final reason = (p['failure_reason'] as String?) ?? '';
+    final returned = const {'reversed', 'failed', 'cancelled'}.contains(status);
+    return ListTile(
+      dense: true,
+      leading: const Icon(Icons.account_balance_outlined),
+      title: Text('${rupees(p['amount'] as String)} · ${payoutStatusLabels[status] ?? status}'),
+      subtitle: Text(
+        [
+          if (reference.isNotEmpty) 'UTR $reference',
+          if (returned) 'Returned to your balance',
+          if (returned && reason.isNotEmpty) reason,
+        ].join(' · '),
+      ),
+      trailing: Text((p['created_at'] as String).split('T').first),
     );
   }
 }

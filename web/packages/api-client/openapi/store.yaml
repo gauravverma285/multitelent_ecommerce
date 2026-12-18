@@ -1465,6 +1465,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicPolicy'
           description: ''
+  /api/v1/store/razorpayx-webhook:
+    post:
+      operationId: razorpayx_webhook_create
+      description: |-
+        RazorpayX → us: ``payout.*`` events signed with the store's webhook secret
+        (``X-Razorpay-Signature``).
+      tags:
+      - razorpayx-webhook
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RazorpayXResult'
+          description: ''
   /api/v1/store/sellers/{slug}:
     get:
       operationId: sellers_retrieve
@@ -3439,6 +3456,13 @@ components:
       required:
       - average
       - count
+    RazorpayXResult:
+      type: object
+      properties:
+        result:
+          type: string
+      required:
+      - result
     ReasonEnum:
       enum:
       - changed_mind

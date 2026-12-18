@@ -821,6 +821,78 @@ API. **Not yet verified with live courier keys or on a device.**
   - approval permission;
   - isolation.
 
+**As built (2026-12-18):**
+
+- **Status:** built to Razorpay's published RazorpayX API docs (read 2026-12-18), off by
+  default, **not yet verified with live keys** (no RazorpayX account yet). E2E never calls
+  RazorpayX.
+- **Provider `razorpayx`** (kind `payouts`, module `multivendor`, store accounts only):
+  - Fields: key id, key secret and webhook secret (credentials); the RazorpayX account number
+    (setting).
+  - "Test connection" is a free read, `GET /v1/payouts?account_number=…&count=1`, with Basic
+    auth. It also checks the account number.
+  - The setup notes say RazorpayX only accepts calls from allow-listed IPs: the server IP must
+    be added in RazorpayX before going live.
+- **Seller payout details:**
+  - Sellers already gave bank details (encrypted) when applying. The seller app adds a choice
+    between that bank account and a **UPI id** (`PUT /api/v1/seller/payout-details`).
+  - Changing the bank needs the account number again. The full number is never returned.
+  - The seller is always emailed about a change.
+  - Changes are refused while a payout is approved or being paid.
+  - The RazorpayX contact and fund account are created on the first payout. A hash of the
+    details means new details get a new fund account.
+- **Model:** `Payout` gains:
+  - method, status, mode, account, fund account id, provider id and status;
+  - an idempotency key (unique per store);
+  - failure reason, attempts, approved by/at, sent/processed at.
+
+  Existing payouts stay `manual` / `processed`. Ledger entries now link to their payout.
+- **Money:**
+  - Proposing a payout writes the `-amount` ledger entry at once, so `available` already
+    excludes it. `balance()` adds `in_payout`, and `paid_out` counts finished payouts only.
+  - Cancelled, failed or reversed payouts get one `+amount` entry, written under the payout's
+    row lock, so the money returns once.
+- **Flow (admin Marketplace → Payouts):**
+  - Payout settings: account, minimum (₹500 default) and IMPS/NEFT. UPI ids always use `UPI`.
+  - "Propose payouts" (`marketplace.payout.create`) proposes each approved seller's whole
+    available balance when it is at least the minimum and the seller has no payout in progress.
+  - Staff with the new `marketplace.payout.approve` permission approve one or many.
+  - The Celery task `send_payout` creates the payout with `X-Payout-Idempotency`.
+  - The table warns when a seller changed details after a payout was proposed.
+- **Never paying twice:**
+  - The key is fixed when the payout is proposed. The fund account, amount, mode and
+    reference (our payout id) are fixed at the first attempt, so retries send the same key
+    and body.
+  - Network errors and 5xx/429 are retried 5 times (1–16 min).
+  - After the last attempt the payout stays `approved` with a note. **Retry** resends it, and
+    **Cancel** is refused, because RazorpayX may already have it.
+  - 4xx answers mean nothing was created: the payout fails and the money returns. A 401 also
+    flags the account.
+- **Status:**
+  - queued, pending and scheduled → processing; rejected → failed.
+  - processed records the UTR as the reference and notifies the seller.
+  - reversed, failed and cancelled return the money and notify the seller.
+  - Final statuses never change.
+  - Updates come from the webhook `/api/v1/store/razorpayx-webhook` on the store's domain:
+    `X-Razorpay-Signature`, hex HMAC-SHA256 of the raw body. A wrong signature gets 401 and
+    is logged.
+  - Matching is by RazorpayX id, else by our reference, and the amount must match.
+  - Hourly polling (`poll_razorpayx_payouts`) checks payouts still processing after 30 minutes.
+  - Staff also have "Check status".
+- **Assumed from the docs:**
+  - `mode: "UPI"` for VPA fund accounts. The create-payout page lists only NEFT/RTGS/IMPS, but
+    Razorpay's webhook sample shows a UPI payout.
+  - The signature is a hex digest. The docs label it "HMAC Hex Digest".
+- **Seller app:** a Payout details screen (bank or UPI) from Earnings; a "Being paid out"
+  amount; payout status and UTR in the payouts list.
+- **Tests:**
+  - `tests/test_phase13_payouts.py` (7) against documented payloads in
+    `tests/fixtures/razorpayx/`.
+  - Admin `payouts-model.test.ts` (5).
+  - Seller app `payouts_test.dart` (5).
+  - `phase13.spec.ts` step 9: account saved, payout settings, no proposing while the account
+    is not enabled, and a wrong webhook signature gets 401.
+
 ## 10. Razorpay go-live and reconciliation
 
 - **Live checklist:** a Payments settings panel that shows:

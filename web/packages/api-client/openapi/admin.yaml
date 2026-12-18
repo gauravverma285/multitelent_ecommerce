@@ -3422,6 +3422,42 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/admin/marketplace/payout-settings:
+    get:
+      operationId: marketplace_payout_settings_retrieve
+      description: 'Automatic payouts: the RazorpayX account to pay from, the minimum
+        and the bank mode.'
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutSettings'
+          description: ''
+    patch:
+      operationId: marketplace_payout_settings_partial_update
+      description: 'Automatic payouts: the RazorpayX account to pay from, the minimum
+        and the bank mode.'
+      tags:
+      - marketplace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPayoutSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutSettings'
+          description: ''
   /api/v1/admin/marketplace/payouts:
     get:
       operationId: marketplace_payouts_list
@@ -3438,6 +3474,18 @@ paths:
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - approved
+          - cancelled
+          - failed
+          - processed
+          - processing
+          - proposed
+          - reversed
       tags:
       - marketplace
       security:
@@ -3467,6 +3515,115 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Payout'
+          description: ''
+  /api/v1/admin/marketplace/payouts/{id}/cancel:
+    post:
+      operationId: marketplace_payouts_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this payout.
+        required: true
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payout'
+          description: ''
+  /api/v1/admin/marketplace/payouts/{id}/refresh:
+    post:
+      operationId: marketplace_payouts_refresh_create
+      description: Ask RazorpayX for the payout's current status.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this payout.
+        required: true
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payout'
+          description: ''
+  /api/v1/admin/marketplace/payouts/{id}/retry:
+    post:
+      operationId: marketplace_payouts_retry_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this payout.
+        required: true
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payout'
+          description: ''
+  /api/v1/admin/marketplace/payouts/approve:
+    post:
+      operationId: marketplace_payouts_approve_create
+      description: Approve proposed payouts; each is then sent to RazorpayX.
+      tags:
+      - marketplace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayoutIdsRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Payout'
+          description: ''
+  /api/v1/admin/marketplace/payouts/propose:
+    post:
+      operationId: marketplace_payouts_propose_create
+      description: |-
+        Propose a RazorpayX payout for each seller whose available balance reaches the
+        minimum (and who has no payout in progress).
+      tags:
+      - marketplace
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Payout'
           description: ''
   /api/v1/admin/marketplace/product-approvals:
     get:
@@ -6948,6 +7105,11 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        in_payout:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Proposed, approved or being paid.
         paid_out:
           type: string
           format: decimal
@@ -6959,6 +7121,7 @@ components:
       required:
       - available
       - held
+      - in_payout
       - lifetime_earnings
       - paid_out
     BalanceDueEnum:
@@ -11049,6 +11212,19 @@ components:
         cod_max_amount:
           type: string
           nullable: true
+    PatchedPayoutSettingsWriteRequest:
+      type: object
+      properties:
+        account:
+          type: string
+          format: uuid
+          nullable: true
+        minimum:
+          type: string
+          minLength: 1
+        mode:
+          type: string
+          minLength: 1
     PatchedPosSettingsRequest:
       type: object
       properties:
@@ -11330,6 +11506,40 @@ components:
         note:
           type: string
           maxLength: 300
+        method:
+          $ref: '#/components/schemas/PayoutMethodEnum'
+        status:
+          $ref: '#/components/schemas/PayoutStatusEnum'
+        mode:
+          type: string
+          maxLength: 4
+        destination:
+          type: string
+          readOnly: true
+          description: Where the seller's payouts go now (masked).
+        details_changed:
+          type: boolean
+          readOnly: true
+          description: The seller changed their payout details after this payout was
+            proposed.
+        provider_payout_id:
+          type: string
+          maxLength: 40
+        failure_reason:
+          type: string
+          maxLength: 300
+        attempts:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        processed_at:
+          type: string
+          format: date-time
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -11337,10 +11547,95 @@ components:
       required:
       - amount
       - created_at
+      - destination
+      - details_changed
       - id
-      - reference
       - seller
       - seller_name
+    PayoutAccountChoice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        status:
+          type: string
+      required:
+      - id
+      - label
+      - status
+    PayoutIdsRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 500
+      required:
+      - ids
+    PayoutMethodEnum:
+      enum:
+      - manual
+      - razorpayx
+      type: string
+      description: |-
+        * `manual` - Recorded by hand
+        * `razorpayx` - RazorpayX
+    PayoutSettings:
+      type: object
+      properties:
+        account:
+          type: string
+          format: uuid
+          nullable: true
+        account_ready:
+          type: boolean
+        minimum:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        mode:
+          type: string
+        mode_choices:
+          type: array
+          items:
+            type: string
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayoutAccountChoice'
+        webhook_path:
+          type: string
+      required:
+      - account
+      - account_ready
+      - accounts
+      - minimum
+      - mode
+      - mode_choices
+      - webhook_path
+    PayoutStatusEnum:
+      enum:
+      - proposed
+      - approved
+      - processing
+      - processed
+      - reversed
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `proposed` - Proposed
+        * `approved` - Approved
+        * `processing` - Processing
+        * `processed` - Paid
+        * `reversed` - Reversed
+        * `failed` - Failed
+        * `cancelled` - Cancelled
     PayoutWriteRequest:
       type: object
       properties:

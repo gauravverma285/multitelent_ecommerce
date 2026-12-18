@@ -31,7 +31,7 @@ from apps.catalog.api import (
 )
 from apps.catalog.models import Product, ProductMedia, ProductVariant
 from apps.inventory.models import StockLevel
-from apps.marketplace import services
+from apps.marketplace import payouts, services
 from apps.marketplace.models import (
     CommissionRule,
     LedgerEntry,
@@ -81,6 +81,9 @@ def _pdf(data: bytes, name: str) -> HttpResponse:
 class BalanceSerializer(serializers.Serializer):
     available = serializers.DecimalField(max_digits=12, decimal_places=2)
     held = serializers.DecimalField(max_digits=12, decimal_places=2)
+    in_payout = serializers.DecimalField(
+        max_digits=12, decimal_places=2, help_text="Proposed, approved or being paid."
+    )
     paid_out = serializers.DecimalField(max_digits=12, decimal_places=2)
     lifetime_earnings = serializers.DecimalField(max_digits=12, decimal_places=2)
 
@@ -300,10 +303,90 @@ class LedgerSerializer(serializers.ModelSerializer):
 
 class PayoutSerializer(serializers.ModelSerializer):
     seller_name = serializers.CharField(source="seller.display_name")
+    destination = serializers.SerializerMethodField(
+        help_text="Where the seller's payouts go now (masked)."
+    )
+    details_changed = serializers.SerializerMethodField(
+        help_text="The seller changed their payout details after this payout was proposed."
+    )
 
     class Meta:
         model = Payout
-        fields = ["id", "seller", "seller_name", "amount", "reference", "note", "created_at"]
+        fields = [
+            "id",
+            "seller",
+            "seller_name",
+            "amount",
+            "reference",
+            "note",
+            "method",
+            "status",
+            "mode",
+            "destination",
+            "details_changed",
+            "provider_payout_id",
+            "failure_reason",
+            "attempts",
+            "approved_at",
+            "processed_at",
+            "created_at",
+        ]
+
+    def get_destination(self, obj: Payout) -> str:
+        return payouts.destination(obj.seller)
+
+    def get_details_changed(self, obj: Payout) -> bool:
+        changed = obj.seller.payout_details_changed_at
+        return bool(changed and obj.method == Payout.Method.RAZORPAYX and changed > obj.created_at)
+
+
+class PayoutIdsSerializer(serializers.Serializer):
+    ids = serializers.ListField(child=serializers.UUIDField(), max_length=500)
+
+
+class PayoutAccountChoiceSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    label = serializers.CharField()
+    status = serializers.CharField()
+
+
+class PayoutSettingsSerializer(serializers.Serializer):
+    account = serializers.UUIDField(allow_null=True)
+    account_ready = serializers.BooleanField()
+    minimum = serializers.DecimalField(max_digits=12, decimal_places=2)
+    mode = serializers.CharField()
+    mode_choices = serializers.ListField(child=serializers.CharField())
+    accounts = PayoutAccountChoiceSerializer(many=True)
+    webhook_path = serializers.CharField()
+
+
+class PayoutSettingsWriteSerializer(serializers.Serializer):
+    account = serializers.UUIDField(required=False, allow_null=True)
+    minimum = serializers.CharField(required=False)
+    mode = serializers.CharField(required=False)
+
+
+class PayoutDetailsSerializer(serializers.Serializer):
+    method = serializers.CharField()
+    bank_account_name = serializers.CharField()
+    bank_ifsc = serializers.CharField()
+    bank_account = serializers.CharField()
+    upi_id = serializers.CharField(help_text="Masked.")
+    destination = serializers.CharField()
+    changed_at = serializers.DateTimeField(allow_null=True)
+    locked = serializers.BooleanField(help_text="A payout is approved or being paid.")
+
+
+class PayoutDetailsWriteSerializer(serializers.Serializer):
+    method = serializers.ChoiceField(choices=["bank", "upi"])
+    bank_account_name = serializers.CharField(required=False, allow_blank=True)
+    bank_ifsc = serializers.CharField(required=False, allow_blank=True)
+    bank_account_number = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    upi_id = serializers.CharField(required=False, allow_blank=True)
+
+
+class RazorpayXResultSerializer(serializers.Serializer):
+    result = serializers.CharField()
 
 
 class PayoutWriteSerializer(serializers.Serializer):
@@ -726,6 +809,24 @@ class SellerEarningsView(_Seller):
         )
 
 
+class SellerPayoutDetailsView(_Seller):
+    """Where the seller's automatic payouts go: their bank account or a UPI id."""
+
+    @extend_schema(responses={200: PayoutDetailsSerializer})
+    def get(self, request: Request) -> Response:
+        return Response(PayoutDetailsSerializer(payouts.payout_details(self.seller(request))).data)
+
+    @extend_schema(request=PayoutDetailsWriteSerializer, responses={200: PayoutDetailsSerializer})
+    def put(self, request: Request) -> Response:
+        seller = self.seller(request)
+        PayoutDetailsWriteSerializer(data=_body(request)).is_valid(raise_exception=True)
+        try:
+            data = payouts.update_payout_details(seller, _body(request))
+        except services.MarketplaceError as exc:
+            _raise(exc)
+        return Response(PayoutDetailsSerializer(data).data)
+
+
 class SellerPayoutsView(_Seller):
     @extend_schema(responses={200: PayoutSerializer(many=True)})
     def get(self, request: Request) -> Response:
@@ -753,6 +854,64 @@ class SettingsWriteSerializer(serializers.Serializer):
     require_product_approval = serializers.BooleanField(required=False)
     default_commission_type = serializers.CharField(required=False)
     default_commission_value = serializers.CharField(required=False)
+
+
+class PayoutSettingsView(TenantAdminAPIView):
+    """Automatic payouts: the RazorpayX account to pay from, the minimum and the bank mode."""
+
+    def get_permissions(self):  # type: ignore[no-untyped-def]
+        return [*super().get_permissions(), HasPermission("marketplace.settings.manage_settings")()]
+
+    def initial(self, request: Request, *args: Any, **kwargs: Any) -> None:
+        super().initial(request, *args, **kwargs)
+        _gate()
+
+    @extend_schema(responses={200: PayoutSettingsSerializer})
+    def get(self, request: Request) -> Response:
+        return Response(PayoutSettingsSerializer(payouts.public_settings()).data)
+
+    @extend_schema(request=PayoutSettingsWriteSerializer, responses={200: PayoutSettingsSerializer})
+    def patch(self, request: Request) -> Response:
+        PayoutSettingsWriteSerializer(data=_body(request)).is_valid(raise_exception=True)
+        try:
+            data = payouts.update_settings(request.user, _body(request))
+        except services.MarketplaceError as exc:
+            _raise(exc)
+        return Response(PayoutSettingsSerializer(data).data)
+
+
+class RazorpayXWebhookView(StoreAPIView):
+    """RazorpayX → us: ``payout.*`` events signed with the store's webhook secret
+    (``X-Razorpay-Signature``)."""
+
+    authentication_classes: ClassVar[list] = []
+    permission_classes: ClassVar[list] = [permissions.AllowAny]
+    throttle_scope = "razorpayx_webhook"
+
+    def get_throttles(self):  # type: ignore[no-untyped-def]
+        from rest_framework.throttling import ScopedRateThrottle
+
+        return [ScopedRateThrottle()]
+
+    @extend_schema(request=None, responses={200: RazorpayXResultSerializer})
+    def post(self, request: Request) -> Response:
+        raw = request._request.body
+        if len(raw) > 512 * 1024:
+            raise ApiError("Update too large.", "too_large", 413)
+        try:
+            result = payouts.receive(raw, request.headers.get("X-Razorpay-Signature", ""))
+        except payouts.WebhookError as exc:
+            # Answered without raising, so a rejected call stays in the account's log.
+            return Response(
+                {
+                    "type": f"urn:problem:{exc.code}",
+                    "code": exc.code,
+                    "detail": exc.detail,
+                    "fields": {},
+                },
+                status=exc.status,
+            )
+        return Response(RazorpayXResultSerializer({"result": result}).data)
 
 
 class MarketplaceSettingsView(TenantAdminAPIView):
@@ -990,10 +1149,82 @@ class AdminPayoutViewSet(mixins.ListModelMixin, _Gated):
     action_permissions: ClassVar[dict[str, str]] = {
         "list": "marketplace.payout.view",
         "create": "marketplace.payout.create",
+        "propose": "marketplace.payout.create",
+        "approve": "marketplace.payout.approve",
+        "cancel": "marketplace.payout.approve",
+        "retry": "marketplace.payout.approve",
+        "refresh": "marketplace.payout.view",
     }
 
     def get_queryset(self):  # type: ignore[no-untyped-def]
-        return Payout.objects.select_related("seller")
+        qs = Payout.objects.select_related("seller")
+        status_ = self.request.query_params.get("status")
+        if status_ in Payout.Status.values:
+            qs = qs.filter(status=status_)
+        return qs
+
+    @extend_schema(
+        parameters=[OpenApiParameter("status", str, enum=list(Payout.Status.values))],
+    )
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        return super().list(request, *args, **kwargs)
+
+    def _one(self, pk: str | None) -> Payout:
+        payout = Payout.objects.select_related("seller", "account").filter(pk=pk).first()
+        if payout is None:
+            raise ApiError("Payout not found.", "not_found", 404)
+        return payout
+
+    @extend_schema(request=None, responses={201: PayoutSerializer(many=True)})
+    @action(detail=False, methods=["post"], pagination_class=None)
+    def propose(self, request: Request) -> Response:
+        """Propose a RazorpayX payout for each seller whose available balance reaches the
+        minimum (and who has no payout in progress)."""
+        try:
+            out = payouts.propose(request.user)
+        except services.MarketplaceError as exc:
+            _raise(exc)
+        return Response(PayoutSerializer(out, many=True).data, status=201)
+
+    @extend_schema(request=PayoutIdsSerializer, responses={200: PayoutSerializer(many=True)})
+    @action(detail=False, methods=["post"], pagination_class=None)
+    def approve(self, request: Request) -> Response:
+        """Approve proposed payouts; each is then sent to RazorpayX."""
+        data = PayoutIdsSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        try:
+            out = payouts.approve(request.user, data.validated_data["ids"])
+        except services.MarketplaceError as exc:
+            _raise(exc)
+        return Response(PayoutSerializer(out, many=True).data)
+
+    @extend_schema(request=None, responses={200: PayoutSerializer})
+    @action(detail=True, methods=["post"])
+    def cancel(self, request: Request, pk: str | None = None) -> Response:
+        try:
+            payout = payouts.cancel(request.user, self._one(pk))
+        except services.MarketplaceError as exc:
+            _raise(exc)
+        return Response(PayoutSerializer(payout).data)
+
+    @extend_schema(request=None, responses={200: PayoutSerializer})
+    @action(detail=True, methods=["post"])
+    def retry(self, request: Request, pk: str | None = None) -> Response:
+        try:
+            payout = payouts.retry(request.user, self._one(pk))
+        except services.MarketplaceError as exc:
+            _raise(exc)
+        return Response(PayoutSerializer(payout).data)
+
+    @extend_schema(request=None, responses={200: PayoutSerializer})
+    @action(detail=True, methods=["post"])
+    def refresh(self, request: Request, pk: str | None = None) -> Response:
+        """Ask RazorpayX for the payout's current status."""
+        try:
+            payout = payouts.refresh(self._one(pk))
+        except services.MarketplaceError as exc:
+            _raise(exc)
+        return Response(PayoutSerializer(payout).data)
 
     @extend_schema(request=PayoutWriteSerializer, responses={201: PayoutSerializer})
     def create(self, request: Request) -> Response:

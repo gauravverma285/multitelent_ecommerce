@@ -761,6 +761,10 @@ def courier_label(seller: Seller, so: SellerOrder) -> str:
 # Money: balances and payouts
 # ---------------------------------------------------------------------------
 def balance(seller: Seller) -> dict[str, Decimal]:
+    """``available`` already excludes payouts in progress (``in_payout``: proposed, approved or
+    being paid); ``paid_out`` counts payouts that finished."""
+    from apps.marketplace.payouts import in_payout
+
     now = timezone.now()
     qs = LedgerEntry.objects.filter(seller=seller)
     available = qs.filter(available_at__lte=now).aggregate(s=Sum("amount"))["s"] or Decimal("0")
@@ -771,7 +775,14 @@ def balance(seller: Seller) -> dict[str, Decimal]:
     earned = qs.filter(kind=LedgerEntry.Kind.EARNING).aggregate(s=Sum("amount"))["s"] or Decimal(
         "0"
     )
-    return {"available": available, "held": held, "paid_out": paid, "lifetime_earnings": earned}
+    pending = in_payout(seller)
+    return {
+        "available": available,
+        "held": held,
+        "in_payout": pending,
+        "paid_out": paid - pending,
+        "lifetime_earnings": earned,
+    }
 
 
 @transaction.atomic
@@ -802,6 +813,7 @@ def create_payout(actor: User, seller: Seller, data: dict[str, Any]) -> Payout:
         reference=reference,
         note="Payout",
         created_by_id=actor.pk,
+        payout=payout,
     )
     audit.record(
         "marketplace.payout_created",

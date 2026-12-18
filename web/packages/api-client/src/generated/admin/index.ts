@@ -553,6 +553,11 @@ export interface Balance {
   available: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   held: string;
+  /**
+     * Proposed, approved or being paid.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  in_payout: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   paid_out: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
@@ -2490,6 +2495,40 @@ export interface PaginatedOrderSummaryList {
   results: OrderSummary[];
 }
 
+/**
+ * * `manual` - Recorded by hand
+ * * `razorpayx` - RazorpayX
+ */
+export type PayoutMethodEnum = typeof PayoutMethodEnum[keyof typeof PayoutMethodEnum];
+
+
+export const PayoutMethodEnum = {
+  manual: 'manual',
+  razorpayx: 'razorpayx',
+} as const;
+
+/**
+ * * `proposed` - Proposed
+ * * `approved` - Approved
+ * * `processing` - Processing
+ * * `processed` - Paid
+ * * `reversed` - Reversed
+ * * `failed` - Failed
+ * * `cancelled` - Cancelled
+ */
+export type PayoutStatusEnum = typeof PayoutStatusEnum[keyof typeof PayoutStatusEnum];
+
+
+export const PayoutStatusEnum = {
+  proposed: 'proposed',
+  approved: 'approved',
+  processing: 'processing',
+  processed: 'processed',
+  reversed: 'reversed',
+  failed: 'failed',
+  cancelled: 'cancelled',
+} as const;
+
 export interface Payout {
   readonly id: string;
   seller: string;
@@ -2497,9 +2536,30 @@ export interface Payout {
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   amount: string;
   /** @maxLength 60 */
-  reference: string;
+  reference?: string;
   /** @maxLength 300 */
   note?: string;
+  method?: PayoutMethodEnum;
+  status?: PayoutStatusEnum;
+  /** @maxLength 4 */
+  mode?: string;
+  /** Where the seller's payouts go now (masked). */
+  readonly destination: string;
+  /** The seller changed their payout details after this payout was proposed. */
+  readonly details_changed: boolean;
+  /** @maxLength 40 */
+  provider_payout_id?: string;
+  /** @maxLength 300 */
+  failure_reason?: string;
+  /**
+     * @minimum 0
+     * @maximum 32767
+     */
+  attempts?: number;
+  /** @nullable */
+  approved_at?: string | null;
+  /** @nullable */
+  processed_at?: string | null;
   readonly created_at: string;
 }
 
@@ -3268,6 +3328,15 @@ export interface PatchedPaymentSettingsWriteRequest {
   cod_max_amount?: string | null;
 }
 
+export interface PatchedPayoutSettingsWriteRequest {
+  /** @nullable */
+  account?: string | null;
+  /** @minLength 1 */
+  minimum?: string;
+  /** @minLength 1 */
+  mode?: string;
+}
+
 export interface PatchedPosSettingsRequest {
   require_shift?: boolean;
 }
@@ -3470,6 +3539,29 @@ export interface PaymentSettings {
      */
   cod_max_amount: string | null;
   simulator: boolean;
+}
+
+export interface PayoutAccountChoice {
+  id: string;
+  label: string;
+  status: string;
+}
+
+export interface PayoutIdsRequest {
+  /** @maxItems 500 */
+  ids: string[];
+}
+
+export interface PayoutSettings {
+  /** @nullable */
+  account: string | null;
+  account_ready: boolean;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  minimum: string;
+  mode: string;
+  mode_choices: string[];
+  accounts: PayoutAccountChoice[];
+  webhook_path: string;
 }
 
 export interface PayoutWriteRequest {
@@ -5187,7 +5279,21 @@ export type MarketplacePayoutsListParams = {
   page?: number;
   /** Number of results to return per page. */
   page_size?: number;
+  status?: MarketplacePayoutsListStatus;
 };
+
+export type MarketplacePayoutsListStatus = typeof MarketplacePayoutsListStatus[keyof typeof MarketplacePayoutsListStatus];
+
+
+export const MarketplacePayoutsListStatus = {
+  approved: 'approved',
+  cancelled: 'cancelled',
+  failed: 'failed',
+  processed: 'processed',
+  processing: 'processing',
+  proposed: 'proposed',
+  reversed: 'reversed',
+} as const;
 
 export type MarketplaceProductApprovalsListParams = {
   approval_status?: string;
@@ -19677,6 +19783,203 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getMarketplaceCommissionRulesDestroyMutationOptions(options), queryClient);
     }
 
+export type marketplacePayoutSettingsRetrieveResponse200 = {
+  data: PayoutSettings
+  status: 200
+}
+
+export type marketplacePayoutSettingsRetrieveResponseSuccess = (marketplacePayoutSettingsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketplacePayoutSettingsRetrieveResponse = (marketplacePayoutSettingsRetrieveResponseSuccess)
+
+export const getMarketplacePayoutSettingsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/marketplace/payout-settings`
+}
+
+/**
+ * Automatic payouts: the RazorpayX account to pay from, the minimum and the bank mode.
+ */
+export const marketplacePayoutSettingsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<marketplacePayoutSettingsRetrieveResponse> => {
+
+  return apiFetch<marketplacePayoutSettingsRetrieveResponse>(getMarketplacePayoutSettingsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarketplacePayoutSettingsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/marketplace/payout-settings`
+    ] as const;
+    }
+
+
+export const getMarketplacePayoutSettingsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMarketplacePayoutSettingsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>> = ({ signal }) => marketplacePayoutSettingsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MarketplacePayoutSettingsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>>
+export type MarketplacePayoutSettingsRetrieveQueryError = ErrorType<unknown>
+
+
+/** Automatic payouts: the RazorpayX account to pay from, the minimum and the bank mode. */
+export function useMarketplacePayoutSettingsRetrieve<TData = Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Automatic payouts: the RazorpayX account to pay from, the minimum and the bank mode. */
+export function useMarketplacePayoutSettingsRetrieve<TData = Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Automatic payouts: the RazorpayX account to pay from, the minimum and the bank mode. */
+export function useMarketplacePayoutSettingsRetrieve<TData = Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Automatic payouts: the RazorpayX account to pay from, the minimum and the bank mode. */
+export function useMarketplacePayoutSettingsRetrieve<TData = Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof marketplacePayoutSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMarketplacePayoutSettingsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type marketplacePayoutSettingsPartialUpdateResponse200 = {
+  data: PayoutSettings
+  status: 200
+}
+
+export type marketplacePayoutSettingsPartialUpdateResponseSuccess = (marketplacePayoutSettingsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketplacePayoutSettingsPartialUpdateResponse = (marketplacePayoutSettingsPartialUpdateResponseSuccess)
+
+export const getMarketplacePayoutSettingsPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/marketplace/payout-settings`
+}
+
+/**
+ * Automatic payouts: the RazorpayX account to pay from, the minimum and the bank mode.
+ */
+export const marketplacePayoutSettingsPartialUpdate = async (patchedPayoutSettingsWriteRequest?: PatchedPayoutSettingsWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<marketplacePayoutSettingsPartialUpdateResponse> => {
+
+  return apiFetch<marketplacePayoutSettingsPartialUpdateResponse>(getMarketplacePayoutSettingsPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedPayoutSettingsWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getMarketplacePayoutSettingsPartialUpdateMutationKey = () => ['marketplacePayoutSettingsPartialUpdate'] as const;
+
+export const getMarketplacePayoutSettingsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutSettingsPartialUpdate>>, TError,MarketplacePayoutSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutSettingsPartialUpdate>>, TError,MarketplacePayoutSettingsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getMarketplacePayoutSettingsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketplacePayoutSettingsPartialUpdate>>, MarketplacePayoutSettingsPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  marketplacePayoutSettingsPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketplacePayoutSettingsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof marketplacePayoutSettingsPartialUpdate>>>
+    export type MarketplacePayoutSettingsPartialUpdateMutationBody = PatchedPayoutSettingsWriteRequest | undefined
+    export type MarketplacePayoutSettingsPartialUpdateMutationError = ErrorType<unknown>
+    export type MarketplacePayoutSettingsPartialUpdateMutationVariables = {data?: PatchedPayoutSettingsWriteRequest}
+
+    /** Automatic payouts: the RazorpayX account to pay from, the minimum and the bank mode. */
+export const useMarketplacePayoutSettingsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutSettingsPartialUpdate>>, TError,MarketplacePayoutSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketplacePayoutSettingsPartialUpdate>>,
+        TError,
+        MarketplacePayoutSettingsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketplacePayoutSettingsPartialUpdateMutationOptions(options), queryClient);
+    }
+
 export type marketplacePayoutsListResponse200 = {
   data: PaginatedPayoutList
   status: 200
@@ -19868,6 +20171,422 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getMarketplacePayoutsCreateMutationOptions(options), queryClient);
+    }
+
+export type marketplacePayoutsCancelCreateResponse200 = {
+  data: Payout
+  status: 200
+}
+
+export type marketplacePayoutsCancelCreateResponseSuccess = (marketplacePayoutsCancelCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketplacePayoutsCancelCreateResponse = (marketplacePayoutsCancelCreateResponseSuccess)
+
+export const getMarketplacePayoutsCancelCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/marketplace/payouts/${id}/cancel`
+}
+
+export const marketplacePayoutsCancelCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<marketplacePayoutsCancelCreateResponse> => {
+
+  return apiFetch<marketplacePayoutsCancelCreateResponse>(getMarketplacePayoutsCancelCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarketplacePayoutsCancelCreateMutationKey = () => ['marketplacePayoutsCancelCreate'] as const;
+
+export const getMarketplacePayoutsCancelCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsCancelCreate>>, TError,MarketplacePayoutsCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsCancelCreate>>, TError,MarketplacePayoutsCancelCreateMutationVariables, TContext> => {
+
+const mutationKey = getMarketplacePayoutsCancelCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketplacePayoutsCancelCreate>>, MarketplacePayoutsCancelCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  marketplacePayoutsCancelCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketplacePayoutsCancelCreateMutationResult = NonNullable<Awaited<ReturnType<typeof marketplacePayoutsCancelCreate>>>
+
+    export type MarketplacePayoutsCancelCreateMutationError = ErrorType<unknown>
+    export type MarketplacePayoutsCancelCreateMutationVariables = {id: string}
+
+    export const useMarketplacePayoutsCancelCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsCancelCreate>>, TError,MarketplacePayoutsCancelCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketplacePayoutsCancelCreate>>,
+        TError,
+        MarketplacePayoutsCancelCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketplacePayoutsCancelCreateMutationOptions(options), queryClient);
+    }
+
+export type marketplacePayoutsRefreshCreateResponse200 = {
+  data: Payout
+  status: 200
+}
+
+export type marketplacePayoutsRefreshCreateResponseSuccess = (marketplacePayoutsRefreshCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketplacePayoutsRefreshCreateResponse = (marketplacePayoutsRefreshCreateResponseSuccess)
+
+export const getMarketplacePayoutsRefreshCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/marketplace/payouts/${id}/refresh`
+}
+
+/**
+ * Ask RazorpayX for the payout's current status.
+ */
+export const marketplacePayoutsRefreshCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<marketplacePayoutsRefreshCreateResponse> => {
+
+  return apiFetch<marketplacePayoutsRefreshCreateResponse>(getMarketplacePayoutsRefreshCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarketplacePayoutsRefreshCreateMutationKey = () => ['marketplacePayoutsRefreshCreate'] as const;
+
+export const getMarketplacePayoutsRefreshCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsRefreshCreate>>, TError,MarketplacePayoutsRefreshCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsRefreshCreate>>, TError,MarketplacePayoutsRefreshCreateMutationVariables, TContext> => {
+
+const mutationKey = getMarketplacePayoutsRefreshCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketplacePayoutsRefreshCreate>>, MarketplacePayoutsRefreshCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  marketplacePayoutsRefreshCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketplacePayoutsRefreshCreateMutationResult = NonNullable<Awaited<ReturnType<typeof marketplacePayoutsRefreshCreate>>>
+
+    export type MarketplacePayoutsRefreshCreateMutationError = ErrorType<unknown>
+    export type MarketplacePayoutsRefreshCreateMutationVariables = {id: string}
+
+    /** Ask RazorpayX for the payout's current status. */
+export const useMarketplacePayoutsRefreshCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsRefreshCreate>>, TError,MarketplacePayoutsRefreshCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketplacePayoutsRefreshCreate>>,
+        TError,
+        MarketplacePayoutsRefreshCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketplacePayoutsRefreshCreateMutationOptions(options), queryClient);
+    }
+
+export type marketplacePayoutsRetryCreateResponse200 = {
+  data: Payout
+  status: 200
+}
+
+export type marketplacePayoutsRetryCreateResponseSuccess = (marketplacePayoutsRetryCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketplacePayoutsRetryCreateResponse = (marketplacePayoutsRetryCreateResponseSuccess)
+
+export const getMarketplacePayoutsRetryCreateUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/marketplace/payouts/${id}/retry`
+}
+
+export const marketplacePayoutsRetryCreate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<marketplacePayoutsRetryCreateResponse> => {
+
+  return apiFetch<marketplacePayoutsRetryCreateResponse>(getMarketplacePayoutsRetryCreateUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarketplacePayoutsRetryCreateMutationKey = () => ['marketplacePayoutsRetryCreate'] as const;
+
+export const getMarketplacePayoutsRetryCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsRetryCreate>>, TError,MarketplacePayoutsRetryCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsRetryCreate>>, TError,MarketplacePayoutsRetryCreateMutationVariables, TContext> => {
+
+const mutationKey = getMarketplacePayoutsRetryCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketplacePayoutsRetryCreate>>, MarketplacePayoutsRetryCreateMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  marketplacePayoutsRetryCreate(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketplacePayoutsRetryCreateMutationResult = NonNullable<Awaited<ReturnType<typeof marketplacePayoutsRetryCreate>>>
+
+    export type MarketplacePayoutsRetryCreateMutationError = ErrorType<unknown>
+    export type MarketplacePayoutsRetryCreateMutationVariables = {id: string}
+
+    export const useMarketplacePayoutsRetryCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsRetryCreate>>, TError,MarketplacePayoutsRetryCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketplacePayoutsRetryCreate>>,
+        TError,
+        MarketplacePayoutsRetryCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketplacePayoutsRetryCreateMutationOptions(options), queryClient);
+    }
+
+export type marketplacePayoutsApproveCreateResponse200 = {
+  data: Payout[]
+  status: 200
+}
+
+export type marketplacePayoutsApproveCreateResponseSuccess = (marketplacePayoutsApproveCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketplacePayoutsApproveCreateResponse = (marketplacePayoutsApproveCreateResponseSuccess)
+
+export const getMarketplacePayoutsApproveCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/marketplace/payouts/approve`
+}
+
+/**
+ * Approve proposed payouts; each is then sent to RazorpayX.
+ */
+export const marketplacePayoutsApproveCreate = async (payoutIdsRequest: PayoutIdsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<marketplacePayoutsApproveCreateResponse> => {
+
+  return apiFetch<marketplacePayoutsApproveCreateResponse>(getMarketplacePayoutsApproveCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(payoutIdsRequest)
+  }
+);}
+
+
+
+
+
+export const getMarketplacePayoutsApproveCreateMutationKey = () => ['marketplacePayoutsApproveCreate'] as const;
+
+export const getMarketplacePayoutsApproveCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsApproveCreate>>, TError,MarketplacePayoutsApproveCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsApproveCreate>>, TError,MarketplacePayoutsApproveCreateMutationVariables, TContext> => {
+
+const mutationKey = getMarketplacePayoutsApproveCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketplacePayoutsApproveCreate>>, MarketplacePayoutsApproveCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  marketplacePayoutsApproveCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketplacePayoutsApproveCreateMutationResult = NonNullable<Awaited<ReturnType<typeof marketplacePayoutsApproveCreate>>>
+    export type MarketplacePayoutsApproveCreateMutationBody = PayoutIdsRequest
+    export type MarketplacePayoutsApproveCreateMutationError = ErrorType<unknown>
+    export type MarketplacePayoutsApproveCreateMutationVariables = {data: PayoutIdsRequest}
+
+    /** Approve proposed payouts; each is then sent to RazorpayX. */
+export const useMarketplacePayoutsApproveCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsApproveCreate>>, TError,MarketplacePayoutsApproveCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketplacePayoutsApproveCreate>>,
+        TError,
+        MarketplacePayoutsApproveCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketplacePayoutsApproveCreateMutationOptions(options), queryClient);
+    }
+
+export type marketplacePayoutsProposeCreateResponse201 = {
+  data: Payout[]
+  status: 201
+}
+
+export type marketplacePayoutsProposeCreateResponseSuccess = (marketplacePayoutsProposeCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type marketplacePayoutsProposeCreateResponse = (marketplacePayoutsProposeCreateResponseSuccess)
+
+export const getMarketplacePayoutsProposeCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/marketplace/payouts/propose`
+}
+
+/**
+ * Propose a RazorpayX payout for each seller whose available balance reaches the
+ * minimum (and who has no payout in progress).
+ */
+export const marketplacePayoutsProposeCreate = async ( options?: Parameters<typeof apiFetch>[1]): Promise<marketplacePayoutsProposeCreateResponse> => {
+
+  return apiFetch<marketplacePayoutsProposeCreateResponse>(getMarketplacePayoutsProposeCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarketplacePayoutsProposeCreateMutationKey = () => ['marketplacePayoutsProposeCreate'] as const;
+
+export const getMarketplacePayoutsProposeCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsProposeCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsProposeCreate>>, TError,void, TContext> => {
+
+const mutationKey = getMarketplacePayoutsProposeCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketplacePayoutsProposeCreate>>, void> = () => {
+
+
+          return  marketplacePayoutsProposeCreate(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketplacePayoutsProposeCreateMutationResult = NonNullable<Awaited<ReturnType<typeof marketplacePayoutsProposeCreate>>>
+
+    export type MarketplacePayoutsProposeCreateMutationError = ErrorType<unknown>
+
+
+    /**
+ * Propose a RazorpayX payout for each seller whose available balance reaches the
+ * minimum (and who has no payout in progress).
+ */
+export const useMarketplacePayoutsProposeCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketplacePayoutsProposeCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketplacePayoutsProposeCreate>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getMarketplacePayoutsProposeCreateMutationOptions(options), queryClient);
     }
 
 export type marketplaceProductApprovalsListResponse200 = {

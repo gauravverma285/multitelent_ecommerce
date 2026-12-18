@@ -13,6 +13,8 @@ import { SellerCourierPickup } from "@/features/orders/courier";
 import { OrdersNav } from "@/features/orders/orders-screens";
 import { formatDateTime } from "@/lib/format";
 
+import { PayoutSettingsCard, PayoutsList, usePayoutSettings } from "./payouts";
+
 const M = "/api/v1/admin/marketplace";
 const can = (perms: readonly string[], p: string) => perms.includes(p);
 const money = (v: string | number | null | undefined) =>
@@ -404,8 +406,8 @@ export function PayoutsScreen() {
   const qc = useQueryClient();
   const active = useActive();
   const on = active.data?.enabled === true;
-  const [page, setPage] = useState(1);
-  const payouts = useQuery({ queryKey: [M, "payouts", page], enabled: on, queryFn: async ({ signal }) => (await adminApi.marketplacePayoutsList({ page }, { signal })).data, placeholderData: (p) => p });
+  const manage = can(me.permissions, "marketplace.settings.manage_settings");
+  const settings = usePayoutSettings(on && manage);
   const sellers = useQuery({ queryKey: [M, "sellers", "payable"], enabled: on, queryFn: async ({ signal }) => (await adminApi.marketplaceSellersList({ page_size: 100 }, { signal })).data });
   const [seller, setSeller] = useState("");
   const [amount, setAmount] = useState("");
@@ -420,11 +422,19 @@ export function PayoutsScreen() {
   return (
     <div className="grid gap-6">
       <MarketplaceNav />
-      <PageHeader title="Payouts" description="Record bank transfers you have made to sellers. Earnings become available once the return window has passed." />
+      <PageHeader title="Payouts" description="Pay sellers their available balance: automatically through RazorpayX after approval, or record a bank transfer you made yourself. Earnings become available once the return window has passed." />
       {active.data && !on ? <OffNotice /> : null}
+      {on && manage && settings.data ? <PayoutSettingsCard settings={settings.data} /> : null}
+      {on ? (
+        <PayoutsList
+          canPropose={can(me.permissions, "marketplace.payout.create")}
+          canApprove={can(me.permissions, "marketplace.payout.approve")}
+          ready={settings.data?.account_ready ?? !manage}
+        />
+      ) : null}
       {on && can(me.permissions, "marketplace.payout.create") ? (
         <Card>
-          <CardHeader><CardTitle className="text-base">Record a payout</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Record a manual payout</CardTitle></CardHeader>
           <CardContent>
             {create.error ? <Alert variant="destructive">{errText(create.error)}</Alert> : null}
             {create.isSuccess ? <Alert variant="success">Payout of {money(create.data.amount)} to {create.data.seller_name} recorded.</Alert> : null}
@@ -443,19 +453,6 @@ export function PayoutsScreen() {
           </CardContent>
         </Card>
       ) : null}
-      {on && payouts.data ? (
-        payouts.data.results.length ? (
-          <Table aria-label="Payouts">
-            <THead><tr><TH>Date</TH><TH>Seller</TH><TH>Reference</TH><TH className="text-right">Amount</TH></tr></THead>
-            <tbody>
-              {payouts.data.results.map((p) => (
-                <tr key={p.id}><TD className="text-xs">{formatDateTime(p.created_at)}</TD><TD>{p.seller_name}</TD><TD>{p.reference}{p.note ? <span className="block text-xs text-muted-foreground">{p.note}</span> : null}</TD><TD className="text-right">{money(p.amount)}</TD></tr>
-              ))}
-            </tbody>
-          </Table>
-        ) : <EmptyState>No payouts yet.</EmptyState>
-      ) : null}
-      <Pager page={page} count={payouts.data?.count ?? 0} onPage={setPage} />
     </div>
   );
 }

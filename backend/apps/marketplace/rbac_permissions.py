@@ -10,4 +10,7 @@ tenant_permission("marketplace", "commission", "view", "View commission rules")
 tenant_permission("marketplace", "commission", "edit", "Change commission rules")
 tenant_permission("marketplace", "payout", "view", "View seller payouts")
 tenant_permission("marketplace", "payout", "create", "Record seller payouts")
+tenant_permission(
+    "marketplace", "payout", "approve", "Approve, cancel and retry automatic seller payouts"
+)
 tenant_permission("marketplace", "settings", "manage_settings", "Turn the marketplace on or off")

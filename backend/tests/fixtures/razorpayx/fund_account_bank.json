@@ -1,0 +1,1 @@
+{"id": "fa_00000000000001", "entity": "fund_account", "contact_id": "cont_00000000000001", "account_type": "bank_account", "bank_account": {"ifsc": "HDFC0001234", "bank_name": "HDFC Bank", "name": "Craft House", "account_number": "123456789012", "notes": []}, "active": true, "batch_id": null, "created_at": 1543650891}

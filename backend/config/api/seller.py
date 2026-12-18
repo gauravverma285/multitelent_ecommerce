@@ -90,5 +90,10 @@ urlpatterns = [
         name="integration-account-rates",
     ),
     path("api/v1/seller/payouts", marketplace.SellerPayoutsView.as_view(), name="payouts"),
+    path(
+        "api/v1/seller/payout-details",
+        marketplace.SellerPayoutDetailsView.as_view(),
+        name="payout-details",
+    ),
     path("api/v1/seller/", include(router.urls)),
 ]

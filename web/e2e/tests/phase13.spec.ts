@@ -33,6 +33,12 @@
  * its value. Since the account is not enabled, the card says nothing is sent, and checkout does
  * not offer WhatsApp updates. The store's webhook answers Meta's handshake only with the
  * account's verify token and refuses unsigned posts. No message is sent.
+ *
+ * Step 9: RazorpayX payouts. With the marketplace on, the owner saves a RazorpayX Payouts account
+ * (not tested: that would call RazorpayX with made-up keys; the secrets are never shown back) and
+ * chooses it in Marketplace → Payouts with a minimum and NEFT. Since the account is not enabled,
+ * the page says so and offers no "Propose payouts"; the store's RazorpayX webhook refuses a
+ * wrong signature. No payout is sent.
  */
 import crypto from "node:crypto";
 import http from "node:http";
@@ -100,7 +106,7 @@ test("platform: a store on a plan with webhooks, the public API and couriers", a
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
-  await api(page, "POST", "/api/v1/platform/plans", { code: `hooks-plan-${run}`, name: `Hooks ${run}`, price_minor: 0, trial_days: 0, modules: ["webhooks", "public_api", "couriers", "whatsapp"] });
+  await api(page, "POST", "/api/v1/platform/plans", { code: `hooks-plan-${run}`, name: `Hooks ${run}`, price_minor: 0, trial_days: 0, modules: ["webhooks", "public_api", "couriers", "whatsapp", "multivendor"] });
   await api(page, "POST", "/api/v1/platform/tenants", { slug, name: `Hooks ${run}`, owner_email: ownerEmail, plan_code: `hooks-plan-${run}` });
   const link = await latestLinkFor(ownerEmail);
   await page.goto(adminUrl(slug, `/reset-password${new URL(link).search}`));
@@ -406,5 +412,55 @@ test("owner sets up WhatsApp order updates; the webhook handshake needs the veri
     expect(unsigned.status()).toBe(401);
   } finally {
     await meta.dispose();
+  }
+});
+
+// Step 9. Nothing here calls RazorpayX: proposing, approval, sending with the idempotency key,
+// webhooks and reversals are covered by the backend tests against documented payloads.
+test("owner sets up RazorpayX payouts; the webhook refuses a wrong signature", async ({ page, playwright }) => {
+  await signIn(page, slug, ownerEmail, OWNER_PASSWORD);
+  await api(page, "PATCH", "/api/v1/admin/modules/multivendor", { enabled: true });
+  await api(page, "PATCH", "/api/v1/admin/marketplace/settings", { enabled: true });
+  await page.goto(adminUrl(slug, "/settings/integrations"));
+  await page.getByRole("button", { name: "Connect RazorpayX Payouts" }).click();
+  await expect(page.getByText(/accepts API calls only from allow-listed server IPs/)).toBeVisible();
+  await page.getByLabel("Key id").fill("rzp_test_notarealkey");
+  await page.getByLabel("Key secret").fill("not-a-real-razorpayx-secret");
+  await page.getByLabel("Webhook secret").fill("not-a-real-webhook-secret");
+  await page.getByLabel("RazorpayX account number").fill("7878780080316316");
+  await page.getByRole("button", { name: "Save account" }).click();
+  await expect(page.getByRole("button", { name: "Test connection" })).toBeVisible();
+  const accounts = (await api(page, "GET", "/api/v1/admin/integrations/accounts")) as { id: string; provider: string; status: string }[];
+  const rx = accounts.find((a) => a.provider === "razorpayx")!;
+  expect(rx.status).toBe("draft");
+  expect(JSON.stringify(accounts)).not.toContain("not-a-real-razorpayx-secret");
+  expect(JSON.stringify(accounts)).not.toContain("not-a-real-webhook-secret");
+
+  await page.goto(adminUrl(slug, "/marketplace/payouts"));
+  const form = page.getByRole("form", { name: "Payout settings" });
+  await expect(form).toBeVisible();
+  await form.getByLabel("Pay from").selectOption(rx.id);
+  await form.getByLabel("Minimum payout (₹)").fill("1000");
+  await form.getByLabel("Bank transfer mode").selectOption("NEFT");
+  await form.getByRole("button", { name: "Save payout settings" }).click();
+  await expect(page.getByText("Payout settings saved.")).toBeVisible();
+  await expect(page.getByText(/The chosen RazorpayX account is not enabled/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Propose payouts" })).toHaveCount(0);
+  await expect(page.getByText("No payouts yet.")).toBeVisible();
+  const saved = (await api(page, "GET", "/api/v1/admin/marketplace/payout-settings")) as { account: string; minimum: string; mode: string; account_ready: boolean };
+  expect(saved).toMatchObject({ account: rx.id, minimum: "1000.00", mode: "NEFT", account_ready: false });
+
+  const origin = new URL(storeUrl(slug, "/"));
+  const loopback = origin.hostname.endsWith(".localhost");
+  const razorpay = await playwright.request.newContext(
+    loopback ? { baseURL: `${origin.protocol}//127.0.0.1:${origin.port}`, extraHTTPHeaders: { Host: origin.host } } : {},
+  );
+  const onStore = (path: string) => (loopback ? path : storeUrl(slug, path));
+  try {
+    const event = { entity: "event", event: "payout.processed", contains: ["payout"], payload: { payout: { entity: { id: "pout_00000000000001", entity: "payout", amount: 100000, status: "processed" } } } };
+    const wrong = await razorpay.post(onStore("/api/v1/store/razorpayx-webhook"), { data: event, headers: { "x-razorpay-signature": "0".repeat(64) } });
+    expect(wrong.status()).toBe(401);
+  } finally {
+    await razorpay.dispose();
   }
 });

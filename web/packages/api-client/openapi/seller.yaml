@@ -829,6 +829,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedSellerCourierOptionList'
           description: ''
+  /api/v1/seller/payout-details:
+    get:
+      operationId: api_v1_seller_payout_details_retrieve
+      description: 'Where the seller''s automatic payouts go: their bank account or
+        a UPI id.'
+      tags:
+      - api
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutDetails'
+          description: ''
+    put:
+      operationId: api_v1_seller_payout_details_update
+      description: 'Where the seller''s automatic payouts go: their bank account or
+        a UPI id.'
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayoutDetailsWriteRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutDetails'
+          description: ''
   /api/v1/seller/payouts:
     get:
       operationId: api_v1_seller_payouts_list
@@ -1058,6 +1095,11 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        in_payout:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Proposed, approved or being paid.
         paid_out:
           type: string
           format: decimal
@@ -1069,6 +1111,7 @@ components:
       required:
       - available
       - held
+      - in_payout
       - lifetime_earnings
       - paid_out
     BlankEnum:
@@ -1933,6 +1976,40 @@ components:
         note:
           type: string
           maxLength: 300
+        method:
+          $ref: '#/components/schemas/PayoutMethodEnum'
+        status:
+          $ref: '#/components/schemas/PayoutStatusEnum'
+        mode:
+          type: string
+          maxLength: 4
+        destination:
+          type: string
+          readOnly: true
+          description: Where the seller's payouts go now (masked).
+        details_changed:
+          type: boolean
+          readOnly: true
+          description: The seller changed their payout details after this payout was
+            proposed.
+        provider_payout_id:
+          type: string
+          maxLength: 40
+        failure_reason:
+          type: string
+          maxLength: 300
+        attempts:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        processed_at:
+          type: string
+          format: date-time
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -1940,10 +2017,93 @@ components:
       required:
       - amount
       - created_at
+      - destination
+      - details_changed
       - id
-      - reference
       - seller
       - seller_name
+    PayoutDestinationMethodEnum:
+      enum:
+      - bank
+      - upi
+      type: string
+      description: |-
+        * `bank` - bank
+        * `upi` - upi
+    PayoutDetails:
+      type: object
+      properties:
+        method:
+          type: string
+        bank_account_name:
+          type: string
+        bank_ifsc:
+          type: string
+        bank_account:
+          type: string
+        upi_id:
+          type: string
+          description: Masked.
+        destination:
+          type: string
+        changed_at:
+          type: string
+          format: date-time
+          nullable: true
+        locked:
+          type: boolean
+          description: A payout is approved or being paid.
+      required:
+      - bank_account
+      - bank_account_name
+      - bank_ifsc
+      - changed_at
+      - destination
+      - locked
+      - method
+      - upi_id
+    PayoutDetailsWriteRequest:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/PayoutDestinationMethodEnum'
+        bank_account_name:
+          type: string
+        bank_ifsc:
+          type: string
+        bank_account_number:
+          type: string
+          writeOnly: true
+        upi_id:
+          type: string
+      required:
+      - method
+    PayoutMethodEnum:
+      enum:
+      - manual
+      - razorpayx
+      type: string
+      description: |-
+        * `manual` - Recorded by hand
+        * `razorpayx` - RazorpayX
+    PayoutStatusEnum:
+      enum:
+      - proposed
+      - approved
+      - processing
+      - processed
+      - reversed
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `proposed` - Proposed
+        * `approved` - Approved
+        * `processing` - Processing
+        * `processed` - Paid
+        * `reversed` - Reversed
+        * `failed` - Failed
+        * `cancelled` - Cancelled
     PlatformEnum:
       enum:
       - android

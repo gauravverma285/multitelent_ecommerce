@@ -3137,6 +3137,15 @@ export const PoliciesRetrieveResponse = zod.object({
 })
 
 
+/**
+ * RazorpayX → us: ``payout.*`` events signed with the store's webhook secret
+ * (``X-Razorpay-Signature``).
+ */
+export const RazorpayxWebhookCreateResponse = zod.object({
+  "result": zod.string()
+})
+
+
 export const SellersRetrieveParams = zod.object({
   "slug": zod.string()
 })

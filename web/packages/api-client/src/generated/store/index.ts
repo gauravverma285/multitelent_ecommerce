@@ -1088,6 +1088,10 @@ export interface PublicTenant {
   timezone: string;
 }
 
+export interface RazorpayXResult {
+  result: string;
+}
+
 /**
  * * `changed_mind` - changed_mind
  * * `damaged` - damaged
@@ -7946,6 +7950,94 @@ export function usePoliciesRetrieve<TData = Awaited<ReturnType<typeof policiesRe
 
 
 
+
+export type razorpayxWebhookCreateResponse200 = {
+  data: RazorpayXResult
+  status: 200
+}
+
+export type razorpayxWebhookCreateResponseSuccess = (razorpayxWebhookCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type razorpayxWebhookCreateResponse = (razorpayxWebhookCreateResponseSuccess)
+
+export const getRazorpayxWebhookCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/razorpayx-webhook`
+}
+
+/**
+ * RazorpayX → us: ``payout.*`` events signed with the store's webhook secret
+ * (``X-Razorpay-Signature``).
+ */
+export const razorpayxWebhookCreate = async ( options?: Parameters<typeof apiFetch>[1]): Promise<razorpayxWebhookCreateResponse> => {
+
+  return apiFetch<razorpayxWebhookCreateResponse>(getRazorpayxWebhookCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRazorpayxWebhookCreateMutationKey = () => ['razorpayxWebhookCreate'] as const;
+
+export const getRazorpayxWebhookCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof razorpayxWebhookCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof razorpayxWebhookCreate>>, TError,void, TContext> => {
+
+const mutationKey = getRazorpayxWebhookCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof razorpayxWebhookCreate>>, void> = () => {
+
+
+          return  razorpayxWebhookCreate(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RazorpayxWebhookCreateMutationResult = NonNullable<Awaited<ReturnType<typeof razorpayxWebhookCreate>>>
+
+    export type RazorpayxWebhookCreateMutationError = ErrorType<unknown>
+
+
+    /**
+ * RazorpayX → us: ``payout.*`` events signed with the store's webhook secret
+ * (``X-Razorpay-Signature``).
+ */
+export const useRazorpayxWebhookCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof razorpayxWebhookCreate>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof razorpayxWebhookCreate>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRazorpayxWebhookCreateMutationOptions(options), queryClient);
+    }
 
 export type sellersRetrieveResponse200 = {
   data: PublicSeller
