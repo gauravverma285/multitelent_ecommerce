@@ -727,6 +727,39 @@ export interface Filter {
   options: Option[];
 }
 
+/**
+ * * `active` - Active
+ * * `disabled` - Disabled
+ * * `expired` - Expired
+ */
+export type GiftCardStatusEnum = typeof GiftCardStatusEnum[keyof typeof GiftCardStatusEnum];
+
+
+export const GiftCardStatusEnum = {
+  active: 'active',
+  disabled: 'disabled',
+  expired: 'expired',
+} as const;
+
+export interface GiftCardBalance {
+  last4: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  balance: string;
+  currency: string;
+  expires_on: string;
+  status: GiftCardStatusEnum;
+  /** Why the card cannot be used now; empty if it can. */
+  problem: string;
+}
+
+export interface GiftCardBalanceRequestRequest {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  code: string;
+}
+
 export interface GuestCheckoutRequest {
   payment_method: PaymentMethodEnum;
   /** @nullable */
@@ -6831,6 +6864,90 @@ export function useGeoIndianStatesRetrieve<TData = Awaited<ReturnType<typeof geo
 
 
 
+
+export type giftCardsBalanceCreateResponse200 = {
+  data: GiftCardBalance
+  status: 200
+}
+
+export type giftCardsBalanceCreateResponseSuccess = (giftCardsBalanceCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type giftCardsBalanceCreateResponse = (giftCardsBalanceCreateResponseSuccess)
+
+export const getGiftCardsBalanceCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/gift-cards/balance`
+}
+
+/**
+ * Check a gift card's balance and expiry. Limited to 10 checks an hour per IP address.
+ */
+export const giftCardsBalanceCreate = async (giftCardBalanceRequestRequest: GiftCardBalanceRequestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<giftCardsBalanceCreateResponse> => {
+
+  return apiFetch<giftCardsBalanceCreateResponse>(getGiftCardsBalanceCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(giftCardBalanceRequestRequest)
+  }
+);}
+
+
+
+
+
+export const getGiftCardsBalanceCreateMutationKey = () => ['giftCardsBalanceCreate'] as const;
+
+export const getGiftCardsBalanceCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsBalanceCreate>>, TError,GiftCardsBalanceCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof giftCardsBalanceCreate>>, TError,GiftCardsBalanceCreateMutationVariables, TContext> => {
+
+const mutationKey = getGiftCardsBalanceCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof giftCardsBalanceCreate>>, GiftCardsBalanceCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  giftCardsBalanceCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GiftCardsBalanceCreateMutationResult = NonNullable<Awaited<ReturnType<typeof giftCardsBalanceCreate>>>
+    export type GiftCardsBalanceCreateMutationBody = GiftCardBalanceRequestRequest
+    export type GiftCardsBalanceCreateMutationError = ErrorType<unknown>
+    export type GiftCardsBalanceCreateMutationVariables = {data: GiftCardBalanceRequestRequest}
+
+    /** Check a gift card's balance and expiry. Limited to 10 checks an hour per IP address. */
+export const useGiftCardsBalanceCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsBalanceCreate>>, TError,GiftCardsBalanceCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof giftCardsBalanceCreate>>,
+        TError,
+        GiftCardsBalanceCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGiftCardsBalanceCreateMutationOptions(options), queryClient);
+    }
 
 export type guestOrdersRetrieveResponse200 = {
   data: OrderDetail

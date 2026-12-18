@@ -1,0 +1,6 @@
+Hello{% if card.sender_name %} {{ card.sender_name }}{% endif %},
+
+Your {{ amount }} gift card for {{ store }} has been emailed to {{ card.recipient_name|default:card.recipient_email }}.
+It can be used until {{ expires_on|date:"j F Y" }}.
+
+{{ store }}

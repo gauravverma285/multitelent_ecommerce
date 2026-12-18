@@ -1,0 +1,16 @@
+Hello{% if card.recipient_name %} {{ card.recipient_name }}{% endif %},
+
+{{ card.sender_name|default:store }} sent you a {{ amount }} gift card for {{ store }}.
+{% if card.message %}
+"{{ card.message }}"
+{% endif %}
+Your gift card code: {{ code }}
+Value: {{ amount }}
+Use it by: {{ expires_on|date:"j F Y" }}
+{% if store_link %}
+Shop at {{ store_link }} and enter the code at checkout.
+Check your balance at any time: {{ balance_link }}
+{% endif %}
+Keep this code safe: anyone who has it can spend the card.
+
+{{ store }}

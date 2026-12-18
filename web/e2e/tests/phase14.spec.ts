@@ -14,10 +14,16 @@
  * owner adds 275, the customer ticks "Use 250 points" (half of the ₹500 order is the most) in
  * the cart, still sees it ticked at checkout, pays the rest cash on delivery and keeps 50 points;
  * the order shows "Points (250)" to the customer and to the store.
+ *
+ * Step 3: gift cards. With the module on, the owner issues a ₹750 card to Meera with a message;
+ * the code is shown once and emailed to her. The owner takes ₹50 off with a reason, and Meera's
+ * balance page shows ₹700.00. Once the owner disables the card, the balance page says so.
  */
 import { expect, test, type Page } from "@playwright/test";
 
 import { PASSWORD, PLATFORM_ADMIN, adminUrl, consoleUrl, latestLinkFor, storeUrl, uniqueEmail } from "./env";
+
+const GIFT_CODE = /\b[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}\b/;
 
 test.describe.configure({ mode: "serial" });
 
@@ -55,13 +61,13 @@ async function ownerSignIn(page: Page) {
   await expect(page.getByRole("link", { name: "Orders" })).toBeVisible();
 }
 
-test("platform: a store on a plan with loyalty points", async ({ page }) => {
+test("platform: a store on a plan with loyalty points and gift cards", async ({ page }) => {
   await page.goto(consoleUrl("/login"));
   await page.getByLabel("Email").fill(PLATFORM_ADMIN);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
-  await api(page, "POST", "/api/v1/platform/plans", { code: `p14-plan-${run}`, name: `Growth 14 ${run}`, price_minor: 0, trial_days: 0, modules: ["loyalty"] });
+  await api(page, "POST", "/api/v1/platform/plans", { code: `p14-plan-${run}`, name: `Growth 14 ${run}`, price_minor: 0, trial_days: 0, modules: ["loyalty", "gift_cards"] });
   await api(page, "POST", "/api/v1/platform/tenants", { slug, name: `Grow ${run}`, owner_email: ownerEmail, plan_code: `p14-plan-${run}` });
   const link = await latestLinkFor(ownerEmail);
   await page.goto(adminUrl(slug, `/reset-password${new URL(link).search}`));
@@ -228,5 +234,55 @@ test("the customer spends points at checkout", async ({ page, browser }) => {
   const id = list.results.find((o: { number: string }) => o.number === number).id;
   await page.goto(adminUrl(slug, `/orders/${id}`));
   await expect(page.getByTestId("order-points")).toContainText("250.00");
+  await shop.context().close();
+});
+
+test("the owner issues a gift card and the recipient checks it", async ({ page, browser }) => {
+  const meera = uniqueEmail("gift");
+  await ownerSignIn(page);
+  await page.goto(adminUrl(slug, "/marketing/gift-cards"));
+  await expect(page.getByText("Gift cards are off for this store.")).toBeVisible();
+  await api(page, "PATCH", "/api/v1/admin/modules/gift_cards", { enabled: true });
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Gift cards" })).toHaveAttribute("aria-current", "page");
+
+  const form = page.getByRole("form", { name: "Issue a gift card" });
+  await form.getByLabel("Amount (₹)").fill("750");
+  await form.getByLabel("Recipient name").fill("Meera");
+  await form.getByLabel("Recipient email").fill(meera);
+  await form.getByLabel("From").fill("Ishaan");
+  await form.getByLabel("Message").fill("Happy Diwali!");
+  await form.getByRole("button", { name: "Issue gift card" }).click();
+  const issued = page.getByRole("status", { name: "New gift card" });
+  await expect(issued).toContainText("₹750.00 gift card created");
+  await expect(issued).toContainText(`It has been emailed to ${meera}.`);
+  const code = (await page.getByTestId("gift-card-code").textContent())!.trim();
+  expect(code).toMatch(GIFT_CODE);
+  // The email carries the same code.
+  expect(await latestLinkFor(meera, 15_000, GIFT_CODE)).toBe(code);
+
+  // The card is selected; the owner takes ₹50 off with a reason.
+  const summary = page.getByLabel("Card summary");
+  await expect(summary).toContainText("₹750.00");
+  const adjust = page.getByRole("form", { name: "Adjust balance" });
+  await adjust.getByLabel("Amount (₹)").fill("-50");
+  await adjust.getByLabel("Reason").fill("Wrong amount");
+  await adjust.getByRole("button", { name: "Adjust balance" }).click();
+  await expect(page.getByText("Removed ₹50.00.")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Card history" }).getByText("Wrong amount")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Gift cards" })).toContainText(`•••• ${code.slice(-4)}`);
+  await expect(page.getByRole("table", { name: "Gift cards" })).not.toContainText(code);
+
+  const shop = await (await browser.newContext()).newPage();
+  await shop.goto(storeUrl(slug, "/gift-cards/balance"));
+  await shop.getByLabel("Gift card code").fill(code.toLowerCase().replaceAll("-", " "));
+  await shop.getByRole("button", { name: "Check balance" }).click();
+  await expect(shop.getByTestId("gift-card-balance")).toHaveText("₹700.00");
+  await expect(shop.getByRole("status", { name: "Gift card" })).toContainText(`Card ending ${code.slice(-4)}`);
+
+  await page.getByRole("button", { name: "Disable card" }).click();
+  await expect(page.getByText("Card disabled.", { exact: false })).toBeVisible();
+  await shop.getByRole("button", { name: "Check balance" }).click();
+  await expect(shop.getByText("This gift card has been disabled by the store.")).toBeVisible();
   await shop.context().close();
 });

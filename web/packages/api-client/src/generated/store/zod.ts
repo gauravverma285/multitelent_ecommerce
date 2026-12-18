@@ -2763,6 +2763,31 @@ export const GeoIndianStatesRetrieveResponse = zod.object({
 
 
 /**
+ * Check a gift card's balance and expiry. Limited to 10 checks an hour per IP address.
+ */
+export const giftCardsBalanceCreateBodyCodeMin = 1;
+export const giftCardsBalanceCreateBodyCodeMax = 40;
+
+
+
+export const GiftCardsBalanceCreateBody = zod.object({
+  "code": zod.string().min(giftCardsBalanceCreateBodyCodeMin).max(giftCardsBalanceCreateBodyCodeMax)
+})
+
+export const giftCardsBalanceCreateResponseBalanceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const GiftCardsBalanceCreateResponse = zod.object({
+  "last4": zod.string(),
+  "balance": zod.stringFormat('decimal', giftCardsBalanceCreateResponseBalanceRegExp),
+  "currency": zod.string(),
+  "expires_on": zod.iso.date(),
+  "status": zod.enum(['active', 'disabled', 'expired']).describe('* `active` - Active\n* `disabled` - Disabled\n* `expired` - Expired'),
+  "problem": zod.string().describe('Why the card cannot be used now; empty if it can.')
+})
+
+
+/**
  * Phase 11: a guest's order, opened only with the secret key from its link (``?key=``).
  *
  * Guests can see the order, pay for it and download the invoice. Cancelling, returns and

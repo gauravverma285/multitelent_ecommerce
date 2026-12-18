@@ -86,8 +86,9 @@ backups. `manage.py ops_check` runs the application part on its own. Sentry is o
 | Key | Rotation |
 | --- | --- |
 | JWT signing key | Supported. Generate a new key (`manage.py generate_jwt_keys`) with a new `JWT_SIGNING_KEY_ID`. Keep the old public key in `JWT_VERIFICATION_KEYS` for at least the access-token lifetime, then remove it. |
-| `DJANGO_SECRET_KEY` | Rotating it invalidates signed links (unsubscribe links, pending one-time tokens). Plan for it. |
-| `PAYMENT_ENCRYPTION_KEY`, `MFA_ENCRYPTION_KEY`, `EMAIL_ENCRYPTION_KEY` | Supported (see below). These Fernet keys encrypt stored Razorpay secrets, seller bank account numbers, MFA secrets and stores' SMTP passwords. Losing a key makes that data unreadable, so back them up with the other secrets. |
+| `DJANGO_SECRET_KEY` | Rotating it invalidates signed links (unsubscribe links, pending one-time tokens). Plan for it. If `GIFT_CARD_CODE_KEY` is not set, gift card codes are found with this key too: set `GIFT_CARD_CODE_KEY` to the **old** secret key first, or every issued gift card stops working. |
+| `GIFT_CARD_CODE_KEY` | Not rotatable. Gift cards are found by an HMAC of their code keyed with it (or with `DJANGO_SECRET_KEY` when it is empty). Changing it makes every issued card unfindable. |
+| `PAYMENT_ENCRYPTION_KEY`, `MFA_ENCRYPTION_KEY`, `EMAIL_ENCRYPTION_KEY` | Supported (see below). These Fernet keys encrypt stored Razorpay secrets, seller bank account numbers, gift card codes (kept only to email them), MFA secrets and stores' SMTP passwords. Losing a key makes that data unreadable, so back them up with the other secrets. |
 | `ANTHROPIC_API_KEY` | Replace it in the environment and restart the API. Nothing is stored. |
 
 **Rotating an encryption key** (`PAYMENT`, `MFA` or `EMAIL`):

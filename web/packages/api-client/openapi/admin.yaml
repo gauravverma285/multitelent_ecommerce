@@ -1707,6 +1707,173 @@ paths:
                 items:
                   $ref: '#/components/schemas/VariantWrite'
           description: ''
+  /api/v1/admin/gift-cards:
+    get:
+      operationId: gift_cards_list
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Code, last 4, recipient
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - gift-cards
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiftCardList'
+          description: ''
+    post:
+      operationId: gift_cards_create
+      tags:
+      - gift-cards
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueGiftCardRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedGiftCard'
+          description: ''
+  /api/v1/admin/gift-cards/{card_id}:
+    get:
+      operationId: gift_cards_retrieve
+      parameters:
+      - in: path
+        name: card_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - gift-cards
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiftCardDetail'
+          description: ''
+  /api/v1/admin/gift-cards/{card_id}/adjust:
+    post:
+      operationId: gift_cards_adjust_create
+      parameters:
+      - in: path
+        name: card_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - gift-cards
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GiftCardAdjustRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiftCardDetail'
+          description: ''
+  /api/v1/admin/gift-cards/{card_id}/resend:
+    post:
+      operationId: gift_cards_resend_create
+      parameters:
+      - in: path
+        name: card_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - gift-cards
+      security:
+      - bearerAuth: []
+      responses:
+        '202':
+          description: No response body
+  /api/v1/admin/gift-cards/{card_id}/status:
+    post:
+      operationId: gift_cards_status_create
+      parameters:
+      - in: path
+        name: card_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - gift-cards
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GiftCardStatusRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiftCardDetail'
+          description: ''
+  /api/v1/admin/gift-cards/settings:
+    get:
+      operationId: gift_cards_settings_retrieve
+      tags:
+      - gift-cards
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiftCardSettings'
+          description: ''
+    patch:
+      operationId: gift_cards_settings_partial_update
+      tags:
+      - gift-cards
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGiftCardSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiftCardSettings'
+          description: ''
   /api/v1/admin/integrations/accounts:
     get:
       operationId: integrations_accounts_list
@@ -9169,6 +9336,253 @@ components:
         * `physical` - Physical
         * `digital` - Digital
         * `service` - Service
+    GiftCardAdjustRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Positive to add, negative to remove.
+        note:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - amount
+      - note
+    GiftCardDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        last4:
+          type: string
+          maxLength: 4
+        initial_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+          maxLength: 3
+        expires_on:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/GiftCardStatusEnum'
+        status_label:
+          type: string
+        recipient_name:
+          type: string
+          maxLength: 120
+        recipient_email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        send_at:
+          type: string
+          format: date-time
+          nullable: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        scheduled:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sender_name:
+          type: string
+          maxLength: 120
+        message:
+          type: string
+          maxLength: 500
+        note:
+          type: string
+          maxLength: 200
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/GiftCardEntry'
+          readOnly: true
+      required:
+      - balance
+      - created_at
+      - entries
+      - expires_on
+      - id
+      - initial_value
+      - last4
+      - scheduled
+      - status_label
+    GiftCardEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/GiftCardEntryKindEnum'
+        kind_label:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        balance_after:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        order_number:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          maxLength: 200
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - balance_after
+      - created_at
+      - id
+      - kind
+      - kind_label
+      - order_number
+    GiftCardEntryKindEnum:
+      enum:
+      - issue
+      - redeem
+      - refund
+      - adjust
+      - expire
+      type: string
+      description: |-
+        * `issue` - Issued
+        * `redeem` - Spent on an order
+        * `refund` - Refunded to the card
+        * `adjust` - Adjusted by the store
+        * `expire` - Expired
+    GiftCardList:
+      type: object
+      properties:
+        active_count:
+          type: integer
+        outstanding:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          description: Value left on active cards.
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GiftCardRow'
+      required:
+      - active_count
+      - outstanding
+      - results
+    GiftCardRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        last4:
+          type: string
+          maxLength: 4
+        initial_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+          maxLength: 3
+        expires_on:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/GiftCardStatusEnum'
+        status_label:
+          type: string
+        recipient_name:
+          type: string
+          maxLength: 120
+        recipient_email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        send_at:
+          type: string
+          format: date-time
+          nullable: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        scheduled:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - balance
+      - created_at
+      - expires_on
+      - id
+      - initial_value
+      - last4
+      - scheduled
+      - status_label
+    GiftCardSettings:
+      type: object
+      properties:
+        validity_months:
+          type: integer
+      required:
+      - validity_months
+    GiftCardStatusEnum:
+      enum:
+      - active
+      - disabled
+      - expired
+      type: string
+      description: |-
+        * `active` - Active
+        * `disabled` - Disabled
+        * `expired` - Expired
+    GiftCardStatusRequest:
+      type: object
+      properties:
+        active:
+          type: boolean
+      required:
+      - active
     GoLiveStep:
       type: object
       properties:
@@ -9666,6 +10080,50 @@ components:
         * `courier` - courier
         * `messaging` - messaging
         * `payouts` - payouts
+    IssueGiftCardRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        recipient_name:
+          type: string
+          maxLength: 120
+        recipient_email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        sender_name:
+          type: string
+          maxLength: 120
+        message:
+          type: string
+          maxLength: 500
+        send_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Email it at this time; empty = now.
+        note:
+          type: string
+          description: For staff only.
+          maxLength: 200
+      required:
+      - amount
+    IssuedGiftCard:
+      type: object
+      properties:
+        card:
+          $ref: '#/components/schemas/GiftCardDetail'
+        code:
+          type: string
+          description: The full code. It is shown only this once.
+      required:
+      - card
+      - code
     Level:
       type: object
       properties:
@@ -11576,6 +12034,11 @@ components:
         reply_to:
           type: string
           maxLength: 254
+    PatchedGiftCardSettingsWriteRequest:
+      type: object
+      properties:
+        validity_months:
+          type: integer
     PatchedIntegrationAccountWriteRequest:
       type: object
       properties:

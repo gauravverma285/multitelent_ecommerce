@@ -284,6 +284,66 @@ WhatsApp account.
   expiry, rate limit, isolation, and **two concurrent redemptions of the same card that would
   exceed the balance (one fails)**.
 
+**As built (2026-12-18):**
+
+- **App** `apps.gift_cards` (module `gift_cards`, off by default):
+  - Models:
+    - `GiftCardSettings` (validity in months, 12 to 120, default 12);
+    - `GiftCard`: code HMAC, last 4, encrypted code, initial value, balance (database check ≥ 0),
+      currency, expiry date, status, recipient, sender (name, and an email for step 4),
+      message, send time, sent time, issued by, order (step 4), staff note;
+    - `GiftCardEntry`, the ledger: issue, redeem, refund, adjust, expire, with the balance
+      after each entry.
+  - RLS on all three, and same-tenant triggers on the order and card links.
+- **Codes:**
+  - 16 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, shown as 4 groups of 4.
+  - Found by HMAC-SHA256 of store id + code, keyed with the new optional `GIFT_CARD_CODE_KEY`
+    (`DJANGO_SECRET_KEY` when unset). It can never change; docs/operations.md says so, including
+    what to do before rotating the secret key.
+  - **Change from the plan:** a scheduled send and "resend the email" both need the code later,
+    so it is also stored encrypted with the payment key ring. It is added to
+    `rotate_encryption_keys`, so no new production setting is needed. The clear code is never
+    stored or logged, and it is decrypted only in the email task.
+- **Services:** issue, resend, enable/disable, adjust with a reason, and the step 4 primitives
+  `redeem` (needs the caller's transaction; takes the row lock, then re-checks status, expiry and
+  balance) and `refund_to` (a refund to an expired card makes it active again for at least a
+  month). Every change writes a ledger entry and an audit record.
+- **Tasks:** `send_scheduled_gift_cards` every 15 minutes (a date-only send time means 9 am
+  that day) and `expire_gift_cards` daily at 04:20, which records the value left. The email task
+  `send_gift_card_email` runs after the issue commits. The buyer (`sender_email`) is told once,
+  when the card is first sent.
+- **Permissions:** `gift_cards.card.view`, `gift_cards.card.create` (issue and resend),
+  `gift_cards.card.edit` (disable, enable, adjust) and `gift_cards.settings.manage_settings`.
+  The RBAC vocabulary has no "issue" or "adjust", so `create` and `edit` are used, as for
+  loyalty.
+- **API:**
+  - Admin: `/api/v1/admin/gift-cards` (list with totals; issue returns the code once),
+    `/<id>`, `/<id>/status`, `/<id>/adjust`, `/<id>/resend` and `/settings`.
+  - Store: `POST /api/v1/store/gift-cards/balance` with scope `gift_card_check` (10/hour per
+    IP, `THROTTLE_GIFT_CARD_CHECK`; raised in CI and local `.env` for the e2e suite). Unknown
+    codes are logged with the IP and without the code. While the module is off it returns 404
+    `not_available`.
+- **Admin:** Marketing → Gift cards. Issue form; the code panel ("Copy the code now"); list
+  with search (code, last 4, recipient) and status filter; card detail with summary,
+  disable/enable, resend, adjust and history; rules.
+- **Storefront:** `/gift-cards/balance` (linked from the email). It checks the code's shape
+  first, then shows the balance, the expiry, or why the card cannot be used.
+- **Tests:**
+  - `tests/test_phase14_gift_cards.py` (9):
+    - module gate and settings;
+    - codes random, in the alphabet, and never stored in clear;
+    - issue and email, with validation and resend;
+    - scheduled send and the buyer told once;
+    - disable, adjust and the balance check;
+    - expiry recording the value left;
+    - rate limit (the 11th check from one IP gets 429) and logging without the code;
+    - isolation;
+    - **two concurrent ₹300 redemptions from a ₹500 card, of which exactly one succeeds and the
+      ledger still matches the balance**.
+  - Admin `gift-cards-model.test.ts` (4) and storefront `gift-cards.test.ts` (2).
+  - `phase14.spec.ts` (+1).
+- **Guide:** [docs/marketing/gift-cards.md](marketing/gift-cards.md).
+
 ## 4. Selling gift cards and paying with them
 
 - **Selling:**

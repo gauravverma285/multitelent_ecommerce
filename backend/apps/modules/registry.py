@@ -97,6 +97,12 @@ MODULES: tuple[ModuleDef, ...] = (
         "them as a discount at checkout. Earn rate, bonuses, value, limits and expiry are yours.",
     ),
     ModuleDef(
+        "gift_cards",
+        "Gift cards",
+        "Issue gift cards with a secret code, emailed to the recipient now or on a date. Each "
+        "card has a balance, a ledger and an expiry; customers can check their balance.",
+    ),
+    ModuleDef(
         "ai",
         "AI assistant",
         "Draft product descriptions and SEO text from your product details. Staff review every "

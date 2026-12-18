@@ -126,6 +126,7 @@ def test_create_tenant_bootstraps_everything(tenant_a) -> None:
             ("couriers", False),
             ("whatsapp", False),
             ("loyalty", False),
+            ("gift_cards", False),
             ("public_api", False),
             ("ai", False),
         }

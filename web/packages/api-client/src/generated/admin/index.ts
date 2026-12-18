@@ -1675,6 +1675,138 @@ export const FulfilmentEnum = {
   service: 'service',
 } as const;
 
+export interface GiftCardAdjustRequest {
+  /**
+     * Positive to add, negative to remove.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  amount: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  note: string;
+}
+
+/**
+ * * `active` - Active
+ * * `disabled` - Disabled
+ * * `expired` - Expired
+ */
+export type GiftCardStatusEnum = typeof GiftCardStatusEnum[keyof typeof GiftCardStatusEnum];
+
+
+export const GiftCardStatusEnum = {
+  active: 'active',
+  disabled: 'disabled',
+  expired: 'expired',
+} as const;
+
+/**
+ * * `issue` - Issued
+ * * `redeem` - Spent on an order
+ * * `refund` - Refunded to the card
+ * * `adjust` - Adjusted by the store
+ * * `expire` - Expired
+ */
+export type GiftCardEntryKindEnum = typeof GiftCardEntryKindEnum[keyof typeof GiftCardEntryKindEnum];
+
+
+export const GiftCardEntryKindEnum = {
+  issue: 'issue',
+  redeem: 'redeem',
+  refund: 'refund',
+  adjust: 'adjust',
+  expire: 'expire',
+} as const;
+
+export interface GiftCardEntry {
+  readonly id: string;
+  kind: GiftCardEntryKindEnum;
+  kind_label: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  amount: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  balance_after: string;
+  readonly order_number: string;
+  /** @maxLength 200 */
+  note?: string;
+  readonly created_at: string;
+}
+
+export interface GiftCardDetail {
+  readonly id: string;
+  /** @maxLength 4 */
+  last4: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  initial_value: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  balance: string;
+  /** @maxLength 3 */
+  currency?: string;
+  expires_on: string;
+  status?: GiftCardStatusEnum;
+  status_label: string;
+  /** @maxLength 120 */
+  recipient_name?: string;
+  recipient_email?: string;
+  /** @nullable */
+  send_at?: string | null;
+  /** @nullable */
+  sent_at?: string | null;
+  readonly scheduled: boolean;
+  readonly created_at: string;
+  /** @maxLength 120 */
+  sender_name?: string;
+  /** @maxLength 500 */
+  message?: string;
+  /** @maxLength 200 */
+  note?: string;
+  readonly entries: readonly GiftCardEntry[];
+}
+
+export interface GiftCardRow {
+  readonly id: string;
+  /** @maxLength 4 */
+  last4: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  initial_value: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  balance: string;
+  /** @maxLength 3 */
+  currency?: string;
+  expires_on: string;
+  status?: GiftCardStatusEnum;
+  status_label: string;
+  /** @maxLength 120 */
+  recipient_name?: string;
+  recipient_email?: string;
+  /** @nullable */
+  send_at?: string | null;
+  /** @nullable */
+  sent_at?: string | null;
+  readonly scheduled: boolean;
+  readonly created_at: string;
+}
+
+export interface GiftCardList {
+  active_count: number;
+  /**
+     * Value left on active cards.
+     * @pattern ^-?\d{0,12}(?:\.\d{0,2})?$
+     */
+  outstanding: string;
+  results: GiftCardRow[];
+}
+
+export interface GiftCardSettings {
+  validity_months: number;
+}
+
+export interface GiftCardStatusRequest {
+  active: boolean;
+}
+
 export interface GoLiveStep {
   code: string;
   label: string;
@@ -1951,6 +2083,34 @@ export interface IntegrationProvider {
   credentials: IntegrationField[];
   settings: IntegrationField[];
   setup_notes: string[];
+}
+
+export interface IssueGiftCardRequest {
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  amount: string;
+  /** @maxLength 120 */
+  recipient_name?: string;
+  recipient_email?: string;
+  /** @maxLength 120 */
+  sender_name?: string;
+  /** @maxLength 500 */
+  message?: string;
+  /**
+     * Email it at this time; empty = now.
+     * @nullable
+     */
+  send_at?: string | null;
+  /**
+     * For staff only.
+     * @maxLength 200
+     */
+  note?: string;
+}
+
+export interface IssuedGiftCard {
+  card: GiftCardDetail;
+  /** The full code. It is shown only this once. */
+  code: string;
 }
 
 export interface Level {
@@ -3441,6 +3601,10 @@ export interface PatchedEmailSettingsWriteRequest {
   from_name?: string;
   /** @maxLength 254 */
   reply_to?: string;
+}
+
+export interface PatchedGiftCardSettingsWriteRequest {
+  validity_months?: number;
 }
 
 /**
@@ -5470,6 +5634,12 @@ export type CatalogProductsListParams = {
   q?: string;
   status?: string;
   type?: string;
+};
+
+export type GiftCardsListParams = {
+  /** Code, last 4, recipient */
+  search?: string;
+  status?: string;
 };
 
 export type IntegrationsAccountsListParams = {
@@ -12945,6 +13115,733 @@ export const useCatalogProductsVariantMatrixCreate = <TError = ErrorType<unknown
         TContext
       > => {
       return useMutation(getCatalogProductsVariantMatrixCreateMutationOptions(options), queryClient);
+    }
+
+export type giftCardsListResponse200 = {
+  data: GiftCardList
+  status: 200
+}
+
+export type giftCardsListResponseSuccess = (giftCardsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type giftCardsListResponse = (giftCardsListResponseSuccess)
+
+export const getGiftCardsListUrl = (params?: GiftCardsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/gift-cards?${stringifiedParams}` : `/api/v1/admin/gift-cards`
+}
+
+export const giftCardsList = async (params?: GiftCardsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<giftCardsListResponse> => {
+
+  return apiFetch<giftCardsListResponse>(getGiftCardsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGiftCardsListQueryKey = (params?: GiftCardsListParams,) => {
+    return [
+    `/api/v1/admin/gift-cards`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGiftCardsListQueryOptions = <TData = Awaited<ReturnType<typeof giftCardsList>>, TError = ErrorType<unknown>>(params?: GiftCardsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGiftCardsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof giftCardsList>>> = ({ signal }) => giftCardsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof giftCardsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GiftCardsListQueryResult = NonNullable<Awaited<ReturnType<typeof giftCardsList>>>
+export type GiftCardsListQueryError = ErrorType<unknown>
+
+
+export function useGiftCardsList<TData = Awaited<ReturnType<typeof giftCardsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  GiftCardsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof giftCardsList>>,
+          TError,
+          Awaited<ReturnType<typeof giftCardsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGiftCardsList<TData = Awaited<ReturnType<typeof giftCardsList>>, TError = ErrorType<unknown>>(
+ params?: GiftCardsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof giftCardsList>>,
+          TError,
+          Awaited<ReturnType<typeof giftCardsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGiftCardsList<TData = Awaited<ReturnType<typeof giftCardsList>>, TError = ErrorType<unknown>>(
+ params?: GiftCardsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGiftCardsList<TData = Awaited<ReturnType<typeof giftCardsList>>, TError = ErrorType<unknown>>(
+ params?: GiftCardsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGiftCardsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type giftCardsCreateResponse201 = {
+  data: IssuedGiftCard
+  status: 201
+}
+
+export type giftCardsCreateResponseSuccess = (giftCardsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type giftCardsCreateResponse = (giftCardsCreateResponseSuccess)
+
+export const getGiftCardsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/gift-cards`
+}
+
+export const giftCardsCreate = async (issueGiftCardRequest: IssueGiftCardRequest, options?: Parameters<typeof apiFetch>[1]): Promise<giftCardsCreateResponse> => {
+
+  return apiFetch<giftCardsCreateResponse>(getGiftCardsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(issueGiftCardRequest)
+  }
+);}
+
+
+
+
+
+export const getGiftCardsCreateMutationKey = () => ['giftCardsCreate'] as const;
+
+export const getGiftCardsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsCreate>>, TError,GiftCardsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof giftCardsCreate>>, TError,GiftCardsCreateMutationVariables, TContext> => {
+
+const mutationKey = getGiftCardsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof giftCardsCreate>>, GiftCardsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  giftCardsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GiftCardsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof giftCardsCreate>>>
+    export type GiftCardsCreateMutationBody = IssueGiftCardRequest
+    export type GiftCardsCreateMutationError = ErrorType<unknown>
+    export type GiftCardsCreateMutationVariables = {data: IssueGiftCardRequest}
+
+    export const useGiftCardsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsCreate>>, TError,GiftCardsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof giftCardsCreate>>,
+        TError,
+        GiftCardsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGiftCardsCreateMutationOptions(options), queryClient);
+    }
+
+export type giftCardsRetrieveResponse200 = {
+  data: GiftCardDetail
+  status: 200
+}
+
+export type giftCardsRetrieveResponseSuccess = (giftCardsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type giftCardsRetrieveResponse = (giftCardsRetrieveResponseSuccess)
+
+export const getGiftCardsRetrieveUrl = (cardId: string,) => {
+
+
+
+
+  return `/api/v1/admin/gift-cards/${cardId}`
+}
+
+export const giftCardsRetrieve = async (cardId: string, options?: Parameters<typeof apiFetch>[1]): Promise<giftCardsRetrieveResponse> => {
+
+  return apiFetch<giftCardsRetrieveResponse>(getGiftCardsRetrieveUrl(cardId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGiftCardsRetrieveQueryKey = (cardId: string,) => {
+    return [
+    `/api/v1/admin/gift-cards/${cardId}`
+    ] as const;
+    }
+
+
+export const getGiftCardsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof giftCardsRetrieve>>, TError = ErrorType<unknown>>(cardId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGiftCardsRetrieveQueryKey(cardId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof giftCardsRetrieve>>> = ({ signal }) => giftCardsRetrieve(cardId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: cardId !== null && cardId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GiftCardsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof giftCardsRetrieve>>>
+export type GiftCardsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useGiftCardsRetrieve<TData = Awaited<ReturnType<typeof giftCardsRetrieve>>, TError = ErrorType<unknown>>(
+ cardId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof giftCardsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof giftCardsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGiftCardsRetrieve<TData = Awaited<ReturnType<typeof giftCardsRetrieve>>, TError = ErrorType<unknown>>(
+ cardId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof giftCardsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof giftCardsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGiftCardsRetrieve<TData = Awaited<ReturnType<typeof giftCardsRetrieve>>, TError = ErrorType<unknown>>(
+ cardId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGiftCardsRetrieve<TData = Awaited<ReturnType<typeof giftCardsRetrieve>>, TError = ErrorType<unknown>>(
+ cardId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGiftCardsRetrieveQueryOptions(cardId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type giftCardsAdjustCreateResponse200 = {
+  data: GiftCardDetail
+  status: 200
+}
+
+export type giftCardsAdjustCreateResponseSuccess = (giftCardsAdjustCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type giftCardsAdjustCreateResponse = (giftCardsAdjustCreateResponseSuccess)
+
+export const getGiftCardsAdjustCreateUrl = (cardId: string,) => {
+
+
+
+
+  return `/api/v1/admin/gift-cards/${cardId}/adjust`
+}
+
+export const giftCardsAdjustCreate = async (cardId: string,
+    giftCardAdjustRequest: GiftCardAdjustRequest, options?: Parameters<typeof apiFetch>[1]): Promise<giftCardsAdjustCreateResponse> => {
+
+  return apiFetch<giftCardsAdjustCreateResponse>(getGiftCardsAdjustCreateUrl(cardId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(giftCardAdjustRequest)
+  }
+);}
+
+
+
+
+
+export const getGiftCardsAdjustCreateMutationKey = () => ['giftCardsAdjustCreate'] as const;
+
+export const getGiftCardsAdjustCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsAdjustCreate>>, TError,GiftCardsAdjustCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof giftCardsAdjustCreate>>, TError,GiftCardsAdjustCreateMutationVariables, TContext> => {
+
+const mutationKey = getGiftCardsAdjustCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof giftCardsAdjustCreate>>, GiftCardsAdjustCreateMutationVariables> = (props) => {
+          const {cardId,data} = props ?? {};
+
+          return  giftCardsAdjustCreate(cardId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GiftCardsAdjustCreateMutationResult = NonNullable<Awaited<ReturnType<typeof giftCardsAdjustCreate>>>
+    export type GiftCardsAdjustCreateMutationBody = GiftCardAdjustRequest
+    export type GiftCardsAdjustCreateMutationError = ErrorType<unknown>
+    export type GiftCardsAdjustCreateMutationVariables = {cardId: string;data: GiftCardAdjustRequest}
+
+    export const useGiftCardsAdjustCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsAdjustCreate>>, TError,GiftCardsAdjustCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof giftCardsAdjustCreate>>,
+        TError,
+        GiftCardsAdjustCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGiftCardsAdjustCreateMutationOptions(options), queryClient);
+    }
+
+export type giftCardsResendCreateResponse202 = {
+  data: void
+  status: 202
+}
+
+export type giftCardsResendCreateResponseSuccess = (giftCardsResendCreateResponse202) & {
+  headers: Headers;
+};
+;
+
+export type giftCardsResendCreateResponse = (giftCardsResendCreateResponseSuccess)
+
+export const getGiftCardsResendCreateUrl = (cardId: string,) => {
+
+
+
+
+  return `/api/v1/admin/gift-cards/${cardId}/resend`
+}
+
+export const giftCardsResendCreate = async (cardId: string, options?: Parameters<typeof apiFetch>[1]): Promise<giftCardsResendCreateResponse> => {
+
+  return apiFetch<giftCardsResendCreateResponse>(getGiftCardsResendCreateUrl(cardId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getGiftCardsResendCreateMutationKey = () => ['giftCardsResendCreate'] as const;
+
+export const getGiftCardsResendCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsResendCreate>>, TError,GiftCardsResendCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof giftCardsResendCreate>>, TError,GiftCardsResendCreateMutationVariables, TContext> => {
+
+const mutationKey = getGiftCardsResendCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof giftCardsResendCreate>>, GiftCardsResendCreateMutationVariables> = (props) => {
+          const {cardId} = props ?? {};
+
+          return  giftCardsResendCreate(cardId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GiftCardsResendCreateMutationResult = NonNullable<Awaited<ReturnType<typeof giftCardsResendCreate>>>
+
+    export type GiftCardsResendCreateMutationError = ErrorType<unknown>
+    export type GiftCardsResendCreateMutationVariables = {cardId: string}
+
+    export const useGiftCardsResendCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsResendCreate>>, TError,GiftCardsResendCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof giftCardsResendCreate>>,
+        TError,
+        GiftCardsResendCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGiftCardsResendCreateMutationOptions(options), queryClient);
+    }
+
+export type giftCardsStatusCreateResponse200 = {
+  data: GiftCardDetail
+  status: 200
+}
+
+export type giftCardsStatusCreateResponseSuccess = (giftCardsStatusCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type giftCardsStatusCreateResponse = (giftCardsStatusCreateResponseSuccess)
+
+export const getGiftCardsStatusCreateUrl = (cardId: string,) => {
+
+
+
+
+  return `/api/v1/admin/gift-cards/${cardId}/status`
+}
+
+export const giftCardsStatusCreate = async (cardId: string,
+    giftCardStatusRequest: GiftCardStatusRequest, options?: Parameters<typeof apiFetch>[1]): Promise<giftCardsStatusCreateResponse> => {
+
+  return apiFetch<giftCardsStatusCreateResponse>(getGiftCardsStatusCreateUrl(cardId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(giftCardStatusRequest)
+  }
+);}
+
+
+
+
+
+export const getGiftCardsStatusCreateMutationKey = () => ['giftCardsStatusCreate'] as const;
+
+export const getGiftCardsStatusCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsStatusCreate>>, TError,GiftCardsStatusCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof giftCardsStatusCreate>>, TError,GiftCardsStatusCreateMutationVariables, TContext> => {
+
+const mutationKey = getGiftCardsStatusCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof giftCardsStatusCreate>>, GiftCardsStatusCreateMutationVariables> = (props) => {
+          const {cardId,data} = props ?? {};
+
+          return  giftCardsStatusCreate(cardId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GiftCardsStatusCreateMutationResult = NonNullable<Awaited<ReturnType<typeof giftCardsStatusCreate>>>
+    export type GiftCardsStatusCreateMutationBody = GiftCardStatusRequest
+    export type GiftCardsStatusCreateMutationError = ErrorType<unknown>
+    export type GiftCardsStatusCreateMutationVariables = {cardId: string;data: GiftCardStatusRequest}
+
+    export const useGiftCardsStatusCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsStatusCreate>>, TError,GiftCardsStatusCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof giftCardsStatusCreate>>,
+        TError,
+        GiftCardsStatusCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGiftCardsStatusCreateMutationOptions(options), queryClient);
+    }
+
+export type giftCardsSettingsRetrieveResponse200 = {
+  data: GiftCardSettings
+  status: 200
+}
+
+export type giftCardsSettingsRetrieveResponseSuccess = (giftCardsSettingsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type giftCardsSettingsRetrieveResponse = (giftCardsSettingsRetrieveResponseSuccess)
+
+export const getGiftCardsSettingsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/gift-cards/settings`
+}
+
+export const giftCardsSettingsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<giftCardsSettingsRetrieveResponse> => {
+
+  return apiFetch<giftCardsSettingsRetrieveResponse>(getGiftCardsSettingsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGiftCardsSettingsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/gift-cards/settings`
+    ] as const;
+    }
+
+
+export const getGiftCardsSettingsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGiftCardsSettingsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>> = ({ signal }) => giftCardsSettingsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GiftCardsSettingsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>>
+export type GiftCardsSettingsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useGiftCardsSettingsRetrieve<TData = Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGiftCardsSettingsRetrieve<TData = Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGiftCardsSettingsRetrieve<TData = Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGiftCardsSettingsRetrieve<TData = Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGiftCardsSettingsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type giftCardsSettingsPartialUpdateResponse200 = {
+  data: GiftCardSettings
+  status: 200
+}
+
+export type giftCardsSettingsPartialUpdateResponseSuccess = (giftCardsSettingsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type giftCardsSettingsPartialUpdateResponse = (giftCardsSettingsPartialUpdateResponseSuccess)
+
+export const getGiftCardsSettingsPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/gift-cards/settings`
+}
+
+export const giftCardsSettingsPartialUpdate = async (patchedGiftCardSettingsWriteRequest?: PatchedGiftCardSettingsWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<giftCardsSettingsPartialUpdateResponse> => {
+
+  return apiFetch<giftCardsSettingsPartialUpdateResponse>(getGiftCardsSettingsPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedGiftCardSettingsWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getGiftCardsSettingsPartialUpdateMutationKey = () => ['giftCardsSettingsPartialUpdate'] as const;
+
+export const getGiftCardsSettingsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsSettingsPartialUpdate>>, TError,GiftCardsSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof giftCardsSettingsPartialUpdate>>, TError,GiftCardsSettingsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getGiftCardsSettingsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof giftCardsSettingsPartialUpdate>>, GiftCardsSettingsPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  giftCardsSettingsPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GiftCardsSettingsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof giftCardsSettingsPartialUpdate>>>
+    export type GiftCardsSettingsPartialUpdateMutationBody = PatchedGiftCardSettingsWriteRequest | undefined
+    export type GiftCardsSettingsPartialUpdateMutationError = ErrorType<unknown>
+    export type GiftCardsSettingsPartialUpdateMutationVariables = {data?: PatchedGiftCardSettingsWriteRequest}
+
+    export const useGiftCardsSettingsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsSettingsPartialUpdate>>, TError,GiftCardsSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof giftCardsSettingsPartialUpdate>>,
+        TError,
+        GiftCardsSettingsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGiftCardsSettingsPartialUpdateMutationOptions(options), queryClient);
     }
 
 export type integrationsAccountsListResponse200 = {

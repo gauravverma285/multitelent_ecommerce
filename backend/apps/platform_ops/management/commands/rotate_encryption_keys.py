@@ -41,6 +41,7 @@ TARGETS: tuple[Target, ...] = (
     Target("payment", "marketplace.Seller", ("bank_account_number_enc",)),
     Target("payment", "integrations.IntegrationAccount", ("credentials_enc",)),
     Target("payment", "webhooks.WebhookEndpoint", ("secret_enc",)),
+    Target("payment", "gift_cards.GiftCard", ("code_enc",)),
     Target("mfa", "accounts.User", ("mfa_secret", "mfa_pending_secret")),
     Target("email", "notifications.StoreEmailSettings", ("password_enc",)),
 )

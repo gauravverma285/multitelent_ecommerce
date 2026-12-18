@@ -89,6 +89,7 @@ INSTALLED_APPS = [
     "apps.webhooks",
     "apps.whatsapp",
     "apps.loyalty",
+    "apps.gift_cards",
     "apps.public_api",
     "apps.analytics",
     "apps.ai",
@@ -196,6 +197,9 @@ MFA_TOKEN_TTL_SECONDS = 300
 # If unset, a key is derived from SECRET_KEY (development only; prod requires it).
 PAYMENT_ENCRYPTION_KEY = env("PAYMENT_ENCRYPTION_KEY", default="")
 PAYMENT_ENCRYPTION_OLD_KEYS = env.list("PAYMENT_ENCRYPTION_OLD_KEYS", default=[])
+# HMAC key that finds gift cards by their code (Phase 14). Empty = SECRET_KEY. Never change it
+# once cards exist: every issued card would stop being found (docs/operations.md, "Keys").
+GIFT_CARD_CODE_KEY = env("GIFT_CARD_CODE_KEY", default="")
 # Development / CI payment simulator (drives the real signature checks without Razorpay keys).
 # Production refuses to start with it enabled.
 PAYMENTS_SIMULATOR = env.bool("PAYMENTS_SIMULATOR", default=False)
@@ -231,6 +235,7 @@ REST_FRAMEWORK = {
         "courier_updates": env("THROTTLE_COURIER_UPDATES", default="600/min"),
         "whatsapp_webhook": env("THROTTLE_WHATSAPP_WEBHOOK", default="600/min"),
         "razorpayx_webhook": env("THROTTLE_RAZORPAYX_WEBHOOK", default="600/min"),
+        "gift_card_check": env("THROTTLE_GIFT_CARD_CHECK", default="10/hour"),
     },
     "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
@@ -254,6 +259,7 @@ SPECTACULAR_SETTINGS = {
             ("deactivated", "Deactivated"),
         ],
         "TicketStatusEnum": "apps.support.models.Ticket.Status",
+        "GiftCardStatusEnum": "apps.gift_cards.models.GiftCard.Status",
         "SubscriptionStatusEnum": "apps.subscriptions.models.Subscription.Status",
         "DomainVerificationStatusEnum": "apps.tenancy.models.TenantDomain.Verification",
         "UserStatusEnum": "apps.accounts.models.User.Status",
@@ -347,6 +353,14 @@ CELERY_BEAT_SCHEDULE = {
     "expire-loyalty-points": {
         "task": "apps.loyalty.tasks.expire_loyalty_points",
         "schedule": crontab(hour=4, minute=10),
+    },
+    "send-scheduled-gift-cards": {
+        "task": "apps.gift_cards.tasks.send_scheduled_gift_cards",
+        "schedule": crontab(minute="*/15"),
+    },
+    "expire-gift-cards": {
+        "task": "apps.gift_cards.tasks.expire_gift_cards",
+        "schedule": crontab(hour=4, minute=20),
     },
 }
 

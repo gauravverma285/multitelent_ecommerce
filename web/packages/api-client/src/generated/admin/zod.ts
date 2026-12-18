@@ -2617,6 +2617,342 @@ export const CatalogProductsVariantMatrixCreateResponseItem = zod.object({
 export const CatalogProductsVariantMatrixCreateResponse = zod.array(CatalogProductsVariantMatrixCreateResponseItem)
 
 
+export const GiftCardsListQueryParams = zod.object({
+  "search": zod.string().optional().describe('Code, last 4, recipient'),
+  "status": zod.string().optional()
+})
+
+export const giftCardsListResponseOutstandingRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+export const giftCardsListResponseResultsItemLast4Max = 4;
+
+export const giftCardsListResponseResultsItemInitialValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsListResponseResultsItemBalanceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsListResponseResultsItemCurrencyMax = 3;
+
+export const giftCardsListResponseResultsItemRecipientNameMax = 120;
+
+export const giftCardsListResponseResultsItemRecipientEmailOneMax = 254;
+
+export const giftCardsListResponseResultsItemRecipientEmailTwoMax = 0;
+
+
+
+export const GiftCardsListResponse = zod.object({
+  "active_count": zod.int(),
+  "outstanding": zod.stringFormat('decimal', giftCardsListResponseOutstandingRegExp).describe('Value left on active cards.'),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "last4": zod.string().max(giftCardsListResponseResultsItemLast4Max),
+  "initial_value": zod.stringFormat('decimal', giftCardsListResponseResultsItemInitialValueRegExp),
+  "balance": zod.stringFormat('decimal', giftCardsListResponseResultsItemBalanceRegExp),
+  "currency": zod.string().max(giftCardsListResponseResultsItemCurrencyMax).optional(),
+  "expires_on": zod.iso.date(),
+  "status": zod.enum(['active', 'disabled', 'expired']).optional().describe('* `active` - Active\n* `disabled` - Disabled\n* `expired` - Expired'),
+  "status_label": zod.string(),
+  "recipient_name": zod.string().max(giftCardsListResponseResultsItemRecipientNameMax).optional(),
+  "recipient_email": zod.union([zod.email().max(giftCardsListResponseResultsItemRecipientEmailOneMax),zod.string().max(giftCardsListResponseResultsItemRecipientEmailTwoMax)]).optional(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "scheduled": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const giftCardsCreateBodyAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsCreateBodyRecipientNameMax = 120;
+
+export const giftCardsCreateBodyRecipientEmailTwoMax = 0;
+
+export const giftCardsCreateBodySenderNameMax = 120;
+
+export const giftCardsCreateBodyMessageMax = 500;
+
+export const giftCardsCreateBodyNoteMax = 200;
+
+
+
+export const GiftCardsCreateBody = zod.object({
+  "amount": zod.stringFormat('decimal', giftCardsCreateBodyAmountRegExp),
+  "recipient_name": zod.string().max(giftCardsCreateBodyRecipientNameMax).optional(),
+  "recipient_email": zod.union([zod.email(),zod.string().max(giftCardsCreateBodyRecipientEmailTwoMax)]).optional(),
+  "sender_name": zod.string().max(giftCardsCreateBodySenderNameMax).optional(),
+  "message": zod.string().max(giftCardsCreateBodyMessageMax).optional(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish().describe('Email it at this time; empty = now.'),
+  "note": zod.string().max(giftCardsCreateBodyNoteMax).optional().describe('For staff only.')
+})
+
+export const giftCardsCreateResponseCardLast4Max = 4;
+
+export const giftCardsCreateResponseCardInitialValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsCreateResponseCardBalanceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsCreateResponseCardCurrencyMax = 3;
+
+export const giftCardsCreateResponseCardRecipientNameMax = 120;
+
+export const giftCardsCreateResponseCardRecipientEmailOneMax = 254;
+
+export const giftCardsCreateResponseCardRecipientEmailTwoMax = 0;
+
+export const giftCardsCreateResponseCardSenderNameMax = 120;
+
+export const giftCardsCreateResponseCardMessageMax = 500;
+
+export const giftCardsCreateResponseCardNoteMax = 200;
+
+export const giftCardsCreateResponseCardEntriesItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsCreateResponseCardEntriesItemBalanceAfterRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsCreateResponseCardEntriesItemNoteMax = 200;
+
+
+
+export const GiftCardsCreateResponse = zod.object({
+  "card": zod.object({
+  "id": zod.uuid(),
+  "last4": zod.string().max(giftCardsCreateResponseCardLast4Max),
+  "initial_value": zod.stringFormat('decimal', giftCardsCreateResponseCardInitialValueRegExp),
+  "balance": zod.stringFormat('decimal', giftCardsCreateResponseCardBalanceRegExp),
+  "currency": zod.string().max(giftCardsCreateResponseCardCurrencyMax).optional(),
+  "expires_on": zod.iso.date(),
+  "status": zod.enum(['active', 'disabled', 'expired']).optional().describe('* `active` - Active\n* `disabled` - Disabled\n* `expired` - Expired'),
+  "status_label": zod.string(),
+  "recipient_name": zod.string().max(giftCardsCreateResponseCardRecipientNameMax).optional(),
+  "recipient_email": zod.union([zod.email().max(giftCardsCreateResponseCardRecipientEmailOneMax),zod.string().max(giftCardsCreateResponseCardRecipientEmailTwoMax)]).optional(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "scheduled": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "sender_name": zod.string().max(giftCardsCreateResponseCardSenderNameMax).optional(),
+  "message": zod.string().max(giftCardsCreateResponseCardMessageMax).optional(),
+  "note": zod.string().max(giftCardsCreateResponseCardNoteMax).optional(),
+  "entries": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['issue', 'redeem', 'refund', 'adjust', 'expire']).describe('* `issue` - Issued\n* `redeem` - Spent on an order\n* `refund` - Refunded to the card\n* `adjust` - Adjusted by the store\n* `expire` - Expired'),
+  "kind_label": zod.string(),
+  "amount": zod.stringFormat('decimal', giftCardsCreateResponseCardEntriesItemAmountRegExp),
+  "balance_after": zod.stringFormat('decimal', giftCardsCreateResponseCardEntriesItemBalanceAfterRegExp),
+  "order_number": zod.string(),
+  "note": zod.string().max(giftCardsCreateResponseCardEntriesItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+}),
+  "code": zod.string().describe('The full code. It is shown only this once.')
+})
+
+
+export const GiftCardsRetrieveParams = zod.object({
+  "card_id": zod.uuid()
+})
+
+export const giftCardsRetrieveResponseLast4Max = 4;
+
+export const giftCardsRetrieveResponseInitialValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsRetrieveResponseBalanceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsRetrieveResponseCurrencyMax = 3;
+
+export const giftCardsRetrieveResponseRecipientNameMax = 120;
+
+export const giftCardsRetrieveResponseRecipientEmailOneMax = 254;
+
+export const giftCardsRetrieveResponseRecipientEmailTwoMax = 0;
+
+export const giftCardsRetrieveResponseSenderNameMax = 120;
+
+export const giftCardsRetrieveResponseMessageMax = 500;
+
+export const giftCardsRetrieveResponseNoteMax = 200;
+
+export const giftCardsRetrieveResponseEntriesItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsRetrieveResponseEntriesItemBalanceAfterRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsRetrieveResponseEntriesItemNoteMax = 200;
+
+
+
+export const GiftCardsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "last4": zod.string().max(giftCardsRetrieveResponseLast4Max),
+  "initial_value": zod.stringFormat('decimal', giftCardsRetrieveResponseInitialValueRegExp),
+  "balance": zod.stringFormat('decimal', giftCardsRetrieveResponseBalanceRegExp),
+  "currency": zod.string().max(giftCardsRetrieveResponseCurrencyMax).optional(),
+  "expires_on": zod.iso.date(),
+  "status": zod.enum(['active', 'disabled', 'expired']).optional().describe('* `active` - Active\n* `disabled` - Disabled\n* `expired` - Expired'),
+  "status_label": zod.string(),
+  "recipient_name": zod.string().max(giftCardsRetrieveResponseRecipientNameMax).optional(),
+  "recipient_email": zod.union([zod.email().max(giftCardsRetrieveResponseRecipientEmailOneMax),zod.string().max(giftCardsRetrieveResponseRecipientEmailTwoMax)]).optional(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "scheduled": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "sender_name": zod.string().max(giftCardsRetrieveResponseSenderNameMax).optional(),
+  "message": zod.string().max(giftCardsRetrieveResponseMessageMax).optional(),
+  "note": zod.string().max(giftCardsRetrieveResponseNoteMax).optional(),
+  "entries": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['issue', 'redeem', 'refund', 'adjust', 'expire']).describe('* `issue` - Issued\n* `redeem` - Spent on an order\n* `refund` - Refunded to the card\n* `adjust` - Adjusted by the store\n* `expire` - Expired'),
+  "kind_label": zod.string(),
+  "amount": zod.stringFormat('decimal', giftCardsRetrieveResponseEntriesItemAmountRegExp),
+  "balance_after": zod.stringFormat('decimal', giftCardsRetrieveResponseEntriesItemBalanceAfterRegExp),
+  "order_number": zod.string(),
+  "note": zod.string().max(giftCardsRetrieveResponseEntriesItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const GiftCardsAdjustCreateParams = zod.object({
+  "card_id": zod.uuid()
+})
+
+export const giftCardsAdjustCreateBodyAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsAdjustCreateBodyNoteMin = 1;
+export const giftCardsAdjustCreateBodyNoteMax = 200;
+
+
+
+export const GiftCardsAdjustCreateBody = zod.object({
+  "amount": zod.stringFormat('decimal', giftCardsAdjustCreateBodyAmountRegExp).describe('Positive to add, negative to remove.'),
+  "note": zod.string().min(giftCardsAdjustCreateBodyNoteMin).max(giftCardsAdjustCreateBodyNoteMax)
+})
+
+export const giftCardsAdjustCreateResponseLast4Max = 4;
+
+export const giftCardsAdjustCreateResponseInitialValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsAdjustCreateResponseBalanceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsAdjustCreateResponseCurrencyMax = 3;
+
+export const giftCardsAdjustCreateResponseRecipientNameMax = 120;
+
+export const giftCardsAdjustCreateResponseRecipientEmailOneMax = 254;
+
+export const giftCardsAdjustCreateResponseRecipientEmailTwoMax = 0;
+
+export const giftCardsAdjustCreateResponseSenderNameMax = 120;
+
+export const giftCardsAdjustCreateResponseMessageMax = 500;
+
+export const giftCardsAdjustCreateResponseNoteMax = 200;
+
+export const giftCardsAdjustCreateResponseEntriesItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsAdjustCreateResponseEntriesItemBalanceAfterRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsAdjustCreateResponseEntriesItemNoteMax = 200;
+
+
+
+export const GiftCardsAdjustCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "last4": zod.string().max(giftCardsAdjustCreateResponseLast4Max),
+  "initial_value": zod.stringFormat('decimal', giftCardsAdjustCreateResponseInitialValueRegExp),
+  "balance": zod.stringFormat('decimal', giftCardsAdjustCreateResponseBalanceRegExp),
+  "currency": zod.string().max(giftCardsAdjustCreateResponseCurrencyMax).optional(),
+  "expires_on": zod.iso.date(),
+  "status": zod.enum(['active', 'disabled', 'expired']).optional().describe('* `active` - Active\n* `disabled` - Disabled\n* `expired` - Expired'),
+  "status_label": zod.string(),
+  "recipient_name": zod.string().max(giftCardsAdjustCreateResponseRecipientNameMax).optional(),
+  "recipient_email": zod.union([zod.email().max(giftCardsAdjustCreateResponseRecipientEmailOneMax),zod.string().max(giftCardsAdjustCreateResponseRecipientEmailTwoMax)]).optional(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "scheduled": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "sender_name": zod.string().max(giftCardsAdjustCreateResponseSenderNameMax).optional(),
+  "message": zod.string().max(giftCardsAdjustCreateResponseMessageMax).optional(),
+  "note": zod.string().max(giftCardsAdjustCreateResponseNoteMax).optional(),
+  "entries": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['issue', 'redeem', 'refund', 'adjust', 'expire']).describe('* `issue` - Issued\n* `redeem` - Spent on an order\n* `refund` - Refunded to the card\n* `adjust` - Adjusted by the store\n* `expire` - Expired'),
+  "kind_label": zod.string(),
+  "amount": zod.stringFormat('decimal', giftCardsAdjustCreateResponseEntriesItemAmountRegExp),
+  "balance_after": zod.stringFormat('decimal', giftCardsAdjustCreateResponseEntriesItemBalanceAfterRegExp),
+  "order_number": zod.string(),
+  "note": zod.string().max(giftCardsAdjustCreateResponseEntriesItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const GiftCardsResendCreateParams = zod.object({
+  "card_id": zod.uuid()
+})
+
+export const GiftCardsResendCreateResponse = zod.void()
+
+
+export const GiftCardsStatusCreateParams = zod.object({
+  "card_id": zod.uuid()
+})
+
+export const GiftCardsStatusCreateBody = zod.object({
+  "active": zod.boolean()
+})
+
+export const giftCardsStatusCreateResponseLast4Max = 4;
+
+export const giftCardsStatusCreateResponseInitialValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsStatusCreateResponseBalanceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsStatusCreateResponseCurrencyMax = 3;
+
+export const giftCardsStatusCreateResponseRecipientNameMax = 120;
+
+export const giftCardsStatusCreateResponseRecipientEmailOneMax = 254;
+
+export const giftCardsStatusCreateResponseRecipientEmailTwoMax = 0;
+
+export const giftCardsStatusCreateResponseSenderNameMax = 120;
+
+export const giftCardsStatusCreateResponseMessageMax = 500;
+
+export const giftCardsStatusCreateResponseNoteMax = 200;
+
+export const giftCardsStatusCreateResponseEntriesItemAmountRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsStatusCreateResponseEntriesItemBalanceAfterRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const giftCardsStatusCreateResponseEntriesItemNoteMax = 200;
+
+
+
+export const GiftCardsStatusCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "last4": zod.string().max(giftCardsStatusCreateResponseLast4Max),
+  "initial_value": zod.stringFormat('decimal', giftCardsStatusCreateResponseInitialValueRegExp),
+  "balance": zod.stringFormat('decimal', giftCardsStatusCreateResponseBalanceRegExp),
+  "currency": zod.string().max(giftCardsStatusCreateResponseCurrencyMax).optional(),
+  "expires_on": zod.iso.date(),
+  "status": zod.enum(['active', 'disabled', 'expired']).optional().describe('* `active` - Active\n* `disabled` - Disabled\n* `expired` - Expired'),
+  "status_label": zod.string(),
+  "recipient_name": zod.string().max(giftCardsStatusCreateResponseRecipientNameMax).optional(),
+  "recipient_email": zod.union([zod.email().max(giftCardsStatusCreateResponseRecipientEmailOneMax),zod.string().max(giftCardsStatusCreateResponseRecipientEmailTwoMax)]).optional(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent_at": zod.iso.datetime({"offset":true}).nullish(),
+  "scheduled": zod.boolean(),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "sender_name": zod.string().max(giftCardsStatusCreateResponseSenderNameMax).optional(),
+  "message": zod.string().max(giftCardsStatusCreateResponseMessageMax).optional(),
+  "note": zod.string().max(giftCardsStatusCreateResponseNoteMax).optional(),
+  "entries": zod.array(zod.object({
+  "id": zod.uuid(),
+  "kind": zod.enum(['issue', 'redeem', 'refund', 'adjust', 'expire']).describe('* `issue` - Issued\n* `redeem` - Spent on an order\n* `refund` - Refunded to the card\n* `adjust` - Adjusted by the store\n* `expire` - Expired'),
+  "kind_label": zod.string(),
+  "amount": zod.stringFormat('decimal', giftCardsStatusCreateResponseEntriesItemAmountRegExp),
+  "balance_after": zod.stringFormat('decimal', giftCardsStatusCreateResponseEntriesItemBalanceAfterRegExp),
+  "order_number": zod.string(),
+  "note": zod.string().max(giftCardsStatusCreateResponseEntriesItemNoteMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const GiftCardsSettingsRetrieveResponse = zod.object({
+  "validity_months": zod.int()
+})
+
+
+export const GiftCardsSettingsPartialUpdateBody = zod.object({
+  "validity_months": zod.int().optional()
+})
+
+export const GiftCardsSettingsPartialUpdateResponse = zod.object({
+  "validity_months": zod.int()
+})
+
+
 /**
  * Mixed into the admin and seller bases below, which say who owns the accounts.
  */

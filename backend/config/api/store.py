@@ -7,6 +7,7 @@ from apps.accounts.api import views as auth
 from apps.builder.api import NewsletterView, PublicPageView
 from apps.catalog import api as catalog
 from apps.customers import api as customers
+from apps.gift_cards import api as gift_cards
 from apps.loyalty import api as loyalty
 from apps.marketplace import api as marketplace
 from apps.notifications.api import views as notifications
@@ -159,6 +160,11 @@ urlpatterns = [
         "api/v1/store/loyalty",
         loyalty.StoreLoyaltyView.as_view(),
         name="store-loyalty",
+    ),
+    path(
+        "api/v1/store/gift-cards/balance",
+        gift_cards.StoreGiftCardBalanceView.as_view(),
+        name="store-gift-card-balance",
     ),
     path(
         "api/v1/store/account/whatsapp",

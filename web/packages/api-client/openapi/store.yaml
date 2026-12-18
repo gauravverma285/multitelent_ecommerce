@@ -1190,6 +1190,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/States'
           description: ''
+  /api/v1/store/gift-cards/balance:
+    post:
+      operationId: gift_cards_balance_create
+      description: Check a gift card's balance and expiry. Limited to 10 checks an
+        hour per IP address.
+      tags:
+      - gift-cards
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GiftCardBalanceRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiftCardBalance'
+          description: ''
   /api/v1/store/guest-orders/{number}:
     get:
       operationId: guest_orders_retrieve
@@ -2377,6 +2400,51 @@ components:
       - name
       - options
       - type
+    GiftCardBalance:
+      type: object
+      properties:
+        last4:
+          type: string
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+        expires_on:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/GiftCardStatusEnum'
+        problem:
+          type: string
+          description: Why the card cannot be used now; empty if it can.
+      required:
+      - balance
+      - currency
+      - expires_on
+      - last4
+      - problem
+      - status
+    GiftCardBalanceRequestRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+      - code
+    GiftCardStatusEnum:
+      enum:
+      - active
+      - disabled
+      - expired
+      type: string
+      description: |-
+        * `active` - Active
+        * `disabled` - Disabled
+        * `expired` - Expired
     GuestCheckoutRequest:
       type: object
       properties:

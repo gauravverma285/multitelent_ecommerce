@@ -9,6 +9,7 @@ from apps.analytics import api as analytics
 from apps.audit.api import TenantAuditLogViewSet
 from apps.builder import api as builder
 from apps.catalog import api as catalog
+from apps.gift_cards import api as gift_cards
 from apps.integrations import api as integrations
 from apps.inventory import api as inventory
 from apps.loyalty import api as loyalty
@@ -254,6 +255,32 @@ urlpatterns = [
         "api/v1/admin/loyalty/customers/<uuid:customer_id>/adjust",
         loyalty.LoyaltyAdjustView.as_view(),
         name="loyalty-adjust",
+    ),
+    path(
+        "api/v1/admin/gift-cards/settings",
+        gift_cards.GiftCardSettingsView.as_view(),
+        name="gift-card-settings",
+    ),
+    path("api/v1/admin/gift-cards", gift_cards.GiftCardsView.as_view(), name="gift-cards"),
+    path(
+        "api/v1/admin/gift-cards/<uuid:card_id>",
+        gift_cards.GiftCardDetailView.as_view(),
+        name="gift-card",
+    ),
+    path(
+        "api/v1/admin/gift-cards/<uuid:card_id>/status",
+        gift_cards.GiftCardStatusView.as_view(),
+        name="gift-card-status",
+    ),
+    path(
+        "api/v1/admin/gift-cards/<uuid:card_id>/adjust",
+        gift_cards.GiftCardAdjustView.as_view(),
+        name="gift-card-adjust",
+    ),
+    path(
+        "api/v1/admin/gift-cards/<uuid:card_id>/resend",
+        gift_cards.GiftCardResendView.as_view(),
+        name="gift-card-resend",
     ),
     path(
         "api/v1/admin/integrations/whatsapp",
