@@ -659,6 +659,51 @@ WhatsApp account.
   - isolation;
   - HTML escaping of every block.
 
+**As built (2026-12-19):**
+
+- **Models** (`apps/campaigns`, migration `campaigns.0003_email_campaigns`, RLS and same-tenant
+  triggers on all four tables): `CampaignSettings` (hourly limit, 500), `Campaign` (draft,
+  scheduled, sending, paused, sent, cancelled; failures and last error), `CampaignRecipient`
+  (unique per campaign and email; queued, sent, failed, skipped; opened, clicked, unsubscribed
+  times) and `CampaignOrder` (one per order).
+- **Renderer** (`campaigns/render.py`): table layout with inline styles. Text is escaped first,
+  then only `**bold**`, `*italic*` and `[label](url)` are turned into markup. Links must be
+  `http(s)://` or a store path; quotes and spaces are refused. Image blocks take a media library
+  image, product blocks only active products, coupon blocks only active coupons. Errors are keyed
+  `blocks.N.field`. The admin preview calls the same function.
+- **Sending** (`campaigns/sending.py`, beat task `send-campaigns` every minute): due campaigns
+  start (or pause with the reason when the store is not ready), recipients are created once with
+  `ignore_conflicts`, and batches of 50 are locked with `skip_locked`. Each batch re-checks the
+  status and every recipient's latest consent. One SMTP connection per batch through the new
+  `StoreSMTPBackend.send_each`, which reports a refused address per message instead of failing
+  the batch. A connection or login error counts a failure; 5 in a row pause the campaign.
+- **Gate:** the store's own SMTP enabled with a successful test, the postal address
+  (`TaxSettings.address`) and a verified domain. Schedule answers 409 with the reasons.
+- **Tracking:** open pixel and click redirect on the store's own domain
+  (`/api/v1/store/campaigns/open|click?t=`), tokens signed with their own salt and holding the
+  recipient, campaign and (for clicks) the target URL. A bad token records nothing and redirects
+  home. The unsubscribe link reuses the Phase 6 unsubscribe page with a token naming the
+  recipient; `POST /api/v1/store/marketing/one-click?token=` serves `List-Unsubscribe-Post`.
+- **Attribution:** at checkout, the latest click within 7 days by the customer (or the order's
+  email) credits the order to that campaign. One campaign per order.
+- **Changes from the plan:**
+  - the sending permission is `campaigns.campaign.publish` (the RBAC actions have no "send");
+    `campaigns.settings.manage_settings` changes the hourly limit;
+  - test sends fall back to the platform sender when the store has no server yet, so a store can
+    try the editor before setting up email (the page says so); real campaigns never do;
+  - a segment used by a campaign can no longer be deleted (409);
+  - a failed batch is retried every minute rather than with backoff, up to 5 times, then paused.
+- **Admin:** Marketing → Email campaigns: readiness, hourly limit, list, and the campaign page
+  (block editor, live server preview in a sandboxed frame, test send, send now or schedule with
+  a confirmation showing the number of customers, pause, resume, cancel, report). Guide:
+  `docs/marketing/campaigns.md`.
+- **Tests:** `tests/test_phase14_campaigns.py` (6): gate and test-send limit; validation and
+  escaping of every block; only opted-in people, one email each, the hourly limit, a one-click
+  unsubscribe while sending skipping that person, headers and footer; forged and edited tracking
+  tokens, another store's token, attribution and the report; pause, resume, 5 server failures,
+  cancel, scheduled-for-later and unschedule; segment audience, permissions and isolation. E2E
+  step 7 in `phase14.spec.ts`.
+
 ## 8. WhatsApp campaigns
 
 - **Setup:** uses the Phase 13 WhatsApp account. Only templates Meta approved in the

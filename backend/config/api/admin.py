@@ -260,6 +260,52 @@ urlpatterns = [
     ),
     path("api/v1/admin/audience", campaigns.AudienceView.as_view(), name="audience"),
     path(
+        "api/v1/admin/campaigns/settings",
+        campaigns.CampaignSettingsView.as_view(),
+        name="campaign-settings",
+    ),
+    path(
+        "api/v1/admin/campaigns/preview",
+        campaigns.CampaignPreviewView.as_view(),
+        name="campaign-preview",
+    ),
+    path("api/v1/admin/campaigns", campaigns.CampaignsView.as_view(), name="campaigns"),
+    path(
+        "api/v1/admin/campaigns/<uuid:campaign_id>",
+        campaigns.CampaignDetailView.as_view(),
+        name="campaign",
+    ),
+    path(
+        "api/v1/admin/campaigns/<uuid:campaign_id>/test",
+        campaigns.CampaignTestView.as_view(),
+        name="campaign-test",
+    ),
+    path(
+        "api/v1/admin/campaigns/<uuid:campaign_id>/schedule",
+        campaigns.CampaignScheduleView.as_view(),
+        name="campaign-schedule",
+    ),
+    path(
+        "api/v1/admin/campaigns/<uuid:campaign_id>/unschedule",
+        campaigns.CampaignUnscheduleView.as_view(),
+        name="campaign-unschedule",
+    ),
+    path(
+        "api/v1/admin/campaigns/<uuid:campaign_id>/pause",
+        campaigns.CampaignPauseView.as_view(),
+        name="campaign-pause",
+    ),
+    path(
+        "api/v1/admin/campaigns/<uuid:campaign_id>/resume",
+        campaigns.CampaignResumeView.as_view(),
+        name="campaign-resume",
+    ),
+    path(
+        "api/v1/admin/campaigns/<uuid:campaign_id>/cancel",
+        campaigns.CampaignCancelView.as_view(),
+        name="campaign-cancel",
+    ),
+    path(
         "api/v1/admin/audience/consents",
         campaigns.ConsentHistoryView.as_view(),
         name="audience-consents",

@@ -139,6 +139,42 @@ class StoreSMTPBackend(BaseEmailBackend):
         self.config = config
 
     def send_messages(self, email_messages: Any) -> int:
+        conn = self._connect()
+        sent = 0
+        try:
+            for m in email_messages:
+                conn.sendmail(m.from_email, m.recipients(), m.message().as_bytes(linesep="\r\n"))
+                sent += 1
+        finally:
+            self._close(conn)
+        return sent
+
+    def send_each(self, email_messages: list[Any]) -> list[BaseException | None]:
+        """Send over one connection; one result per message (None = accepted). A refused
+        recipient fails only its own message. Connection errors are raised."""
+        conn = self._connect()
+        results: list[BaseException | None] = []
+        try:
+            for m in email_messages:
+                try:
+                    conn.sendmail(
+                        m.from_email, m.recipients(), m.message().as_bytes(linesep="\r\n")
+                    )
+                    results.append(None)
+                except (smtplib.SMTPRecipientsRefused, smtplib.SMTPDataError) as exc:
+                    results.append(exc)
+        finally:
+            self._close(conn)
+        return results
+
+    @staticmethod
+    def _close(conn: smtplib.SMTP) -> None:
+        try:
+            conn.quit()
+        except (smtplib.SMTPException, OSError):
+            conn.close()
+
+    def _connect(self) -> smtplib.SMTP:
         c = self.config
         address = _public_address(c.host, c.port)
         context = ssl.create_default_context()
@@ -157,19 +193,13 @@ class StoreSMTPBackend(BaseEmailBackend):
                 )
             conn.starttls(context=context)
             conn.ehlo()
-        sent = 0
-        try:
-            if c.username:
-                conn.login(c.username, c.password)
-            for m in email_messages:
-                conn.sendmail(m.from_email, m.recipients(), m.message().as_bytes(linesep="\r\n"))
-                sent += 1
-        finally:
+        if c.username:
             try:
-                conn.quit()
-            except (smtplib.SMTPException, OSError):
-                conn.close()
-        return sent
+                conn.login(c.username, c.password)
+            except BaseException:
+                self._close(conn)
+                raise
+        return conn
 
 
 def friendly_error(exc: BaseException) -> str:

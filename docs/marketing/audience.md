@@ -1,8 +1,8 @@
 # Marketing audience
 
 Module **Marketing audience** (`campaigns`), off by default. Turn it on in Settings → Modules,
-then open Marketing → Audience. Email campaigns (the next step of Phase 14) will send to the
-people and segments kept here.
+then open Marketing → Audience. [Email campaigns](campaigns.md) send to the people and segments
+kept here.
 
 ## Consent
 

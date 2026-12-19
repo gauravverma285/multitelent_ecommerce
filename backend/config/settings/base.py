@@ -267,6 +267,7 @@ SPECTACULAR_SETTINGS = {
         "MarketingChannelEnum": "apps.campaigns.models.Channel",
         "ConsentSourceEnum": "apps.campaigns.models.MarketingConsent.Source",
         "SegmentRuleKindEnum": "apps.campaigns.services.RULE_CHOICES",
+        "CampaignStatusEnum": "apps.campaigns.models.Campaign.Status",
         "SubscriptionStatusEnum": "apps.subscriptions.models.Subscription.Status",
         "DomainVerificationStatusEnum": "apps.tenancy.models.TenantDomain.Verification",
         "UserStatusEnum": "apps.accounts.models.User.Status",
@@ -368,6 +369,10 @@ CELERY_BEAT_SCHEDULE = {
     "expire-gift-cards": {
         "task": "apps.gift_cards.tasks.expire_gift_cards",
         "schedule": crontab(hour=4, minute=20),
+    },
+    "send-campaigns": {
+        "task": "apps.campaigns.tasks.send_campaigns",
+        "schedule": crontab(minute="*"),
     },
     "release-referral-rewards": {
         "task": "apps.referrals.tasks.release_referral_rewards",

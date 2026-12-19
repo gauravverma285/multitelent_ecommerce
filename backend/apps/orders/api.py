@@ -945,6 +945,9 @@ def _record_marketing(order: Order, body: dict[str, Any], request: Request) -> N
     from apps.campaigns import services as campaigns
 
     campaigns.from_checkout(order, body, request._request)
+    from apps.campaigns.sending import attribute
+
+    attribute(order)  # placed within 7 days of a campaign click (Phase 14)
 
 
 class CheckoutView(StoreAPIView):

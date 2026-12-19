@@ -521,6 +521,8 @@ def save_segment(actor: User, data: dict[str, Any], segment: Segment | None = No
 
 
 def delete_segment(actor: User, segment: Segment) -> None:
+    if segment.campaigns.exists():
+        raise CampaignError("in_use", "A campaign uses this segment, so it cannot be deleted.", 409)
     audit.record(
         "campaigns.segment_deleted", actor=actor, target=segment, changes={"name": segment.name}
     )

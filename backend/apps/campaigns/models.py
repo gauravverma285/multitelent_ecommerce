@@ -60,3 +60,96 @@ class Segment(TenantOwnedModel):
         constraints = [
             models.UniqueConstraint(fields=["tenant", "name"], name="uniq_segment_name"),
         ]
+
+
+# --- email campaigns (Phase 14 step 7) -------------------------------------------------------
+
+
+class CampaignSettings(TenantOwnedModel):
+    #: Campaign emails sent per hour, across all campaigns (the store's mail server limits).
+    hourly_limit = models.PositiveIntegerField(default=500)
+
+    class Meta:
+        db_table = "marketing_campaign_settings"
+        constraints = [models.UniqueConstraint(fields=["tenant"], name="one_campaign_settings")]
+
+
+class Campaign(TenantOwnedModel):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SCHEDULED = "scheduled", "Scheduled"
+        SENDING = "sending", "Sending"
+        PAUSED = "paused", "Paused"
+        SENT = "sent", "Sent"
+        CANCELLED = "cancelled", "Cancelled"
+
+    name = models.CharField(max_length=120)
+    subject = models.CharField(max_length=150, blank=True)
+    preheader = models.CharField(max_length=150, blank=True)
+    #: None = every customer who agreed to email offers.
+    segment = models.ForeignKey(
+        Segment, null=True, blank=True, on_delete=models.PROTECT, related_name="campaigns"
+    )
+    blocks = models.JSONField(default=list)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    send_at = models.DateTimeField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    #: Consecutive runs whose batch failed (the server refused or was down). 5 pauses it.
+    failures = models.PositiveSmallIntegerField(default=0)
+    last_error = models.CharField(max_length=255, blank=True)
+    created_by_id = models.UUIDField(null=True, blank=True)
+    scheduled_by_id = models.UUIDField(null=True, blank=True)
+
+    class Meta:
+        db_table = "marketing_campaign"
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["tenant", "status", "send_at"])]
+
+
+class CampaignRecipient(TenantOwnedModel):
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Waiting"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+        SKIPPED = "skipped", "Not sent (unsubscribed or cancelled)"
+
+    campaign = models.ForeignKey(Campaign, on_delete=models.CASCADE, related_name="recipients")
+    customer = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    email = models.EmailField(max_length=254)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.QUEUED)
+    error = models.CharField(max_length=255, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    opened_at = models.DateTimeField(null=True, blank=True)
+    clicked_at = models.DateTimeField(null=True, blank=True)  # first click
+    last_clicked_at = models.DateTimeField(null=True, blank=True)
+    unsubscribed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "marketing_campaign_recipient"
+        constraints = [
+            # One email per person per campaign.
+            models.UniqueConstraint(fields=["campaign", "email"], name="one_email_per_campaign"),
+        ]
+        indexes = [
+            models.Index(fields=["campaign", "status"]),
+            models.Index(fields=["tenant", "sent_at"]),
+            models.Index(fields=["tenant", "customer", "last_clicked_at"]),
+        ]
+
+
+class CampaignOrder(TenantOwnedModel):
+    """An order placed within 7 days of a click on a campaign email (the latest click wins)."""
+
+    campaign = models.ForeignKey(Campaign, on_delete=models.CASCADE, related_name="orders")
+    recipient = models.ForeignKey(
+        CampaignRecipient, on_delete=models.CASCADE, related_name="orders"
+    )
+    order = models.OneToOneField(
+        "orders.Order", on_delete=models.CASCADE, related_name="campaign_credit"
+    )
+
+    class Meta:
+        db_table = "marketing_campaign_order"

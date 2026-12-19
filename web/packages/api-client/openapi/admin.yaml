@@ -1070,6 +1070,289 @@ paths:
               schema:
                 $ref: '#/components/schemas/Theme'
           description: ''
+  /api/v1/admin/campaigns:
+    get:
+      operationId: campaigns_list
+      tags:
+      - campaigns
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CampaignRow'
+          description: ''
+    post:
+      operationId: campaigns_create
+      tags:
+      - campaigns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetail'
+          description: ''
+  /api/v1/admin/campaigns/{campaign_id}:
+    get:
+      operationId: campaigns_retrieve
+      parameters:
+      - in: path
+        name: campaign_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - campaigns
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetail'
+          description: ''
+    patch:
+      operationId: campaigns_partial_update
+      parameters:
+      - in: path
+        name: campaign_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - campaigns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCampaignWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetail'
+          description: ''
+    delete:
+      operationId: campaigns_destroy
+      parameters:
+      - in: path
+        name: campaign_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - campaigns
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/campaigns/{campaign_id}/cancel:
+    post:
+      operationId: campaigns_cancel
+      parameters:
+      - in: path
+        name: campaign_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - campaigns
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetail'
+          description: ''
+  /api/v1/admin/campaigns/{campaign_id}/pause:
+    post:
+      operationId: campaigns_pause
+      parameters:
+      - in: path
+        name: campaign_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - campaigns
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetail'
+          description: ''
+  /api/v1/admin/campaigns/{campaign_id}/resume:
+    post:
+      operationId: campaigns_resume
+      parameters:
+      - in: path
+        name: campaign_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - campaigns
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetail'
+          description: ''
+  /api/v1/admin/campaigns/{campaign_id}/schedule:
+    post:
+      operationId: campaigns_schedule_create
+      parameters:
+      - in: path
+        name: campaign_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - campaigns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignScheduleRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetail'
+          description: ''
+  /api/v1/admin/campaigns/{campaign_id}/test:
+    post:
+      operationId: campaigns_test_create
+      description: Send the saved campaign to the signed-in staff member (5 per 10
+        minutes).
+      parameters:
+      - in: path
+        name: campaign_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - campaigns
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignTestResult'
+          description: ''
+  /api/v1/admin/campaigns/{campaign_id}/unschedule:
+    post:
+      operationId: campaigns_unschedule
+      parameters:
+      - in: path
+        name: campaign_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - campaigns
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignDetail'
+          description: ''
+  /api/v1/admin/campaigns/preview:
+    post:
+      operationId: campaigns_preview_create
+      description: Render the editor's content exactly as it will be sent (nothing
+        is saved).
+      tags:
+      - campaigns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CampaignPreviewRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignPreview'
+          description: ''
+  /api/v1/admin/campaigns/settings:
+    get:
+      operationId: campaign_settings
+      tags:
+      - campaigns
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignSettings'
+          description: ''
+    patch:
+      operationId: campaign_settings_update
+      tags:
+      - campaigns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCampaignSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignSettings'
+          description: ''
   /api/v1/admin/catalog/attributes:
     get:
       operationId: catalog_attributes_list
@@ -7981,6 +8264,358 @@ components:
       required:
       - quantity
       - variant
+    CampaignBlock:
+      type: object
+      description: One block. Which other fields apply depends on ``type``.
+      properties:
+        type:
+          $ref: '#/components/schemas/CampaignBlockTypeEnum'
+        text:
+          type: string
+          description: heading, text, coupon
+        media_id:
+          type: string
+          format: uuid
+          description: image
+        alt:
+          type: string
+        link:
+          type: string
+          description: 'image: optional link'
+        label:
+          type: string
+          description: button
+        url:
+          type: string
+          description: button
+        product_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        code:
+          type: string
+          description: coupon
+      required:
+      - type
+    CampaignBlockRequest:
+      type: object
+      description: One block. Which other fields apply depends on ``type``.
+      properties:
+        type:
+          $ref: '#/components/schemas/CampaignBlockTypeEnum'
+        text:
+          type: string
+          minLength: 1
+          description: heading, text, coupon
+        media_id:
+          type: string
+          format: uuid
+          description: image
+        alt:
+          type: string
+          minLength: 1
+        link:
+          type: string
+          minLength: 1
+          description: 'image: optional link'
+        label:
+          type: string
+          minLength: 1
+          description: button
+        url:
+          type: string
+          minLength: 1
+          description: button
+        product_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        code:
+          type: string
+          minLength: 1
+          description: coupon
+      required:
+      - type
+    CampaignBlockTypeEnum:
+      enum:
+      - heading
+      - text
+      - image
+      - button
+      - products
+      - coupon
+      type: string
+      description: |-
+        * `heading` - heading
+        * `text` - text
+        * `image` - image
+        * `button` - button
+        * `products` - products
+        * `coupon` - coupon
+    CampaignDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        subject:
+          type: string
+          maxLength: 150
+        status:
+          $ref: '#/components/schemas/CampaignStatusEnum'
+        status_label:
+          type: string
+        segment:
+          type: string
+          format: uuid
+          nullable: true
+        segment_name:
+          type: string
+          readOnly: true
+        send_at:
+          type: string
+          format: date-time
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        sent:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        preheader:
+          type: string
+          maxLength: 150
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignBlock'
+        last_error:
+          type: string
+          maxLength: 255
+        report:
+          allOf:
+          - $ref: '#/components/schemas/CampaignReport'
+          readOnly: true
+        reachable:
+          type: integer
+          description: Customers who would get it if it were sent now.
+          readOnly: true
+      required:
+      - blocks
+      - created_at
+      - id
+      - name
+      - reachable
+      - report
+      - segment_name
+      - sent
+      - status_label
+    CampaignPreview:
+      type: object
+      properties:
+        html:
+          type: string
+        text:
+          type: string
+      required:
+      - html
+      - text
+    CampaignPreviewRequestRequest:
+      type: object
+      properties:
+        subject:
+          type: string
+        preheader:
+          type: string
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignBlockRequest'
+      required:
+      - blocks
+    CampaignReport:
+      type: object
+      properties:
+        total:
+          type: integer
+        queued:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        skipped:
+          type: integer
+        opened:
+          type: integer
+          description: 'Approximate: some mail apps load images early.'
+        clicked:
+          type: integer
+        unsubscribed:
+          type: integer
+        orders:
+          type: integer
+          description: Placed within 7 days of a click.
+        revenue:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - clicked
+      - failed
+      - opened
+      - orders
+      - queued
+      - revenue
+      - sent
+      - skipped
+      - total
+      - unsubscribed
+    CampaignRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        subject:
+          type: string
+          maxLength: 150
+        status:
+          $ref: '#/components/schemas/CampaignStatusEnum'
+        status_label:
+          type: string
+        segment:
+          type: string
+          format: uuid
+          nullable: true
+        segment_name:
+          type: string
+          readOnly: true
+        send_at:
+          type: string
+          format: date-time
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        sent:
+          type: integer
+          readOnly: true
+          default: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - segment_name
+      - sent
+      - status_label
+    CampaignScheduleRequest:
+      type: object
+      properties:
+        send_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Empty = now.
+    CampaignSettings:
+      type: object
+      properties:
+        hourly_limit:
+          type: integer
+        ready:
+          type: boolean
+          description: Campaigns can be sent now.
+        problems:
+          type: array
+          items:
+            type: string
+      required:
+      - hourly_limit
+      - problems
+      - ready
+    CampaignStatusEnum:
+      enum:
+      - draft
+      - scheduled
+      - sending
+      - paused
+      - sent
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `scheduled` - Scheduled
+        * `sending` - Sending
+        * `paused` - Paused
+        * `sent` - Sent
+        * `cancelled` - Cancelled
+    CampaignTestResult:
+      type: object
+      properties:
+        sent_to:
+          type: string
+          format: email
+        via:
+          allOf:
+          - $ref: '#/components/schemas/ViaEnum'
+          description: |-
+            platform = the store has no email server yet (test sends only).
+
+            * `store` - store
+            * `platform` - platform
+      required:
+      - sent_to
+      - via
+    CampaignWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        subject:
+          type: string
+          maxLength: 150
+        preheader:
+          type: string
+          maxLength: 150
+        segment:
+          type: string
+          format: uuid
+          nullable: true
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignBlockRequest'
     CancelExchangeRequest:
       type: object
       properties:
@@ -12335,6 +12970,32 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OptionWriteRequest'
+    PatchedCampaignSettingsWriteRequest:
+      type: object
+      properties:
+        hourly_limit:
+          type: integer
+    PatchedCampaignWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        subject:
+          type: string
+          maxLength: 150
+        preheader:
+          type: string
+          maxLength: 150
+        segment:
+          type: string
+          format: uuid
+          nullable: true
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignBlockRequest'
     PatchedCategoryWriteRequest:
       type: object
       properties:
@@ -17376,6 +18037,14 @@ components:
         * `scheduled` - Scheduled
         * `cancelled` - Cancelled schedule
         * `backup` - Draft backup
+    ViaEnum:
+      enum:
+      - store
+      - platform
+      type: string
+      description: |-
+        * `store` - store
+        * `platform` - platform
     WebhookDelivery:
       type: object
       properties:

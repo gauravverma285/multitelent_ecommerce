@@ -525,12 +525,36 @@ def unsubscribe(token: str, request: Any = None) -> bool:
         data = signing.loads(token, salt=UNSUBSCRIBE_SALT, max_age=60 * 60 * 24 * 365)
     except signing.BadSignature:
         return False
-    if str(data.get("t")) != str(require_tenant_id()):
+    if not isinstance(data, dict) or str(data.get("t")) != str(require_tenant_id()):
         return False  # a link from another store
-    customer = User.objects.filter(pk=data.get("u"), principal_type=PrincipalType.CUSTOMER).first()
-    if customer is None:
+    from apps.campaigns.models import CampaignRecipient
+    from apps.campaigns.sending import mark_unsubscribed
+    from apps.campaigns.services import S, record
+
+    recipient = None
+    if data.get("c"):  # a campaign email (Phase 14): also counted in its report
+        try:
+            recipient = CampaignRecipient.objects.filter(pk=data["c"]).first()
+        except (ValueError, TypeError):
+            recipient = None
+        if recipient is None:
+            return False
+    customer = None
+    if data.get("u"):
+        try:
+            customer = User.objects.filter(
+                pk=data["u"], principal_type=PrincipalType.CUSTOMER
+            ).first()
+        except (ValueError, TypeError):
+            customer = None
+    if customer is not None:
+        on_unsubscribe(customer, request)
+    elif recipient is not None:
+        record("email", recipient.email, False, S.UNSUBSCRIBE, request=request)
+    else:
         return False
-    on_unsubscribe(customer, request)
+    if recipient is not None:
+        mark_unsubscribed(recipient.pk)
     return True
 
 

@@ -798,6 +798,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/StoreBootstrap'
           description: ''
+  /api/v1/store/campaigns/click:
+    get:
+      operationId: campaigns_click_retrieve
+      description: |-
+        A tracked link: goes to the address fixed inside the signed token (never one taken from
+        the query string), or to the store's home page when the token is not valid.
+      parameters:
+      - in: query
+        name: t
+        schema:
+          type: string
+      tags:
+      - campaigns
+      security:
+      - {}
+      responses:
+        '302':
+          description: No response body
+  /api/v1/store/campaigns/open:
+    get:
+      operationId: campaigns_open_retrieve
+      description: The 1x1 open pixel. Always answers with the image (an invalid token
+        records nothing).
+      parameters:
+      - in: query
+        name: t
+        schema:
+          type: string
+      tags:
+      - campaigns
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            image/gif:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/store/cart:
     get:
       operationId: cart_retrieve
@@ -1550,6 +1590,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/StoreLoyalty'
           description: ''
+  /api/v1/store/marketing/one-click:
+    post:
+      operationId: marketing_one_click_create
+      description: 'RFC 8058 one-click unsubscribe: mail apps POST ``List-Unsubscribe=One-Click``
+        here.'
+      parameters:
+      - in: query
+        name: token
+        schema:
+          type: string
+      tags:
+      - marketing
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
   /api/v1/store/marketing/unsubscribe:
     post:
       operationId: marketing_unsubscribe_create

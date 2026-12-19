@@ -7,18 +7,19 @@ import csv
 import io
 from typing import Any, ClassVar
 
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseRedirect
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_field
+from rest_framework import permissions as drf_permissions
 from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.accounts.api.base import StoreAPIView, TenantAdminAPIView
 from apps.analytics.services import safe_cell
-from apps.campaigns import services
-from apps.campaigns.models import Channel, MarketingConsent, Segment
+from apps.campaigns import sending, services
+from apps.campaigns.models import Campaign, Channel, MarketingConsent, Segment
 from apps.modules.permissions import RequiresModule
 from apps.rbac.permissions import HasPermission
 from core.api.exceptions import ApiError
@@ -242,7 +243,10 @@ class SegmentDetailView(_Admin):
 
     @extend_schema(responses={204: None})
     def delete(self, request: Request, segment_id: str) -> Response:
-        services.delete_segment(request.user, _segment(segment_id))
+        try:
+            services.delete_segment(request.user, _segment(segment_id))
+        except services.CampaignError as exc:
+            _raise(exc)
         return Response(status=204)
 
 
@@ -309,3 +313,345 @@ class CustomerMarketingView(StoreAPIView):
         except services.CampaignError as exc:
             _raise(exc)
         return Response(MarketingPreferencesSerializer(self._data(request)).data)
+
+
+# --- email campaigns (step 7) ----------------------------------------------------------------
+
+
+class CampaignBlockSerializer(serializers.Serializer):
+    """One block. Which other fields apply depends on ``type``."""
+
+    type = serializers.ChoiceField(
+        choices=[(t, t) for t in ("heading", "text", "image", "button", "products", "coupon")]
+    )
+    text = serializers.CharField(required=False, help_text="heading, text, coupon")
+    media_id = serializers.UUIDField(required=False, help_text="image")
+    alt = serializers.CharField(required=False)
+    link = serializers.CharField(required=False, help_text="image: optional link")
+    label = serializers.CharField(required=False, help_text="button")
+    url = serializers.CharField(required=False, help_text="button")
+    product_ids = serializers.ListField(child=serializers.UUIDField(), required=False)
+    code = serializers.CharField(required=False, help_text="coupon")
+
+
+class CampaignReportSerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    queued = serializers.IntegerField()
+    sent = serializers.IntegerField()
+    failed = serializers.IntegerField()
+    skipped = serializers.IntegerField()
+    opened = serializers.IntegerField(help_text="Approximate: some mail apps load images early.")
+    clicked = serializers.IntegerField()
+    unsubscribed = serializers.IntegerField()
+    orders = serializers.IntegerField(help_text="Placed within 7 days of a click.")
+    revenue = serializers.DecimalField(max_digits=14, decimal_places=2)
+
+
+class CampaignRowSerializer(serializers.ModelSerializer):
+    status_label = serializers.CharField(source="get_status_display")
+    segment_name = serializers.SerializerMethodField()
+    sent = serializers.IntegerField(read_only=True, default=0)
+
+    class Meta:
+        model = Campaign
+        fields = (
+            "id",
+            "name",
+            "subject",
+            "status",
+            "status_label",
+            "segment",
+            "segment_name",
+            "send_at",
+            "started_at",
+            "finished_at",
+            "sent",
+            "created_at",
+        )
+
+    def get_segment_name(self, obj: Campaign) -> str:
+        return obj.segment.name if obj.segment_id and obj.segment else ""
+
+
+class CampaignDetailSerializer(CampaignRowSerializer):
+    blocks = CampaignBlockSerializer(many=True)
+    report = serializers.SerializerMethodField()
+    reachable = serializers.SerializerMethodField()
+
+    class Meta(CampaignRowSerializer.Meta):
+        fields = (
+            *CampaignRowSerializer.Meta.fields,
+            "preheader",
+            "blocks",
+            "last_error",
+            "report",
+            "reachable",
+        )
+
+    @extend_schema_field(CampaignReportSerializer)
+    def get_report(self, obj: Campaign) -> dict[str, Any]:
+        return CampaignReportSerializer(sending.report(obj)).data
+
+    def get_reachable(self, obj: Campaign) -> int:
+        """Customers who would get it if it were sent now."""
+        return sending.customers_reachable(obj.segment)
+
+
+class CampaignWriteSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=120, required=False)
+    subject = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    preheader = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    segment = serializers.UUIDField(required=False, allow_null=True)
+    blocks = CampaignBlockSerializer(many=True, required=False)
+
+
+class CampaignPreviewRequestSerializer(serializers.Serializer):
+    subject = serializers.CharField(required=False, allow_blank=True)
+    preheader = serializers.CharField(required=False, allow_blank=True)
+    blocks = CampaignBlockSerializer(many=True)
+
+
+class CampaignPreviewSerializer(serializers.Serializer):
+    html = serializers.CharField()
+    text = serializers.CharField()
+
+
+class CampaignScheduleSerializer(serializers.Serializer):
+    send_at = serializers.DateTimeField(required=False, allow_null=True, help_text="Empty = now.")
+
+
+class CampaignTestResultSerializer(serializers.Serializer):
+    sent_to = serializers.EmailField()
+    via = serializers.ChoiceField(
+        choices=[("store", "store"), ("platform", "platform")],
+        help_text="platform = the store has no email server yet (test sends only).",
+    )
+
+
+class CampaignSettingsSerializer(serializers.Serializer):
+    hourly_limit = serializers.IntegerField()
+    ready = serializers.BooleanField(help_text="Campaigns can be sent now.")
+    problems = serializers.ListField(child=serializers.CharField())
+
+
+class CampaignSettingsWriteSerializer(serializers.Serializer):
+    hourly_limit = serializers.IntegerField(required=False)
+
+
+def _campaign(pk: Any) -> Campaign:
+    try:
+        return Campaign.objects.select_related("segment").get(pk=pk)
+    except (Campaign.DoesNotExist, ValueError, TypeError) as exc:
+        raise ApiError("Campaign not found.", "not_found", 404) from exc
+
+
+def _settings_data() -> dict[str, Any]:
+    return {"hourly_limit": sending.get_settings().hourly_limit, **sending.readiness()}
+
+
+class CampaignSettingsView(_Admin):
+    permissions_by_method: ClassVar[dict[str, str]] = {
+        "GET": "campaigns.campaign.view",
+        "PATCH": "campaigns.settings.manage_settings",
+    }
+    permission = "campaigns.campaign.view"
+
+    @extend_schema(responses={200: CampaignSettingsSerializer}, operation_id="campaign_settings")
+    def get(self, request: Request) -> Response:
+        return Response(CampaignSettingsSerializer(_settings_data()).data)
+
+    @extend_schema(
+        request=CampaignSettingsWriteSerializer,
+        responses={200: CampaignSettingsSerializer},
+        operation_id="campaign_settings_update",
+    )
+    def patch(self, request: Request) -> Response:
+        try:
+            sending.update_settings(request.user, dict(_body(request)))
+        except services.CampaignError as exc:
+            _raise(exc)
+        return Response(CampaignSettingsSerializer(_settings_data()).data)
+
+
+class CampaignsView(_Admin):
+    permissions_by_method: ClassVar[dict[str, str]] = {
+        "GET": "campaigns.campaign.view",
+        "POST": "campaigns.campaign.edit",
+    }
+    permission = "campaigns.campaign.view"
+
+    @extend_schema(responses={200: CampaignRowSerializer(many=True)}, operation_id="campaigns_list")
+    def get(self, request: Request) -> Response:
+        from django.db.models import Count, Q
+
+        rows = (
+            Campaign.objects.select_related("segment")
+            .annotate(sent=Count("recipients", filter=Q(recipients__status="sent")))
+            .order_by("-created_at")[:200]
+        )
+        return Response(CampaignRowSerializer(rows, many=True).data)
+
+    @extend_schema(request=CampaignWriteSerializer, responses={201: CampaignDetailSerializer})
+    def post(self, request: Request) -> Response:
+        try:
+            c = sending.save_draft(request.user, dict(_body(request)))
+        except services.CampaignError as exc:
+            _raise(exc)
+        return Response(CampaignDetailSerializer(_campaign(c.pk)).data, status=201)
+
+
+class CampaignDetailView(_Admin):
+    permissions_by_method: ClassVar[dict[str, str]] = {
+        "GET": "campaigns.campaign.view",
+        "PATCH": "campaigns.campaign.edit",
+        "DELETE": "campaigns.campaign.edit",
+    }
+    permission = "campaigns.campaign.view"
+
+    @extend_schema(responses={200: CampaignDetailSerializer})
+    def get(self, request: Request, campaign_id: str) -> Response:
+        return Response(CampaignDetailSerializer(_campaign(campaign_id)).data)
+
+    @extend_schema(request=CampaignWriteSerializer, responses={200: CampaignDetailSerializer})
+    def patch(self, request: Request, campaign_id: str) -> Response:
+        try:
+            c = sending.save_draft(request.user, dict(_body(request)), _campaign(campaign_id))
+        except services.CampaignError as exc:
+            _raise(exc)
+        return Response(CampaignDetailSerializer(_campaign(c.pk)).data)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request: Request, campaign_id: str) -> Response:
+        try:
+            sending.delete_draft(request.user, _campaign(campaign_id))
+        except services.CampaignError as exc:
+            _raise(exc)
+        return Response(status=204)
+
+
+class CampaignPreviewView(_Admin):
+    """Render the editor's content exactly as it will be sent (nothing is saved)."""
+
+    permission = "campaigns.campaign.view"
+
+    @extend_schema(
+        request=CampaignPreviewRequestSerializer, responses={200: CampaignPreviewSerializer}
+    )
+    def post(self, request: Request) -> Response:
+        try:
+            data = sending.preview(dict(_body(request)))
+        except services.CampaignError as exc:
+            _raise(exc)
+        return Response(CampaignPreviewSerializer(data).data)
+
+
+class CampaignTestView(_Admin):
+    """Send the saved campaign to the signed-in staff member (5 per 10 minutes)."""
+
+    permission = "campaigns.campaign.edit"
+
+    @extend_schema(request=None, responses={200: CampaignTestResultSerializer})
+    def post(self, request: Request, campaign_id: str) -> Response:
+        try:
+            data = sending.send_test(request.user, _campaign(campaign_id))
+        except services.CampaignError as exc:
+            _raise(exc)
+        return Response(CampaignTestResultSerializer(data).data)
+
+
+class CampaignScheduleView(_Admin):
+    permission = "campaigns.campaign.publish"
+
+    @extend_schema(request=CampaignScheduleSerializer, responses={200: CampaignDetailSerializer})
+    def post(self, request: Request, campaign_id: str) -> Response:
+        data = CampaignScheduleSerializer(data=_body(request))
+        data.is_valid(raise_exception=True)
+        try:
+            c = sending.schedule(
+                request.user, _campaign(campaign_id), data.validated_data.get("send_at")
+            )
+        except services.CampaignError as exc:
+            _raise(exc)
+        return Response(CampaignDetailSerializer(_campaign(c.pk)).data)
+
+
+class _CampaignAction(_Admin):
+    permission = "campaigns.campaign.publish"
+    action_name: ClassVar[str] = ""
+
+    def post(self, request: Request, campaign_id: str) -> Response:
+        try:
+            c = sending.change_status(request.user, _campaign(campaign_id), self.action_name)
+        except services.CampaignError as exc:
+            _raise(exc)
+        return Response(CampaignDetailSerializer(_campaign(c.pk)).data)
+
+
+def _action_view(name: str) -> type[_CampaignAction]:
+    # A new function per view: extend_schema stores its settings on the function itself.
+    def post(self: _CampaignAction, request: Request, campaign_id: str) -> Response:
+        return _CampaignAction.post(self, request, campaign_id)
+
+    post = extend_schema(
+        request=None, responses={200: CampaignDetailSerializer}, operation_id=f"campaigns_{name}"
+    )(post)
+    return type(
+        f"Campaign{name.title()}View", (_CampaignAction,), {"action_name": name, "post": post}
+    )
+
+
+CampaignUnscheduleView = _action_view("unschedule")
+CampaignPauseView = _action_view("pause")
+CampaignResumeView = _action_view("resume")
+CampaignCancelView = _action_view("cancel")
+
+
+# --- storefront: tracking and one-click unsubscribe ------------------------------------------
+
+
+class CampaignOpenView(StoreAPIView):
+    """The 1x1 open pixel. Always answers with the image (an invalid token records nothing)."""
+
+    authentication_classes: ClassVar[list] = []
+    permission_classes: ClassVar[list] = [drf_permissions.AllowAny]
+
+    @extend_schema(
+        parameters=[OpenApiParameter("t", str)], responses={(200, "image/gif"): OpenApiTypes.BINARY}
+    )
+    def get(self, request: Request) -> HttpResponse:
+        sending.record_open(request.query_params.get("t", "")[:2000])
+        resp = HttpResponse(sending.GIF, content_type="image/gif")
+        resp["Cache-Control"] = "no-store, private"
+        return resp
+
+
+class CampaignClickView(StoreAPIView):
+    """A tracked link: goes to the address fixed inside the signed token (never one taken from
+    the query string), or to the store's home page when the token is not valid."""
+
+    authentication_classes: ClassVar[list] = []
+    permission_classes: ClassVar[list] = [drf_permissions.AllowAny]
+
+    @extend_schema(parameters=[OpenApiParameter("t", str)], responses={302: None})
+    def get(self, request: Request) -> HttpResponse:
+        url = sending.record_click(request.query_params.get("t", "")[:4000])
+        resp = HttpResponseRedirect(url or "/")
+        resp["Cache-Control"] = "no-store, private"
+        resp["Referrer-Policy"] = "no-referrer"
+        return resp
+
+
+class OneClickUnsubscribeView(StoreAPIView):
+    """RFC 8058 one-click unsubscribe: mail apps POST ``List-Unsubscribe=One-Click`` here."""
+
+    authentication_classes: ClassVar[list] = []
+    permission_classes: ClassVar[list] = [drf_permissions.AllowAny]
+    parser_classes: ClassVar[list] = []  # the body is form-encoded and not needed
+
+    @extend_schema(parameters=[OpenApiParameter("token", str)], request=None, responses={200: None})
+    def post(self, request: Request) -> HttpResponse:
+        from apps.promotions.services import unsubscribe
+
+        if not unsubscribe(request.query_params.get("token", "")[:2000], request._request):
+            raise ApiError("This link is not valid.", "invalid_token", 400)
+        return HttpResponse(status=200)

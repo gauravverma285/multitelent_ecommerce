@@ -44,13 +44,16 @@ export function MarketingNav() {
     { href: "/marketing/gift-cards", label: "Gift cards", p: "gift_cards.card.view", exact: true, module: "gift_cards" },
     { href: "/marketing/referrals", label: "Referrals", p: "referrals.referral.view", exact: true, module: "referrals" },
     { href: "/marketing/audience", label: "Audience", p: "campaigns.audience.view", exact: true, module: "campaigns" },
+    { href: "/marketing/campaigns", label: "Email campaigns", p: "campaigns.campaign.view", exact: true, module: "campaigns" },
     { href: "/marketing/settings", label: "Cart reminders", p: "marketing.settings.manage_settings", exact: true, module: "" },
   ];
+  // Each exact tab owns its path and the pages under it; the coupons tab has the rest.
   const own = tabs.filter((t) => t.exact).map((t) => t.href);
+  const under = (href: string) => path === href || path.startsWith(`${href}/`);
   return (
     <nav aria-label="Marketing" className="flex flex-wrap gap-1 border-b border-border">
       {tabs.filter((t) => can(me.permissions, t.p) && (!t.module || me.modules.includes(t.module))).map((t) => {
-        const active = t.exact ? path === t.href : path.startsWith(t.href) && !own.some((h) => path.startsWith(h));
+        const active = t.exact ? under(t.href) : path.startsWith(t.href) && !own.some(under);
         return (
           <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined}
             className={cn("-mb-px border-b-2 px-3 py-2 text-sm", active ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground")}>

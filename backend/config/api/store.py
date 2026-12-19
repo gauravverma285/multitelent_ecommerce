@@ -171,6 +171,17 @@ urlpatterns = [
         loyalty.StoreLoyaltyView.as_view(),
         name="store-loyalty",
     ),
+    path("api/v1/store/campaigns/open", campaigns.CampaignOpenView.as_view(), name="campaign-open"),
+    path(
+        "api/v1/store/campaigns/click",
+        campaigns.CampaignClickView.as_view(),
+        name="campaign-click",
+    ),
+    path(
+        "api/v1/store/marketing/one-click",
+        campaigns.OneClickUnsubscribeView.as_view(),
+        name="marketing-one-click",
+    ),
     path(
         "api/v1/store/account/marketing",
         campaigns.CustomerMarketingView.as_view(),

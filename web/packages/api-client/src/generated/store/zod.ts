@@ -1616,6 +1616,27 @@ export const BootstrapRetrieveResponse = zod.object({
 
 
 /**
+ * A tracked link: goes to the address fixed inside the signed token (never one taken from
+ * the query string), or to the store's home page when the token is not valid.
+ */
+export const CampaignsClickRetrieveQueryParams = zod.object({
+  "t": zod.string().optional()
+})
+
+export const CampaignsClickRetrieveResponse = zod.void()
+
+
+/**
+ * The 1x1 open pixel. Always answers with the image (an invalid token records nothing).
+ */
+export const CampaignsOpenRetrieveQueryParams = zod.object({
+  "t": zod.string().optional()
+})
+
+export const CampaignsOpenRetrieveResponse = zod.unknown()
+
+
+/**
  * Open to guests; a signed-in customer is recognised when a session is present.
  */
 export const cartRetrieveResponseLinesItemUnitPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -3959,6 +3980,16 @@ export const LoyaltyRetrieveResponse = zod.object({
   "created_at": zod.iso.datetime({"offset":true})
 }))
 })
+
+
+/**
+ * RFC 8058 one-click unsubscribe: mail apps POST ``List-Unsubscribe=One-Click`` here.
+ */
+export const MarketingOneClickCreateQueryParams = zod.object({
+  "token": zod.string().optional()
+})
+
+export const MarketingOneClickCreateResponse = zod.unknown()
 
 
 /**

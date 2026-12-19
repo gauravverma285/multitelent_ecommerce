@@ -741,6 +741,234 @@ export interface BundleItemWriteRequest {
   quantity: number;
 }
 
+/**
+ * * `heading` - heading
+ * * `text` - text
+ * * `image` - image
+ * * `button` - button
+ * * `products` - products
+ * * `coupon` - coupon
+ */
+export type CampaignBlockTypeEnum = typeof CampaignBlockTypeEnum[keyof typeof CampaignBlockTypeEnum];
+
+
+export const CampaignBlockTypeEnum = {
+  heading: 'heading',
+  text: 'text',
+  image: 'image',
+  button: 'button',
+  products: 'products',
+  coupon: 'coupon',
+} as const;
+
+/**
+ * One block. Which other fields apply depends on ``type``.
+ */
+export interface CampaignBlock {
+  type: CampaignBlockTypeEnum;
+  /** heading, text, coupon */
+  text?: string;
+  /** image */
+  media_id?: string;
+  alt?: string;
+  /** image: optional link */
+  link?: string;
+  /** button */
+  label?: string;
+  /** button */
+  url?: string;
+  product_ids?: string[];
+  /** coupon */
+  code?: string;
+}
+
+/**
+ * One block. Which other fields apply depends on ``type``.
+ */
+export interface CampaignBlockRequest {
+  type: CampaignBlockTypeEnum;
+  /**
+     * heading, text, coupon
+     * @minLength 1
+     */
+  text?: string;
+  /** image */
+  media_id?: string;
+  /** @minLength 1 */
+  alt?: string;
+  /**
+     * image: optional link
+     * @minLength 1
+     */
+  link?: string;
+  /**
+     * button
+     * @minLength 1
+     */
+  label?: string;
+  /**
+     * button
+     * @minLength 1
+     */
+  url?: string;
+  product_ids?: string[];
+  /**
+     * coupon
+     * @minLength 1
+     */
+  code?: string;
+}
+
+/**
+ * * `draft` - Draft
+ * * `scheduled` - Scheduled
+ * * `sending` - Sending
+ * * `paused` - Paused
+ * * `sent` - Sent
+ * * `cancelled` - Cancelled
+ */
+export type CampaignStatusEnum = typeof CampaignStatusEnum[keyof typeof CampaignStatusEnum];
+
+
+export const CampaignStatusEnum = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  sending: 'sending',
+  paused: 'paused',
+  sent: 'sent',
+  cancelled: 'cancelled',
+} as const;
+
+export interface CampaignReport {
+  total: number;
+  queued: number;
+  sent: number;
+  failed: number;
+  skipped: number;
+  /** Approximate: some mail apps load images early. */
+  opened: number;
+  clicked: number;
+  unsubscribed: number;
+  /** Placed within 7 days of a click. */
+  orders: number;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  revenue: string;
+}
+
+export interface CampaignDetail {
+  readonly id: string;
+  /** @maxLength 120 */
+  name: string;
+  /** @maxLength 150 */
+  subject?: string;
+  status?: CampaignStatusEnum;
+  status_label: string;
+  /** @nullable */
+  segment?: string | null;
+  readonly segment_name: string;
+  /** @nullable */
+  send_at?: string | null;
+  /** @nullable */
+  started_at?: string | null;
+  /** @nullable */
+  finished_at?: string | null;
+  readonly sent: number;
+  readonly created_at: string;
+  /** @maxLength 150 */
+  preheader?: string;
+  blocks: CampaignBlock[];
+  /** @maxLength 255 */
+  last_error?: string;
+  readonly report: CampaignReport;
+  /** Customers who would get it if it were sent now. */
+  readonly reachable: number;
+}
+
+export interface CampaignPreview {
+  html: string;
+  text: string;
+}
+
+export interface CampaignPreviewRequestRequest {
+  subject?: string;
+  preheader?: string;
+  blocks: CampaignBlockRequest[];
+}
+
+export interface CampaignRow {
+  readonly id: string;
+  /** @maxLength 120 */
+  name: string;
+  /** @maxLength 150 */
+  subject?: string;
+  status?: CampaignStatusEnum;
+  status_label: string;
+  /** @nullable */
+  segment?: string | null;
+  readonly segment_name: string;
+  /** @nullable */
+  send_at?: string | null;
+  /** @nullable */
+  started_at?: string | null;
+  /** @nullable */
+  finished_at?: string | null;
+  readonly sent: number;
+  readonly created_at: string;
+}
+
+export interface CampaignScheduleRequest {
+  /**
+     * Empty = now.
+     * @nullable
+     */
+  send_at?: string | null;
+}
+
+export interface CampaignSettings {
+  hourly_limit: number;
+  /** Campaigns can be sent now. */
+  ready: boolean;
+  problems: string[];
+}
+
+/**
+ * * `store` - store
+ * * `platform` - platform
+ */
+export type ViaEnum = typeof ViaEnum[keyof typeof ViaEnum];
+
+
+export const ViaEnum = {
+  store: 'store',
+  platform: 'platform',
+} as const;
+
+export interface CampaignTestResult {
+  sent_to: string;
+  /**
+     * platform = the store has no email server yet (test sends only).
+     *
+     * * `store` - store
+     * * `platform` - platform
+     */
+  via: ViaEnum;
+}
+
+export interface CampaignWriteRequest {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name?: string;
+  /** @maxLength 150 */
+  subject?: string;
+  /** @maxLength 150 */
+  preheader?: string;
+  /** @nullable */
+  segment?: string | null;
+  blocks?: CampaignBlockRequest[];
+}
+
 export interface CancelExchangeRequest {
   reason?: string;
 }
@@ -3611,6 +3839,25 @@ export interface PatchedAttributeWriteRequest {
   units?: string[];
   help_text?: string;
   options?: OptionWriteRequest[];
+}
+
+export interface PatchedCampaignSettingsWriteRequest {
+  hourly_limit?: number;
+}
+
+export interface PatchedCampaignWriteRequest {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name?: string;
+  /** @maxLength 150 */
+  subject?: string;
+  /** @maxLength 150 */
+  preheader?: string;
+  /** @nullable */
+  segment?: string | null;
+  blocks?: CampaignBlockRequest[];
 }
 
 export interface PatchedCategoryWriteRequest {
@@ -11051,6 +11298,1214 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getBuilderThemePublishCreateMutationOptions(options), queryClient);
+    }
+
+export type campaignsListResponse200 = {
+  data: CampaignRow[]
+  status: 200
+}
+
+export type campaignsListResponseSuccess = (campaignsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignsListResponse = (campaignsListResponseSuccess)
+
+export const getCampaignsListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/campaigns`
+}
+
+export const campaignsList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<campaignsListResponse> => {
+
+  return apiFetch<campaignsListResponse>(getCampaignsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignsListQueryKey = () => {
+    return [
+    `/api/v1/admin/campaigns`
+    ] as const;
+    }
+
+
+export const getCampaignsListQueryOptions = <TData = Awaited<ReturnType<typeof campaignsList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCampaignsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof campaignsList>>> = ({ signal }) => campaignsList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof campaignsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CampaignsListQueryResult = NonNullable<Awaited<ReturnType<typeof campaignsList>>>
+export type CampaignsListQueryError = ErrorType<unknown>
+
+
+export function useCampaignsList<TData = Awaited<ReturnType<typeof campaignsList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignsList>>,
+          TError,
+          Awaited<ReturnType<typeof campaignsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCampaignsList<TData = Awaited<ReturnType<typeof campaignsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignsList>>,
+          TError,
+          Awaited<ReturnType<typeof campaignsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCampaignsList<TData = Awaited<ReturnType<typeof campaignsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCampaignsList<TData = Awaited<ReturnType<typeof campaignsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCampaignsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type campaignsCreateResponse201 = {
+  data: CampaignDetail
+  status: 201
+}
+
+export type campaignsCreateResponseSuccess = (campaignsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type campaignsCreateResponse = (campaignsCreateResponseSuccess)
+
+export const getCampaignsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/campaigns`
+}
+
+export const campaignsCreate = async (campaignWriteRequest?: CampaignWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsCreateResponse> => {
+
+  return apiFetch<campaignsCreateResponse>(getCampaignsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(campaignWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCampaignsCreateMutationKey = () => ['campaignsCreate'] as const;
+
+export const getCampaignsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsCreate>>, TError,CampaignsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof campaignsCreate>>, TError,CampaignsCreateMutationVariables, TContext> => {
+
+const mutationKey = getCampaignsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof campaignsCreate>>, CampaignsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  campaignsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CampaignsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof campaignsCreate>>>
+    export type CampaignsCreateMutationBody = CampaignWriteRequest | undefined
+    export type CampaignsCreateMutationError = ErrorType<unknown>
+    export type CampaignsCreateMutationVariables = {data?: CampaignWriteRequest}
+
+    export const useCampaignsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsCreate>>, TError,CampaignsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof campaignsCreate>>,
+        TError,
+        CampaignsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCampaignsCreateMutationOptions(options), queryClient);
+    }
+
+export type campaignsRetrieveResponse200 = {
+  data: CampaignDetail
+  status: 200
+}
+
+export type campaignsRetrieveResponseSuccess = (campaignsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignsRetrieveResponse = (campaignsRetrieveResponseSuccess)
+
+export const getCampaignsRetrieveUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/v1/admin/campaigns/${campaignId}`
+}
+
+export const campaignsRetrieve = async (campaignId: string, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsRetrieveResponse> => {
+
+  return apiFetch<campaignsRetrieveResponse>(getCampaignsRetrieveUrl(campaignId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignsRetrieveQueryKey = (campaignId: string,) => {
+    return [
+    `/api/v1/admin/campaigns/${campaignId}`
+    ] as const;
+    }
+
+
+export const getCampaignsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof campaignsRetrieve>>, TError = ErrorType<unknown>>(campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCampaignsRetrieveQueryKey(campaignId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof campaignsRetrieve>>> = ({ signal }) => campaignsRetrieve(campaignId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: campaignId !== null && campaignId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof campaignsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CampaignsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof campaignsRetrieve>>>
+export type CampaignsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useCampaignsRetrieve<TData = Awaited<ReturnType<typeof campaignsRetrieve>>, TError = ErrorType<unknown>>(
+ campaignId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof campaignsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCampaignsRetrieve<TData = Awaited<ReturnType<typeof campaignsRetrieve>>, TError = ErrorType<unknown>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof campaignsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCampaignsRetrieve<TData = Awaited<ReturnType<typeof campaignsRetrieve>>, TError = ErrorType<unknown>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCampaignsRetrieve<TData = Awaited<ReturnType<typeof campaignsRetrieve>>, TError = ErrorType<unknown>>(
+ campaignId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCampaignsRetrieveQueryOptions(campaignId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type campaignsPartialUpdateResponse200 = {
+  data: CampaignDetail
+  status: 200
+}
+
+export type campaignsPartialUpdateResponseSuccess = (campaignsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignsPartialUpdateResponse = (campaignsPartialUpdateResponseSuccess)
+
+export const getCampaignsPartialUpdateUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/v1/admin/campaigns/${campaignId}`
+}
+
+export const campaignsPartialUpdate = async (campaignId: string,
+    patchedCampaignWriteRequest?: PatchedCampaignWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsPartialUpdateResponse> => {
+
+  return apiFetch<campaignsPartialUpdateResponse>(getCampaignsPartialUpdateUrl(campaignId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedCampaignWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCampaignsPartialUpdateMutationKey = () => ['campaignsPartialUpdate'] as const;
+
+export const getCampaignsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsPartialUpdate>>, TError,CampaignsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof campaignsPartialUpdate>>, TError,CampaignsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getCampaignsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof campaignsPartialUpdate>>, CampaignsPartialUpdateMutationVariables> = (props) => {
+          const {campaignId,data} = props ?? {};
+
+          return  campaignsPartialUpdate(campaignId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CampaignsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof campaignsPartialUpdate>>>
+    export type CampaignsPartialUpdateMutationBody = PatchedCampaignWriteRequest | undefined
+    export type CampaignsPartialUpdateMutationError = ErrorType<unknown>
+    export type CampaignsPartialUpdateMutationVariables = {campaignId: string;data?: PatchedCampaignWriteRequest}
+
+    export const useCampaignsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsPartialUpdate>>, TError,CampaignsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof campaignsPartialUpdate>>,
+        TError,
+        CampaignsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCampaignsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type campaignsDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type campaignsDestroyResponseSuccess = (campaignsDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type campaignsDestroyResponse = (campaignsDestroyResponseSuccess)
+
+export const getCampaignsDestroyUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/v1/admin/campaigns/${campaignId}`
+}
+
+export const campaignsDestroy = async (campaignId: string, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsDestroyResponse> => {
+
+  return apiFetch<campaignsDestroyResponse>(getCampaignsDestroyUrl(campaignId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignsDestroyMutationKey = () => ['campaignsDestroy'] as const;
+
+export const getCampaignsDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsDestroy>>, TError,CampaignsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof campaignsDestroy>>, TError,CampaignsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getCampaignsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof campaignsDestroy>>, CampaignsDestroyMutationVariables> = (props) => {
+          const {campaignId} = props ?? {};
+
+          return  campaignsDestroy(campaignId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CampaignsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof campaignsDestroy>>>
+
+    export type CampaignsDestroyMutationError = ErrorType<unknown>
+    export type CampaignsDestroyMutationVariables = {campaignId: string}
+
+    export const useCampaignsDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsDestroy>>, TError,CampaignsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof campaignsDestroy>>,
+        TError,
+        CampaignsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCampaignsDestroyMutationOptions(options), queryClient);
+    }
+
+export type campaignsCancelResponse200 = {
+  data: CampaignDetail
+  status: 200
+}
+
+export type campaignsCancelResponseSuccess = (campaignsCancelResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignsCancelResponse = (campaignsCancelResponseSuccess)
+
+export const getCampaignsCancelUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/v1/admin/campaigns/${campaignId}/cancel`
+}
+
+export const campaignsCancel = async (campaignId: string, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsCancelResponse> => {
+
+  return apiFetch<campaignsCancelResponse>(getCampaignsCancelUrl(campaignId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignsCancelMutationKey = () => ['campaignsCancel'] as const;
+
+export const getCampaignsCancelMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsCancel>>, TError,CampaignsCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof campaignsCancel>>, TError,CampaignsCancelMutationVariables, TContext> => {
+
+const mutationKey = getCampaignsCancelMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof campaignsCancel>>, CampaignsCancelMutationVariables> = (props) => {
+          const {campaignId} = props ?? {};
+
+          return  campaignsCancel(campaignId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CampaignsCancelMutationResult = NonNullable<Awaited<ReturnType<typeof campaignsCancel>>>
+
+    export type CampaignsCancelMutationError = ErrorType<unknown>
+    export type CampaignsCancelMutationVariables = {campaignId: string}
+
+    export const useCampaignsCancel = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsCancel>>, TError,CampaignsCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof campaignsCancel>>,
+        TError,
+        CampaignsCancelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCampaignsCancelMutationOptions(options), queryClient);
+    }
+
+export type campaignsPauseResponse200 = {
+  data: CampaignDetail
+  status: 200
+}
+
+export type campaignsPauseResponseSuccess = (campaignsPauseResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignsPauseResponse = (campaignsPauseResponseSuccess)
+
+export const getCampaignsPauseUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/v1/admin/campaigns/${campaignId}/pause`
+}
+
+export const campaignsPause = async (campaignId: string, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsPauseResponse> => {
+
+  return apiFetch<campaignsPauseResponse>(getCampaignsPauseUrl(campaignId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignsPauseMutationKey = () => ['campaignsPause'] as const;
+
+export const getCampaignsPauseMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsPause>>, TError,CampaignsPauseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof campaignsPause>>, TError,CampaignsPauseMutationVariables, TContext> => {
+
+const mutationKey = getCampaignsPauseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof campaignsPause>>, CampaignsPauseMutationVariables> = (props) => {
+          const {campaignId} = props ?? {};
+
+          return  campaignsPause(campaignId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CampaignsPauseMutationResult = NonNullable<Awaited<ReturnType<typeof campaignsPause>>>
+
+    export type CampaignsPauseMutationError = ErrorType<unknown>
+    export type CampaignsPauseMutationVariables = {campaignId: string}
+
+    export const useCampaignsPause = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsPause>>, TError,CampaignsPauseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof campaignsPause>>,
+        TError,
+        CampaignsPauseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCampaignsPauseMutationOptions(options), queryClient);
+    }
+
+export type campaignsResumeResponse200 = {
+  data: CampaignDetail
+  status: 200
+}
+
+export type campaignsResumeResponseSuccess = (campaignsResumeResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignsResumeResponse = (campaignsResumeResponseSuccess)
+
+export const getCampaignsResumeUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/v1/admin/campaigns/${campaignId}/resume`
+}
+
+export const campaignsResume = async (campaignId: string, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsResumeResponse> => {
+
+  return apiFetch<campaignsResumeResponse>(getCampaignsResumeUrl(campaignId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignsResumeMutationKey = () => ['campaignsResume'] as const;
+
+export const getCampaignsResumeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsResume>>, TError,CampaignsResumeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof campaignsResume>>, TError,CampaignsResumeMutationVariables, TContext> => {
+
+const mutationKey = getCampaignsResumeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof campaignsResume>>, CampaignsResumeMutationVariables> = (props) => {
+          const {campaignId} = props ?? {};
+
+          return  campaignsResume(campaignId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CampaignsResumeMutationResult = NonNullable<Awaited<ReturnType<typeof campaignsResume>>>
+
+    export type CampaignsResumeMutationError = ErrorType<unknown>
+    export type CampaignsResumeMutationVariables = {campaignId: string}
+
+    export const useCampaignsResume = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsResume>>, TError,CampaignsResumeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof campaignsResume>>,
+        TError,
+        CampaignsResumeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCampaignsResumeMutationOptions(options), queryClient);
+    }
+
+export type campaignsScheduleCreateResponse200 = {
+  data: CampaignDetail
+  status: 200
+}
+
+export type campaignsScheduleCreateResponseSuccess = (campaignsScheduleCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignsScheduleCreateResponse = (campaignsScheduleCreateResponseSuccess)
+
+export const getCampaignsScheduleCreateUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/v1/admin/campaigns/${campaignId}/schedule`
+}
+
+export const campaignsScheduleCreate = async (campaignId: string,
+    campaignScheduleRequest?: CampaignScheduleRequest, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsScheduleCreateResponse> => {
+
+  return apiFetch<campaignsScheduleCreateResponse>(getCampaignsScheduleCreateUrl(campaignId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(campaignScheduleRequest)
+  }
+);}
+
+
+
+
+
+export const getCampaignsScheduleCreateMutationKey = () => ['campaignsScheduleCreate'] as const;
+
+export const getCampaignsScheduleCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsScheduleCreate>>, TError,CampaignsScheduleCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof campaignsScheduleCreate>>, TError,CampaignsScheduleCreateMutationVariables, TContext> => {
+
+const mutationKey = getCampaignsScheduleCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof campaignsScheduleCreate>>, CampaignsScheduleCreateMutationVariables> = (props) => {
+          const {campaignId,data} = props ?? {};
+
+          return  campaignsScheduleCreate(campaignId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CampaignsScheduleCreateMutationResult = NonNullable<Awaited<ReturnType<typeof campaignsScheduleCreate>>>
+    export type CampaignsScheduleCreateMutationBody = CampaignScheduleRequest | undefined
+    export type CampaignsScheduleCreateMutationError = ErrorType<unknown>
+    export type CampaignsScheduleCreateMutationVariables = {campaignId: string;data?: CampaignScheduleRequest}
+
+    export const useCampaignsScheduleCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsScheduleCreate>>, TError,CampaignsScheduleCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof campaignsScheduleCreate>>,
+        TError,
+        CampaignsScheduleCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCampaignsScheduleCreateMutationOptions(options), queryClient);
+    }
+
+export type campaignsTestCreateResponse200 = {
+  data: CampaignTestResult
+  status: 200
+}
+
+export type campaignsTestCreateResponseSuccess = (campaignsTestCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignsTestCreateResponse = (campaignsTestCreateResponseSuccess)
+
+export const getCampaignsTestCreateUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/v1/admin/campaigns/${campaignId}/test`
+}
+
+/**
+ * Send the saved campaign to the signed-in staff member (5 per 10 minutes).
+ */
+export const campaignsTestCreate = async (campaignId: string, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsTestCreateResponse> => {
+
+  return apiFetch<campaignsTestCreateResponse>(getCampaignsTestCreateUrl(campaignId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignsTestCreateMutationKey = () => ['campaignsTestCreate'] as const;
+
+export const getCampaignsTestCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsTestCreate>>, TError,CampaignsTestCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof campaignsTestCreate>>, TError,CampaignsTestCreateMutationVariables, TContext> => {
+
+const mutationKey = getCampaignsTestCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof campaignsTestCreate>>, CampaignsTestCreateMutationVariables> = (props) => {
+          const {campaignId} = props ?? {};
+
+          return  campaignsTestCreate(campaignId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CampaignsTestCreateMutationResult = NonNullable<Awaited<ReturnType<typeof campaignsTestCreate>>>
+
+    export type CampaignsTestCreateMutationError = ErrorType<unknown>
+    export type CampaignsTestCreateMutationVariables = {campaignId: string}
+
+    /** Send the saved campaign to the signed-in staff member (5 per 10 minutes). */
+export const useCampaignsTestCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsTestCreate>>, TError,CampaignsTestCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof campaignsTestCreate>>,
+        TError,
+        CampaignsTestCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCampaignsTestCreateMutationOptions(options), queryClient);
+    }
+
+export type campaignsUnscheduleResponse200 = {
+  data: CampaignDetail
+  status: 200
+}
+
+export type campaignsUnscheduleResponseSuccess = (campaignsUnscheduleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignsUnscheduleResponse = (campaignsUnscheduleResponseSuccess)
+
+export const getCampaignsUnscheduleUrl = (campaignId: string,) => {
+
+
+
+
+  return `/api/v1/admin/campaigns/${campaignId}/unschedule`
+}
+
+export const campaignsUnschedule = async (campaignId: string, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsUnscheduleResponse> => {
+
+  return apiFetch<campaignsUnscheduleResponse>(getCampaignsUnscheduleUrl(campaignId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignsUnscheduleMutationKey = () => ['campaignsUnschedule'] as const;
+
+export const getCampaignsUnscheduleMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsUnschedule>>, TError,CampaignsUnscheduleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof campaignsUnschedule>>, TError,CampaignsUnscheduleMutationVariables, TContext> => {
+
+const mutationKey = getCampaignsUnscheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof campaignsUnschedule>>, CampaignsUnscheduleMutationVariables> = (props) => {
+          const {campaignId} = props ?? {};
+
+          return  campaignsUnschedule(campaignId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CampaignsUnscheduleMutationResult = NonNullable<Awaited<ReturnType<typeof campaignsUnschedule>>>
+
+    export type CampaignsUnscheduleMutationError = ErrorType<unknown>
+    export type CampaignsUnscheduleMutationVariables = {campaignId: string}
+
+    export const useCampaignsUnschedule = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsUnschedule>>, TError,CampaignsUnscheduleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof campaignsUnschedule>>,
+        TError,
+        CampaignsUnscheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCampaignsUnscheduleMutationOptions(options), queryClient);
+    }
+
+export type campaignsPreviewCreateResponse200 = {
+  data: CampaignPreview
+  status: 200
+}
+
+export type campaignsPreviewCreateResponseSuccess = (campaignsPreviewCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignsPreviewCreateResponse = (campaignsPreviewCreateResponseSuccess)
+
+export const getCampaignsPreviewCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/campaigns/preview`
+}
+
+/**
+ * Render the editor's content exactly as it will be sent (nothing is saved).
+ */
+export const campaignsPreviewCreate = async (campaignPreviewRequestRequest: CampaignPreviewRequestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsPreviewCreateResponse> => {
+
+  return apiFetch<campaignsPreviewCreateResponse>(getCampaignsPreviewCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(campaignPreviewRequestRequest)
+  }
+);}
+
+
+
+
+
+export const getCampaignsPreviewCreateMutationKey = () => ['campaignsPreviewCreate'] as const;
+
+export const getCampaignsPreviewCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsPreviewCreate>>, TError,CampaignsPreviewCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof campaignsPreviewCreate>>, TError,CampaignsPreviewCreateMutationVariables, TContext> => {
+
+const mutationKey = getCampaignsPreviewCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof campaignsPreviewCreate>>, CampaignsPreviewCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  campaignsPreviewCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CampaignsPreviewCreateMutationResult = NonNullable<Awaited<ReturnType<typeof campaignsPreviewCreate>>>
+    export type CampaignsPreviewCreateMutationBody = CampaignPreviewRequestRequest
+    export type CampaignsPreviewCreateMutationError = ErrorType<unknown>
+    export type CampaignsPreviewCreateMutationVariables = {data: CampaignPreviewRequestRequest}
+
+    /** Render the editor's content exactly as it will be sent (nothing is saved). */
+export const useCampaignsPreviewCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignsPreviewCreate>>, TError,CampaignsPreviewCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof campaignsPreviewCreate>>,
+        TError,
+        CampaignsPreviewCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCampaignsPreviewCreateMutationOptions(options), queryClient);
+    }
+
+export type campaignSettingsResponse200 = {
+  data: CampaignSettings
+  status: 200
+}
+
+export type campaignSettingsResponseSuccess = (campaignSettingsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignSettingsResponse = (campaignSettingsResponseSuccess)
+
+export const getCampaignSettingsUrl = () => {
+
+
+
+
+  return `/api/v1/admin/campaigns/settings`
+}
+
+export const campaignSettings = async ( options?: Parameters<typeof apiFetch>[1]): Promise<campaignSettingsResponse> => {
+
+  return apiFetch<campaignSettingsResponse>(getCampaignSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignSettingsQueryKey = () => {
+    return [
+    `/api/v1/admin/campaigns/settings`
+    ] as const;
+    }
+
+
+export const getCampaignSettingsQueryOptions = <TData = Awaited<ReturnType<typeof campaignSettings>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCampaignSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof campaignSettings>>> = ({ signal }) => campaignSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof campaignSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CampaignSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof campaignSettings>>>
+export type CampaignSettingsQueryError = ErrorType<unknown>
+
+
+export function useCampaignSettings<TData = Awaited<ReturnType<typeof campaignSettings>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignSettings>>,
+          TError,
+          Awaited<ReturnType<typeof campaignSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCampaignSettings<TData = Awaited<ReturnType<typeof campaignSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignSettings>>,
+          TError,
+          Awaited<ReturnType<typeof campaignSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCampaignSettings<TData = Awaited<ReturnType<typeof campaignSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCampaignSettings<TData = Awaited<ReturnType<typeof campaignSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignSettings>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCampaignSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type campaignSettingsUpdateResponse200 = {
+  data: CampaignSettings
+  status: 200
+}
+
+export type campaignSettingsUpdateResponseSuccess = (campaignSettingsUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignSettingsUpdateResponse = (campaignSettingsUpdateResponseSuccess)
+
+export const getCampaignSettingsUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/campaigns/settings`
+}
+
+export const campaignSettingsUpdate = async (patchedCampaignSettingsWriteRequest?: PatchedCampaignSettingsWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<campaignSettingsUpdateResponse> => {
+
+  return apiFetch<campaignSettingsUpdateResponse>(getCampaignSettingsUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedCampaignSettingsWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getCampaignSettingsUpdateMutationKey = () => ['campaignSettingsUpdate'] as const;
+
+export const getCampaignSettingsUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignSettingsUpdate>>, TError,CampaignSettingsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof campaignSettingsUpdate>>, TError,CampaignSettingsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getCampaignSettingsUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof campaignSettingsUpdate>>, CampaignSettingsUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  campaignSettingsUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CampaignSettingsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof campaignSettingsUpdate>>>
+    export type CampaignSettingsUpdateMutationBody = PatchedCampaignSettingsWriteRequest | undefined
+    export type CampaignSettingsUpdateMutationError = ErrorType<unknown>
+    export type CampaignSettingsUpdateMutationVariables = {data?: PatchedCampaignSettingsWriteRequest}
+
+    export const useCampaignSettingsUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof campaignSettingsUpdate>>, TError,CampaignSettingsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof campaignSettingsUpdate>>,
+        TError,
+        CampaignSettingsUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCampaignSettingsUpdateMutationOptions(options), queryClient);
     }
 
 export type catalogAttributesListResponse200 = {

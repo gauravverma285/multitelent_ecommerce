@@ -1135,6 +1135,648 @@ export const BuilderThemePublishCreateResponse = zod.object({
 })
 
 
+export const campaignsListResponseNameMax = 120;
+
+export const campaignsListResponseSubjectMax = 150;
+
+export const campaignsListResponseSentDefault = 0;
+
+export const CampaignsListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(campaignsListResponseNameMax),
+  "subject": zod.string().max(campaignsListResponseSubjectMax).optional(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "segment": zod.uuid().nullish(),
+  "segment_name": zod.string(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "started_at": zod.iso.datetime({"offset":true}).nullish(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent": zod.int().default(campaignsListResponseSentDefault),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+export const CampaignsListResponse = zod.array(CampaignsListResponseItem)
+
+
+export const campaignsCreateBodyNameMin = 1;
+export const campaignsCreateBodyNameMax = 120;
+
+export const campaignsCreateBodySubjectMax = 150;
+
+export const campaignsCreateBodyPreheaderMax = 150;
+
+export const campaignsCreateBodyBlocksItemTextMin = 1;
+
+export const campaignsCreateBodyBlocksItemAltMin = 1;
+
+export const campaignsCreateBodyBlocksItemLinkMin = 1;
+
+export const campaignsCreateBodyBlocksItemLabelMin = 1;
+
+export const campaignsCreateBodyBlocksItemUrlMin = 1;
+
+export const campaignsCreateBodyBlocksItemCodeMin = 1;
+
+
+
+export const CampaignsCreateBody = zod.object({
+  "name": zod.string().min(campaignsCreateBodyNameMin).max(campaignsCreateBodyNameMax).optional(),
+  "subject": zod.string().max(campaignsCreateBodySubjectMax).optional(),
+  "preheader": zod.string().max(campaignsCreateBodyPreheaderMax).optional(),
+  "segment": zod.uuid().nullish(),
+  "blocks": zod.array(zod.object({
+  "type": zod.enum(['heading', 'text', 'image', 'button', 'products', 'coupon']).describe('* `heading` - heading\n* `text` - text\n* `image` - image\n* `button` - button\n* `products` - products\n* `coupon` - coupon'),
+  "text": zod.string().min(campaignsCreateBodyBlocksItemTextMin).optional().describe('heading, text, coupon'),
+  "media_id": zod.uuid().optional().describe('image'),
+  "alt": zod.string().min(campaignsCreateBodyBlocksItemAltMin).optional(),
+  "link": zod.string().min(campaignsCreateBodyBlocksItemLinkMin).optional().describe('image: optional link'),
+  "label": zod.string().min(campaignsCreateBodyBlocksItemLabelMin).optional().describe('button'),
+  "url": zod.string().min(campaignsCreateBodyBlocksItemUrlMin).optional().describe('button'),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "code": zod.string().min(campaignsCreateBodyBlocksItemCodeMin).optional().describe('coupon')
+}).describe('One block. Which other fields apply depends on ``type``.')).optional()
+})
+
+export const campaignsCreateResponseNameMax = 120;
+
+export const campaignsCreateResponseSubjectMax = 150;
+
+export const campaignsCreateResponseSentDefault = 0;
+export const campaignsCreateResponsePreheaderMax = 150;
+
+export const campaignsCreateResponseLastErrorMax = 255;
+
+export const campaignsCreateResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const CampaignsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(campaignsCreateResponseNameMax),
+  "subject": zod.string().max(campaignsCreateResponseSubjectMax).optional(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "segment": zod.uuid().nullish(),
+  "segment_name": zod.string(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "started_at": zod.iso.datetime({"offset":true}).nullish(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent": zod.int().default(campaignsCreateResponseSentDefault),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "preheader": zod.string().max(campaignsCreateResponsePreheaderMax).optional(),
+  "blocks": zod.array(zod.object({
+  "type": zod.enum(['heading', 'text', 'image', 'button', 'products', 'coupon']).describe('* `heading` - heading\n* `text` - text\n* `image` - image\n* `button` - button\n* `products` - products\n* `coupon` - coupon'),
+  "text": zod.string().optional().describe('heading, text, coupon'),
+  "media_id": zod.uuid().optional().describe('image'),
+  "alt": zod.string().optional(),
+  "link": zod.string().optional().describe('image: optional link'),
+  "label": zod.string().optional().describe('button'),
+  "url": zod.string().optional().describe('button'),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "code": zod.string().optional().describe('coupon')
+}).describe('One block. Which other fields apply depends on ``type``.')),
+  "last_error": zod.string().max(campaignsCreateResponseLastErrorMax).optional(),
+  "report": zod.object({
+  "total": zod.int(),
+  "queued": zod.int(),
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "skipped": zod.int(),
+  "opened": zod.int().describe('Approximate: some mail apps load images early.'),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "orders": zod.int().describe('Placed within 7 days of a click.'),
+  "revenue": zod.stringFormat('decimal', campaignsCreateResponseReportOneRevenueRegExp)
+}),
+  "reachable": zod.int().describe('Customers who would get it if it were sent now.')
+})
+
+
+export const CampaignsRetrieveParams = zod.object({
+  "campaign_id": zod.uuid()
+})
+
+export const campaignsRetrieveResponseNameMax = 120;
+
+export const campaignsRetrieveResponseSubjectMax = 150;
+
+export const campaignsRetrieveResponseSentDefault = 0;
+export const campaignsRetrieveResponsePreheaderMax = 150;
+
+export const campaignsRetrieveResponseLastErrorMax = 255;
+
+export const campaignsRetrieveResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const CampaignsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(campaignsRetrieveResponseNameMax),
+  "subject": zod.string().max(campaignsRetrieveResponseSubjectMax).optional(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "segment": zod.uuid().nullish(),
+  "segment_name": zod.string(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "started_at": zod.iso.datetime({"offset":true}).nullish(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent": zod.int().default(campaignsRetrieveResponseSentDefault),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "preheader": zod.string().max(campaignsRetrieveResponsePreheaderMax).optional(),
+  "blocks": zod.array(zod.object({
+  "type": zod.enum(['heading', 'text', 'image', 'button', 'products', 'coupon']).describe('* `heading` - heading\n* `text` - text\n* `image` - image\n* `button` - button\n* `products` - products\n* `coupon` - coupon'),
+  "text": zod.string().optional().describe('heading, text, coupon'),
+  "media_id": zod.uuid().optional().describe('image'),
+  "alt": zod.string().optional(),
+  "link": zod.string().optional().describe('image: optional link'),
+  "label": zod.string().optional().describe('button'),
+  "url": zod.string().optional().describe('button'),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "code": zod.string().optional().describe('coupon')
+}).describe('One block. Which other fields apply depends on ``type``.')),
+  "last_error": zod.string().max(campaignsRetrieveResponseLastErrorMax).optional(),
+  "report": zod.object({
+  "total": zod.int(),
+  "queued": zod.int(),
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "skipped": zod.int(),
+  "opened": zod.int().describe('Approximate: some mail apps load images early.'),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "orders": zod.int().describe('Placed within 7 days of a click.'),
+  "revenue": zod.stringFormat('decimal', campaignsRetrieveResponseReportOneRevenueRegExp)
+}),
+  "reachable": zod.int().describe('Customers who would get it if it were sent now.')
+})
+
+
+export const CampaignsPartialUpdateParams = zod.object({
+  "campaign_id": zod.uuid()
+})
+
+export const campaignsPartialUpdateBodyNameMin = 1;
+export const campaignsPartialUpdateBodyNameMax = 120;
+
+export const campaignsPartialUpdateBodySubjectMax = 150;
+
+export const campaignsPartialUpdateBodyPreheaderMax = 150;
+
+export const campaignsPartialUpdateBodyBlocksItemTextMin = 1;
+
+export const campaignsPartialUpdateBodyBlocksItemAltMin = 1;
+
+export const campaignsPartialUpdateBodyBlocksItemLinkMin = 1;
+
+export const campaignsPartialUpdateBodyBlocksItemLabelMin = 1;
+
+export const campaignsPartialUpdateBodyBlocksItemUrlMin = 1;
+
+export const campaignsPartialUpdateBodyBlocksItemCodeMin = 1;
+
+
+
+export const CampaignsPartialUpdateBody = zod.object({
+  "name": zod.string().min(campaignsPartialUpdateBodyNameMin).max(campaignsPartialUpdateBodyNameMax).optional(),
+  "subject": zod.string().max(campaignsPartialUpdateBodySubjectMax).optional(),
+  "preheader": zod.string().max(campaignsPartialUpdateBodyPreheaderMax).optional(),
+  "segment": zod.uuid().nullish(),
+  "blocks": zod.array(zod.object({
+  "type": zod.enum(['heading', 'text', 'image', 'button', 'products', 'coupon']).describe('* `heading` - heading\n* `text` - text\n* `image` - image\n* `button` - button\n* `products` - products\n* `coupon` - coupon'),
+  "text": zod.string().min(campaignsPartialUpdateBodyBlocksItemTextMin).optional().describe('heading, text, coupon'),
+  "media_id": zod.uuid().optional().describe('image'),
+  "alt": zod.string().min(campaignsPartialUpdateBodyBlocksItemAltMin).optional(),
+  "link": zod.string().min(campaignsPartialUpdateBodyBlocksItemLinkMin).optional().describe('image: optional link'),
+  "label": zod.string().min(campaignsPartialUpdateBodyBlocksItemLabelMin).optional().describe('button'),
+  "url": zod.string().min(campaignsPartialUpdateBodyBlocksItemUrlMin).optional().describe('button'),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "code": zod.string().min(campaignsPartialUpdateBodyBlocksItemCodeMin).optional().describe('coupon')
+}).describe('One block. Which other fields apply depends on ``type``.')).optional()
+})
+
+export const campaignsPartialUpdateResponseNameMax = 120;
+
+export const campaignsPartialUpdateResponseSubjectMax = 150;
+
+export const campaignsPartialUpdateResponseSentDefault = 0;
+export const campaignsPartialUpdateResponsePreheaderMax = 150;
+
+export const campaignsPartialUpdateResponseLastErrorMax = 255;
+
+export const campaignsPartialUpdateResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const CampaignsPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(campaignsPartialUpdateResponseNameMax),
+  "subject": zod.string().max(campaignsPartialUpdateResponseSubjectMax).optional(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "segment": zod.uuid().nullish(),
+  "segment_name": zod.string(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "started_at": zod.iso.datetime({"offset":true}).nullish(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent": zod.int().default(campaignsPartialUpdateResponseSentDefault),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "preheader": zod.string().max(campaignsPartialUpdateResponsePreheaderMax).optional(),
+  "blocks": zod.array(zod.object({
+  "type": zod.enum(['heading', 'text', 'image', 'button', 'products', 'coupon']).describe('* `heading` - heading\n* `text` - text\n* `image` - image\n* `button` - button\n* `products` - products\n* `coupon` - coupon'),
+  "text": zod.string().optional().describe('heading, text, coupon'),
+  "media_id": zod.uuid().optional().describe('image'),
+  "alt": zod.string().optional(),
+  "link": zod.string().optional().describe('image: optional link'),
+  "label": zod.string().optional().describe('button'),
+  "url": zod.string().optional().describe('button'),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "code": zod.string().optional().describe('coupon')
+}).describe('One block. Which other fields apply depends on ``type``.')),
+  "last_error": zod.string().max(campaignsPartialUpdateResponseLastErrorMax).optional(),
+  "report": zod.object({
+  "total": zod.int(),
+  "queued": zod.int(),
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "skipped": zod.int(),
+  "opened": zod.int().describe('Approximate: some mail apps load images early.'),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "orders": zod.int().describe('Placed within 7 days of a click.'),
+  "revenue": zod.stringFormat('decimal', campaignsPartialUpdateResponseReportOneRevenueRegExp)
+}),
+  "reachable": zod.int().describe('Customers who would get it if it were sent now.')
+})
+
+
+export const CampaignsDestroyParams = zod.object({
+  "campaign_id": zod.uuid()
+})
+
+export const CampaignsDestroyResponse = zod.void()
+
+
+export const CampaignsCancelParams = zod.object({
+  "campaign_id": zod.uuid()
+})
+
+export const campaignsCancelResponseNameMax = 120;
+
+export const campaignsCancelResponseSubjectMax = 150;
+
+export const campaignsCancelResponseSentDefault = 0;
+export const campaignsCancelResponsePreheaderMax = 150;
+
+export const campaignsCancelResponseLastErrorMax = 255;
+
+export const campaignsCancelResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const CampaignsCancelResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(campaignsCancelResponseNameMax),
+  "subject": zod.string().max(campaignsCancelResponseSubjectMax).optional(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "segment": zod.uuid().nullish(),
+  "segment_name": zod.string(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "started_at": zod.iso.datetime({"offset":true}).nullish(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent": zod.int().default(campaignsCancelResponseSentDefault),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "preheader": zod.string().max(campaignsCancelResponsePreheaderMax).optional(),
+  "blocks": zod.array(zod.object({
+  "type": zod.enum(['heading', 'text', 'image', 'button', 'products', 'coupon']).describe('* `heading` - heading\n* `text` - text\n* `image` - image\n* `button` - button\n* `products` - products\n* `coupon` - coupon'),
+  "text": zod.string().optional().describe('heading, text, coupon'),
+  "media_id": zod.uuid().optional().describe('image'),
+  "alt": zod.string().optional(),
+  "link": zod.string().optional().describe('image: optional link'),
+  "label": zod.string().optional().describe('button'),
+  "url": zod.string().optional().describe('button'),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "code": zod.string().optional().describe('coupon')
+}).describe('One block. Which other fields apply depends on ``type``.')),
+  "last_error": zod.string().max(campaignsCancelResponseLastErrorMax).optional(),
+  "report": zod.object({
+  "total": zod.int(),
+  "queued": zod.int(),
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "skipped": zod.int(),
+  "opened": zod.int().describe('Approximate: some mail apps load images early.'),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "orders": zod.int().describe('Placed within 7 days of a click.'),
+  "revenue": zod.stringFormat('decimal', campaignsCancelResponseReportOneRevenueRegExp)
+}),
+  "reachable": zod.int().describe('Customers who would get it if it were sent now.')
+})
+
+
+export const CampaignsPauseParams = zod.object({
+  "campaign_id": zod.uuid()
+})
+
+export const campaignsPauseResponseNameMax = 120;
+
+export const campaignsPauseResponseSubjectMax = 150;
+
+export const campaignsPauseResponseSentDefault = 0;
+export const campaignsPauseResponsePreheaderMax = 150;
+
+export const campaignsPauseResponseLastErrorMax = 255;
+
+export const campaignsPauseResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const CampaignsPauseResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(campaignsPauseResponseNameMax),
+  "subject": zod.string().max(campaignsPauseResponseSubjectMax).optional(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "segment": zod.uuid().nullish(),
+  "segment_name": zod.string(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "started_at": zod.iso.datetime({"offset":true}).nullish(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent": zod.int().default(campaignsPauseResponseSentDefault),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "preheader": zod.string().max(campaignsPauseResponsePreheaderMax).optional(),
+  "blocks": zod.array(zod.object({
+  "type": zod.enum(['heading', 'text', 'image', 'button', 'products', 'coupon']).describe('* `heading` - heading\n* `text` - text\n* `image` - image\n* `button` - button\n* `products` - products\n* `coupon` - coupon'),
+  "text": zod.string().optional().describe('heading, text, coupon'),
+  "media_id": zod.uuid().optional().describe('image'),
+  "alt": zod.string().optional(),
+  "link": zod.string().optional().describe('image: optional link'),
+  "label": zod.string().optional().describe('button'),
+  "url": zod.string().optional().describe('button'),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "code": zod.string().optional().describe('coupon')
+}).describe('One block. Which other fields apply depends on ``type``.')),
+  "last_error": zod.string().max(campaignsPauseResponseLastErrorMax).optional(),
+  "report": zod.object({
+  "total": zod.int(),
+  "queued": zod.int(),
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "skipped": zod.int(),
+  "opened": zod.int().describe('Approximate: some mail apps load images early.'),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "orders": zod.int().describe('Placed within 7 days of a click.'),
+  "revenue": zod.stringFormat('decimal', campaignsPauseResponseReportOneRevenueRegExp)
+}),
+  "reachable": zod.int().describe('Customers who would get it if it were sent now.')
+})
+
+
+export const CampaignsResumeParams = zod.object({
+  "campaign_id": zod.uuid()
+})
+
+export const campaignsResumeResponseNameMax = 120;
+
+export const campaignsResumeResponseSubjectMax = 150;
+
+export const campaignsResumeResponseSentDefault = 0;
+export const campaignsResumeResponsePreheaderMax = 150;
+
+export const campaignsResumeResponseLastErrorMax = 255;
+
+export const campaignsResumeResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const CampaignsResumeResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(campaignsResumeResponseNameMax),
+  "subject": zod.string().max(campaignsResumeResponseSubjectMax).optional(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "segment": zod.uuid().nullish(),
+  "segment_name": zod.string(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "started_at": zod.iso.datetime({"offset":true}).nullish(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent": zod.int().default(campaignsResumeResponseSentDefault),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "preheader": zod.string().max(campaignsResumeResponsePreheaderMax).optional(),
+  "blocks": zod.array(zod.object({
+  "type": zod.enum(['heading', 'text', 'image', 'button', 'products', 'coupon']).describe('* `heading` - heading\n* `text` - text\n* `image` - image\n* `button` - button\n* `products` - products\n* `coupon` - coupon'),
+  "text": zod.string().optional().describe('heading, text, coupon'),
+  "media_id": zod.uuid().optional().describe('image'),
+  "alt": zod.string().optional(),
+  "link": zod.string().optional().describe('image: optional link'),
+  "label": zod.string().optional().describe('button'),
+  "url": zod.string().optional().describe('button'),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "code": zod.string().optional().describe('coupon')
+}).describe('One block. Which other fields apply depends on ``type``.')),
+  "last_error": zod.string().max(campaignsResumeResponseLastErrorMax).optional(),
+  "report": zod.object({
+  "total": zod.int(),
+  "queued": zod.int(),
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "skipped": zod.int(),
+  "opened": zod.int().describe('Approximate: some mail apps load images early.'),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "orders": zod.int().describe('Placed within 7 days of a click.'),
+  "revenue": zod.stringFormat('decimal', campaignsResumeResponseReportOneRevenueRegExp)
+}),
+  "reachable": zod.int().describe('Customers who would get it if it were sent now.')
+})
+
+
+export const CampaignsScheduleCreateParams = zod.object({
+  "campaign_id": zod.uuid()
+})
+
+export const CampaignsScheduleCreateBody = zod.object({
+  "send_at": zod.iso.datetime({"offset":true}).nullish().describe('Empty = now.')
+})
+
+export const campaignsScheduleCreateResponseNameMax = 120;
+
+export const campaignsScheduleCreateResponseSubjectMax = 150;
+
+export const campaignsScheduleCreateResponseSentDefault = 0;
+export const campaignsScheduleCreateResponsePreheaderMax = 150;
+
+export const campaignsScheduleCreateResponseLastErrorMax = 255;
+
+export const campaignsScheduleCreateResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const CampaignsScheduleCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(campaignsScheduleCreateResponseNameMax),
+  "subject": zod.string().max(campaignsScheduleCreateResponseSubjectMax).optional(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "segment": zod.uuid().nullish(),
+  "segment_name": zod.string(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "started_at": zod.iso.datetime({"offset":true}).nullish(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent": zod.int().default(campaignsScheduleCreateResponseSentDefault),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "preheader": zod.string().max(campaignsScheduleCreateResponsePreheaderMax).optional(),
+  "blocks": zod.array(zod.object({
+  "type": zod.enum(['heading', 'text', 'image', 'button', 'products', 'coupon']).describe('* `heading` - heading\n* `text` - text\n* `image` - image\n* `button` - button\n* `products` - products\n* `coupon` - coupon'),
+  "text": zod.string().optional().describe('heading, text, coupon'),
+  "media_id": zod.uuid().optional().describe('image'),
+  "alt": zod.string().optional(),
+  "link": zod.string().optional().describe('image: optional link'),
+  "label": zod.string().optional().describe('button'),
+  "url": zod.string().optional().describe('button'),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "code": zod.string().optional().describe('coupon')
+}).describe('One block. Which other fields apply depends on ``type``.')),
+  "last_error": zod.string().max(campaignsScheduleCreateResponseLastErrorMax).optional(),
+  "report": zod.object({
+  "total": zod.int(),
+  "queued": zod.int(),
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "skipped": zod.int(),
+  "opened": zod.int().describe('Approximate: some mail apps load images early.'),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "orders": zod.int().describe('Placed within 7 days of a click.'),
+  "revenue": zod.stringFormat('decimal', campaignsScheduleCreateResponseReportOneRevenueRegExp)
+}),
+  "reachable": zod.int().describe('Customers who would get it if it were sent now.')
+})
+
+
+/**
+ * Send the saved campaign to the signed-in staff member (5 per 10 minutes).
+ */
+export const CampaignsTestCreateParams = zod.object({
+  "campaign_id": zod.uuid()
+})
+
+export const CampaignsTestCreateResponse = zod.object({
+  "sent_to": zod.email(),
+  "via": zod.enum(['store', 'platform']).describe('* `store` - store\n* `platform` - platform').describe('platform = the store has no email server yet (test sends only).\n\n* `store` - store\n* `platform` - platform')
+})
+
+
+export const CampaignsUnscheduleParams = zod.object({
+  "campaign_id": zod.uuid()
+})
+
+export const campaignsUnscheduleResponseNameMax = 120;
+
+export const campaignsUnscheduleResponseSubjectMax = 150;
+
+export const campaignsUnscheduleResponseSentDefault = 0;
+export const campaignsUnscheduleResponsePreheaderMax = 150;
+
+export const campaignsUnscheduleResponseLastErrorMax = 255;
+
+export const campaignsUnscheduleResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
+
+
+export const CampaignsUnscheduleResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(campaignsUnscheduleResponseNameMax),
+  "subject": zod.string().max(campaignsUnscheduleResponseSubjectMax).optional(),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
+  "status_label": zod.string(),
+  "segment": zod.uuid().nullish(),
+  "segment_name": zod.string(),
+  "send_at": zod.iso.datetime({"offset":true}).nullish(),
+  "started_at": zod.iso.datetime({"offset":true}).nullish(),
+  "finished_at": zod.iso.datetime({"offset":true}).nullish(),
+  "sent": zod.int().default(campaignsUnscheduleResponseSentDefault),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "preheader": zod.string().max(campaignsUnscheduleResponsePreheaderMax).optional(),
+  "blocks": zod.array(zod.object({
+  "type": zod.enum(['heading', 'text', 'image', 'button', 'products', 'coupon']).describe('* `heading` - heading\n* `text` - text\n* `image` - image\n* `button` - button\n* `products` - products\n* `coupon` - coupon'),
+  "text": zod.string().optional().describe('heading, text, coupon'),
+  "media_id": zod.uuid().optional().describe('image'),
+  "alt": zod.string().optional(),
+  "link": zod.string().optional().describe('image: optional link'),
+  "label": zod.string().optional().describe('button'),
+  "url": zod.string().optional().describe('button'),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "code": zod.string().optional().describe('coupon')
+}).describe('One block. Which other fields apply depends on ``type``.')),
+  "last_error": zod.string().max(campaignsUnscheduleResponseLastErrorMax).optional(),
+  "report": zod.object({
+  "total": zod.int(),
+  "queued": zod.int(),
+  "sent": zod.int(),
+  "failed": zod.int(),
+  "skipped": zod.int(),
+  "opened": zod.int().describe('Approximate: some mail apps load images early.'),
+  "clicked": zod.int(),
+  "unsubscribed": zod.int(),
+  "orders": zod.int().describe('Placed within 7 days of a click.'),
+  "revenue": zod.stringFormat('decimal', campaignsUnscheduleResponseReportOneRevenueRegExp)
+}),
+  "reachable": zod.int().describe('Customers who would get it if it were sent now.')
+})
+
+
+/**
+ * Render the editor's content exactly as it will be sent (nothing is saved).
+ */
+export const campaignsPreviewCreateBodyBlocksItemTextMin = 1;
+
+export const campaignsPreviewCreateBodyBlocksItemAltMin = 1;
+
+export const campaignsPreviewCreateBodyBlocksItemLinkMin = 1;
+
+export const campaignsPreviewCreateBodyBlocksItemLabelMin = 1;
+
+export const campaignsPreviewCreateBodyBlocksItemUrlMin = 1;
+
+export const campaignsPreviewCreateBodyBlocksItemCodeMin = 1;
+
+
+
+export const CampaignsPreviewCreateBody = zod.object({
+  "subject": zod.string().optional(),
+  "preheader": zod.string().optional(),
+  "blocks": zod.array(zod.object({
+  "type": zod.enum(['heading', 'text', 'image', 'button', 'products', 'coupon']).describe('* `heading` - heading\n* `text` - text\n* `image` - image\n* `button` - button\n* `products` - products\n* `coupon` - coupon'),
+  "text": zod.string().min(campaignsPreviewCreateBodyBlocksItemTextMin).optional().describe('heading, text, coupon'),
+  "media_id": zod.uuid().optional().describe('image'),
+  "alt": zod.string().min(campaignsPreviewCreateBodyBlocksItemAltMin).optional(),
+  "link": zod.string().min(campaignsPreviewCreateBodyBlocksItemLinkMin).optional().describe('image: optional link'),
+  "label": zod.string().min(campaignsPreviewCreateBodyBlocksItemLabelMin).optional().describe('button'),
+  "url": zod.string().min(campaignsPreviewCreateBodyBlocksItemUrlMin).optional().describe('button'),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "code": zod.string().min(campaignsPreviewCreateBodyBlocksItemCodeMin).optional().describe('coupon')
+}).describe('One block. Which other fields apply depends on ``type``.'))
+})
+
+export const CampaignsPreviewCreateResponse = zod.object({
+  "html": zod.string(),
+  "text": zod.string()
+})
+
+
+export const CampaignSettingsResponse = zod.object({
+  "hourly_limit": zod.int(),
+  "ready": zod.boolean().describe('Campaigns can be sent now.'),
+  "problems": zod.array(zod.string())
+})
+
+
+export const CampaignSettingsUpdateBody = zod.object({
+  "hourly_limit": zod.int().optional()
+})
+
+export const CampaignSettingsUpdateResponse = zod.object({
+  "hourly_limit": zod.int(),
+  "ready": zod.boolean().describe('Campaigns can be sent now.'),
+  "problems": zod.array(zod.string())
+})
+
+
 export const catalogAttributesListResponseCodeMax = 60;
 
 

@@ -37,6 +37,14 @@
  * Audience page counts one "no", and the consent history shows both choices with where they
  * were made. The owner builds a segment "Buyers" (at least 1 order) and sees the live count
  * (Ishaan, not the friend who has not ordered) before saving it.
+ *
+ * Step 7: email campaigns. The store has no email server of its own yet, so Marketing → Email
+ * campaigns lists what is missing. The owner creates a campaign, writes a subject and adds a
+ * heading, a product and a button; the preview (rendered by the server) shows them, and a
+ * "javascript:" link is refused on its field. A test send works through the platform sender
+ * (said on the page) and arrives as "[Test] …"; "Send now" is refused until the store sends
+ * from its own server. (Real sending, unsubscribe, tracking and attribution need an SMTP
+ * server: covered by the backend tests.)
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -483,4 +491,53 @@ test("consent to offers is recorded and segments count customers", async ({ page
   const segments = page.getByRole("list", { name: "Segments" });
   await expect(segments).toContainText("Buyers");
   await expect(segments).toContainText("At least 1 order");
+});
+
+test("an email campaign is written, previewed and tested, but not sent without the store's server", async ({ page }) => {
+  await ownerSignIn(page);
+  await page.goto(adminUrl(slug, "/marketing/campaigns"));
+  await expect(page.getByRole("link", { name: "Email campaigns" })).toHaveAttribute("aria-current", "page");
+  const gate = page.getByTestId("campaigns-not-ready");
+  await expect(gate).toContainText("Set up the store's own email server");
+  await expect(gate).toContainText("postal address");
+
+  await page.getByLabel("New campaign").fill(`Spring ${run}`);
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { name: `Spring ${run}` })).toBeVisible();
+  await expect(page.getByTestId("campaign-status")).toHaveText("Draft");
+  await page.getByLabel("Subject").fill(`New pots ${run}`);
+  await page.getByLabel("Preview text").fill("Fresh from the kiln");
+  await page.getByLabel("Add a block").selectOption("heading");
+  await page.getByLabel("Heading", { exact: true }).fill("Spring is here");
+  await page.getByLabel("Add a block").selectOption("products");
+  await page.getByLabel("Find a product").fill(productName);
+  await page.getByRole("button", { name: `+ ${productName}` }).click();
+  await page.getByLabel("Add a block").selectOption("button");
+  await page.getByLabel("Link", { exact: true }).fill("javascript:alert(1)");
+  await expect(page.getByText("Use an address starting with https:// or /.")).toBeVisible();
+  await page.getByLabel("Link", { exact: true }).fill("/c/pots");
+
+  const preview = page.frameLocator('iframe[title="Email preview"]');
+  await expect(preview.getByRole("heading", { name: "Spring is here" })).toBeVisible();
+  await expect(preview.getByText(productName)).toBeVisible();
+  await expect(preview.getByRole("link", { name: "Shop now" })).toBeVisible();
+  await expect(preview.getByText("You are getting this email because you agreed to receive offers")).toBeVisible();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Send me a test" }).click();
+  await expect(page.getByTestId("test-sent")).toContainText(`Test sent to ${ownerEmail}`);
+  await expect(page.getByTestId("test-sent")).toContainText("through the platform");
+  const subject = await latestLinkFor(ownerEmail, 15_000, new RegExp(`Subject: \\[Test\\] New pots ${run}`));
+  expect(subject).toContain("[Test]");
+
+  await page.getByRole("button", { name: "Send now" }).click();
+  await page.getByRole("button", { name: "Yes, send" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "own email server" })).toBeVisible();
+  await expect(page.getByTestId("campaign-status")).toHaveText("Draft");
+
+  await page.getByRole("link", { name: "All campaigns" }).click();
+  const row = page.getByRole("table", { name: "Campaigns" }).getByRole("row", { name: new RegExp(`Spring ${run}`) });
+  await expect(row).toContainText("Draft");
+  await expect(row).toContainText(`New pots ${run}`);
 });

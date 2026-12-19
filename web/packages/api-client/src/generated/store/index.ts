@@ -1633,6 +1633,14 @@ export type AccountOrdersListParams = {
   page_size?: number;
 };
 
+export type CampaignsClickRetrieveParams = {
+  t?: string;
+};
+
+export type CampaignsOpenRetrieveParams = {
+  t?: string;
+};
+
 export type CatalogProductsListParams = {
   /** Category slug (includes sub-categories) */
   category?: string;
@@ -1687,6 +1695,10 @@ export type GuestOrdersSimulatePaymentCreateParams = {
 
 export type GuestOrdersVerifyPaymentCreateParams = {
   key: string;
+};
+
+export type MarketingOneClickCreateParams = {
+  token?: string;
 };
 
 export type WhatsappWebhookRetrieveParams = {
@@ -5499,6 +5511,259 @@ export function useBootstrapRetrieve<TData = Awaited<ReturnType<typeof bootstrap
 
 
 
+export type campaignsClickRetrieveResponse302 = {
+  data: void
+  status: 302
+}
+
+;
+export type campaignsClickRetrieveResponseError = (campaignsClickRetrieveResponse302) & {
+  headers: Headers;
+};
+
+export type campaignsClickRetrieveResponse = (campaignsClickRetrieveResponseError)
+
+export const getCampaignsClickRetrieveUrl = (params?: CampaignsClickRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/campaigns/click?${stringifiedParams}` : `/api/v1/store/campaigns/click`
+}
+
+/**
+ * A tracked link: goes to the address fixed inside the signed token (never one taken from
+ * the query string), or to the store's home page when the token is not valid.
+ */
+export const campaignsClickRetrieve = async (params?: CampaignsClickRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsClickRetrieveResponse> => {
+
+  return apiFetch<campaignsClickRetrieveResponse>(getCampaignsClickRetrieveUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignsClickRetrieveQueryKey = (params?: CampaignsClickRetrieveParams,) => {
+    return [
+    `/api/v1/store/campaigns/click`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCampaignsClickRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof campaignsClickRetrieve>>, TError = ErrorType<void>>(params?: CampaignsClickRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsClickRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCampaignsClickRetrieveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof campaignsClickRetrieve>>> = ({ signal }) => campaignsClickRetrieve(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof campaignsClickRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CampaignsClickRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof campaignsClickRetrieve>>>
+export type CampaignsClickRetrieveQueryError = ErrorType<void>
+
+
+/**
+ * A tracked link: goes to the address fixed inside the signed token (never one taken from
+ * the query string), or to the store's home page when the token is not valid.
+ */
+export function useCampaignsClickRetrieve<TData = Awaited<ReturnType<typeof campaignsClickRetrieve>>, TError = ErrorType<void>>(
+ params: undefined |  CampaignsClickRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsClickRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignsClickRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof campaignsClickRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A tracked link: goes to the address fixed inside the signed token (never one taken from
+ * the query string), or to the store's home page when the token is not valid.
+ */
+export function useCampaignsClickRetrieve<TData = Awaited<ReturnType<typeof campaignsClickRetrieve>>, TError = ErrorType<void>>(
+ params?: CampaignsClickRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsClickRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignsClickRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof campaignsClickRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A tracked link: goes to the address fixed inside the signed token (never one taken from
+ * the query string), or to the store's home page when the token is not valid.
+ */
+export function useCampaignsClickRetrieve<TData = Awaited<ReturnType<typeof campaignsClickRetrieve>>, TError = ErrorType<void>>(
+ params?: CampaignsClickRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsClickRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A tracked link: goes to the address fixed inside the signed token (never one taken from
+ * the query string), or to the store's home page when the token is not valid.
+ */
+export function useCampaignsClickRetrieve<TData = Awaited<ReturnType<typeof campaignsClickRetrieve>>, TError = ErrorType<void>>(
+ params?: CampaignsClickRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsClickRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCampaignsClickRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type campaignsOpenRetrieveResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type campaignsOpenRetrieveResponseSuccess = (campaignsOpenRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignsOpenRetrieveResponse = (campaignsOpenRetrieveResponseSuccess)
+
+export const getCampaignsOpenRetrieveUrl = (params?: CampaignsOpenRetrieveParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/campaigns/open?${stringifiedParams}` : `/api/v1/store/campaigns/open`
+}
+
+/**
+ * The 1x1 open pixel. Always answers with the image (an invalid token records nothing).
+ */
+export const campaignsOpenRetrieve = async (params?: CampaignsOpenRetrieveParams, options?: Parameters<typeof apiFetch>[1]): Promise<campaignsOpenRetrieveResponse> => {
+
+  return apiFetch<campaignsOpenRetrieveResponse>(getCampaignsOpenRetrieveUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignsOpenRetrieveQueryKey = (params?: CampaignsOpenRetrieveParams,) => {
+    return [
+    `/api/v1/store/campaigns/open`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCampaignsOpenRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof campaignsOpenRetrieve>>, TError = ErrorType<unknown>>(params?: CampaignsOpenRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsOpenRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCampaignsOpenRetrieveQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof campaignsOpenRetrieve>>> = ({ signal }) => campaignsOpenRetrieve(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof campaignsOpenRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CampaignsOpenRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof campaignsOpenRetrieve>>>
+export type CampaignsOpenRetrieveQueryError = ErrorType<unknown>
+
+
+/** The 1x1 open pixel. Always answers with the image (an invalid token records nothing). */
+export function useCampaignsOpenRetrieve<TData = Awaited<ReturnType<typeof campaignsOpenRetrieve>>, TError = ErrorType<unknown>>(
+ params: undefined |  CampaignsOpenRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsOpenRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignsOpenRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof campaignsOpenRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The 1x1 open pixel. Always answers with the image (an invalid token records nothing). */
+export function useCampaignsOpenRetrieve<TData = Awaited<ReturnType<typeof campaignsOpenRetrieve>>, TError = ErrorType<unknown>>(
+ params?: CampaignsOpenRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsOpenRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignsOpenRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof campaignsOpenRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The 1x1 open pixel. Always answers with the image (an invalid token records nothing). */
+export function useCampaignsOpenRetrieve<TData = Awaited<ReturnType<typeof campaignsOpenRetrieve>>, TError = ErrorType<unknown>>(
+ params?: CampaignsOpenRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsOpenRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The 1x1 open pixel. Always answers with the image (an invalid token records nothing). */
+export function useCampaignsOpenRetrieve<TData = Awaited<ReturnType<typeof campaignsOpenRetrieve>>, TError = ErrorType<unknown>>(
+ params?: CampaignsOpenRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignsOpenRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCampaignsOpenRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type cartRetrieveResponse200 = {
   data: Cart
   status: 200
@@ -8571,6 +8836,97 @@ export function useLoyaltyRetrieve<TData = Awaited<ReturnType<typeof loyaltyRetr
 
 
 
+
+export type marketingOneClickCreateResponse200 = {
+  data: void
+  status: 200
+}
+
+export type marketingOneClickCreateResponseSuccess = (marketingOneClickCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type marketingOneClickCreateResponse = (marketingOneClickCreateResponseSuccess)
+
+export const getMarketingOneClickCreateUrl = (params?: MarketingOneClickCreateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/marketing/one-click?${stringifiedParams}` : `/api/v1/store/marketing/one-click`
+}
+
+/**
+ * RFC 8058 one-click unsubscribe: mail apps POST ``List-Unsubscribe=One-Click`` here.
+ */
+export const marketingOneClickCreate = async (params?: MarketingOneClickCreateParams, options?: Parameters<typeof apiFetch>[1]): Promise<marketingOneClickCreateResponse> => {
+
+  return apiFetch<marketingOneClickCreateResponse>(getMarketingOneClickCreateUrl(params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarketingOneClickCreateMutationKey = () => ['marketingOneClickCreate'] as const;
+
+export const getMarketingOneClickCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingOneClickCreate>>, TError,MarketingOneClickCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof marketingOneClickCreate>>, TError,MarketingOneClickCreateMutationVariables, TContext> => {
+
+const mutationKey = getMarketingOneClickCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof marketingOneClickCreate>>, MarketingOneClickCreateMutationVariables> = (props) => {
+          const {params} = props ?? {};
+
+          return  marketingOneClickCreate(params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarketingOneClickCreateMutationResult = NonNullable<Awaited<ReturnType<typeof marketingOneClickCreate>>>
+
+    export type MarketingOneClickCreateMutationError = ErrorType<unknown>
+    export type MarketingOneClickCreateMutationVariables = {params?: MarketingOneClickCreateParams}
+
+    /** RFC 8058 one-click unsubscribe: mail apps POST ``List-Unsubscribe=One-Click`` here. */
+export const useMarketingOneClickCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof marketingOneClickCreate>>, TError,MarketingOneClickCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof marketingOneClickCreate>>,
+        TError,
+        MarketingOneClickCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarketingOneClickCreateMutationOptions(options), queryClient);
+    }
 
 export type marketingUnsubscribeCreateResponse204 = {
   data: void
