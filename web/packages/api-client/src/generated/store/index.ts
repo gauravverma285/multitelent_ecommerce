@@ -1347,6 +1347,24 @@ export interface RecentlyViewedItem {
   product: PublicProductCard;
 }
 
+/**
+ * * `pending` - Waiting for the first order
+ * * `qualifying` - Waiting for the return window
+ * * `review` - Waiting for review
+ * * `rewarded` - Rewarded
+ * * `refused` - Refused
+ */
+export type ReferralStatusEnum = typeof ReferralStatusEnum[keyof typeof ReferralStatusEnum];
+
+
+export const ReferralStatusEnum = {
+  pending: 'pending',
+  qualifying: 'qualifying',
+  review: 'review',
+  rewarded: 'rewarded',
+  refused: 'refused',
+} as const;
+
 export interface RefreshRequest {
   /**
      * Mobile clients send the refresh token here; browsers rely on the cookie.
@@ -1378,6 +1396,8 @@ export interface RegisterRequest {
   /** @maxLength 100 */
   last_name?: string;
   phone?: string;
+  /** @maxLength 20 */
+  referral_code?: string;
 }
 
 /**
@@ -1480,6 +1500,43 @@ export interface StoreLoyalty {
   program: LoyaltySettings | null;
   account: PointsSummary | null;
   entries: PointsEntry[];
+}
+
+export interface StoreReferralRow {
+  /** The friend's first name, or 'A friend'. */
+  friend: string;
+  status: ReferralStatusEnum;
+  status_label: string;
+  /** What you got, once rewarded. */
+  reward: string;
+  created_at: string;
+}
+
+export interface StoreReferralAccount {
+  code: string;
+  /** Add the store's address in front: /r/<code>. */
+  link_path: string;
+  rewarded: number;
+  referrals: StoreReferralRow[];
+}
+
+export interface StoreReferralCode {
+  valid: boolean;
+  code: string;
+  /** The referrer's first name, if known. */
+  referrer_name: string;
+  friend_offer: string;
+}
+
+export interface StoreReferrals {
+  enabled: boolean;
+  /** What an invited friend gets. */
+  friend_offer: string;
+  /** What the customer gets per friend. */
+  referrer_offer: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  min_order_value: string;
+  account: StoreReferralAccount | null;
 }
 
 export interface TokenRequest {
@@ -8958,6 +9015,232 @@ export const useRazorpayxWebhookCreate = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getRazorpayxWebhookCreateMutationOptions(options), queryClient);
     }
+
+export type referralsRetrieveResponse200 = {
+  data: StoreReferrals
+  status: 200
+}
+
+export type referralsRetrieveResponseSuccess = (referralsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type referralsRetrieveResponse = (referralsRetrieveResponseSuccess)
+
+export const getReferralsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/store/referrals`
+}
+
+/**
+ * The store's referral offer and, when signed in, the customer's code and referrals.
+ */
+export const referralsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<referralsRetrieveResponse> => {
+
+  return apiFetch<referralsRetrieveResponse>(getReferralsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReferralsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/store/referrals`
+    ] as const;
+    }
+
+
+export const getReferralsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof referralsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReferralsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof referralsRetrieve>>> = ({ signal }) => referralsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof referralsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReferralsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof referralsRetrieve>>>
+export type ReferralsRetrieveQueryError = ErrorType<unknown>
+
+
+/** The store's referral offer and, when signed in, the customer's code and referrals. */
+export function useReferralsRetrieve<TData = Awaited<ReturnType<typeof referralsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referralsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof referralsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The store's referral offer and, when signed in, the customer's code and referrals. */
+export function useReferralsRetrieve<TData = Awaited<ReturnType<typeof referralsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referralsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof referralsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The store's referral offer and, when signed in, the customer's code and referrals. */
+export function useReferralsRetrieve<TData = Awaited<ReturnType<typeof referralsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The store's referral offer and, when signed in, the customer's code and referrals. */
+export function useReferralsRetrieve<TData = Awaited<ReturnType<typeof referralsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReferralsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type referralsCodesRetrieveResponse200 = {
+  data: StoreReferralCode
+  status: 200
+}
+
+export type referralsCodesRetrieveResponseSuccess = (referralsCodesRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type referralsCodesRetrieveResponse = (referralsCodesRetrieveResponseSuccess)
+
+export const getReferralsCodesRetrieveUrl = (code: string,) => {
+
+
+
+
+  return `/api/v1/store/referrals/codes/${code}`
+}
+
+/**
+ * Check a referral code (for the /r/<code> landing and the sign-up form).
+ */
+export const referralsCodesRetrieve = async (code: string, options?: Parameters<typeof apiFetch>[1]): Promise<referralsCodesRetrieveResponse> => {
+
+  return apiFetch<referralsCodesRetrieveResponse>(getReferralsCodesRetrieveUrl(code),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReferralsCodesRetrieveQueryKey = (code: string,) => {
+    return [
+    `/api/v1/store/referrals/codes/${code}`
+    ] as const;
+    }
+
+
+export const getReferralsCodesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof referralsCodesRetrieve>>, TError = ErrorType<unknown>>(code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsCodesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReferralsCodesRetrieveQueryKey(code);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof referralsCodesRetrieve>>> = ({ signal }) => referralsCodesRetrieve(code, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof referralsCodesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReferralsCodesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof referralsCodesRetrieve>>>
+export type ReferralsCodesRetrieveQueryError = ErrorType<unknown>
+
+
+/** Check a referral code (for the /r/<code> landing and the sign-up form). */
+export function useReferralsCodesRetrieve<TData = Awaited<ReturnType<typeof referralsCodesRetrieve>>, TError = ErrorType<unknown>>(
+ code: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsCodesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referralsCodesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof referralsCodesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Check a referral code (for the /r/<code> landing and the sign-up form). */
+export function useReferralsCodesRetrieve<TData = Awaited<ReturnType<typeof referralsCodesRetrieve>>, TError = ErrorType<unknown>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsCodesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referralsCodesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof referralsCodesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Check a referral code (for the /r/<code> landing and the sign-up form). */
+export function useReferralsCodesRetrieve<TData = Awaited<ReturnType<typeof referralsCodesRetrieve>>, TError = ErrorType<unknown>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsCodesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Check a referral code (for the /r/<code> landing and the sign-up form). */
+export function useReferralsCodesRetrieve<TData = Awaited<ReturnType<typeof referralsCodesRetrieve>>, TError = ErrorType<unknown>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsCodesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReferralsCodesRetrieveQueryOptions(code,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type sellersRetrieveResponse200 = {
   data: PublicSeller

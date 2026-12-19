@@ -28,6 +28,7 @@ from apps.rbac.api import (
     TenantStaffViewSet,
     TenantTeamViewSet,
 )
+from apps.referrals import api as referrals
 from apps.support.api.views import TenantTicketViewSet
 from apps.tax import api as tax
 from apps.tenancy.api import admin as store_admin
@@ -255,6 +256,22 @@ urlpatterns = [
         "api/v1/admin/loyalty/customers/<uuid:customer_id>/adjust",
         loyalty.LoyaltyAdjustView.as_view(),
         name="loyalty-adjust",
+    ),
+    path(
+        "api/v1/admin/referrals/settings",
+        referrals.ReferralSettingsView.as_view(),
+        name="referral-settings",
+    ),
+    path("api/v1/admin/referrals", referrals.ReferralsView.as_view(), name="referrals"),
+    path(
+        "api/v1/admin/referrals/<uuid:referral_id>/approve",
+        referrals.ReferralApproveView.as_view(),
+        name="referral-approve",
+    ),
+    path(
+        "api/v1/admin/referrals/<uuid:referral_id>/refuse",
+        referrals.ReferralRefuseView.as_view(),
+        name="referral-refuse",
     ),
     path(
         "api/v1/admin/gift-cards/settings",

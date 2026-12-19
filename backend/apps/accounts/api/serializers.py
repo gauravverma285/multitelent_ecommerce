@@ -27,6 +27,8 @@ class RegisterSerializer(LoginSerializer):
     phone = serializers.RegexField(
         r"^\+?[0-9 ()-]{6,32}$", max_length=32, required=False, allow_blank=True
     )
+    #: Phase 14: a friend's referral code (typed, or from the ``ref`` cookie set by /r/<code>).
+    referral_code = serializers.CharField(max_length=20, required=False, allow_blank=True)
 
 
 class RefreshSerializer(serializers.Serializer):

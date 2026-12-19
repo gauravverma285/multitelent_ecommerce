@@ -12310,6 +12310,202 @@ export const PosTillFindRetrieveResponse = zod.object({
 })
 
 
+export const ReferralsListQueryParams = zod.object({
+  "status": zod.string().optional()
+})
+
+export const referralsListResponseResultsItemCodeMax = 12;
+
+export const referralsListResponseResultsItemReasonMax = 200;
+
+export const referralsListResponseResultsItemFriendPointsMin = 0;
+export const referralsListResponseResultsItemFriendPointsMax = 2147483647;
+
+export const referralsListResponseResultsItemReferrerPointsMin = 0;
+export const referralsListResponseResultsItemReferrerPointsMax = 2147483647;
+
+
+
+export const ReferralsListResponse = zod.object({
+  "counts": zod.object({
+  "pending": zod.int(),
+  "qualifying": zod.int(),
+  "review": zod.int(),
+  "rewarded": zod.int(),
+  "refused": zod.int()
+}),
+  "top_referrers": zod.array(zod.object({
+  "customer_id": zod.uuid(),
+  "email": zod.email(),
+  "name": zod.string(),
+  "rewarded": zod.int(),
+  "waiting": zod.int(),
+  "refused": zod.int()
+})),
+  "results": zod.array(zod.object({
+  "id": zod.uuid(),
+  "referrer_id": zod.uuid(),
+  "referrer_email": zod.email(),
+  "friend_id": zod.uuid(),
+  "friend_email": zod.email(),
+  "code": zod.string().max(referralsListResponseResultsItemCodeMax),
+  "status": zod.enum(['pending', 'qualifying', 'review', 'rewarded', 'refused']).optional().describe('* `pending` - Waiting for the first order\n* `qualifying` - Waiting for the return window\n* `review` - Waiting for review\n* `rewarded` - Rewarded\n* `refused` - Refused'),
+  "status_label": zod.string(),
+  "reason": zod.string().max(referralsListResponseResultsItemReasonMax).optional(),
+  "order_number": zod.string(),
+  "available_at": zod.iso.datetime({"offset":true}).nullish(),
+  "friend_coupon_code": zod.string(),
+  "friend_points": zod.int().min(referralsListResponseResultsItemFriendPointsMin).max(referralsListResponseResultsItemFriendPointsMax).optional(),
+  "friend_rewarded_at": zod.iso.datetime({"offset":true}).nullish(),
+  "referrer_coupon_code": zod.string(),
+  "referrer_points": zod.int().min(referralsListResponseResultsItemReferrerPointsMin).max(referralsListResponseResultsItemReferrerPointsMax).optional(),
+  "rewarded_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+})
+
+
+export const ReferralsApproveCreateParams = zod.object({
+  "referral_id": zod.uuid()
+})
+
+export const referralsApproveCreateResponseCodeMax = 12;
+
+export const referralsApproveCreateResponseReasonMax = 200;
+
+export const referralsApproveCreateResponseFriendPointsMin = 0;
+export const referralsApproveCreateResponseFriendPointsMax = 2147483647;
+
+export const referralsApproveCreateResponseReferrerPointsMin = 0;
+export const referralsApproveCreateResponseReferrerPointsMax = 2147483647;
+
+
+
+export const ReferralsApproveCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "referrer_id": zod.uuid(),
+  "referrer_email": zod.email(),
+  "friend_id": zod.uuid(),
+  "friend_email": zod.email(),
+  "code": zod.string().max(referralsApproveCreateResponseCodeMax),
+  "status": zod.enum(['pending', 'qualifying', 'review', 'rewarded', 'refused']).optional().describe('* `pending` - Waiting for the first order\n* `qualifying` - Waiting for the return window\n* `review` - Waiting for review\n* `rewarded` - Rewarded\n* `refused` - Refused'),
+  "status_label": zod.string(),
+  "reason": zod.string().max(referralsApproveCreateResponseReasonMax).optional(),
+  "order_number": zod.string(),
+  "available_at": zod.iso.datetime({"offset":true}).nullish(),
+  "friend_coupon_code": zod.string(),
+  "friend_points": zod.int().min(referralsApproveCreateResponseFriendPointsMin).max(referralsApproveCreateResponseFriendPointsMax).optional(),
+  "friend_rewarded_at": zod.iso.datetime({"offset":true}).nullish(),
+  "referrer_coupon_code": zod.string(),
+  "referrer_points": zod.int().min(referralsApproveCreateResponseReferrerPointsMin).max(referralsApproveCreateResponseReferrerPointsMax).optional(),
+  "rewarded_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const ReferralsRefuseCreateParams = zod.object({
+  "referral_id": zod.uuid()
+})
+
+export const referralsRefuseCreateBodyReasonMin = 1;
+export const referralsRefuseCreateBodyReasonMax = 200;
+
+
+
+export const ReferralsRefuseCreateBody = zod.object({
+  "reason": zod.string().min(referralsRefuseCreateBodyReasonMin).max(referralsRefuseCreateBodyReasonMax)
+})
+
+export const referralsRefuseCreateResponseCodeMax = 12;
+
+export const referralsRefuseCreateResponseReasonMax = 200;
+
+export const referralsRefuseCreateResponseFriendPointsMin = 0;
+export const referralsRefuseCreateResponseFriendPointsMax = 2147483647;
+
+export const referralsRefuseCreateResponseReferrerPointsMin = 0;
+export const referralsRefuseCreateResponseReferrerPointsMax = 2147483647;
+
+
+
+export const ReferralsRefuseCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "referrer_id": zod.uuid(),
+  "referrer_email": zod.email(),
+  "friend_id": zod.uuid(),
+  "friend_email": zod.email(),
+  "code": zod.string().max(referralsRefuseCreateResponseCodeMax),
+  "status": zod.enum(['pending', 'qualifying', 'review', 'rewarded', 'refused']).optional().describe('* `pending` - Waiting for the first order\n* `qualifying` - Waiting for the return window\n* `review` - Waiting for review\n* `rewarded` - Rewarded\n* `refused` - Refused'),
+  "status_label": zod.string(),
+  "reason": zod.string().max(referralsRefuseCreateResponseReasonMax).optional(),
+  "order_number": zod.string(),
+  "available_at": zod.iso.datetime({"offset":true}).nullish(),
+  "friend_coupon_code": zod.string(),
+  "friend_points": zod.int().min(referralsRefuseCreateResponseFriendPointsMin).max(referralsRefuseCreateResponseFriendPointsMax).optional(),
+  "friend_rewarded_at": zod.iso.datetime({"offset":true}).nullish(),
+  "referrer_coupon_code": zod.string(),
+  "referrer_points": zod.int().min(referralsRefuseCreateResponseReferrerPointsMin).max(referralsRefuseCreateResponseReferrerPointsMax).optional(),
+  "rewarded_at": zod.iso.datetime({"offset":true}).nullish(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const referralsSettingsRetrieveResponseFriendRewardValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const referralsSettingsRetrieveResponseFriendMinOrderRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const referralsSettingsRetrieveResponseReferrerRewardValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const referralsSettingsRetrieveResponseMinOrderValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const ReferralsSettingsRetrieveResponse = zod.object({
+  "friend_reward": zod.enum(['none', 'percent', 'amount', 'points']).describe('* `none` - Nothing\n* `percent` - Percent off (coupon)\n* `amount` - Amount off (coupon)\n* `points` - Loyalty points'),
+  "friend_reward_value": zod.stringFormat('decimal', referralsSettingsRetrieveResponseFriendRewardValueRegExp),
+  "friend_min_order": zod.stringFormat('decimal', referralsSettingsRetrieveResponseFriendMinOrderRegExp),
+  "referrer_reward": zod.enum(['none', 'percent', 'amount', 'points']).describe('* `none` - Nothing\n* `percent` - Percent off (coupon)\n* `amount` - Amount off (coupon)\n* `points` - Loyalty points'),
+  "referrer_reward_value": zod.stringFormat('decimal', referralsSettingsRetrieveResponseReferrerRewardValueRegExp),
+  "min_order_value": zod.stringFormat('decimal', referralsSettingsRetrieveResponseMinOrderValueRegExp),
+  "monthly_cap": zod.int(),
+  "review_required": zod.boolean(),
+  "coupon_days": zod.int()
+})
+
+
+export const referralsSettingsPartialUpdateBodyFriendRewardValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const referralsSettingsPartialUpdateBodyFriendMinOrderRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const referralsSettingsPartialUpdateBodyReferrerRewardValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const referralsSettingsPartialUpdateBodyMinOrderValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const ReferralsSettingsPartialUpdateBody = zod.object({
+  "friend_reward": zod.enum(['none', 'percent', 'amount', 'points']).optional().describe('* `none` - Nothing\n* `percent` - Percent off (coupon)\n* `amount` - Amount off (coupon)\n* `points` - Loyalty points'),
+  "friend_reward_value": zod.stringFormat('decimal', referralsSettingsPartialUpdateBodyFriendRewardValueRegExp).optional(),
+  "friend_min_order": zod.stringFormat('decimal', referralsSettingsPartialUpdateBodyFriendMinOrderRegExp).optional(),
+  "referrer_reward": zod.enum(['none', 'percent', 'amount', 'points']).optional().describe('* `none` - Nothing\n* `percent` - Percent off (coupon)\n* `amount` - Amount off (coupon)\n* `points` - Loyalty points'),
+  "referrer_reward_value": zod.stringFormat('decimal', referralsSettingsPartialUpdateBodyReferrerRewardValueRegExp).optional(),
+  "min_order_value": zod.stringFormat('decimal', referralsSettingsPartialUpdateBodyMinOrderValueRegExp).optional(),
+  "monthly_cap": zod.int().optional(),
+  "review_required": zod.boolean().optional(),
+  "coupon_days": zod.int().optional()
+})
+
+export const referralsSettingsPartialUpdateResponseFriendRewardValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const referralsSettingsPartialUpdateResponseFriendMinOrderRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const referralsSettingsPartialUpdateResponseReferrerRewardValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const referralsSettingsPartialUpdateResponseMinOrderValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const ReferralsSettingsPartialUpdateResponse = zod.object({
+  "friend_reward": zod.enum(['none', 'percent', 'amount', 'points']).describe('* `none` - Nothing\n* `percent` - Percent off (coupon)\n* `amount` - Amount off (coupon)\n* `points` - Loyalty points'),
+  "friend_reward_value": zod.stringFormat('decimal', referralsSettingsPartialUpdateResponseFriendRewardValueRegExp),
+  "friend_min_order": zod.stringFormat('decimal', referralsSettingsPartialUpdateResponseFriendMinOrderRegExp),
+  "referrer_reward": zod.enum(['none', 'percent', 'amount', 'points']).describe('* `none` - Nothing\n* `percent` - Percent off (coupon)\n* `amount` - Amount off (coupon)\n* `points` - Loyalty points'),
+  "referrer_reward_value": zod.stringFormat('decimal', referralsSettingsPartialUpdateResponseReferrerRewardValueRegExp),
+  "min_order_value": zod.stringFormat('decimal', referralsSettingsPartialUpdateResponseMinOrderValueRegExp),
+  "monthly_cap": zod.int(),
+  "review_required": zod.boolean(),
+  "coupon_days": zod.int()
+})
+
+
 export const ReturnsListQueryParams = zod.object({
   "page": zod.int().optional(),
   "page_size": zod.int().optional().describe('Number of results to return per page.'),

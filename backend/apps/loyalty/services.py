@@ -418,6 +418,20 @@ def signup_bonus(customer: User) -> PointsEntry | None:
     return entry
 
 
+@transaction.atomic
+def grant_bonus(customer: User, points: int, note: str, reason: str) -> PointsEntry | None:
+    """A bonus from another module (referrals). None if loyalty is off."""
+    if not enabled() or points <= 0 or customer.principal_type != PrincipalType.CUSTOMER:
+        return None
+    s = get_settings()
+    account = account_for(customer, lock=True)
+    entry = PointsEntry(
+        account=account, kind=E.Kind.BONUS, points=points, reason=reason[:20], note=note[:200]
+    )
+    _post(account, entry, s, timezone.now())
+    return entry
+
+
 # --- staff adjustments ---------------------------------------------------------------------
 
 

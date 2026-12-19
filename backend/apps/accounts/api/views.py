@@ -320,6 +320,9 @@ class CustomerRegisterView(_PublicAuthView, StoreAPIView):
             return password_problem("password", exc)
         except services.AuthError as exc:
             return problem(_STATUS_FOR.get(exc.code, 400), exc.code, exc.detail)
+        from apps.referrals.services import COOKIE, on_signup
+
+        on_signup(user, v.get("referral_code") or request.COOKIES.get(COOKIE, ""))
         session, raw = create_session(user, self.spec, request._request)
         return token_response(self.spec, user, session, raw, v["token_transport"], 201)
 

@@ -5532,6 +5532,105 @@ paths:
               schema:
                 $ref: '#/components/schemas/TillSale'
           description: ''
+  /api/v1/admin/referrals:
+    get:
+      operationId: referrals_list
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - referrals
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralList'
+          description: ''
+  /api/v1/admin/referrals/{referral_id}/approve:
+    post:
+      operationId: referrals_approve_create
+      parameters:
+      - in: path
+        name: referral_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - referrals
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralRow'
+          description: ''
+  /api/v1/admin/referrals/{referral_id}/refuse:
+    post:
+      operationId: referrals_refuse_create
+      parameters:
+      - in: path
+        name: referral_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - referrals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferralRefuseRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralRow'
+          description: ''
+  /api/v1/admin/referrals/settings:
+    get:
+      operationId: referrals_settings_retrieve
+      tags:
+      - referrals
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralSettings'
+          description: ''
+    patch:
+      operationId: referrals_settings_partial_update
+      tags:
+      - referrals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReferralSettingsWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralSettings'
+          description: ''
   /api/v1/admin/returns:
     get:
       operationId: returns_list
@@ -12298,6 +12397,35 @@ components:
           type: integer
           maximum: 30
           minimum: 1
+    PatchedReferralSettingsWriteRequest:
+      type: object
+      properties:
+        friend_reward:
+          $ref: '#/components/schemas/ReferralRewardEnum'
+        friend_reward_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        friend_min_order:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        referrer_reward:
+          $ref: '#/components/schemas/ReferralRewardEnum'
+        referrer_reward_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        min_order_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        monthly_cap:
+          type: integer
+        review_required:
+          type: boolean
+        coupon_days:
+          type: integer
     PatchedReviewStatusRequest:
       type: object
       properties:
@@ -14098,6 +14226,192 @@ components:
       - id
       - order_id
       - order_number
+    ReferralCounts:
+      type: object
+      properties:
+        pending:
+          type: integer
+        qualifying:
+          type: integer
+        review:
+          type: integer
+        rewarded:
+          type: integer
+        refused:
+          type: integer
+      required:
+      - pending
+      - qualifying
+      - refused
+      - review
+      - rewarded
+    ReferralList:
+      type: object
+      properties:
+        counts:
+          $ref: '#/components/schemas/ReferralCounts'
+        top_referrers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopReferrer'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferralRow'
+      required:
+      - counts
+      - results
+      - top_referrers
+    ReferralRefuseRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - reason
+    ReferralRewardEnum:
+      enum:
+      - none
+      - percent
+      - amount
+      - points
+      type: string
+      description: |-
+        * `none` - Nothing
+        * `percent` - Percent off (coupon)
+        * `amount` - Amount off (coupon)
+        * `points` - Loyalty points
+    ReferralRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        referrer_id:
+          type: string
+          format: uuid
+          readOnly: true
+        referrer_email:
+          type: string
+          format: email
+        friend_id:
+          type: string
+          format: uuid
+          readOnly: true
+        friend_email:
+          type: string
+          format: email
+        code:
+          type: string
+          maxLength: 12
+        status:
+          $ref: '#/components/schemas/ReferralStatusEnum'
+        status_label:
+          type: string
+        reason:
+          type: string
+          maxLength: 200
+        order_number:
+          type: string
+          readOnly: true
+        available_at:
+          type: string
+          format: date-time
+          nullable: true
+        friend_coupon_code:
+          type: string
+          readOnly: true
+        friend_points:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        friend_rewarded_at:
+          type: string
+          format: date-time
+          nullable: true
+        referrer_coupon_code:
+          type: string
+          readOnly: true
+        referrer_points:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        rewarded_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - friend_coupon_code
+      - friend_email
+      - friend_id
+      - id
+      - order_number
+      - referrer_coupon_code
+      - referrer_email
+      - referrer_id
+      - status_label
+    ReferralSettings:
+      type: object
+      properties:
+        friend_reward:
+          $ref: '#/components/schemas/ReferralRewardEnum'
+        friend_reward_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        friend_min_order:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        referrer_reward:
+          $ref: '#/components/schemas/ReferralRewardEnum'
+        referrer_reward_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        min_order_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        monthly_cap:
+          type: integer
+        review_required:
+          type: boolean
+        coupon_days:
+          type: integer
+      required:
+      - coupon_days
+      - friend_min_order
+      - friend_reward
+      - friend_reward_value
+      - min_order_value
+      - monthly_cap
+      - referrer_reward
+      - referrer_reward_value
+      - review_required
+    ReferralStatusEnum:
+      enum:
+      - pending
+      - qualifying
+      - review
+      - rewarded
+      - refused
+      type: string
+      description: |-
+        * `pending` - Waiting for the first order
+        * `qualifying` - Waiting for the return window
+        * `review` - Waiting for review
+        * `rewarded` - Rewarded
+        * `refused` - Refused
     RefreshRequest:
       type: object
       properties:
@@ -16082,6 +16396,30 @@ components:
       - product_name
       - sales
       - units
+    TopReferrer:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        rewarded:
+          type: integer
+        waiting:
+          type: integer
+        refused:
+          type: integer
+      required:
+      - customer_id
+      - email
+      - name
+      - refused
+      - rewarded
+      - waiting
     Transfer:
       type: object
       properties:

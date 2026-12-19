@@ -23,6 +23,14 @@
  * card for Kavya on the storefront (paid online, simulated) and the code reaches Kavya by email.
  * The code then pays for a whole ₹500 order at checkout ("Paid in full by gift card"); the order
  * shows the card to the customer and on the admin order page.
+ *
+ * Step 5: referrals. The owner turns on the Referrals module (the page explains the default
+ * rewards) and asks to approve each reward. Ishaan's account shows a code and a link. A friend
+ * opens the link: sign-up has the code filled in and says who invited them and what they get.
+ * After verifying her email, the friend's cart takes 10% off by itself (her welcome coupon,
+ * hers alone). The owner sees the referral waiting for the friend's first order, with the
+ * coupon. (Rewarding the referrer needs the 7-day return window to pass: covered by the backend
+ * tests.)
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -72,7 +80,7 @@ test("platform: a store on a plan with loyalty points and gift cards", async ({ 
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
-  await api(page, "POST", "/api/v1/platform/plans", { code: `p14-plan-${run}`, name: `Growth 14 ${run}`, price_minor: 0, trial_days: 0, modules: ["loyalty", "gift_cards"] });
+  await api(page, "POST", "/api/v1/platform/plans", { code: `p14-plan-${run}`, name: `Growth 14 ${run}`, price_minor: 0, trial_days: 0, modules: ["loyalty", "gift_cards", "referrals"] });
   await api(page, "POST", "/api/v1/platform/tenants", { slug, name: `Grow ${run}`, owner_email: ownerEmail, plan_code: `p14-plan-${run}` });
   const link = await latestLinkFor(ownerEmail);
   await page.goto(adminUrl(slug, `/reset-password${new URL(link).search}`));
@@ -336,4 +344,69 @@ test("a customer buys a gift card and its code pays for an order", async ({ page
   const id = list.results.find((o: { number: string }) => o.number === number).id;
   await page.goto(adminUrl(slug, `/orders/${id}`));
   await expect(page.getByTestId("order-gift-card")).toContainText(`Gift card •••• ${code.slice(-4)}`);
+});
+
+test("a friend joins with a referral link and gets a welcome coupon", async ({ page, browser }) => {
+  const friendEmail = uniqueEmail("friend");
+  await ownerSignIn(page);
+  await page.goto(adminUrl(slug, "/marketing/referrals"));
+  await expect(page.getByText("Referrals are off for this store.")).toBeVisible();
+  await api(page, "PATCH", "/api/v1/admin/modules/referrals", { enabled: true });
+  await page.reload();
+  const rules = page.getByRole("form", { name: "Referral rules" });
+  await expect(rules.getByTestId("referral-explain")).toHaveText(
+    "An invited friend gets 10% off their first order of ₹500 or more. The customer who invited them gets ₹100 off once that friend's first order (at least ₹500 of items) has passed the return window. At most 10 rewards a month per customer.",
+  );
+  await rules.getByLabel("Staff approve each reward before it is given").click();
+  await expect(rules.getByLabel("Staff approve each reward before it is given")).toBeChecked();
+  await expect(rules.getByTestId("referral-explain")).toContainText("after staff approve it");
+  await rules.getByRole("button", { name: "Save rules" }).click();
+  await expect(rules.getByText("Referral rules saved.")).toBeVisible();
+
+  // Ishaan's code and link.
+  const shop = await (await browser.newContext()).newPage();
+  await shop.goto(storeUrl(slug, "/login?next=/account"));
+  await shop.getByLabel("Email").fill(buyerEmail);
+  await shop.getByLabel("Password").fill(PASSWORD);
+  await shop.getByRole("button", { name: "Sign in" }).click();
+  await expect(shop.getByRole("heading", { name: "Invite friends" })).toBeVisible();
+  const code = (await shop.getByTestId("referral-code").textContent())!.trim();
+  expect(code).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
+  await expect(shop.getByTestId("referral-link")).toHaveText(storeUrl(slug, `/r/${code}`));
+  await expect(shop.getByText("No friends have joined with your link yet.")).toBeVisible();
+
+  // The friend opens the link and signs up.
+  const friend = await (await browser.newContext()).newPage();
+  await friend.goto(storeUrl(slug, `/r/${code}`));
+  await expect(friend).toHaveURL(new RegExp(`/register\\?ref=${code}$`));
+  await expect(friend.getByTestId("referral-code-input")).toHaveValue(code);
+  await expect(friend.getByText("Invited by Ishaan. You get 10% off your first order of ₹500 or more once you verify your email.")).toBeVisible();
+  await friend.getByLabel("First name").fill("Nisha");
+  await friend.getByLabel("Email").fill(friendEmail);
+  await friend.getByLabel("Password").fill(PASSWORD);
+  await friend.getByRole("button", { name: "Create account" }).click();
+  await expect(friend.getByText(`We sent a verification link to ${friendEmail}`)).toBeVisible();
+  const link = new URL(await latestLinkFor(friendEmail));
+  await friend.goto(storeUrl(slug, `${link.pathname}${link.search}`));
+  await expect(friend.getByText("Your email is verified.")).toBeVisible();
+
+  // Her welcome coupon applies by itself.
+  await friend.goto(storeUrl(slug, `/p/${productSlug}`));
+  await friend.getByRole("button", { name: "Add to cart" }).click();
+  await expect(friend.getByText("Added to your cart.")).toBeVisible();
+  await friend.goto(storeUrl(slug, "/cart"));
+  await expect(friend.getByTestId("cart-discount")).toHaveText("−₹50.00");
+  await friend.context().close();
+
+  await shop.reload();
+  const invited = shop.getByRole("list", { name: "Friends you invited" });
+  await expect(invited.getByText("Nisha")).toBeVisible();
+  await expect(invited.getByText("Signed up, waiting for their first order")).toBeVisible();
+  await shop.context().close();
+
+  await page.reload();
+  const row = page.getByTestId(`referral-${friendEmail}`);
+  await expect(row).toContainText("Waiting for the first order");
+  await expect(row).toContainText(/Friend: coupon REF[A-HJKMNP-Z2-9]{8}/);
+  await expect(page.getByRole("list", { name: "Top referrers" })).toContainText(buyerEmail);
 });

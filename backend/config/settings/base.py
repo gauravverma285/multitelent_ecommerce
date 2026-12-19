@@ -90,6 +90,7 @@ INSTALLED_APPS = [
     "apps.whatsapp",
     "apps.loyalty",
     "apps.gift_cards",
+    "apps.referrals",
     "apps.public_api",
     "apps.analytics",
     "apps.ai",
@@ -260,6 +261,8 @@ SPECTACULAR_SETTINGS = {
         ],
         "TicketStatusEnum": "apps.support.models.Ticket.Status",
         "GiftCardStatusEnum": "apps.gift_cards.models.GiftCard.Status",
+        "ReferralStatusEnum": "apps.referrals.models.Referral.Status",
+        "ReferralRewardEnum": "apps.referrals.models.Reward",
         "SubscriptionStatusEnum": "apps.subscriptions.models.Subscription.Status",
         "DomainVerificationStatusEnum": "apps.tenancy.models.TenantDomain.Verification",
         "UserStatusEnum": "apps.accounts.models.User.Status",
@@ -361,6 +364,10 @@ CELERY_BEAT_SCHEDULE = {
     "expire-gift-cards": {
         "task": "apps.gift_cards.tasks.expire_gift_cards",
         "schedule": crontab(hour=4, minute=20),
+    },
+    "release-referral-rewards": {
+        "task": "apps.referrals.tasks.release_referral_rewards",
+        "schedule": crontab(minute=25),
     },
 }
 

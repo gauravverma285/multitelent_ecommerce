@@ -3776,6 +3776,38 @@ export interface PatchedReconSettingsRequest {
 }
 
 /**
+ * * `none` - Nothing
+ * * `percent` - Percent off (coupon)
+ * * `amount` - Amount off (coupon)
+ * * `points` - Loyalty points
+ */
+export type ReferralRewardEnum = typeof ReferralRewardEnum[keyof typeof ReferralRewardEnum];
+
+
+export const ReferralRewardEnum = {
+  none: 'none',
+  percent: 'percent',
+  amount: 'amount',
+  points: 'points',
+} as const;
+
+export interface PatchedReferralSettingsWriteRequest {
+  friend_reward?: ReferralRewardEnum;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  friend_reward_value?: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  friend_min_order?: string;
+  referrer_reward?: ReferralRewardEnum;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  referrer_reward_value?: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  min_order_value?: string;
+  monthly_cap?: number;
+  review_required?: boolean;
+  coupon_days?: number;
+}
+
+/**
  * * `published` - Published
  * * `hidden` - Hidden
  */
@@ -4622,6 +4654,105 @@ export interface Redemption {
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   shipping_discount?: string;
   readonly created_at: string;
+}
+
+export interface ReferralCounts {
+  pending: number;
+  qualifying: number;
+  review: number;
+  rewarded: number;
+  refused: number;
+}
+
+export interface TopReferrer {
+  customer_id: string;
+  email: string;
+  name: string;
+  rewarded: number;
+  waiting: number;
+  refused: number;
+}
+
+/**
+ * * `pending` - Waiting for the first order
+ * * `qualifying` - Waiting for the return window
+ * * `review` - Waiting for review
+ * * `rewarded` - Rewarded
+ * * `refused` - Refused
+ */
+export type ReferralStatusEnum = typeof ReferralStatusEnum[keyof typeof ReferralStatusEnum];
+
+
+export const ReferralStatusEnum = {
+  pending: 'pending',
+  qualifying: 'qualifying',
+  review: 'review',
+  rewarded: 'rewarded',
+  refused: 'refused',
+} as const;
+
+export interface ReferralRow {
+  readonly id: string;
+  readonly referrer_id: string;
+  referrer_email: string;
+  readonly friend_id: string;
+  friend_email: string;
+  /** @maxLength 12 */
+  code: string;
+  status?: ReferralStatusEnum;
+  status_label: string;
+  /** @maxLength 200 */
+  reason?: string;
+  readonly order_number: string;
+  /** @nullable */
+  available_at?: string | null;
+  readonly friend_coupon_code: string;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  friend_points?: number;
+  /** @nullable */
+  friend_rewarded_at?: string | null;
+  readonly referrer_coupon_code: string;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  referrer_points?: number;
+  /** @nullable */
+  rewarded_at?: string | null;
+  readonly created_at: string;
+}
+
+export interface ReferralList {
+  counts: ReferralCounts;
+  top_referrers: TopReferrer[];
+  results: ReferralRow[];
+}
+
+export interface ReferralRefuseRequest {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  reason: string;
+}
+
+export interface ReferralSettings {
+  friend_reward: ReferralRewardEnum;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  friend_reward_value: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  friend_min_order: string;
+  referrer_reward: ReferralRewardEnum;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  referrer_reward_value: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  min_order_value: string;
+  monthly_cap: number;
+  review_required: boolean;
+  coupon_days: number;
 }
 
 export interface RefreshRequest {
@@ -5891,6 +6022,10 @@ export type PosShiftsListParams = {
 export type PosTillFindRetrieveParams = {
   /** Order or receipt number */
   q?: string;
+};
+
+export type ReferralsListParams = {
+  status?: string;
 };
 
 export type ReturnsListParams = {
@@ -28715,6 +28850,466 @@ export function usePosTillFindRetrieve<TData = Awaited<ReturnType<typeof posTill
 
 
 
+
+export type referralsListResponse200 = {
+  data: ReferralList
+  status: 200
+}
+
+export type referralsListResponseSuccess = (referralsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type referralsListResponse = (referralsListResponseSuccess)
+
+export const getReferralsListUrl = (params?: ReferralsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/referrals?${stringifiedParams}` : `/api/v1/admin/referrals`
+}
+
+export const referralsList = async (params?: ReferralsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<referralsListResponse> => {
+
+  return apiFetch<referralsListResponse>(getReferralsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReferralsListQueryKey = (params?: ReferralsListParams,) => {
+    return [
+    `/api/v1/admin/referrals`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReferralsListQueryOptions = <TData = Awaited<ReturnType<typeof referralsList>>, TError = ErrorType<unknown>>(params?: ReferralsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReferralsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof referralsList>>> = ({ signal }) => referralsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof referralsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReferralsListQueryResult = NonNullable<Awaited<ReturnType<typeof referralsList>>>
+export type ReferralsListQueryError = ErrorType<unknown>
+
+
+export function useReferralsList<TData = Awaited<ReturnType<typeof referralsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  ReferralsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referralsList>>,
+          TError,
+          Awaited<ReturnType<typeof referralsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReferralsList<TData = Awaited<ReturnType<typeof referralsList>>, TError = ErrorType<unknown>>(
+ params?: ReferralsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referralsList>>,
+          TError,
+          Awaited<ReturnType<typeof referralsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReferralsList<TData = Awaited<ReturnType<typeof referralsList>>, TError = ErrorType<unknown>>(
+ params?: ReferralsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReferralsList<TData = Awaited<ReturnType<typeof referralsList>>, TError = ErrorType<unknown>>(
+ params?: ReferralsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReferralsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type referralsApproveCreateResponse200 = {
+  data: ReferralRow
+  status: 200
+}
+
+export type referralsApproveCreateResponseSuccess = (referralsApproveCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type referralsApproveCreateResponse = (referralsApproveCreateResponseSuccess)
+
+export const getReferralsApproveCreateUrl = (referralId: string,) => {
+
+
+
+
+  return `/api/v1/admin/referrals/${referralId}/approve`
+}
+
+export const referralsApproveCreate = async (referralId: string, options?: Parameters<typeof apiFetch>[1]): Promise<referralsApproveCreateResponse> => {
+
+  return apiFetch<referralsApproveCreateResponse>(getReferralsApproveCreateUrl(referralId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getReferralsApproveCreateMutationKey = () => ['referralsApproveCreate'] as const;
+
+export const getReferralsApproveCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof referralsApproveCreate>>, TError,ReferralsApproveCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof referralsApproveCreate>>, TError,ReferralsApproveCreateMutationVariables, TContext> => {
+
+const mutationKey = getReferralsApproveCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof referralsApproveCreate>>, ReferralsApproveCreateMutationVariables> = (props) => {
+          const {referralId} = props ?? {};
+
+          return  referralsApproveCreate(referralId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReferralsApproveCreateMutationResult = NonNullable<Awaited<ReturnType<typeof referralsApproveCreate>>>
+
+    export type ReferralsApproveCreateMutationError = ErrorType<unknown>
+    export type ReferralsApproveCreateMutationVariables = {referralId: string}
+
+    export const useReferralsApproveCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof referralsApproveCreate>>, TError,ReferralsApproveCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof referralsApproveCreate>>,
+        TError,
+        ReferralsApproveCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReferralsApproveCreateMutationOptions(options), queryClient);
+    }
+
+export type referralsRefuseCreateResponse200 = {
+  data: ReferralRow
+  status: 200
+}
+
+export type referralsRefuseCreateResponseSuccess = (referralsRefuseCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type referralsRefuseCreateResponse = (referralsRefuseCreateResponseSuccess)
+
+export const getReferralsRefuseCreateUrl = (referralId: string,) => {
+
+
+
+
+  return `/api/v1/admin/referrals/${referralId}/refuse`
+}
+
+export const referralsRefuseCreate = async (referralId: string,
+    referralRefuseRequest: ReferralRefuseRequest, options?: Parameters<typeof apiFetch>[1]): Promise<referralsRefuseCreateResponse> => {
+
+  return apiFetch<referralsRefuseCreateResponse>(getReferralsRefuseCreateUrl(referralId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(referralRefuseRequest)
+  }
+);}
+
+
+
+
+
+export const getReferralsRefuseCreateMutationKey = () => ['referralsRefuseCreate'] as const;
+
+export const getReferralsRefuseCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof referralsRefuseCreate>>, TError,ReferralsRefuseCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof referralsRefuseCreate>>, TError,ReferralsRefuseCreateMutationVariables, TContext> => {
+
+const mutationKey = getReferralsRefuseCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof referralsRefuseCreate>>, ReferralsRefuseCreateMutationVariables> = (props) => {
+          const {referralId,data} = props ?? {};
+
+          return  referralsRefuseCreate(referralId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReferralsRefuseCreateMutationResult = NonNullable<Awaited<ReturnType<typeof referralsRefuseCreate>>>
+    export type ReferralsRefuseCreateMutationBody = ReferralRefuseRequest
+    export type ReferralsRefuseCreateMutationError = ErrorType<unknown>
+    export type ReferralsRefuseCreateMutationVariables = {referralId: string;data: ReferralRefuseRequest}
+
+    export const useReferralsRefuseCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof referralsRefuseCreate>>, TError,ReferralsRefuseCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof referralsRefuseCreate>>,
+        TError,
+        ReferralsRefuseCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReferralsRefuseCreateMutationOptions(options), queryClient);
+    }
+
+export type referralsSettingsRetrieveResponse200 = {
+  data: ReferralSettings
+  status: 200
+}
+
+export type referralsSettingsRetrieveResponseSuccess = (referralsSettingsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type referralsSettingsRetrieveResponse = (referralsSettingsRetrieveResponseSuccess)
+
+export const getReferralsSettingsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/admin/referrals/settings`
+}
+
+export const referralsSettingsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<referralsSettingsRetrieveResponse> => {
+
+  return apiFetch<referralsSettingsRetrieveResponse>(getReferralsSettingsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReferralsSettingsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/admin/referrals/settings`
+    ] as const;
+    }
+
+
+export const getReferralsSettingsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof referralsSettingsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReferralsSettingsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof referralsSettingsRetrieve>>> = ({ signal }) => referralsSettingsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof referralsSettingsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReferralsSettingsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof referralsSettingsRetrieve>>>
+export type ReferralsSettingsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useReferralsSettingsRetrieve<TData = Awaited<ReturnType<typeof referralsSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsSettingsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referralsSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof referralsSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReferralsSettingsRetrieve<TData = Awaited<ReturnType<typeof referralsSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsSettingsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referralsSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof referralsSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReferralsSettingsRetrieve<TData = Awaited<ReturnType<typeof referralsSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReferralsSettingsRetrieve<TData = Awaited<ReturnType<typeof referralsSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referralsSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReferralsSettingsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type referralsSettingsPartialUpdateResponse200 = {
+  data: ReferralSettings
+  status: 200
+}
+
+export type referralsSettingsPartialUpdateResponseSuccess = (referralsSettingsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type referralsSettingsPartialUpdateResponse = (referralsSettingsPartialUpdateResponseSuccess)
+
+export const getReferralsSettingsPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/referrals/settings`
+}
+
+export const referralsSettingsPartialUpdate = async (patchedReferralSettingsWriteRequest?: PatchedReferralSettingsWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<referralsSettingsPartialUpdateResponse> => {
+
+  return apiFetch<referralsSettingsPartialUpdateResponse>(getReferralsSettingsPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedReferralSettingsWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getReferralsSettingsPartialUpdateMutationKey = () => ['referralsSettingsPartialUpdate'] as const;
+
+export const getReferralsSettingsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof referralsSettingsPartialUpdate>>, TError,ReferralsSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof referralsSettingsPartialUpdate>>, TError,ReferralsSettingsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getReferralsSettingsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof referralsSettingsPartialUpdate>>, ReferralsSettingsPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  referralsSettingsPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReferralsSettingsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof referralsSettingsPartialUpdate>>>
+    export type ReferralsSettingsPartialUpdateMutationBody = PatchedReferralSettingsWriteRequest | undefined
+    export type ReferralsSettingsPartialUpdateMutationError = ErrorType<unknown>
+    export type ReferralsSettingsPartialUpdateMutationVariables = {data?: PatchedReferralSettingsWriteRequest}
+
+    export const useReferralsSettingsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof referralsSettingsPartialUpdate>>, TError,ReferralsSettingsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof referralsSettingsPartialUpdate>>,
+        TError,
+        ReferralsSettingsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReferralsSettingsPartialUpdateMutationOptions(options), queryClient);
+    }
 
 export type returnsListResponse200 = {
   data: PaginatedReturnList

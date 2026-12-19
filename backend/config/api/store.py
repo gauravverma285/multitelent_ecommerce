@@ -15,6 +15,7 @@ from apps.orders import api as orders
 from apps.orders import courier_api
 from apps.policies.api import PublicPolicyView
 from apps.promotions import api as promotions
+from apps.referrals import api as referrals
 from apps.tenancy.api.views import StoreBootstrapView
 from apps.whatsapp import api as whatsapp
 
@@ -168,6 +169,16 @@ urlpatterns = [
         "api/v1/store/loyalty",
         loyalty.StoreLoyaltyView.as_view(),
         name="store-loyalty",
+    ),
+    path(
+        "api/v1/store/referrals",
+        referrals.StoreReferralsView.as_view(),
+        name="store-referrals",
+    ),
+    path(
+        "api/v1/store/referrals/codes/<str:code>",
+        referrals.StoreReferralCodeView.as_view(),
+        name="store-referral-code",
     ),
     path(
         "api/v1/store/gift-cards/balance",

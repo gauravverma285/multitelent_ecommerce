@@ -188,6 +188,9 @@ def verify_email(raw: str, request: HttpRequest) -> User:
         from apps.loyalty.services import signup_bonus
 
         signup_bonus(user)  # Phase 14: once per customer, after the email is verified
+        from apps.referrals.services import on_email_verified
+
+        on_email_verified(user)  # Phase 14: an invited friend's welcome reward
     return user
 
 

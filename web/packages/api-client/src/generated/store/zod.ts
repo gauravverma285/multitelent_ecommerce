@@ -1500,6 +1500,8 @@ export const authRegisterCreateBodyPhoneOneMax = 32;
 export const authRegisterCreateBodyPhoneOneRegExp = new RegExp('^\\+?[0-9 ()-]{6,32}$');
 export const authRegisterCreateBodyPhoneTwoMax = 0;
 
+export const authRegisterCreateBodyReferralCodeMax = 20;
+
 
 
 export const AuthRegisterCreateBody = zod.object({
@@ -1508,7 +1510,8 @@ export const AuthRegisterCreateBody = zod.object({
   "token_transport": zod.enum(['cookie', 'body']).describe('* `cookie` - cookie\n* `body` - body').default(authRegisterCreateBodyTokenTransportDefault).describe('\'cookie\' for browsers (HttpOnly cookies), \'body\' for mobile apps.\n\n* `cookie` - cookie\n* `body` - body'),
   "first_name": zod.string().max(authRegisterCreateBodyFirstNameMax).optional(),
   "last_name": zod.string().max(authRegisterCreateBodyLastNameMax).optional(),
-  "phone": zod.union([zod.string().max(authRegisterCreateBodyPhoneOneMax).regex(authRegisterCreateBodyPhoneOneRegExp),zod.string().max(authRegisterCreateBodyPhoneTwoMax)]).optional()
+  "phone": zod.union([zod.string().max(authRegisterCreateBodyPhoneOneMax).regex(authRegisterCreateBodyPhoneOneRegExp),zod.string().max(authRegisterCreateBodyPhoneTwoMax)]).optional(),
+  "referral_code": zod.string().max(authRegisterCreateBodyReferralCodeMax).optional()
 })
 
 export const AuthRegisterCreateResponse = zod.object({
@@ -3992,6 +3995,47 @@ export const PoliciesRetrieveResponse = zod.object({
  */
 export const RazorpayxWebhookCreateResponse = zod.object({
   "result": zod.string()
+})
+
+
+/**
+ * The store's referral offer and, when signed in, the customer's code and referrals.
+ */
+export const referralsRetrieveResponseMinOrderValueRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const ReferralsRetrieveResponse = zod.object({
+  "enabled": zod.boolean(),
+  "friend_offer": zod.string().describe('What an invited friend gets.'),
+  "referrer_offer": zod.string().describe('What the customer gets per friend.'),
+  "min_order_value": zod.stringFormat('decimal', referralsRetrieveResponseMinOrderValueRegExp),
+  "account": zod.union([zod.object({
+  "code": zod.string(),
+  "link_path": zod.string().describe('Add the store\'s address in front: /r/<code>.'),
+  "rewarded": zod.int(),
+  "referrals": zod.array(zod.object({
+  "friend": zod.string().describe('The friend\'s first name, or \'A friend\'.'),
+  "status": zod.enum(['pending', 'qualifying', 'review', 'rewarded', 'refused']).describe('* `pending` - Waiting for the first order\n* `qualifying` - Waiting for the return window\n* `review` - Waiting for review\n* `rewarded` - Rewarded\n* `refused` - Refused'),
+  "status_label": zod.string(),
+  "reward": zod.string().describe('What you got, once rewarded.'),
+  "created_at": zod.iso.datetime({"offset":true})
+}))
+}),zod.null()])
+})
+
+
+/**
+ * Check a referral code (for the /r/<code> landing and the sign-up form).
+ */
+export const ReferralsCodesRetrieveParams = zod.object({
+  "code": zod.string()
+})
+
+export const ReferralsCodesRetrieveResponse = zod.object({
+  "valid": zod.boolean(),
+  "code": zod.string(),
+  "referrer_name": zod.string().describe('The referrer\'s first name, if known.'),
+  "friend_offer": zod.string()
 })
 
 

@@ -1634,6 +1634,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/RazorpayXResult'
           description: ''
+  /api/v1/store/referrals:
+    get:
+      operationId: referrals_retrieve
+      description: The store's referral offer and, when signed in, the customer's
+        code and referrals.
+      tags:
+      - referrals
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreReferrals'
+          description: ''
+  /api/v1/store/referrals/codes/{code}:
+    get:
+      operationId: referrals_codes_retrieve
+      description: Check a referral code (for the /r/<code> landing and the sign-up
+        form).
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - referrals
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreReferralCode'
+          description: ''
   /api/v1/store/sellers/{slug}:
     get:
       operationId: sellers_retrieve
@@ -4000,6 +4040,20 @@ components:
       required:
       - product
       - viewed_at
+    ReferralStatusEnum:
+      enum:
+      - pending
+      - qualifying
+      - review
+      - rewarded
+      - refused
+      type: string
+      description: |-
+        * `pending` - Waiting for the first order
+        * `qualifying` - Waiting for the return window
+        * `review` - Waiting for review
+        * `rewarded` - Rewarded
+        * `refused` - Refused
     RefreshRequest:
       type: object
       properties:
@@ -4042,6 +4096,9 @@ components:
             pattern: ^\+?[0-9 ()-]{6,32}$
           - type: string
             maxLength: 0
+        referral_code:
+          type: string
+          maxLength: 20
       required:
       - email
       - password
@@ -4442,6 +4499,89 @@ components:
       - enabled
       - entries
       - program
+    StoreReferralAccount:
+      type: object
+      properties:
+        code:
+          type: string
+        link_path:
+          type: string
+          description: 'Add the store''s address in front: /r/<code>.'
+        rewarded:
+          type: integer
+        referrals:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoreReferralRow'
+      required:
+      - code
+      - link_path
+      - referrals
+      - rewarded
+    StoreReferralCode:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        code:
+          type: string
+        referrer_name:
+          type: string
+          description: The referrer's first name, if known.
+        friend_offer:
+          type: string
+      required:
+      - code
+      - friend_offer
+      - referrer_name
+      - valid
+    StoreReferralRow:
+      type: object
+      properties:
+        friend:
+          type: string
+          description: The friend's first name, or 'A friend'.
+        status:
+          $ref: '#/components/schemas/ReferralStatusEnum'
+        status_label:
+          type: string
+        reward:
+          type: string
+          description: What you got, once rewarded.
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - friend
+      - reward
+      - status
+      - status_label
+    StoreReferrals:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        friend_offer:
+          type: string
+          description: What an invited friend gets.
+        referrer_offer:
+          type: string
+          description: What the customer gets per friend.
+        min_order_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        account:
+          allOf:
+          - $ref: '#/components/schemas/StoreReferralAccount'
+          nullable: true
+      required:
+      - account
+      - enabled
+      - friend_offer
+      - min_order_value
+      - referrer_offer
     TenantSummary:
       type: object
       properties:

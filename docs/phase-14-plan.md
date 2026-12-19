@@ -479,6 +479,59 @@ WhatsApp account.
   delivery); a refused self-referral and same address; the monthly cap; a return cancelling the
   reward; the friend's coupon being single-use; isolation.
 
+**As built (2026-12-19):**
+
+- **Models** (`apps/referrals`, migration `referrals.0001_initial`, RLS and same-tenant
+  triggers on every table and link): `ReferralSettings` (one per store), `ReferralCode` (one
+  per customer, unique per store, created on first view; 8 characters from the gift card
+  alphabet) and `Referral` (one per friend: status pending → qualifying → review → rewarded,
+  or refused with a reason; the order, when the reward is due, the coupons or points given and
+  who decided).
+- **Sign-up:** `RegisterSerializer.referral_code` (optional), else the `ref` cookie; an unknown
+  code is ignored. The same email (ignoring Gmail dots and `+tags`) or phone is refused at once.
+  `verify_email` calls `on_email_verified`, which gives the friend's reward once.
+- **Friend's first order:** the `orders._event` hook on delivered checks: new customer (no
+  earlier order that was not cancelled or unpaid, gift card sales aside), the minimum value, and
+  the referrer's phone and addresses (saved ones and the shipping addresses of their orders).
+  The referral then waits for the return window (`available_at`). A cancel or a refund (the
+  `_refund` hook) that takes the order below the minimum refuses it.
+- **Change from the plan, minimum value:** counted on items before discounts, less the share
+  cancelled or refunded, so a friend who uses their own welcome coupon is not refused for it.
+- **Rewards:** hourly task `release_referral_rewards` (minute 25). Past the window it checks the
+  monthly cap (under a lock on the referrer's code row, so two rewards cannot both pass) and
+  rewards, refuses, or moves to review. Coupons are single-use, `customer_ids` = that customer,
+  valid `coupon_days`, code `REF` + 8 characters; the friend's is first-order-only with the
+  minimum. Points use the new `loyalty.grant_bonus` (reasons `referred` and `referral`). The
+  referrer is emailed from a tenant task (`send_referral_reward_email`).
+- **Addition to the plan:** reward coupons are **automatic** (`auto_apply`), so they apply at
+  checkout for their own customer without anyone typing the code. `promotions.offer_for` now
+  only looks at automatic coupons with no customer list or with the signed-in customer, so many
+  personal coupons do not slow down cart pricing. Personal coupons were already kept out of
+  public badges.
+- **Permission added:** `referrals.referral.approve` (approve or refuse), as well as the two in
+  the plan.
+- **API:** admin `GET/PATCH /referrals/settings`, `GET /referrals?status=` (counts, top
+  referrers, latest 200), `POST /referrals/{id}/approve` and `/refuse` (reason required; 409 at
+  the cap or when already decided). Store `GET /store/referrals` (offer; when signed in the
+  code, link path and referrals, with friends' first names only) and
+  `GET /store/referrals/codes/{code}` (valid, the referrer's first name, the friend's offer).
+- **Admin:** Marketing → Referrals (`features/marketing/referrals.tsx`, helpers in
+  `referrals-model.ts` with tests): rules form with a plain-language explanation, the list with
+  a status filter and Approve or Refuse, and top referrers.
+- **Storefront:** `/r/<code>` route handler (checks the code's shape, sets the 30-day `ref`
+  cookie, SameSite=Lax, Secure on https, then redirects to `/register?ref=<code>`). The register
+  form shows "Referral code (optional)" only when the store runs referrals, filled from the link
+  or cookie, and says who invited them and what they get. The account page has the Invite
+  friends card (copy, WhatsApp, email, and the device share sheet where there is one).
+  Helpers in `lib/referrals.ts` with tests.
+- **Tests:** `tests/test_phase14_referrals.py` (8): module gate and settings validation; the
+  full flow with coupons (auto-applied to the friend only, nothing before the window, rewarded
+  once, email, private friend emails, admin list); link cookie, an unknown code, one referral per
+  friend; refusals (same Gmail address, the referrer's address, under the minimum, refunded in
+  the window) with reasons; review, approve, the cap at approval, refuse with a reason; the cap
+  without review; points rewards; permissions and isolation. E2E: `phase14.spec.ts` step 5.
+- **Guide:** [docs/marketing/referrals.md](marketing/referrals.md).
+
 ## 6. Marketing consent and segments (module `campaigns`)
 
 - **Consent:**

@@ -16,6 +16,7 @@ export const registerSchema = z.object({
   last_name: z.string().max(100).optional(),
   email,
   password,
+  referral_code: z.string().max(20).optional(),
 });
 export type RegisterValues = z.infer<typeof registerSchema>;
 

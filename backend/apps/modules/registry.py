@@ -103,6 +103,12 @@ MODULES: tuple[ModuleDef, ...] = (
         "payment at checkout. Each card has a balance, a history and an expiry.",
     ),
     ModuleDef(
+        "referrals",
+        "Referrals",
+        "Customers share a code or link; friends get a welcome reward and the customer is "
+        "rewarded after the friend's first order passes its return window. Fraud limits included.",
+    ),
+    ModuleDef(
         "ai",
         "AI assistant",
         "Draft product descriptions and SEO text from your product details. Staff review every "

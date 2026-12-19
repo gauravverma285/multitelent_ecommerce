@@ -1,0 +1,11 @@
+Hello{% if customer.first_name %} {{ customer.first_name }}{% endif %},
+
+Thank you for recommending {{ store }}. A friend you invited has placed their first order, so
+here is your reward: {{ reward }}.
+{% if code %}
+It is applied automatically at checkout when you are signed in, or enter the code: {{ code }}
+{% if ends %}Use it by {{ ends|date:"j F Y" }}.{% endif %}
+{% endif %}{% if link %}
+See your referrals: {{ link }}
+{% endif %}
+{{ store }}

@@ -111,6 +111,9 @@ def _event(
     webhook_order_event(order, event)
     whatsapp_order_event(order, event)
     loyalty_order_event(order, event)
+    from apps.referrals.services import on_order_event as referral_order_event
+
+    referral_order_event(order, event)
 
 
 def checkout_settings() -> CheckoutSettings:
@@ -2003,6 +2006,9 @@ def _refund(
     on_refund(order, refund)
     whatsapp_refund(order, refund)
     loyalty_refund(order)
+    from apps.referrals.services import on_order_changed as referral_order_changed
+
+    referral_order_changed(order)
     return refund
 
 

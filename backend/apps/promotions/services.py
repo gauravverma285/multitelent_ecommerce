@@ -225,7 +225,11 @@ def evaluate(
         Q(starts_at__isnull=True) | Q(starts_at__lte=now),
         Q(ends_at__isnull=True) | Q(ends_at__gt=now),
     )
-    for c in autos:
+    # Personal automatic offers (referral rewards) are only looked at for their own customer.
+    mine = Q(customer_ids__len=0)
+    if customer is not None:
+        mine |= Q(customer_ids__contains=[customer.pk])
+    for c in autos.filter(mine):
         offer = price_offer(c, items, subtotal, shipping, customer, now=now)
         if not offer.problem and offer.benefit > best.benefit:
             best = offer
