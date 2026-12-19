@@ -16,6 +16,7 @@ dependencies:
   go_router: ^18.1.4
   razorpay_flutter: ^1.4.7
   url_launcher: ^6.3.3
+  share_plus: ^13.3.1
 
 dev_dependencies:
   integration_test:

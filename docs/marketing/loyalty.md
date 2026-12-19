@@ -80,3 +80,9 @@ The owner role has all three. Other roles need them assigned in Access → Roles
 - **Marketplace stores:** the store pays for points. Sellers are paid, and commission is
   worked out, as if no points were used.
 - **Guests and staff manual orders** cannot use points.
+
+## In the customer app
+
+Account → **Your points** shows the points to spend, pending points, the next expiry and the
+history, as on the website. The cart and checkout have the same "Use N points" box, and the
+points discount is shown on its own line. The entry appears only while the module is on.

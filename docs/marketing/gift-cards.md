@@ -102,6 +102,14 @@ card that expires first is used first. Each card pays as much as it can.
 
 Wrong codes are limited to 10 tries an hour per connection and 5 per cart.
 
+### In the customer app
+
+- At checkout, customers enter gift card codes and see what each card pays, then pay the rest
+  online or cash on delivery. When the cards cover everything, the app says "Paid in full by
+  gift card" and there is no payment method to choose.
+- Account → **Gift card balance** checks a card, with the same limit of 10 checks an hour.
+- Buying gift cards is on the website only.
+
 ## Tax
 
 A gift card is a payment, not a discount. Under the GST rules for vouchers, tax is charged when

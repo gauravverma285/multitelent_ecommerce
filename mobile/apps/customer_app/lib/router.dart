@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'screens/account_screen.dart';
 import 'screens/compare_screen.dart';
 import 'screens/delete_account_screen.dart';
+import 'screens/growth_screens.dart';
 import 'screens/login_screen.dart';
 import 'screens/order_screens.dart';
 import 'screens/register_screen.dart';
@@ -16,6 +17,9 @@ const _protected = {
   '/account',
   '/account/addresses',
   '/account/notifications',
+  '/account/points',
+  '/account/referrals',
+  '/account/offers',
   '/account/delete',
   '/wishlist',
   '/cart',
@@ -56,6 +60,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const NotificationSettingsScreen(),
       ),
       GoRoute(path: '/account/delete', builder: (_, _) => const DeleteAccountScreen()),
+      GoRoute(path: '/account/points', builder: (_, _) => const PointsScreen()),
+      GoRoute(path: '/account/referrals', builder: (_, _) => const ReferralsScreen()),
+      GoRoute(path: '/account/offers', builder: (_, _) => const OffersScreen()),
+      GoRoute(path: '/gift-card-balance', builder: (_, _) => const GiftCardBalanceScreen()),
       GoRoute(path: '/wishlist', builder: (_, _) => const WishlistScreen()),
       GoRoute(
         path: '/policies/:kind',

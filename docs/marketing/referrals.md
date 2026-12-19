@@ -24,6 +24,12 @@ The account card lists the friends who joined (first name only) and where each o
 up, waiting for their first order", "Ordered: your reward comes after the return window",
 "Rewarded" or "Not eligible". Friends' emails are never shown to the customer.
 
+### In the customer app
+
+Account → **Invite friends** shows the code, the link (your store's address + `/r/<code>`),
+the friends who joined and where each one is. **Share** opens the phone's share sheet; **Copy
+link** and **WhatsApp** are also there. The entry appears only while the module is on.
+
 ## Rewards
 
 | Setting | Meaning |

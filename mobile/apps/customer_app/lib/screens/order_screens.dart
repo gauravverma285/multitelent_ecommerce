@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../payment.dart';
 import 'catalog_widgets.dart';
+import 'growth_screens.dart';
 
 String _money(WidgetRef ref, String amount) =>
     formatPrice(amount, ref.watch(storeBootstrapProvider).value?.currency ?? 'INR');
@@ -76,14 +77,7 @@ class CartScreen extends ConsumerWidget {
               ),
             const Divider(),
             _row('Subtotal', _money(ref, cart.subtotal)),
-            if ((double.tryParse(cart.discount) ?? 0) > 0)
-              _row(
-                cart.couponCode.isNotEmpty ? 'Discount (${cart.couponCode})' : cart.couponName,
-                '−${_money(ref, cart.discount)}',
-                key: const Key('cart-discount'),
-              ),
-            if ((double.tryParse(cart.shippingDiscount) ?? 0) > 0)
-              _row('Free shipping', '−${_money(ref, cart.shippingDiscount)}'),
+            ..._discountRows(ref, cart),
             _row(
               'Shipping',
               double.tryParse(cart.shipping) == 0 ? 'Free' : _money(ref, cart.shipping),
@@ -91,6 +85,7 @@ class CartScreen extends ConsumerWidget {
             _row('Total', _money(ref, cart.total), bold: true),
             const SizedBox(height: 12),
             CouponField(cart: cart),
+            PointsChoice(cart: cart),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: cart.hasProblems ? null : () => context.push('/checkout'),
@@ -103,6 +98,22 @@ class CartScreen extends ConsumerWidget {
     );
   }
 }
+
+/// Coupon, points and free-shipping rows (amounts from the server).
+List<Widget> _discountRows(WidgetRef ref, Cart cart) => [
+  if ((double.tryParse(cart.couponDiscount) ?? 0) > 0)
+    _row(
+      cart.couponCode.isNotEmpty
+          ? 'Discount (${cart.couponCode})'
+          : (cart.couponName.isNotEmpty ? cart.couponName : 'Discount'),
+      '−${_money(ref, cart.couponDiscount)}',
+      key: const Key('cart-discount'),
+    ),
+  if ((double.tryParse(cart.pointsDiscount) ?? 0) > 0)
+    _row('Points', '−${_money(ref, cart.pointsDiscount)}', key: const Key('points-discount')),
+  if ((double.tryParse(cart.shippingDiscount) ?? 0) > 0)
+    _row('Free shipping', '−${_money(ref, cart.shippingDiscount)}'),
+];
 
 Widget _row(String label, String value, {bool bold = false, Key? key}) => Padding(
   key: key,
@@ -208,8 +219,28 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> with _PaymentCh
               ),
             ),
             const SizedBox(height: 8),
+            if (cart != null) ...[
+              PointsChoice(cart: cart),
+              if (options?.giftCards ?? false) ...[
+                Text('Gift cards', style: Theme.of(context).textTheme.titleMedium),
+                GiftCardsBox(cart: cart),
+                const SizedBox(height: 8),
+              ],
+            ],
             ..._paymentChoice(context, options, cart),
-            if (cart != null) _row('Total', _money(ref, cart.total), bold: true),
+            if (cart != null) ...[
+              ..._discountRows(ref, cart),
+              _row('Total', _money(ref, cart.total), bold: true),
+              if ((double.tryParse(cart.giftCardTotal) ?? 0) > 0) ...[
+                _row('Gift cards', '−${_money(ref, cart.giftCardTotal)}'),
+                _row(
+                  'To pay',
+                  _money(ref, cart.amountDue),
+                  bold: true,
+                  key: const Key('amount-due'),
+                ),
+              ],
+            ],
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -242,13 +273,15 @@ mixin _PaymentChoice on ConsumerState<CheckoutScreen> {
   bool _codAllowed(CheckoutOptions o, Cart? cart) {
     if (!o.codAvailable) return false;
     final max = double.tryParse(o.codMaxAmount ?? '');
-    final total = double.tryParse(cart?.total ?? '');
+    final total = double.tryParse(cart?.amountDue ?? '');
     return max == null || total == null || total <= max;
   }
 
-  /// The selected method, defaulting to online when available.
+  /// The selected method, defaulting to online when available. Gift cards that cover the whole
+  /// order leave nothing to choose.
   String? _chosen(CheckoutOptions? o, Cart? cart) {
     if (o == null) return null;
+    if (cart?.paidByGiftCards ?? false) return 'gift_card';
     final allowed = [if (o.onlineAvailable) 'razorpay', if (_codAllowed(o, cart)) 'cod'];
     return allowed.contains(_method) ? _method : allowed.firstOrNull;
   }
@@ -256,6 +289,16 @@ mixin _PaymentChoice on ConsumerState<CheckoutScreen> {
   List<Widget> _paymentChoice(BuildContext context, CheckoutOptions? o, Cart? cart) {
     if (o == null) return const [LinearProgressIndicator()];
     final chosen = _chosen(o, cart);
+    if (chosen == 'gift_card') {
+      return const [
+        ListTile(
+          key: Key('paid-by-gift-card'),
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.redeem_outlined),
+          title: Text('Paid in full by gift card.'),
+        ),
+      ];
+    }
     if (chosen == null) {
       return const [
         ListTile(

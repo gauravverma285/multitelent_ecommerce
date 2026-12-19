@@ -35,6 +35,14 @@ choice is "no", as before. They now read these records instead of the old unsubs
 and cart-reminder unsubscribes as email no, with their original dates (shown as "Copied from
 earlier records").
 
+### In the customer app
+
+Account → **Offers and updates** has the "Email me offers" and "WhatsApp me offers" switches
+(each change is recorded with the source "Account page", as on the website), and next to them the switch for **order
+updates on WhatsApp** (Phase 13). They are separate: turning one on or off never changes the
+others. The entry appears when the store runs Marketing audience or WhatsApp; each part appears
+only when the store offers it.
+
 ## Marketing → Audience
 
 - **Consent**: how many addresses say yes and no, per channel, and the number of customer

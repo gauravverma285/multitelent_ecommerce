@@ -52,6 +52,64 @@ class CartLine {
   final String status;
 }
 
+/// Loyalty points on the cart (signed-in customers of stores with the Loyalty module).
+class CartPoints {
+  const CartPoints({
+    required this.available,
+    required this.usable,
+    required this.value,
+    required this.minPoints,
+    required this.problem,
+    required this.using,
+  });
+
+  factory CartPoints.fromJson(Map<String, dynamic> j) => CartPoints(
+    available: j['available'] as int? ?? 0,
+    usable: j['usable'] as int? ?? 0,
+    value: _s(j['value'] ?? '0.00'),
+    minPoints: j['min_points'] as int? ?? 0,
+    problem: _s(j['problem']),
+    using: j['using'] == true,
+  );
+
+  /// The customer's balance.
+  final int available;
+
+  /// Points this cart can use now (0 if none) and what they take off.
+  final int usable;
+  final String value;
+  final int minPoints;
+
+  /// Why points cannot be used, if they cannot.
+  final String problem;
+  final bool using;
+}
+
+/// A gift card entered at checkout; the server decides what it pays.
+class CartGiftCard {
+  const CartGiftCard({
+    required this.id,
+    required this.last4,
+    required this.balance,
+    required this.applied,
+    required this.problem,
+  });
+
+  factory CartGiftCard.fromJson(Map<String, dynamic> j) => CartGiftCard(
+    id: j['id'] as String,
+    last4: _s(j['last4']),
+    balance: _s(j['balance']),
+    applied: _s(j['applied']),
+    problem: _s(j['problem']),
+  );
+
+  final String id;
+  final String last4;
+  final String balance;
+  final String applied;
+  final String problem;
+}
+
 class Cart {
   const Cart({
     required this.lines,
@@ -66,7 +124,12 @@ class Cart {
     this.couponName = '',
     this.couponAutomatic = false,
     this.couponProblem = '',
-  });
+    this.points,
+    this.pointsDiscount = '0.00',
+    this.giftCards = const [],
+    this.giftCardTotal = '0.00',
+    String? amountDue,
+  }) : amountDue = amountDue ?? total;
 
   factory Cart.fromJson(Map<String, dynamic> j) => Cart(
     lines: [for (final l in j['lines'] as List) CartLine.fromJson(l as Map<String, dynamic>)],
@@ -81,6 +144,14 @@ class Cart {
     couponName: (j['coupon'] as Map?)?['name'] as String? ?? '',
     couponAutomatic: (j['coupon'] as Map?)?['automatic'] == true,
     couponProblem: j['coupon_problem'] as String? ?? '',
+    points: j['points'] is Map ? CartPoints.fromJson((j['points'] as Map).cast()) : null,
+    pointsDiscount: _s(j['points_discount'] ?? '0.00'),
+    giftCards: [
+      for (final g in (j['gift_cards'] as List?) ?? const [])
+        CartGiftCard.fromJson((g as Map).cast<String, dynamic>()),
+    ],
+    giftCardTotal: _s(j['gift_card_total'] ?? '0.00'),
+    amountDue: j['amount_due'] == null ? null : _s(j['amount_due']),
   );
 
   final List<CartLine> lines;
@@ -97,6 +168,26 @@ class Cart {
   final String couponName; // the applied offer (code or automatic promotion)
   final bool couponAutomatic;
   final String couponProblem;
+
+  /// Phase 14: points (part of [discount]) and gift cards, all decided by the server.
+  final CartPoints? points;
+  final String pointsDiscount;
+  final List<CartGiftCard> giftCards;
+  final String giftCardTotal;
+
+  /// What is left to pay after gift cards (online or cash on delivery).
+  final String amountDue;
+
+  /// The coupon or offer part of [discount] (without points).
+  String get couponDiscount {
+    final total = double.tryParse(discount) ?? 0;
+    final points = (double.tryParse(pointsDiscount) ?? 0).clamp(0, total);
+    return (total - points).toStringAsFixed(2);
+  }
+
+  /// Gift cards pay for everything: there is no payment method to choose.
+  bool get paidByGiftCards =>
+      (double.tryParse(giftCardTotal) ?? 0) > 0 && (double.tryParse(amountDue) ?? 0) <= 0;
 }
 
 class OrderSummary {
@@ -192,9 +283,11 @@ class CheckoutOptions {
     required this.onlineAvailable,
     required this.simulator,
     this.codMaxAmount,
+    this.giftCards = false,
   });
 
   factory CheckoutOptions.fromJson(Map<String, dynamic> j) => CheckoutOptions(
+    giftCards: j['gift_cards'] as bool? ?? false,
     codAvailable: j['cod_available'] as bool? ?? false,
     onlineAvailable: j['online_available'] as bool? ?? false,
     simulator: j['simulator'] as bool? ?? false,
@@ -207,6 +300,9 @@ class CheckoutOptions {
   /// Development only: payments go through the backend simulator, not Razorpay.
   final bool simulator;
   final String? codMaxAmount;
+
+  /// Gift cards can pay for orders (Phase 14).
+  final bool giftCards;
 }
 
 /// Parameters to open the Razorpay checkout for an order.
@@ -308,6 +404,23 @@ class OrderRepository {
 
   Future<Cart> removeCoupon() => _guard(() async {
     final res = await _dio.delete<Map<String, dynamic>>('$_p/cart/coupon');
+    return Cart.fromJson(res.data!);
+  });
+
+  /// Spend (or stop spending) points; the server decides how many.
+  Future<Cart> usePoints(bool use) => _guard(() async {
+    final res = await _dio.put<Map<String, dynamic>>('$_p/cart/points', data: {'use': use});
+    return Cart.fromJson(res.data!);
+  });
+
+  /// Pay with a gift card (throws [ApiException] when the code is wrong or the card cannot pay).
+  Future<Cart> addGiftCard(String code) => _guard(() async {
+    final res = await _dio.post<Map<String, dynamic>>('$_p/cart/gift-cards', data: {'code': code});
+    return Cart.fromJson(res.data!);
+  });
+
+  Future<Cart> removeGiftCard(String cardId) => _guard(() async {
+    final res = await _dio.delete<Map<String, dynamic>>('$_p/cart/gift-cards/$cardId');
     return Cart.fromJson(res.data!);
   });
 

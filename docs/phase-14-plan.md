@@ -849,6 +849,42 @@ WhatsApp account.
 - **Tests:** widget tests with a fake API for each screen. Builds stay compatible with servers
   where the modules are off: nothing is shown, as today.
 
+**As built (2026-12-19):**
+
+- **Shared code** (`commerce_core/src/growth.dart`): models, a repository and providers for points
+  (`GET /store/loyalty`), referrals (`GET /store/referrals`), offer choices
+  (`/store/account/marketing`), WhatsApp order updates (`/store/account/whatsapp`) and the
+  balance check (`POST /store/gift-cards/balance`). `Cart` gains points, the points discount,
+  gift cards, the gift card total and the amount due; `OrderRepository` gains `usePoints`,
+  `addGiftCard` and `removeGiftCard`; `CheckoutOptions` gains `giftCards`.
+- **Account** (`customer_app/screens/growth_screens.dart`), each entry only when the store runs
+  the module:
+  - **Your points**: to spend, pending, what the balance is worth, the next expiry, history;
+  - **Invite friends**: code, link (`https://<store>/r/<code>`), Share (system share sheet),
+    Copy link, WhatsApp, and the friends with their status;
+  - **Offers and updates**: "Email me offers", "WhatsApp me offers" with its number, and order
+    updates on WhatsApp with its number. This closes the Phase 13 gap;
+  - **Gift card balance**.
+- **Cart and checkout:**
+  - "Use N points (₹X off)" on both, with the points discount on its own line;
+  - at checkout, gift card codes with what each pays, remove, then "To pay";
+  - when cards cover everything: "Paid in full by gift card", no method to choose, and the
+    order is placed as `gift_card`;
+  - the cash-on-delivery limit is checked against the amount left to pay.
+- **Changes from the plan:**
+  - a new dependency, `share_plus` 13.3.1, for the share sheet (a debug APK was built to check
+    it compiles);
+  - the checkout boxes "Email me offers" and "WhatsApp me offers" stay on the website; in the
+    app these choices are on the account screen;
+  - the order page does not yet list points and gift cards separately (its total is right).
+- **Tests:** `customer_app/test/growth_test.dart` (6), against a fake store API that keeps the
+  cart's state:
+  - no entries when the modules are off, and no calls to their endpoints;
+  - the points screen; invite friends; offers and WhatsApp updates switched separately; the
+    balance check;
+  - checkout: use points, a wrong gift card code, then a card that pays the rest and places
+    the order as `gift_card`.
+
 ## Out of scope (listed as gaps in the report)
 
 - **SMS** (the owner chose WhatsApp only).
