@@ -61,13 +61,19 @@ export function ProductCard({ product, ctx }: { product: ProductCardData; ctx: R
       </p>
     </>
   );
-  return ctx.editing ? (
-    <div className="cp-card cp-product">{body}</div>
-  ) : (
+  if (ctx.editing) return <div className="cp-card cp-product">{body}</div>;
+  const link = (
     <a className="cp-card cp-product" href={productHref(ctx, product.slug)} aria-label={`${product.name}${out ? " (out of stock)" : ""}`}>
       {body}
     </a>
   );
+  // An action (a control) cannot sit inside the link, so it goes beside it.
+  return ctx.cardAction ? (
+    <div className="cp-product-wrap">
+      {link}
+      {ctx.cardAction(product)}
+    </div>
+  ) : link;
 }
 
 function Placeholders({ count }: { count: number }) {

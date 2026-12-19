@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'screens/account_screen.dart';
+import 'screens/compare_screen.dart';
 import 'screens/delete_account_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/order_screens.dart';
@@ -61,6 +62,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => PolicyScreen(kind: state.pathParameters['kind']!),
       ),
       GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
+      GoRoute(path: '/compare', builder: (_, _) => const CompareScreen()),
       GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
       GoRoute(path: '/checkout', builder: (_, _) => const CheckoutScreen()),
       GoRoute(path: '/orders', builder: (_, _) => const OrdersScreen()),

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useCustomer } from "@/features/auth/hooks";
 import { useWishlist } from "@/features/catalog/wishlist-button";
 import { useStore } from "@/features/store/store-context";
+import { CompareToggle } from "@/features/catalog/compare";
 
 export function WishlistView() {
   const store = useStore();
@@ -27,7 +28,12 @@ export function WishlistView() {
     );
   }
   const items = list.data ?? [];
-  const ctx = { storeName: store.branding.store_name, editing: false, currency: store.tenant.currency };
+  const ctx = {
+    storeName: store.branding.store_name,
+    editing: false,
+    currency: store.tenant.currency,
+    cardAction: store.modules.includes("comparison") ? (p: ProductCardData) => <CompareToggle id={p.id} name={p.name} compact /> : undefined,
+  };
   return (
     <div className="grid gap-6">
       <h1 className="text-3xl font-bold tracking-tight">Wishlist</h1>

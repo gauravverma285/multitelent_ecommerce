@@ -1,4 +1,8 @@
 import { ProductCard, type ProductCardData } from "@platform/sections";
+
+import { CompareToggle } from "./compare";
+
+const compareBox = (p: ProductCardData) => <CompareToggle id={p.id} name={p.name} compact />;
 import Link from "next/link";
 
 import { SORTS, type SearchParams, activeFilterCount, values, withParams } from "@/lib/catalog-params";
@@ -15,6 +19,7 @@ export function Listing({
   currency,
   storeName,
   hidden = {},
+  compare = false,
 }: {
   path: string;
   params: SearchParams;
@@ -24,12 +29,14 @@ export function Listing({
   storeName: string;
   /** Extra fields the filter form must keep (e.g. the search query). */
   hidden?: Record<string, string>;
+  /** The store runs product comparison: a Compare box under each card. */
+  compare?: boolean;
 }) {
   const results = (page?.results ?? []) as unknown as ProductCardData[];
   const current = typeof params.sort === "string" ? params.sort : "";
   const pageNo = Math.max(1, Number(typeof params.page === "string" ? params.page : 1) || 1);
   const pages = Math.max(1, Math.ceil((page?.count ?? 0) / 24));
-  const ctx = { storeName, editing: false, currency };
+  const ctx = { storeName, editing: false, currency, cardAction: compare ? compareBox : undefined };
   const active = activeFilterCount(params);
   return (
     <div className="grid gap-6 md:grid-cols-[220px_1fr]">

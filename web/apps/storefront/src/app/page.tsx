@@ -22,7 +22,7 @@ export default async function HomePage() {
   if (!store) return null;
   if (page) {
     const catalog = await loadCatalog(page.content, h);
-    return <BuilderPage page={page} storeName={store.branding.store_name} currency={store.tenant.currency} catalog={catalog} policies={store.policies} />;
+    return <BuilderPage page={page} storeName={store.branding.store_name} currency={store.tenant.currency} catalog={catalog} policies={store.policies} compare={store.modules.includes("comparison")} />;
   }
   return (
     <StoreShell>

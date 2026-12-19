@@ -52,6 +52,11 @@
  * explains that no WhatsApp account is chosen, and "Send now" is refused. No call reaches Meta.
  * (Templates, sending, Meta's limits and receipts are covered by the backend tests with Meta's
  * documented responses.)
+ *
+ * Step 9: product comparison. With the module on, a shopper ticks "Compare" on two mugs' product
+ * pages; the bar at the bottom counts them and links to the comparison. The table shows both
+ * side by side and highlights the Material row (clay vs steel) but not the price they share.
+ * "Show only differences" hides the shared rows; removing one mug leaves nothing to highlight.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -101,7 +106,7 @@ test("platform: a store on a plan with loyalty points and gift cards", async ({ 
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
-  await api(page, "POST", "/api/v1/platform/plans", { code: `p14-plan-${run}`, name: `Growth 14 ${run}`, price_minor: 0, trial_days: 0, modules: ["loyalty", "gift_cards", "referrals", "campaigns"] });
+  await api(page, "POST", "/api/v1/platform/plans", { code: `p14-plan-${run}`, name: `Growth 14 ${run}`, price_minor: 0, trial_days: 0, modules: ["loyalty", "gift_cards", "referrals", "campaigns", "comparison"] });
   await api(page, "POST", "/api/v1/platform/tenants", { slug, name: `Grow ${run}`, owner_email: ownerEmail, plan_code: `p14-plan-${run}` });
   const link = await latestLinkFor(ownerEmail);
   await page.goto(adminUrl(slug, `/reset-password${new URL(link).search}`));
@@ -574,4 +579,52 @@ test("a WhatsApp campaign explains what it needs and is not sent without an acco
   const row = page.getByRole("table", { name: "Campaigns" }).getByRole("row", { name: new RegExp(`Monsoon ${run}`) });
   await expect(row).toContainText("WhatsApp");
   await expect(row).toContainText("Draft");
+});
+
+test("a shopper compares two products side by side", async ({ page, browser }) => {
+  await ownerSignIn(page);
+  await api(page, "PATCH", "/api/v1/admin/modules/comparison", { enabled: true });
+  const material = await api(page, "POST", "/api/v1/admin/catalog/attributes", { name: "Material", type: "text", is_global: true });
+  const loc = await api(page, "POST", "/api/v1/admin/inventory/locations", { name: `Shelf ${run}` });
+  const mugs = [["Clay", "Clay"], ["Steel", "Steel"]] as const;
+  for (const [name, value] of mugs) {
+    const p = await api(page, "POST", "/api/v1/admin/catalog/products", {
+      name: `${name} Mug ${run}`, slug: `${name.toLowerCase()}-mug-${run}`, type: "simple", fulfilment: "physical", status: "active",
+      attributes: { [material.code]: value },
+      variants: [{ sku: `${name.toUpperCase()}-MUG-${run}`, price: "300" }],
+    });
+    await api(page, "POST", "/api/v1/admin/inventory/stock/adjust", { variant: p.variants[0].id, location: loc.id, quantity_change: 3, reason: "found" });
+  }
+
+  const shop = await (await browser.newContext()).newPage();
+  await shop.goto(storeUrl(slug, `/p/clay-mug-${run}`));
+  await shop.getByRole("checkbox", { name: `Compare Clay Mug ${run}` }).check();
+  const bar = shop.getByRole("complementary", { name: "Compare products" });
+  await expect(bar).toContainText("Compare (1 of 4)");
+  await expect(bar.getByRole("link", { name: "Compare now" })).toHaveCount(0);
+  await shop.goto(storeUrl(slug, `/p/steel-mug-${run}`));
+  await shop.getByRole("checkbox", { name: `Compare Steel Mug ${run}` }).check();
+  await expect(bar).toContainText("Compare (2 of 4)");
+  await bar.getByRole("link", { name: "Compare now" }).click();
+
+  await expect(shop).toHaveURL(/\/compare\?ids=/);
+  const table = shop.getByRole("table", { name: "Product comparison" });
+  await expect(table).toContainText(`Clay Mug ${run}`);
+  await expect(table).toContainText(`Steel Mug ${run}`);
+  const materialRow = table.getByRole("row", { name: /^Material/ });
+  await expect(materialRow).toHaveAttribute("data-differs", "true");
+  await expect(materialRow).toContainText("Clay");
+  await expect(materialRow).toContainText("Steel");
+  const priceRow = table.getByRole("row", { name: /^Price/ });
+  await expect(priceRow).not.toHaveAttribute("data-differs", "true");
+  await expect(table.getByRole("button", { name: "Add to cart" })).toHaveCount(2);
+
+  await shop.getByLabel("Show only differences").check();
+  await expect(priceRow).toHaveCount(0);
+  await expect(materialRow).toBeVisible();
+  await shop.getByLabel("Show only differences").uncheck();
+
+  await table.getByRole("button", { name: "Remove" }).last().click();
+  await expect(table).not.toContainText(`Steel Mug ${run}`);
+  await expect(materialRow).not.toHaveAttribute("data-differs", "true");
 });

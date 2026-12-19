@@ -60,7 +60,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           ))}
         </nav>
       ) : <div className="h-5" />}
-      <Listing path={`/c/${category.slug}`} params={sp} page={products} filters={category.filters} currency={store.tenant.currency} storeName={store.branding.store_name} />
+      <Listing path={`/c/${category.slug}`} params={sp} page={products} filters={category.filters} currency={store.tenant.currency} storeName={store.branding.store_name} compare={store.modules.includes("comparison")} />
     </StoreShell>
   );
 }

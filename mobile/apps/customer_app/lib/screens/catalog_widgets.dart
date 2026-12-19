@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'compare_screen.dart';
 import 'sections.dart';
 
 /// Product card used by every product list.
@@ -66,6 +67,7 @@ class ProductTile extends ConsumerWidget {
             style: Theme.of(context).textTheme.titleSmall,
           ),
           Text(p.priceMax != null && p.priceMax != p.priceMin ? 'From $price' : price),
+          CompareChip(productId: p.id, name: p.name),
         ],
       ),
     );

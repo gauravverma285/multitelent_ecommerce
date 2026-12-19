@@ -110,4 +110,6 @@ export interface RenderContext {
   policies?: { kind: string; title: string }[];
   /** Live cart item count, shown by the header's cart link (storefront only; a client node). */
   cartCount?: import("react").ReactNode;
+  /** Shown under each product card, outside its link (storefront only: the Compare box). */
+  cardAction?: (product: ProductCardData) => import("react").ReactNode;
 }

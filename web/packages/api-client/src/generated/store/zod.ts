@@ -3157,6 +3157,38 @@ export const CheckoutOptionsRetrieveResponse = zod.object({
 })
 
 
+export const CompareProductsQueryParams = zod.object({
+  "ids": zod.string().optional().describe('Up to 4 product ids, comma-separated.')
+})
+
+export const compareProductsResponseProductsItemPriceMinRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const compareProductsResponseProductsItemPriceMaxRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+export const compareProductsResponseProductsItemCompareAtPriceRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
+
+
+export const CompareProductsResponse = zod.object({
+  "products": zod.array(zod.object({
+  "id": zod.uuid(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "brand": zod.string(),
+  "image_url": zod.string().nullable(),
+  "price_min": zod.stringFormat('decimal', compareProductsResponseProductsItemPriceMinRegExp).nullable(),
+  "price_max": zod.stringFormat('decimal', compareProductsResponseProductsItemPriceMaxRegExp).nullable(),
+  "compare_at_price": zod.stringFormat('decimal', compareProductsResponseProductsItemCompareAtPriceRegExp).nullable(),
+  "availability": zod.enum(['in_stock', 'low_stock', 'out_of_stock']).describe('* `in_stock` - in_stock\n* `low_stock` - low_stock\n* `out_of_stock` - out_of_stock'),
+  "rating": zod.number().nullable().describe('Average of published reviews.'),
+  "review_count": zod.int(),
+  "variant_id": zod.uuid().nullable().describe('Set when the product can be added without choosing options.'),
+  "values": zod.record(zod.string(), zod.string()).describe('Attribute code to its shown value.')
+})),
+  "attributes": zod.array(zod.object({
+  "code": zod.string(),
+  "name": zod.string()
+})).describe('Every specification any of the products has, in the store\'s order.')
+})
+
+
 /**
  * Shiprocket and Delhivery → us. Authenticated by the account's token in ``x-api-key``
  * (the URL itself carries nothing: Shiprocket refuses URLs naming couriers).

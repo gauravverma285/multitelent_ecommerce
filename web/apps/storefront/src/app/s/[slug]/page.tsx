@@ -42,7 +42,7 @@ export default async function SellerPage({ params, searchParams }: Props) {
         </p>
         {seller.description ? <p className="mt-2 max-w-3xl whitespace-pre-line">{seller.description}</p> : null}
       </header>
-      <Listing path={`/s/${seller.slug}`} params={sp} page={products} currency={store.tenant.currency} storeName={store.branding.store_name} />
+      <Listing path={`/s/${seller.slug}`} params={sp} page={products} currency={store.tenant.currency} storeName={store.branding.store_name} compare={store.modules.includes("comparison")} />
     </StoreShell>
   );
 }

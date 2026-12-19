@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
+import { CompareBar } from "@/features/catalog/compare";
 import { StoreProvider } from "@/features/store/store-context";
 import { brandStyle, lookOf } from "@/lib/branding";
 import { getBootstrap } from "@/lib/server-api";
@@ -45,7 +46,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="min-h-screen antialiased">
         {look.fonts ? <link rel="stylesheet" href={look.fonts} precedence="default" /> : null}
         <Providers>
-          <StoreProvider value={data}>{children}</StoreProvider>
+          <StoreProvider value={data}>
+            {children}
+            <CompareBar />
+          </StoreProvider>
         </Providers>
       </body>
     </html>

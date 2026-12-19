@@ -13,6 +13,7 @@ import { useEffect, useRef } from "react";
 
 import { useCustomer } from "@/features/auth/hooks";
 import { useStore } from "@/features/store/store-context";
+import { CompareToggle } from "./compare";
 
 /**
  * Recently viewed products.
@@ -121,7 +122,12 @@ function useMergeGuestViews() {
 
 function Grid({ items }: { items: Card[] }) {
   const store = useStore();
-  const ctx = { storeName: store.branding.store_name, editing: false, currency: store.tenant.currency };
+  const ctx = {
+    storeName: store.branding.store_name,
+    editing: false,
+    currency: store.tenant.currency,
+    cardAction: store.modules.includes("comparison") ? (p: ProductCardData) => <CompareToggle id={p.id} name={p.name} compact /> : undefined,
+  };
   return (
     <ul aria-label="Recently viewed products" className="cp-page cp-grid" style={{ ["--cols" as string]: "4", background: "transparent" }}>
       {items.map((p) => (

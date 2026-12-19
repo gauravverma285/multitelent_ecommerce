@@ -642,6 +642,60 @@ export interface CheckoutResult {
   payment: PaymentParams | null;
 }
 
+/**
+ * Attribute code to its shown value.
+ */
+export type CompareProductValues = {[key: string]: string};
+
+export interface CompareProduct {
+  id: string;
+  name: string;
+  slug: string;
+  brand: string;
+  /** @nullable */
+  image_url: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  price_min: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  price_max: string | null;
+  /**
+     * @nullable
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  compare_at_price: string | null;
+  availability: AvailabilityEnum;
+  /**
+     * Average of published reviews.
+     * @nullable
+     */
+  rating: number | null;
+  review_count: number;
+  /**
+     * Set when the product can be added without choosing options.
+     * @nullable
+     */
+  variant_id: string | null;
+  /** Attribute code to its shown value. */
+  values: CompareProductValues;
+}
+
+export interface CompareAttribute {
+  code: string;
+  name: string;
+}
+
+export interface Compare {
+  products: CompareProduct[];
+  /** Every specification any of the products has, in the store's order. */
+  attributes: CompareAttribute[];
+}
+
 export interface CouponCodeRequest {
   /**
      * @minLength 1
@@ -1672,6 +1726,11 @@ export const CatalogProductsListSort = {
   price_desc: 'price_desc',
   relevance: 'relevance',
 } as const;
+
+export type CompareProductsParams = {
+  /** Up to 4 product ids, comma-separated. */
+  ids?: string;
+};
 
 export type GuestOrdersRetrieveParams = {
   key: string;
@@ -7463,6 +7522,119 @@ export function useCheckoutOptionsRetrieve<TData = Awaited<ReturnType<typeof che
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getCheckoutOptionsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type compareProductsResponse200 = {
+  data: Compare
+  status: 200
+}
+
+export type compareProductsResponseSuccess = (compareProductsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type compareProductsResponse = (compareProductsResponseSuccess)
+
+export const getCompareProductsUrl = (params?: CompareProductsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/store/compare?${stringifiedParams}` : `/api/v1/store/compare`
+}
+
+export const compareProducts = async (params?: CompareProductsParams, options?: Parameters<typeof apiFetch>[1]): Promise<compareProductsResponse> => {
+
+  return apiFetch<compareProductsResponse>(getCompareProductsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompareProductsQueryKey = (params?: CompareProductsParams,) => {
+    return [
+    `/api/v1/store/compare`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCompareProductsQueryOptions = <TData = Awaited<ReturnType<typeof compareProducts>>, TError = ErrorType<unknown>>(params?: CompareProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof compareProducts>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCompareProductsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof compareProducts>>> = ({ signal }) => compareProducts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof compareProducts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CompareProductsQueryResult = NonNullable<Awaited<ReturnType<typeof compareProducts>>>
+export type CompareProductsQueryError = ErrorType<unknown>
+
+
+export function useCompareProducts<TData = Awaited<ReturnType<typeof compareProducts>>, TError = ErrorType<unknown>>(
+ params: undefined |  CompareProductsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof compareProducts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof compareProducts>>,
+          TError,
+          Awaited<ReturnType<typeof compareProducts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCompareProducts<TData = Awaited<ReturnType<typeof compareProducts>>, TError = ErrorType<unknown>>(
+ params?: CompareProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof compareProducts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof compareProducts>>,
+          TError,
+          Awaited<ReturnType<typeof compareProducts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCompareProducts<TData = Awaited<ReturnType<typeof compareProducts>>, TError = ErrorType<unknown>>(
+ params?: CompareProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof compareProducts>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCompareProducts<TData = Awaited<ReturnType<typeof compareProducts>>, TError = ErrorType<unknown>>(
+ params?: CompareProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof compareProducts>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCompareProductsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

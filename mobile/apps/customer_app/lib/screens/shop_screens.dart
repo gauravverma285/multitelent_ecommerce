@@ -4,11 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'catalog_widgets.dart';
+import 'compare_screen.dart';
 
 /// Shared app bar actions: search, wishlist, account.
 List<Widget> shopActions(BuildContext context, WidgetRef ref) {
   final user = ref.watch(sessionProvider).value;
+  final compare = compareAction(context, ref);
   return [
+    ?compare,
     IconButton(
       tooltip: 'Search',
       icon: const Icon(Icons.search),
@@ -449,6 +452,10 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                         },
                 ),
               ],
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CompareChip(productId: p.id, name: p.name),
             ),
             if (p.description.isNotEmpty) ...[
               const SizedBox(height: 24),

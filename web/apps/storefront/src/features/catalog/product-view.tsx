@@ -10,6 +10,7 @@ import { type VariantLike, choose, initialSelection, matchVariant, optionState }
 import { AddToCart } from "@/features/cart/add-to-cart";
 import { EarnPoints } from "@/features/marketing/loyalty";
 
+import { CompareToggle } from "./compare";
 import { WishlistButton } from "./wishlist-button";
 
 const AVAILABILITY = {
@@ -152,6 +153,7 @@ export function ProductView({ product, currency }: { product: PublicProduct; cur
         />
         <div>
           <WishlistButton productId={product.id} slug={product.slug} />
+          <CompareToggle id={product.id} name={product.name} />
         </div>
       </div>
     </div>

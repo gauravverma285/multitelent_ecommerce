@@ -66,6 +66,7 @@ urlpatterns = [
         catalog.PublicProductsView.as_view(),
         name="catalog-products",
     ),
+    path("api/v1/store/compare", catalog.CompareView.as_view(), name="store-compare"),
     path(
         "api/v1/store/catalog/products/<slug:slug>",
         catalog.PublicProductView.as_view(),

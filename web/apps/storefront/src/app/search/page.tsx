@@ -24,7 +24,7 @@ export default async function SearchPage({ searchParams }: Props) {
   return (
     <StoreShell query={q}>
       <h1 className="mb-6 text-3xl font-bold tracking-tight">{q ? <>Results for “{q}”</> : "All products"}</h1>
-      <Listing path="/search" params={sp} page={products} currency={store.tenant.currency} storeName={store.branding.store_name} hidden={q ? { q } : {}} />
+      <Listing path="/search" params={sp} page={products} currency={store.tenant.currency} storeName={store.branding.store_name} compare={store.modules.includes("comparison")} hidden={q ? { q } : {}} />
     </StoreShell>
   );
 }

@@ -794,6 +794,46 @@ WhatsApp account.
 - **Tests:** the backend limit, hidden products, mixed categories and attribute order; a
   storefront unit test of the table model; a Flutter widget test.
 
+**As built (2026-12-19):**
+
+- **API** (`catalog/compare.py`, `GET /api/v1/store/compare?ids=`, operation `compare_products`):
+  - public, behind `RequiresModule("comparison")`;
+  - more than 4 ids is a 400 `too_many`; malformed ids and repeats are ignored;
+  - products come from the same visible-products query as the catalog, in the order asked;
+  - each product has image, brand, price range, stock, rating and review count (published
+    reviews only), its specification values and `variant_id`;
+  - attributes: specifications that apply to any of the products' categories (or are global),
+    without image and file types, sorted by the store's position, then name.
+  - No migration: the module row is added by the post-migrate module sync.
+- **Storefront:**
+  - `lib/compare.ts`: ids, the table model and `buildRows`;
+  - `features/catalog/compare.tsx`: the toggle, the bottom bar and the page table;
+  - `/compare` page (noindex);
+  - the shared product card takes an optional `cardAction` (sections `RenderContext`), so the
+    box appears on listings, builder sections, wishlist and recently viewed.
+- **App:**
+  - `commerce_core/src/compare.dart`: the store kept on the device per store, the
+    `compareIdsProvider`, the repository and `compareRows`;
+  - `customer_app/screens/compare_screen.dart`: the `CompareChip` on tiles and the product page,
+    the top-bar action with a count, and the `/compare` route.
+- **Changes from the plan:**
+  - only attributes at least one compared product has get a row (not every attribute of the
+    categories);
+  - **Add to cart** only for products with one variant and no customization; others get
+    **Choose options**, which opens the product page;
+  - a "Show only differences" switch on the website;
+  - the app uses a chip and a top-bar badge instead of a floating bar.
+- **Tests:**
+  - `tests/test_phase14_comparison.py` (4): module off, order and values across mixed
+    categories, attribute order and hidden non-specification attributes, ratings, the limit,
+    hidden and other-store products, bad ids, `variant_id` for products with options;
+  - storefront `lib/compare.test.ts` (6);
+  - Flutter `customer_app/test/compare_test.dart` (4): the limit, rows, the sideways screen with
+    highlights and Remove, and the chip refusing a fifth;
+  - e2e step 9 in `phase14.spec.ts`.
+
+  Guide: `docs/marketing/comparison.md`.
+
 ## 10. Customer app
 
 - **Account:**

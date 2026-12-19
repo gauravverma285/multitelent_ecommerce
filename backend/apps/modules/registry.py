@@ -115,6 +115,12 @@ MODULES: tuple[ModuleDef, ...] = (
         "choice, and build segments of customers by what they bought, spent and where they live.",
     ),
     ModuleDef(
+        "comparison",
+        "Product comparison",
+        "Shoppers pick up to 4 products and see them side by side: price, rating, stock and "
+        "every specification, with the differences highlighted. On the website and in the app.",
+    ),
+    ModuleDef(
         "ai",
         "AI assistant",
         "Draft product descriptions and SEO text from your product details. Staff review every "

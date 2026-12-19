@@ -1582,3 +1582,62 @@ class ProductImportViewSet(
             "catalog.products_exported", actor=request.user, changes={"rows": len(rows) - 1}
         )
         return _csv_response(rows, "products.csv")
+
+
+# ---------------------------------------------------------------------------
+# Product comparison (Phase 14, module ``comparison``)
+# ---------------------------------------------------------------------------
+class CompareAttributeSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+
+
+class CompareProductSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    slug = serializers.CharField()
+    brand = serializers.CharField()
+    image_url = serializers.CharField(allow_null=True)
+    price_min = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
+    price_max = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
+    compare_at_price = serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True)
+    availability = serializers.ChoiceField(choices=["in_stock", "low_stock", "out_of_stock"])
+    rating = serializers.FloatField(allow_null=True, help_text="Average of published reviews.")
+    review_count = serializers.IntegerField()
+    variant_id = serializers.UUIDField(
+        allow_null=True,
+        help_text="Set when the product can be added without choosing options.",
+    )
+    values = serializers.DictField(
+        child=serializers.CharField(), help_text="Attribute code to its shown value."
+    )
+
+
+class CompareSerializer(serializers.Serializer):
+    products = CompareProductSerializer(many=True)
+    attributes = CompareAttributeSerializer(
+        many=True, help_text="Every specification any of the products has, in the store's order."
+    )
+
+
+class CompareView(_Public):
+    def get_permissions(self):  # type: ignore[no-untyped-def]
+        from apps.modules.permissions import RequiresModule
+
+        return [*super().get_permissions(), RequiresModule("comparison")()]
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("ids", str, description="Up to 4 product ids, comma-separated.")
+        ],
+        responses={200: CompareSerializer},
+        operation_id="compare_products",
+    )
+    def get(self, request: Request) -> Response:
+        from apps.catalog import compare
+
+        try:
+            ids = compare.parse_ids(request.query_params.get("ids", "")[:2000])
+        except compare.CompareError as exc:
+            raise ApiError(exc.detail, "too_many", 400) from exc
+        return Response(CompareSerializer(compare.compare(ids)).data)

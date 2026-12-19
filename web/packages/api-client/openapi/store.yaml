@@ -1283,6 +1283,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/CheckoutOptions'
           description: ''
+  /api/v1/store/compare:
+    get:
+      operationId: compare_products
+      parameters:
+      - in: query
+        name: ids
+        schema:
+          type: string
+        description: Up to 4 product ids, comma-separated.
+      tags:
+      - compare
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Compare'
+          description: ''
   /api/v1/store/courier-updates:
     post:
       operationId: courier_updates_create
@@ -2457,6 +2477,95 @@ components:
       required:
       - order
       - payment
+    Compare:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompareProduct'
+        attributes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompareAttribute'
+          description: Every specification any of the products has, in the store's
+            order.
+      required:
+      - attributes
+      - products
+    CompareAttribute:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - name
+    CompareProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        brand:
+          type: string
+        image_url:
+          type: string
+          nullable: true
+        price_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        price_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        compare_at_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        availability:
+          $ref: '#/components/schemas/AvailabilityEnum'
+        rating:
+          type: number
+          format: double
+          nullable: true
+          description: Average of published reviews.
+        review_count:
+          type: integer
+        variant_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set when the product can be added without choosing options.
+        values:
+          type: object
+          additionalProperties:
+            type: string
+          description: Attribute code to its shown value.
+      required:
+      - availability
+      - brand
+      - compare_at_price
+      - id
+      - image_url
+      - name
+      - price_max
+      - price_min
+      - rating
+      - review_count
+      - slug
+      - values
+      - variant_id
     CouponCodeRequest:
       type: object
       properties:
