@@ -215,7 +215,12 @@ def test_offered_with_the_module_checks_keys_and_validates_settings(
         "events.order_confirmed.params",
     }
     other = call(
-        client, "patch", "/integrations/whatsapp", staff, {"account": acc["id"][:-1] + "0"}
+        client,
+        "patch",
+        "/integrations/whatsapp",
+        staff,
+        # Another id: change the last character (never to itself).
+        {"account": acc["id"][:-1] + ("1" if acc["id"].endswith("0") else "0")},
     )
     assert other.status_code == 400 and "account" in other.json()["fields"]
 
