@@ -132,7 +132,7 @@ export function OrdersScreen() {
                 <TD className="whitespace-nowrap text-xs">{formatDateTime(o.created_at)}</TD>
                 <TD>{o.customer_name}{o.is_guest ? <Badge tone="neutral" className="ml-2">Guest</Badge> : null}<span className="block text-xs text-muted-foreground">{o.email}</span></TD>
                 <TD><Badge tone={STATUS[o.status]?.tone ?? "neutral"}>{STATUS[o.status]?.label ?? o.status}</Badge></TD>
-                <TD className="text-xs">{o.channel === "pos" ? `In store (${o.payment_method.toUpperCase()})` : o.payment_method === "cod" ? "COD" : o.payment_method === "offline" ? "Paid offline" : o.payment_method === "credit" ? "Exchange credit" : "Online"}{o.channel === "manual" ? " · by staff" : o.channel === "exchange" ? " · exchange" : ""} · {o.payment_status.replace(/_/g, " ")}</TD>
+                <TD className="text-xs">{o.channel === "pos" ? `In store (${o.payment_method.toUpperCase()})` : o.payment_method === "cod" ? "COD" : o.payment_method === "offline" ? "Paid offline" : o.payment_method === "credit" ? "Exchange credit" : o.payment_method === "gift_card" ? "Gift card" : "Online"}{o.channel === "manual" ? " · by staff" : o.channel === "exchange" ? " · exchange" : o.channel === "gift_card" ? " · gift card sale" : ""} · {o.payment_status.replace(/_/g, " ")}</TD>
                 <TD className="text-right">{money(o.total, o.currency)}</TD>
               </tr>
             ))}
@@ -220,6 +220,9 @@ export function OrderScreen({ id }: { id: string }) {
                 {o.seller_gstin ? <div className="flex justify-between text-muted-foreground"><span>Includes GST</span><span>{money(o.tax_total, o.currency)}</span></div> : null}
                 {Number(o.cancelled_total) ? <div className="flex justify-between"><span>Cancelled items</span><span>−{money(o.cancelled_total, o.currency)}</span></div> : null}
                 {Number(o.cancelled_total) ? <div className="flex justify-between font-semibold"><span>Amount due</span><span>{money(o.amount_due, o.currency)}</span></div> : null}
+                {(o.gift_cards ?? []).map((g, i) => (
+                  <div key={`gc${i}`} className="flex justify-between text-muted-foreground" data-testid="order-gift-card"><span>Gift card •••• {g.last4}</span><span>{money(g.amount, o.currency)}</span></div>
+                ))}
                 {Number(o.refunded_total) ? <div className="flex justify-between"><span>Refunded</span><span>{money(o.refunded_total, o.currency)}</span></div> : null}
               </div>
               {o.seller_gstin ? (
@@ -266,9 +269,9 @@ export function OrderScreen({ id }: { id: string }) {
             <CardHeader><CardTitle className="text-base">Payments</CardTitle></CardHeader>
             <CardContent className="grid gap-2 text-sm">
               {o.payments.map((p, i) => (
-                <p key={i}>{p.method === "cod" ? "Cash on delivery" : p.method === "offline" ? "Paid offline" : p.method === "credit" ? "Exchange credit" : "Online"} · {p.status.replace(/_/g, " ")} · {money(p.amount, o.currency)}
+                <p key={i}>{p.method === "cod" ? "Cash on delivery" : p.method === "offline" ? "Paid offline" : p.method === "credit" ? "Exchange credit" : p.method === "gift_card" ? "Gift card" : "Online"} · {p.status.replace(/_/g, " ")} · {money(p.amount, o.currency)}
                   {p.simulated ? <Badge className="ml-2" tone="warning">simulated</Badge> : null}
-                  {p.provider_payment_id ? <span className="block text-xs text-muted-foreground">{p.provider_payment_id}</span> : null}</p>
+                  {p.provider_payment_id ? <span className="block text-xs text-muted-foreground">{p.method === "gift_card" ? `Card ending ${p.provider_payment_id}` : p.provider_payment_id}</span> : null}</p>
               ))}
               {can(me.permissions, "orders.order.refund") && ["paid", "partially_paid", "partially_refunded"].includes(o.payment_status) ? <RefundForm order={o} onDone={set} /> : null}
             </CardContent>

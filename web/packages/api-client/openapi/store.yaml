@@ -818,6 +818,54 @@ paths:
               schema:
                 $ref: '#/components/schemas/Cart'
           description: ''
+  /api/v1/store/cart/gift-cards:
+    post:
+      operationId: cart_gift_cards_create
+      description: |-
+        Pay with a gift card: enter its code. Limited to 10 attempts an hour per IP address and
+        5 wrong codes an hour per cart.
+      tags:
+      - cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GiftCardCodeRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+  /api/v1/store/cart/gift-cards/{card_id}:
+    delete:
+      operationId: cart_gift_cards_destroy
+      description: Open to guests; a signed-in customer is recognised when a session
+        is present.
+      parameters:
+      - in: path
+        name: card_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cart
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
   /api/v1/store/cart/lines:
     post:
       operationId: cart_lines_create
@@ -1190,6 +1238,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/States'
           description: ''
+  /api/v1/store/gift-cards:
+    get:
+      operationId: gift_cards_retrieve
+      description: What the storefront's gift card page offers.
+      tags:
+      - gift-cards
+      security:
+      - bearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreGiftCardShop'
+          description: ''
   /api/v1/store/gift-cards/balance:
     post:
       operationId: gift_cards_balance_create
@@ -1212,6 +1276,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GiftCardBalance'
+          description: ''
+  /api/v1/store/gift-cards/purchase:
+    post:
+      operationId: gift_cards_purchase_create
+      description: |-
+        Buy a gift card (signed-in customers, online payment). Returns the order and the
+        payment parameters, like checkout.
+      tags:
+      - gift-cards
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GiftCardPurchaseRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutResult'
           description: ''
   /api/v1/store/guest-orders/{number}:
     get:
@@ -1915,6 +2002,22 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        gift_cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartGiftCard'
+          description: Gift cards entered at checkout (Phase 14).
+        gift_card_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          default: '0.00'
+        amount_due:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          default: '0.00'
+          description: What is left to pay after gift cards (online or cash on delivery).
         deposit_now:
           type: string
           format: decimal
@@ -1954,6 +2057,36 @@ components:
       required:
       - label
       - value
+    CartGiftCard:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        last4:
+          type: string
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        applied:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: What this card pays on the order.
+        expires_on:
+          type: string
+          format: date
+        problem:
+          type: string
+          description: Why the card cannot pay, if it cannot.
+      required:
+      - applied
+      - balance
+      - expires_on
+      - id
+      - last4
+      - problem
     CartLine:
       type: object
       properties:
@@ -2125,6 +2258,10 @@ components:
         whatsapp_updates:
           type: boolean
           description: Offer order updates on WhatsApp (an unticked box at checkout).
+        gift_cards:
+          type: boolean
+          default: false
+          description: Gift cards can pay for orders (Phase 14).
       required:
       - cod_available
       - cod_max_amount
@@ -2435,6 +2572,45 @@ components:
           maxLength: 40
       required:
       - code
+    GiftCardCodeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+      - code
+    GiftCardPurchaseRequestRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        recipient_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        recipient_email:
+          type: string
+          format: email
+          minLength: 1
+        sender_name:
+          type: string
+          maxLength: 120
+        message:
+          type: string
+          maxLength: 500
+        send_on:
+          type: string
+          format: date
+          nullable: true
+          description: Email it on this day (about 9 am).
+      required:
+      - amount
+      - recipient_email
+      - recipient_name
     GiftCardStatusEnum:
       enum:
       - active
@@ -2704,6 +2880,11 @@ components:
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
           description: Part of discount_total paid with points.
+        gift_cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderGiftCard'
+          readOnly: true
         shipping_total:
           type: string
           format: decimal
@@ -2832,6 +3013,7 @@ components:
       - downloads
       - email
       - events
+      - gift_cards
       - id
       - installments
       - invoice_date
@@ -2884,6 +3066,24 @@ components:
       - kind
       - message
       - to_status
+    OrderGiftCard:
+      type: object
+      properties:
+        last4:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        refunded:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Put back on the card by refunds.
+      required:
+      - amount
+      - last4
+      - refunded
     OrderLine:
       type: object
       properties:
@@ -3132,6 +3332,7 @@ components:
       - card
       - offline
       - credit
+      - gift_card
       type: string
       description: |-
         * `razorpay` - Online (Razorpay)
@@ -3141,6 +3342,7 @@ components:
         * `card` - Card (in store)
         * `offline` - Paid offline
         * `credit` - Exchange credit
+        * `gift_card` - Gift card
     PaymentParams:
       type: object
       properties:
@@ -4187,6 +4389,37 @@ components:
       - modules
       - policies
       - tenant
+    StoreGiftCardShop:
+      type: object
+      properties:
+        available:
+          type: boolean
+          description: The store sells gift cards online.
+        preset_amounts:
+          type: array
+          items:
+            type: string
+            format: decimal
+            pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        allow_custom:
+          type: boolean
+        custom_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        custom_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        validity_months:
+          type: integer
+      required:
+      - allow_custom
+      - available
+      - custom_max
+      - custom_min
+      - preset_amounts
+      - validity_months
     StoreLoyalty:
       type: object
       properties:

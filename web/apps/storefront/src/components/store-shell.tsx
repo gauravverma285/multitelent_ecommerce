@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { getBootstrap, getCategories } from "@/lib/server-api";
 
 import { AccountLinks } from "./account-links";
+import { GiftCardsLink } from "./gift-cards-link";
 
 /**
  * Header + footer for catalog and account pages (builder pages bring their own sections).
@@ -61,6 +62,7 @@ export async function StoreShell({ children, query = "" }: { children: ReactNode
           <Link href="/search">All products</Link>
           <Link href="/account">My account</Link>
           <Link href="/wishlist">Wishlist</Link>
+          <GiftCardsLink />
           {(store?.policies ?? []).map((p) => (
             <Link key={p.kind} href={`/policies/${p.kind}`}>
               {p.title}

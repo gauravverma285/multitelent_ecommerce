@@ -105,12 +105,14 @@ class Order(TenantOwnedModel):
         # Manual orders (Phase 12): bank transfer, UPI to the shop, cash at the counter...
         OFFLINE = "offline", "Paid offline"
         CREDIT = "credit", "Exchange credit"
+        GIFT_CARD = "gift_card", "Gift card"  # paid in full by gift cards (Phase 14)
 
     class Channel(models.TextChoices):
         ONLINE = "online", "Online store"
         POS = "pos", "Point of sale"
         MANUAL = "manual", "Created by staff"
         EXCHANGE = "exchange", "Exchange replacement"
+        GIFT_CARD = "gift_card", "Gift card sale"  # a customer buying a gift card (Phase 14)
 
     class PaymentStatus(models.TextChoices):
         UNPAID = "unpaid", "Unpaid"

@@ -123,6 +123,14 @@ urlpatterns = [
     path("api/v1/store/cart/coupon", orders.CartCouponView.as_view(), name="cart-coupon"),
     path("api/v1/store/cart/points", orders.CartPointsView.as_view(), name="cart-points"),
     path(
+        "api/v1/store/cart/gift-cards", orders.CartGiftCardsView.as_view(), name="cart-gift-cards"
+    ),
+    path(
+        "api/v1/store/cart/gift-cards/<uuid:card_id>",
+        orders.CartGiftCardView.as_view(),
+        name="cart-gift-card",
+    ),
+    path(
         "api/v1/store/marketing/unsubscribe",
         promotions.UnsubscribeView.as_view(),
         name="marketing-unsubscribe",
@@ -165,6 +173,16 @@ urlpatterns = [
         "api/v1/store/gift-cards/balance",
         gift_cards.StoreGiftCardBalanceView.as_view(),
         name="store-gift-card-balance",
+    ),
+    path(
+        "api/v1/store/gift-cards",
+        gift_cards.StoreGiftCardShopView.as_view(),
+        name="store-gift-card-shop",
+    ),
+    path(
+        "api/v1/store/gift-cards/purchase",
+        gift_cards.StoreGiftCardPurchaseView.as_view(),
+        name="store-gift-card-purchase",
     ),
     path(
         "api/v1/store/account/whatsapp",

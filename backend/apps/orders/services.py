@@ -498,8 +498,31 @@ def price_cart(cart: Cart, address: dict[str, Any] | None = None) -> dict[str, A
         ],
         shipping - offer.shipping_discount,
     )
+    deposit_now = deposit if deposit is not None and 0 < deposit < total else None
+    from apps.gift_cards import services as gift_cards
+
+    applied = gift_cards.for_cart(cart, total)
+    if deposit_now is not None:  # a deposit is paid online first; cards cannot take part
+        for a in applied:
+            a.amount = Decimal("0.00")
+            a.problem = a.problem or "Gift cards cannot pay for items that need a deposit."
+    gift_total = sum((a.amount for a in applied), Decimal("0.00"))
     return {
-        "deposit_now": deposit if deposit is not None and 0 < deposit < total else None,
+        "deposit_now": deposit_now,
+        "gift_cards": [
+            {
+                "id": a.card.pk,
+                "last4": a.card.last4,
+                "balance": a.card.balance,
+                "applied": a.amount,
+                "expires_on": a.card.expires_on,
+                "problem": a.problem,
+            }
+            for a in applied
+        ],
+        "gift_card_total": gift_total,
+        "amount_due": total - gift_total,
+        "_gift_cards": applied,  # for checkout; never serialised
         "lines": out_lines,
         "subtotal": subtotal,
         "discount_total": discount_total,
@@ -851,7 +874,7 @@ def checkout(
     allowed = (
         (Order.PaymentMethod.COD, Order.PaymentMethod.RAZORPAY, Order.PaymentMethod.OFFLINE)
         if staff is not None
-        else (Order.PaymentMethod.COD, Order.PaymentMethod.RAZORPAY)
+        else (Order.PaymentMethod.COD, Order.PaymentMethod.RAZORPAY, Order.PaymentMethod.GIFT_CARD)
     )
     if method not in allowed:
         raise OrderError(
@@ -893,6 +916,16 @@ def checkout(
                 409,
             )
         total: Decimal = priced["total"]
+        # Gift cards (Phase 14) pay first; the payment method covers what is left.
+        due: Decimal = priced["amount_due"]
+        if priced["gift_card_total"] > 0 and due <= 0:
+            method = Order.PaymentMethod.GIFT_CARD
+        elif method == Order.PaymentMethod.GIFT_CARD:
+            raise OrderError(
+                "gift_cards_short",
+                "Your gift cards do not cover the whole order. Choose how to pay the rest.",
+                409,
+            )
         cart_products = list(
             {
                 ln.variant.product_id: ln.variant.product
@@ -909,7 +942,7 @@ def checkout(
         if method == Order.PaymentMethod.COD and staff is None:
             if not pay.cod_enabled:
                 raise OrderError("cod_unavailable", "Cash on delivery is not available.", 409)
-            if customer is None and total > cfg.guest_cod_limit:
+            if customer is None and due > cfg.guest_cod_limit:
                 raise OrderError(
                     "cod_guest_limit",
                     "Sign in to pay cash on delivery for this order, or pay online."
@@ -918,7 +951,7 @@ def checkout(
                     "Sign in or pay online.",
                     409,
                 )
-            if pay.cod_max_amount is not None and total > pay.cod_max_amount:
+            if pay.cod_max_amount is not None and due > pay.cod_max_amount:
                 raise OrderError(
                     "cod_limit", f"Cash on delivery is available up to {pay.cod_max_amount}.", 409
                 )
@@ -1014,6 +1047,13 @@ def checkout(
                 loyalty.redeem(order, customer, order.points_redeemed)
             except loyalty.LoyaltyError as exc:
                 raise OrderError(exc.code, exc.detail, exc.status) from exc
+        if priced["_gift_cards"]:
+            from apps.gift_cards import services as gift_cards
+
+            try:
+                gift_cards.pay_order(order, priced["_gift_cards"])
+            except gift_cards.GiftCardError as exc:
+                raise OrderError(exc.code, exc.detail, exc.status) from exc
         from apps.marketplace.services import split_order
 
         split_order(order)  # marketplace: seller sub-orders + commission (no-op when off)
@@ -1056,21 +1096,32 @@ def checkout(
             )
             _email_order(order, guest_key)
             return order, None
+        if method == Order.PaymentMethod.GIFT_CARD:
+            inventory.commit_reservation(order.number)
+            order.payment_status, order.paid_at = Order.PaymentStatus.PAID, timezone.now()
+            _event(order, OrderEvent.Kind.PAYMENT, "Paid in full by gift card.", actor=staff)
+            _confirm(order, "Order confirmed (paid by gift card).")
+            _clear_cart(cart)
+            audit.record(
+                "orders.order_placed",
+                actor=customer,
+                target=order,
+                changes={"number": order.number},
+            )
+            _email_order(order, guest_key)
+            return order, None
         if method == Order.PaymentMethod.COD:
             inventory.commit_reservation(order.number)
             Payment.objects.create(
                 order=order,
                 method=Payment.Method.COD,
                 status=Payment.Status.PENDING_COD,
-                amount=total,
+                amount=due,
                 currency=order.currency,
             )
             order.payment_status = Order.PaymentStatus.COD_PENDING
             _confirm(order, "Order confirmed (cash on delivery).")
-            cart.lines.all().delete()
-            if cart.coupon_code or cart.use_points:
-                cart.coupon_code, cart.use_points = "", False
-                cart.save(update_fields=["coupon_code", "use_points", "updated_at"])
+            _clear_cart(cart)
             audit.record(
                 "orders.order_placed",
                 actor=staff or customer,
@@ -1106,6 +1157,17 @@ def checkout(
     )
     _email_order(order, guest_key)
     return order, params
+
+
+def _clear_cart(cart: Cart) -> None:
+    """The cart became an order paid without the gateway: empty it and forget its choices."""
+    from apps.gift_cards.services import clear_cart
+
+    cart.lines.all().delete()
+    clear_cart(cart)
+    if cart.coupon_code or cart.use_points:
+        cart.coupon_code, cart.use_points = "", False
+        cart.save(update_fields=["coupon_code", "use_points", "updated_at"])
 
 
 def _email_order(order: Order, key: str) -> None:
@@ -1175,7 +1237,8 @@ def start_online_payment(order: Order) -> dict[str, Any]:
     )
     if order.status != Order.Status.PENDING_PAYMENT and not paying_balance:
         raise OrderError("bad_status", "This order is not awaiting payment.", 409)
-    amount = due.amount if due is not None else order.total
+    # Without installments: what is left after anything already paid (gift cards, Phase 14).
+    amount = due.amount if due is not None else order.total - paid_total(order)
     pay = payments.settings_for_tenant()
     payment = order.payments.filter(
         method=Payment.Method.RAZORPAY, status=Payment.Status.CREATED, amount=amount
@@ -1211,7 +1274,9 @@ def _confirm(order: Order, message: str) -> None:
     previous = order.status
     order.status = Order.Status.CONFIRMED
     order.reservation_expires_at = None
-    if not order.lines.filter(requires_shipping=True).exists():
+    if order.channel == Order.Channel.GIFT_CARD:
+        pass  # delivered once the card's email has gone (gift_cards.sales.on_card_sent)
+    elif not order.lines.filter(requires_shipping=True).exists():
         # Digital / service orders have nothing to ship: delivered (downloads open) on confirmation.
         order.status = Order.Status.DELIVERED
         order.delivered_at = timezone.now()
@@ -1221,6 +1286,10 @@ def _confirm(order: Order, message: str) -> None:
     from apps.marketplace.services import on_order_confirmed
 
     on_order_confirmed(order)
+    if order.channel == Order.Channel.GIFT_CARD:
+        from apps.gift_cards.sales import on_order_paid
+
+        on_order_paid(order)
 
 
 @transaction.atomic
@@ -1536,6 +1605,10 @@ def cancel_order(
     release(order)  # the coupon use goes back to the customer
 
     on_order_cancelled(order)
+    if order.channel == Order.Channel.GIFT_CARD:
+        from apps.gift_cards.sales import on_order_cancelled as cancel_gift_card
+
+        cancel_gift_card(order, actor)
     if not release_only:
         for ln in order.lines.select_related("variant__product"):
             open_qty = ln.quantity - ln.cancelled_quantity  # cancelled units went back already
@@ -1850,6 +1923,7 @@ def _refund(
         payment.method != Payment.Method.RAZORPAY
     )  # COD and in-store tenders: paid back by hand
     credit = payment.method == Payment.Method.CREDIT  # exchange credit: goes back to its order
+    gift = payment.method == Payment.Method.GIFT_CARD  # goes back onto the card (Phase 14)
     provider_id = ""
     if not manual:
         try:
@@ -1877,7 +1951,7 @@ def _refund(
         provider_refund_id=provider_id,
         status=Refund.Status.PROCESSED if (manual or payment.simulated) else Refund.Status.PENDING,
         reason=reason[:255],
-        manual=manual and not credit,
+        manual=manual and not credit and not gift,
         created_by_id=actor.pk if actor else None,
     )
     payment.refunded_amount += amount
@@ -1896,6 +1970,18 @@ def _refund(
     order.save(update_fields=["refunded_total", "payment_status", "updated_at"])
     if credit:
         _return_credit(order, amount, reason, actor)
+    elif gift:
+        from apps.gift_cards.services import refund_payment
+
+        refund_payment(payment, amount, reason, actor)
+        _event(
+            order,
+            OrderEvent.Kind.PAYMENT,
+            f"Refund of {order.currency} {amount} put back on gift card ending "
+            f"{payment.provider_payment_id}.",
+            actor=actor,
+            push="returns",
+        )
     else:
         how = (
             "recorded (paid back outside the gateway)"
@@ -2003,6 +2089,15 @@ def manual_refund(actor: User, order: Order, amount: Any, reason: str) -> Order:
     except ArithmeticError as exc:
         raise OrderError("invalid", "Use an amount.", 400, {"amount": "Invalid."}) from exc
     most = refundable(order)
+    from apps.gift_cards import sales as gift_card_sales
+
+    card_left = gift_card_sales.refundable_value(order)
+    if card_left is not None:  # a gift card sale: never more than the card's unused value
+        most = min(most, card_left)
+        if most <= 0 < refundable(order):
+            raise OrderError(
+                "card_used", "The gift card has been used, so there is nothing to refund.", 409
+            )
     if most <= 0:
         raise OrderError("not_paid", "This order has no payment to refund.", 409)
     if not value.is_finite() or value <= 0 or value > most:
@@ -2010,6 +2105,8 @@ def manual_refund(actor: User, order: Order, amount: Any, reason: str) -> Order:
             "invalid", f"Refund between 0.01 and {most}.", 400, {"amount": "Out of range."}
         )
     refund_paid(order, value, _text(reason, "reason", max_length=200) or "Refund", actor)
+    if card_left is not None:
+        gift_card_sales.on_sale_refunded(order, value, actor)
     order.refresh_from_db()
     return order
 

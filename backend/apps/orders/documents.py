@@ -266,7 +266,10 @@ def tax_invoice_pdf(order: Order, store_name: str) -> bytes:
 def invoice_pdf(order: Order, store_name: str) -> bytes:
     if order.seller_gstin:
         return tax_invoice_pdf(order, store_name)
-    d = _Doc("INVOICE", order, store_name)
+    # A gift card sale is not a supply of goods: a receipt, never a tax invoice (Phase 14).
+    d = _Doc(
+        "RECEIPT" if order.channel == Order.Channel.GIFT_CARD else "INVOICE", order, store_name
+    )
     _addresses(d)
     d.text("Item", bold=True)
     d.text("Qty", x=RIGHT - 70 * mm, bold=True)
@@ -307,7 +310,10 @@ def invoice_pdf(order: Order, store_name: str) -> bytes:
     d.newline(8)
     d.text(f"Payment: {order.get_payment_method_display()} - {order.get_payment_status_display()}")
     d.newline()
-    d.text("Prices include applicable taxes.", size=8)
+    if order.channel == Order.Channel.GIFT_CARD:
+        d.text("Gift card: not a tax invoice. GST is charged when the card is spent.", size=8)
+    else:
+        d.text("Prices include applicable taxes.", size=8)
     return d.finish()
 
 

@@ -99,8 +99,8 @@ MODULES: tuple[ModuleDef, ...] = (
     ModuleDef(
         "gift_cards",
         "Gift cards",
-        "Issue gift cards with a secret code, emailed to the recipient now or on a date. Each "
-        "card has a balance, a ledger and an expiry; customers can check their balance.",
+        "Issue or sell gift cards with a secret code, emailed now or on a date, and take them as "
+        "payment at checkout. Each card has a balance, a history and an expiry.",
     ),
     ModuleDef(
         "ai",

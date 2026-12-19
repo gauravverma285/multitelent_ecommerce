@@ -204,6 +204,21 @@ export interface CartPoints {
   using: boolean;
 }
 
+export interface CartGiftCard {
+  id: string;
+  last4: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  balance: string;
+  /**
+     * What this card pays on the order.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  applied: string;
+  expires_on: string;
+  /** Why the card cannot pay, if it cannot. */
+  problem: string;
+}
+
 export interface CartProblem {
   line: string;
   problem: string;
@@ -236,6 +251,15 @@ export interface Cart {
   points_discount?: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   total: string;
+  /** Gift cards entered at checkout (Phase 14). */
+  gift_cards?: CartGiftCard[];
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  gift_card_total?: string;
+  /**
+     * What is left to pay after gift cards (online or cash on delivery).
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  amount_due?: string;
   /**
      * Paid now when items take a deposit (online only); the rest is due later.
      * @nullable
@@ -287,6 +311,8 @@ export interface CheckoutOptions {
   exchanges_available: boolean;
   /** Offer order updates on WhatsApp (an unticked box at checkout). */
   whatsapp_updates: boolean;
+  /** Gift cards can pay for orders (Phase 14). */
+  gift_cards?: boolean;
 }
 
 /**
@@ -297,6 +323,7 @@ export interface CheckoutOptions {
  * * `card` - Card (in store)
  * * `offline` - Paid offline
  * * `credit` - Exchange credit
+ * * `gift_card` - Gift card
  */
 export type PaymentMethodEnum = typeof PaymentMethodEnum[keyof typeof PaymentMethodEnum];
 
@@ -309,6 +336,7 @@ export const PaymentMethodEnum = {
   card: 'card',
   offline: 'offline',
   credit: 'credit',
+  gift_card: 'gift_card',
 } as const;
 
 export interface CheckoutRequest {
@@ -322,6 +350,17 @@ export interface CheckoutRequest {
   buyer_gstin?: string;
   /** The shopper ticked 'order updates on WhatsApp'. */
   whatsapp_opt_in?: boolean;
+}
+
+export interface OrderGiftCard {
+  last4: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  amount: string;
+  /**
+     * Put back on the card by refunds.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  refunded: string;
 }
 
 /**
@@ -528,6 +567,7 @@ export interface OrderDetail {
      * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
      */
   points_discount: string;
+  readonly gift_cards: readonly OrderGiftCard[];
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   shipping_total: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
@@ -758,6 +798,35 @@ export interface GiftCardBalanceRequestRequest {
      * @maxLength 40
      */
   code: string;
+}
+
+export interface GiftCardCodeRequest {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  code: string;
+}
+
+export interface GiftCardPurchaseRequestRequest {
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  amount: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  recipient_name: string;
+  /** @minLength 1 */
+  recipient_email: string;
+  /** @maxLength 120 */
+  sender_name?: string;
+  /** @maxLength 500 */
+  message?: string;
+  /**
+     * Email it on this day (about 9 am).
+     * @nullable
+     */
+  send_on?: string | null;
 }
 
 export interface GuestCheckoutRequest {
@@ -1391,6 +1460,19 @@ export interface StoreBootstrap {
   branding: Branding;
   modules: string[];
   policies: PolicyLink[];
+}
+
+export interface StoreGiftCardShop {
+  /** The store sells gift cards online. */
+  available: boolean;
+  /** @items.pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  preset_amounts: string[];
+  allow_custom: boolean;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  custom_min: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  custom_max: string;
+  validity_months: number;
 }
 
 export interface StoreLoyalty {
@@ -5413,6 +5495,178 @@ export const useCartCouponDestroy = <TError = ErrorType<unknown>,
       return useMutation(getCartCouponDestroyMutationOptions(options), queryClient);
     }
 
+export type cartGiftCardsCreateResponse200 = {
+  data: Cart
+  status: 200
+}
+
+export type cartGiftCardsCreateResponseSuccess = (cartGiftCardsCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type cartGiftCardsCreateResponse = (cartGiftCardsCreateResponseSuccess)
+
+export const getCartGiftCardsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/cart/gift-cards`
+}
+
+/**
+ * Pay with a gift card: enter its code. Limited to 10 attempts an hour per IP address and
+ * 5 wrong codes an hour per cart.
+ */
+export const cartGiftCardsCreate = async (giftCardCodeRequest: GiftCardCodeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<cartGiftCardsCreateResponse> => {
+
+  return apiFetch<cartGiftCardsCreateResponse>(getCartGiftCardsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(giftCardCodeRequest)
+  }
+);}
+
+
+
+
+
+export const getCartGiftCardsCreateMutationKey = () => ['cartGiftCardsCreate'] as const;
+
+export const getCartGiftCardsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartGiftCardsCreate>>, TError,CartGiftCardsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cartGiftCardsCreate>>, TError,CartGiftCardsCreateMutationVariables, TContext> => {
+
+const mutationKey = getCartGiftCardsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cartGiftCardsCreate>>, CartGiftCardsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  cartGiftCardsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CartGiftCardsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof cartGiftCardsCreate>>>
+    export type CartGiftCardsCreateMutationBody = GiftCardCodeRequest
+    export type CartGiftCardsCreateMutationError = ErrorType<unknown>
+    export type CartGiftCardsCreateMutationVariables = {data: GiftCardCodeRequest}
+
+    /**
+ * Pay with a gift card: enter its code. Limited to 10 attempts an hour per IP address and
+ * 5 wrong codes an hour per cart.
+ */
+export const useCartGiftCardsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartGiftCardsCreate>>, TError,CartGiftCardsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cartGiftCardsCreate>>,
+        TError,
+        CartGiftCardsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCartGiftCardsCreateMutationOptions(options), queryClient);
+    }
+
+export type cartGiftCardsDestroyResponse200 = {
+  data: Cart
+  status: 200
+}
+
+export type cartGiftCardsDestroyResponseSuccess = (cartGiftCardsDestroyResponse200) & {
+  headers: Headers;
+};
+;
+
+export type cartGiftCardsDestroyResponse = (cartGiftCardsDestroyResponseSuccess)
+
+export const getCartGiftCardsDestroyUrl = (cardId: string,) => {
+
+
+
+
+  return `/api/v1/store/cart/gift-cards/${cardId}`
+}
+
+/**
+ * Open to guests; a signed-in customer is recognised when a session is present.
+ */
+export const cartGiftCardsDestroy = async (cardId: string, options?: Parameters<typeof apiFetch>[1]): Promise<cartGiftCardsDestroyResponse> => {
+
+  return apiFetch<cartGiftCardsDestroyResponse>(getCartGiftCardsDestroyUrl(cardId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCartGiftCardsDestroyMutationKey = () => ['cartGiftCardsDestroy'] as const;
+
+export const getCartGiftCardsDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartGiftCardsDestroy>>, TError,CartGiftCardsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cartGiftCardsDestroy>>, TError,CartGiftCardsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getCartGiftCardsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cartGiftCardsDestroy>>, CartGiftCardsDestroyMutationVariables> = (props) => {
+          const {cardId} = props ?? {};
+
+          return  cartGiftCardsDestroy(cardId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CartGiftCardsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof cartGiftCardsDestroy>>>
+
+    export type CartGiftCardsDestroyMutationError = ErrorType<unknown>
+    export type CartGiftCardsDestroyMutationVariables = {cardId: string}
+
+    /** Open to guests; a signed-in customer is recognised when a session is present. */
+export const useCartGiftCardsDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cartGiftCardsDestroy>>, TError,CartGiftCardsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cartGiftCardsDestroy>>,
+        TError,
+        CartGiftCardsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCartGiftCardsDestroyMutationOptions(options), queryClient);
+    }
+
 export type cartLinesCreateResponse201 = {
   data: Cart
   status: 201
@@ -6865,6 +7119,119 @@ export function useGeoIndianStatesRetrieve<TData = Awaited<ReturnType<typeof geo
 
 
 
+export type giftCardsRetrieveResponse200 = {
+  data: StoreGiftCardShop
+  status: 200
+}
+
+export type giftCardsRetrieveResponseSuccess = (giftCardsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type giftCardsRetrieveResponse = (giftCardsRetrieveResponseSuccess)
+
+export const getGiftCardsRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/store/gift-cards`
+}
+
+/**
+ * What the storefront's gift card page offers.
+ */
+export const giftCardsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<giftCardsRetrieveResponse> => {
+
+  return apiFetch<giftCardsRetrieveResponse>(getGiftCardsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGiftCardsRetrieveQueryKey = () => {
+    return [
+    `/api/v1/store/gift-cards`
+    ] as const;
+    }
+
+
+export const getGiftCardsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof giftCardsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGiftCardsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof giftCardsRetrieve>>> = ({ signal }) => giftCardsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GiftCardsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof giftCardsRetrieve>>>
+export type GiftCardsRetrieveQueryError = ErrorType<unknown>
+
+
+/** What the storefront's gift card page offers. */
+export function useGiftCardsRetrieve<TData = Awaited<ReturnType<typeof giftCardsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof giftCardsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof giftCardsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** What the storefront's gift card page offers. */
+export function useGiftCardsRetrieve<TData = Awaited<ReturnType<typeof giftCardsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof giftCardsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof giftCardsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** What the storefront's gift card page offers. */
+export function useGiftCardsRetrieve<TData = Awaited<ReturnType<typeof giftCardsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** What the storefront's gift card page offers. */
+export function useGiftCardsRetrieve<TData = Awaited<ReturnType<typeof giftCardsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof giftCardsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGiftCardsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type giftCardsBalanceCreateResponse200 = {
   data: GiftCardBalance
   status: 200
@@ -6947,6 +7314,94 @@ export const useGiftCardsBalanceCreate = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getGiftCardsBalanceCreateMutationOptions(options), queryClient);
+    }
+
+export type giftCardsPurchaseCreateResponse201 = {
+  data: CheckoutResult
+  status: 201
+}
+
+export type giftCardsPurchaseCreateResponseSuccess = (giftCardsPurchaseCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type giftCardsPurchaseCreateResponse = (giftCardsPurchaseCreateResponseSuccess)
+
+export const getGiftCardsPurchaseCreateUrl = () => {
+
+
+
+
+  return `/api/v1/store/gift-cards/purchase`
+}
+
+/**
+ * Buy a gift card (signed-in customers, online payment). Returns the order and the
+ * payment parameters, like checkout.
+ */
+export const giftCardsPurchaseCreate = async (giftCardPurchaseRequestRequest: GiftCardPurchaseRequestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<giftCardsPurchaseCreateResponse> => {
+
+  return apiFetch<giftCardsPurchaseCreateResponse>(getGiftCardsPurchaseCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(giftCardPurchaseRequestRequest)
+  }
+);}
+
+
+
+
+
+export const getGiftCardsPurchaseCreateMutationKey = () => ['giftCardsPurchaseCreate'] as const;
+
+export const getGiftCardsPurchaseCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsPurchaseCreate>>, TError,GiftCardsPurchaseCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof giftCardsPurchaseCreate>>, TError,GiftCardsPurchaseCreateMutationVariables, TContext> => {
+
+const mutationKey = getGiftCardsPurchaseCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof giftCardsPurchaseCreate>>, GiftCardsPurchaseCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  giftCardsPurchaseCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GiftCardsPurchaseCreateMutationResult = NonNullable<Awaited<ReturnType<typeof giftCardsPurchaseCreate>>>
+    export type GiftCardsPurchaseCreateMutationBody = GiftCardPurchaseRequestRequest
+    export type GiftCardsPurchaseCreateMutationError = ErrorType<unknown>
+    export type GiftCardsPurchaseCreateMutationVariables = {data: GiftCardPurchaseRequestRequest}
+
+    /**
+ * Buy a gift card (signed-in customers, online payment). Returns the order and the
+ * payment parameters, like checkout.
+ */
+export const useGiftCardsPurchaseCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftCardsPurchaseCreate>>, TError,GiftCardsPurchaseCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof giftCardsPurchaseCreate>>,
+        TError,
+        GiftCardsPurchaseCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGiftCardsPurchaseCreateMutationOptions(options), queryClient);
     }
 
 export type guestOrdersRetrieveResponse200 = {

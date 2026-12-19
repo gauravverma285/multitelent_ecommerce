@@ -134,6 +134,41 @@ export function PointsChoice({ cart, currency }: { cart: CartData; currency: str
   );
 }
 
+/** Gift cards entered at checkout: what each pays, and the code box. Amounts come from the
+ * server (the card that expires first pays first). */
+export function GiftCardsBox({ cart, currency }: { cart: CartData; currency: string }) {
+  const { addGiftCard, removeGiftCard } = useCartMutations();
+  const [code, setCode] = useState("");
+  const cards = cart.gift_cards ?? [];
+  return (
+    <div className="grid gap-2" aria-label="Gift cards" role="group">
+      {cards.map((g) => (
+        <div key={g.id} className="grid gap-0.5">
+          <div className="flex items-center justify-between gap-2 text-green-700">
+            <span>Gift card <span className="font-mono">•••• {g.last4}</span></span>
+            <span data-testid="gift-card-applied">−{formatMoney(g.applied, currency)}</span>
+          </div>
+          <div className="flex justify-between text-xs text-muted-foreground">
+            {g.problem ? <span role="alert" className="text-red-700">{g.problem}</span> : <span>{formatMoney(g.balance, currency)} on the card</span>}
+            <button type="button" className="underline" disabled={removeGiftCard.isPending} onClick={() => removeGiftCard.mutate(g.id)}>Remove</button>
+          </div>
+        </div>
+      ))}
+      <div className="grid gap-1">
+        <label htmlFor="gift-card-code">Gift card code</label>
+        <span className="flex gap-2">
+          <input id="gift-card-code" className="min-w-0 flex-1 rounded-md border border-border px-3 py-2 font-mono uppercase" value={code} autoComplete="off"
+            spellCheck={false} placeholder="XXXX-XXXX-XXXX-XXXX" maxLength={24} onChange={(e) => setCode(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (code.trim()) addGiftCard.mutate(code.trim(), { onSuccess: () => setCode("") }); } }} />
+          <button type="button" className="rounded-md border border-border px-3" disabled={addGiftCard.isPending || !code.trim()}
+            onClick={() => addGiftCard.mutate(code.trim(), { onSuccess: () => setCode("") })}>Apply</button>
+        </span>
+        {addGiftCard.error ? <p role="alert" className="text-red-700">{apiErrorText(addGiftCard.error)}</p> : null}
+      </div>
+    </div>
+  );
+}
+
 function CouponForm({ code, setCode, cart }: { code: string; setCode: (v: string) => void; cart: CartData }) {
   const { applyCoupon, removeCoupon } = useCartMutations();
   if (cart.coupon_code) {

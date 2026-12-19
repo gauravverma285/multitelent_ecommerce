@@ -239,7 +239,7 @@ def _earns(order: Any) -> bool:
 
     return (
         order.customer_id is not None
-        and order.channel != Order.Channel.EXCHANGE
+        and order.channel not in (Order.Channel.EXCHANGE, Order.Channel.GIFT_CARD)
         and order.customer.principal_type == PrincipalType.CUSTOMER
     )
 

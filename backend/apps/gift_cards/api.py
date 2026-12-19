@@ -14,6 +14,7 @@ from apps.accounts.api.base import StoreAPIView, TenantAdminAPIView
 from apps.gift_cards import services
 from apps.gift_cards.models import GiftCard, GiftCardEntry
 from apps.modules.permissions import RequiresModule
+from apps.orders.api import CheckoutResultSerializer
 from apps.rbac.permissions import HasPermission
 from core.api.exceptions import ApiError
 
@@ -30,10 +31,24 @@ def _body(request: Request) -> dict[str, Any]:
 
 class GiftCardSettingsSerializer(serializers.Serializer):
     validity_months = serializers.IntegerField()
+    sell_online = serializers.BooleanField()
+    preset_amounts = serializers.ListField(
+        child=serializers.DecimalField(max_digits=12, decimal_places=2)
+    )
+    allow_custom = serializers.BooleanField()
+    custom_min = serializers.DecimalField(max_digits=12, decimal_places=2)
+    custom_max = serializers.DecimalField(max_digits=12, decimal_places=2)
 
 
 class GiftCardSettingsWriteSerializer(serializers.Serializer):
     validity_months = serializers.IntegerField(required=False)
+    sell_online = serializers.BooleanField(required=False)
+    preset_amounts = serializers.ListField(
+        child=serializers.DecimalField(max_digits=12, decimal_places=2), required=False
+    )
+    allow_custom = serializers.BooleanField(required=False)
+    custom_min = serializers.DecimalField(max_digits=12, decimal_places=2, required=False)
+    custom_max = serializers.DecimalField(max_digits=12, decimal_places=2, required=False)
 
 
 class GiftCardRowSerializer(serializers.ModelSerializer):
@@ -161,7 +176,7 @@ class GiftCardSettingsView(_Admin):
     @extend_schema(responses={200: GiftCardSettingsSerializer})
     def get(self, request: Request) -> Response:
         s = services.get_settings()
-        return Response(GiftCardSettingsSerializer({"validity_months": s.validity_months}).data)
+        return Response(GiftCardSettingsSerializer(services.public_settings(s)).data)
 
     @extend_schema(
         request=GiftCardSettingsWriteSerializer, responses={200: GiftCardSettingsSerializer}
@@ -171,7 +186,7 @@ class GiftCardSettingsView(_Admin):
             s = services.update_settings(request.user, dict(_body(request)))
         except services.GiftCardError as exc:
             _raise(exc)
-        return Response(GiftCardSettingsSerializer({"validity_months": s.validity_months}).data)
+        return Response(GiftCardSettingsSerializer(services.public_settings(s)).data)
 
 
 class GiftCardsView(_Admin):
@@ -300,4 +315,78 @@ class StoreGiftCardBalanceView(StoreAPIView):
                     "problem": b.problem,
                 }
             ).data
+        )
+
+
+class StoreGiftCardShopSerializer(serializers.Serializer):
+    available = serializers.BooleanField(help_text="The store sells gift cards online.")
+    preset_amounts = serializers.ListField(
+        child=serializers.DecimalField(max_digits=12, decimal_places=2)
+    )
+    allow_custom = serializers.BooleanField()
+    custom_min = serializers.DecimalField(max_digits=12, decimal_places=2)
+    custom_max = serializers.DecimalField(max_digits=12, decimal_places=2)
+    validity_months = serializers.IntegerField()
+
+
+class GiftCardPurchaseRequestSerializer(serializers.Serializer):
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    recipient_name = serializers.CharField(max_length=120)
+    recipient_email = serializers.EmailField()
+    sender_name = serializers.CharField(required=False, allow_blank=True, max_length=120)
+    message = serializers.CharField(required=False, allow_blank=True, max_length=500)
+    send_on = serializers.DateField(
+        required=False, allow_null=True, help_text="Email it on this day (about 9 am)."
+    )
+
+
+class StoreGiftCardShopView(StoreAPIView):
+    """What the storefront's gift card page offers."""
+
+    permission_classes: ClassVar[list] = [permissions.AllowAny]
+
+    @extend_schema(responses={200: StoreGiftCardShopSerializer})
+    def get(self, request: Request) -> Response:
+        from apps.gift_cards import sales
+
+        s = services.get_settings() if services.enabled() else None
+        data = services.public_settings(s) if s is not None else None
+        return Response(
+            StoreGiftCardShopSerializer(
+                {
+                    "available": sales.available(),
+                    "preset_amounts": data["preset_amounts"] if data else [],
+                    "allow_custom": bool(data and data["allow_custom"]),
+                    "custom_min": data["custom_min"] if data else 0,
+                    "custom_max": data["custom_max"] if data else 0,
+                    "validity_months": data["validity_months"] if data else 12,
+                }
+            ).data
+        )
+
+
+class StoreGiftCardPurchaseView(StoreAPIView):
+    """Buy a gift card (signed-in customers, online payment). Returns the order and the
+    payment parameters, like checkout."""
+
+    @extend_schema(
+        request=GiftCardPurchaseRequestSerializer, responses={201: CheckoutResultSerializer}
+    )
+    def post(self, request: Request) -> Response:
+        from apps.accounts.models import PrincipalType
+        from apps.gift_cards import sales
+
+        user = request.user
+        if not (
+            user
+            and user.is_authenticated
+            and getattr(user, "principal_type", None) == PrincipalType.CUSTOMER
+        ):
+            raise ApiError("Sign in to buy a gift card.", "sign_in_required", 403)
+        try:
+            order, params = sales.purchase(user, _body(request))
+        except services.GiftCardError as exc:
+            _raise(exc)
+        return Response(
+            CheckoutResultSerializer({"order": order, "payment": params}).data, status=201
         )

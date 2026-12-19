@@ -18,6 +18,11 @@
  * Step 3: gift cards. With the module on, the owner issues a ₹750 card to Meera with a message;
  * the code is shown once and emailed to her. The owner takes ₹50 off with a reason, and Meera's
  * balance page shows ₹700.00. Once the owner disables the card, the balance page says so.
+ *
+ * Step 4: selling and paying. The owner turns on selling gift cards online. Ishaan buys a ₹500
+ * card for Kavya on the storefront (paid online, simulated) and the code reaches Kavya by email.
+ * The code then pays for a whole ₹500 order at checkout ("Paid in full by gift card"); the order
+ * shows the card to the customer and on the admin order page.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -285,4 +290,50 @@ test("the owner issues a gift card and the recipient checks it", async ({ page, 
   await shop.getByRole("button", { name: "Check balance" }).click();
   await expect(shop.getByText("This gift card has been disabled by the store.")).toBeVisible();
   await shop.context().close();
+});
+
+test("a customer buys a gift card and its code pays for an order", async ({ page, browser }) => {
+  const kavya = uniqueEmail("kavya");
+  await ownerSignIn(page);
+  await page.goto(adminUrl(slug, "/marketing/gift-cards"));
+  const rules = page.getByRole("form", { name: "Gift card rules" });
+  await rules.getByLabel("Sell gift cards on the storefront", { exact: false }).check();
+  await rules.getByRole("button", { name: "Save rules" }).click();
+  await expect(rules.getByText("Gift card rules saved.")).toBeVisible();
+
+  const shop = await (await browser.newContext()).newPage();
+  await shop.goto(storeUrl(slug, "/login?next=/gift-cards"));
+  await shop.getByLabel("Email").fill(buyerEmail);
+  await shop.getByLabel("Password").fill(PASSWORD);
+  await shop.getByRole("button", { name: "Sign in" }).click();
+  await expect(shop.getByRole("heading", { name: "Gift cards" })).toBeVisible();
+  const buy = shop.getByRole("form", { name: "Buy a gift card" });
+  await buy.getByText("₹500.00").click();
+  await buy.getByLabel("Recipient's name").fill("Kavya");
+  await buy.getByLabel("Recipient's email").fill(kavya);
+  await buy.getByLabel("Message (optional)").fill("For your new home");
+  await buy.getByRole("button", { name: "Pay ₹500.00" }).click();
+  await expect(shop.getByText("Thank you! Your order is confirmed.")).toBeVisible();
+  const code = await latestLinkFor(kavya, 15_000, GIFT_CODE);
+
+  // The code pays for a whole ₹500 order.
+  await shop.goto(storeUrl(slug, `/p/${productSlug}`));
+  await shop.getByRole("button", { name: "Add to cart" }).click();
+  await expect(shop.getByText("Added to your cart.")).toBeVisible();
+  await shop.goto(storeUrl(slug, "/checkout"));
+  await shop.getByLabel("Gift card code").fill(code);
+  await shop.getByRole("button", { name: "Apply" }).click();
+  await expect(shop.getByTestId("gift-card-applied")).toHaveText("−₹500.00");
+  await expect(shop.getByTestId("amount-due")).toHaveText("₹0.00");
+  await expect(shop.getByTestId("paid-by-gift-card")).toHaveText("Paid in full by gift card.");
+  await shop.getByRole("button", { name: "Place order" }).click();
+  await expect(shop.getByText("Thank you! Your order is confirmed.")).toBeVisible();
+  await expect(shop.getByTestId("order-gift-card")).toContainText(`•••• ${code.slice(-4)}`);
+  const number = (await shop.getByRole("heading", { level: 1 }).textContent())!.replace("Order ", "").trim();
+  await shop.context().close();
+
+  const list = await api(page, "GET", `/api/v1/admin/orders?q=${encodeURIComponent(number)}`);
+  const id = list.results.find((o: { number: string }) => o.number === number).id;
+  await page.goto(adminUrl(slug, `/orders/${id}`));
+  await expect(page.getByTestId("order-gift-card")).toContainText(`Gift card •••• ${code.slice(-4)}`);
 });

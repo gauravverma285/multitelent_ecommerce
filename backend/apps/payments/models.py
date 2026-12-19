@@ -40,6 +40,7 @@ class Payment(TenantOwnedModel):
         CARD = "card", "Card (in store)"
         OFFLINE = "offline", "Paid offline"  # recorded by staff (manual orders, Phase 12)
         CREDIT = "credit", "Exchange credit"  # value of returned items (exchanges, Phase 12)
+        GIFT_CARD = "gift_card", "Gift card"  # provider_payment_id = the card's last 4 (Phase 14)
 
     class Status(models.TextChoices):
         CREATED = "created", "Awaiting payment"

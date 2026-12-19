@@ -470,6 +470,11 @@ components:
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
           description: Part of discount_total paid with points.
+        gift_cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderGiftCard'
+          readOnly: true
         shipping_total:
           type: string
           format: decimal
@@ -603,6 +608,7 @@ components:
       - downloads
       - email
       - events
+      - gift_cards
       - id
       - installments
       - invoice_date
@@ -1118,6 +1124,24 @@ components:
       - kind
       - message
       - to_status
+    OrderGiftCard:
+      type: object
+      properties:
+        last4:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        refunded:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Put back on the card by refunds.
+      required:
+      - amount
+      - last4
+      - refunded
     OrderLine:
       type: object
       properties:

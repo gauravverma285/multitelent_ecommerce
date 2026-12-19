@@ -19,9 +19,20 @@ from django.db.models import Q
 from core.models import TenantOwnedModel
 
 
+def default_presets() -> list[int]:
+    return [500, 1000, 2000]
+
+
 class GiftCardSettings(TenantOwnedModel):
     #: How long a new card lasts, in months.
     validity_months = models.PositiveSmallIntegerField(default=12)
+    #: Customers can buy cards on the storefront (paid online).
+    sell_online = models.BooleanField(default=False)
+    #: Amounts offered on the storefront, in rupees.
+    preset_amounts = models.JSONField(default=default_presets)
+    allow_custom = models.BooleanField(default=True)
+    custom_min = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("100"))
+    custom_max = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("10000"))
 
     class Meta:
         db_table = "gift_card_settings"
@@ -29,6 +40,10 @@ class GiftCardSettings(TenantOwnedModel):
             models.UniqueConstraint(fields=["tenant"], name="one_gift_card_settings"),
             models.CheckConstraint(
                 condition=Q(validity_months__gte=1), name="gift_card_validity_positive"
+            ),
+            models.CheckConstraint(
+                condition=Q(custom_min__gt=0) & Q(custom_max__gte=models.F("custom_min")),
+                name="gift_card_custom_range",
             ),
         ]
 
@@ -97,6 +112,10 @@ class GiftCardEntry(TenantOwnedModel):
     order = models.ForeignKey(
         "orders.Order", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    #: The order payment a redeem entry made (refunds of that payment come back to this card).
+    payment = models.ForeignKey(
+        "payments.Payment", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     note = models.CharField(max_length=200, blank=True)
     created_by_id = models.UUIDField(null=True, blank=True)
 
@@ -104,3 +123,37 @@ class GiftCardEntry(TenantOwnedModel):
         db_table = "gift_card_entry"
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["card", "-created_at"])]
+
+
+class CartGiftCard(TenantOwnedModel):
+    """A card the shopper entered at checkout. Only the card is remembered, never the code."""
+
+    cart = models.ForeignKey("orders.Cart", on_delete=models.CASCADE, related_name="gift_cards")
+    card = models.ForeignKey(GiftCard, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        db_table = "gift_card_cart"
+        constraints = [
+            models.UniqueConstraint(fields=["cart", "card"], name="uniq_gift_card_per_cart")
+        ]
+
+
+class GiftCardPurchase(TenantOwnedModel):
+    """What a customer asked for when buying a card. The card is issued once the order is
+    paid (``card`` is then set)."""
+
+    order = models.OneToOneField(
+        "orders.Order", on_delete=models.CASCADE, related_name="gift_card_purchase"
+    )
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    recipient_name = models.CharField(max_length=120)
+    recipient_email = models.EmailField()
+    sender_name = models.CharField(max_length=120, blank=True)
+    message = models.CharField(max_length=500, blank=True)
+    send_at = models.DateTimeField(null=True, blank=True)
+    card = models.ForeignKey(
+        GiftCard, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        db_table = "gift_card_purchase"

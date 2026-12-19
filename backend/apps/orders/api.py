@@ -102,6 +102,17 @@ class CartPointsSerializer(serializers.Serializer):
     using = serializers.BooleanField(help_text="Points are applied to this cart.")
 
 
+class CartGiftCardSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    last4 = serializers.CharField()
+    balance = serializers.DecimalField(max_digits=12, decimal_places=2)
+    applied = serializers.DecimalField(
+        max_digits=12, decimal_places=2, help_text="What this card pays on the order."
+    )
+    expires_on = serializers.DateField()
+    problem = serializers.CharField(help_text="Why the card cannot pay, if it cannot.")
+
+
 class CartSerializer(serializers.Serializer):
     lines = CartLineSerializer(many=True)
     subtotal = serializers.DecimalField(max_digits=12, decimal_places=2)
@@ -122,6 +133,16 @@ class CartSerializer(serializers.Serializer):
         max_digits=12, decimal_places=2, default=0, help_text="Included in discount_total."
     )
     total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    gift_cards = CartGiftCardSerializer(
+        many=True, default=list, help_text="Gift cards entered at checkout (Phase 14)."
+    )
+    gift_card_total = serializers.DecimalField(max_digits=12, decimal_places=2, default=0)
+    amount_due = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=0,
+        help_text="What is left to pay after gift cards (online or cash on delivery).",
+    )
     deposit_now = serializers.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -133,6 +154,10 @@ class CartSerializer(serializers.Serializer):
     cart_token = serializers.CharField(
         required=False, help_text="Mobile clients only (X-Cart-Client: mobile)."
     )
+
+
+class GiftCardCodeSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=40)
 
 
 class UsePointsSerializer(serializers.Serializer):
@@ -173,6 +198,9 @@ class CheckoutOptionsSerializer(serializers.Serializer):
     )
     whatsapp_updates = serializers.BooleanField(
         help_text="Offer order updates on WhatsApp (an unticked box at checkout)."
+    )
+    gift_cards = serializers.BooleanField(
+        default=False, help_text="Gift cards can pay for orders (Phase 14)."
     )
 
 
@@ -432,6 +460,14 @@ class OrderSummarySerializer(serializers.Serializer):
         return str((obj.shipping_address or {}).get("full_name", ""))
 
 
+class OrderGiftCardSerializer(serializers.Serializer):
+    last4 = serializers.CharField()
+    amount = serializers.DecimalField(max_digits=12, decimal_places=2)
+    refunded = serializers.DecimalField(
+        max_digits=12, decimal_places=2, help_text="Put back on the card by refunds."
+    )
+
+
 class OrderDetailSerializer(OrderSummarySerializer):
     payment_status_label = serializers.CharField(source="get_payment_status_display")
     exchange_for = serializers.CharField(
@@ -448,6 +484,7 @@ class OrderDetailSerializer(OrderSummarySerializer):
     points_discount = serializers.DecimalField(
         max_digits=12, decimal_places=2, help_text="Part of discount_total paid with points."
     )
+    gift_cards = serializers.SerializerMethodField()
     shipping_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     refunded_total = serializers.DecimalField(max_digits=12, decimal_places=2)
     cancelled_total = serializers.DecimalField(max_digits=12, decimal_places=2)
@@ -490,11 +527,22 @@ class OrderDetailSerializer(OrderSummarySerializer):
     def get_installments(self, obj: Order) -> list[dict[str, Any]]:
         return InstallmentSerializer(obj.installments.all(), many=True).data
 
+    @extend_schema_field(OrderGiftCardSerializer(many=True))
+    def get_gift_cards(self, obj: Order) -> list[dict[str, Any]]:
+        from apps.payments.models import Payment
+
+        rows = [
+            {"last4": p.provider_payment_id, "amount": p.amount, "refunded": p.refunded_amount}
+            for p in obj.payments.all()
+            if p.method == Payment.Method.GIFT_CARD
+        ]
+        return OrderGiftCardSerializer(rows, many=True).data
+
     @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=2, allow_null=True))
     def get_amount_to_pay(self, obj: Order) -> str | None:
         due = services.next_installment(obj)
         if obj.status == Order.Status.PENDING_PAYMENT:
-            return str(due.amount if due else obj.total)
+            return str(due.amount if due else obj.total - services.paid_total(obj))
         if due is not None and obj.payment_status == Order.PaymentStatus.PARTIALLY_PAID:
             return str(due.amount)
         return None
@@ -797,6 +845,53 @@ class CartPointsView(_PublicOrCustomer):
         return _cart_response(request, cart, None)
 
 
+class CartGiftCardsView(_PublicOrCustomer):
+    """Pay with a gift card: enter its code. Limited to 10 attempts an hour per IP address and
+    5 wrong codes an hour per cart."""
+
+    throttle_classes: ClassVar[list] = [ScopedRateThrottle]
+    throttle_scope = "gift_card_check"
+
+    @extend_schema(request=GiftCardCodeSerializer, responses={200: CartSerializer})
+    def post(self, request: Request) -> Response:
+        from apps.gift_cards import services as gift_cards
+
+        data = GiftCardCodeSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        if not gift_cards.enabled():
+            raise ApiError("This store does not take gift cards.", "not_available", 404)
+        cart = services.find_cart(_customer(request), _token(request))
+        if cart is None:
+            raise ApiError("Your cart is empty.", "not_found", 404)
+        try:
+            gift_cards.add_to_cart(
+                cart, data.validated_data["code"], request.META.get("REMOTE_ADDR", "")
+            )
+        except gift_cards.GiftCardError as exc:
+            if exc.fields and exc.status == 400:
+                raise serializers.ValidationError({k: [v] for k, v in exc.fields.items()}) from exc
+            raise ApiError(exc.detail, exc.code, exc.status) from exc
+        return _cart_response(request, cart, None)
+
+
+class CartGiftCardView(_PublicOrCustomer):
+    @extend_schema(responses={200: CartSerializer})
+    def delete(self, request: Request, card_id: uuid.UUID) -> Response:
+        from apps.gift_cards import services as gift_cards
+
+        cart = services.find_cart(_customer(request), _token(request))
+        if cart is None:
+            raise ApiError("Your cart is empty.", "not_found", 404)
+        gift_cards.remove_from_cart(cart, card_id)
+        return _cart_response(request, cart, None)
+
+
+def gift_cards_enabled() -> bool:
+    from apps.gift_cards.services import enabled
+
+    return enabled()
+
+
 class CheckoutOptionsView(_PublicOrCustomer):
     authentication_classes: ClassVar[list] = []
 
@@ -819,6 +914,7 @@ class CheckoutOptionsView(_PublicOrCustomer):
                     "guest_cod_limit": s.guest_cod_limit,
                     "exchanges_available": s.allow_exchanges,
                     "whatsapp_updates": offered_at_checkout(),
+                    "gift_cards": gift_cards_enabled(),
                 }
             ).data
         )

@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useSession } from "@/features/auth/require-session";
 import { formatDate, formatDateTime } from "@/lib/format";
 
-import { EMPTY_ISSUE, STATUS_TONE, adjustProblem, issueBody, issueProblem, type IssueForm, rupees, sendText } from "./gift-cards-model";
+import { EMPTY_ISSUE, STATUS_TONE, adjustProblem, issueBody, issueProblem, type IssueForm, type RulesForm, rulesBody, rulesProblem, rupees, sendText, toRulesForm } from "./gift-cards-model";
 import { MarketingNav } from "./marketing-screens";
 
 const can = (perms: readonly string[], p: string) => perms.includes(p);
@@ -267,25 +267,52 @@ function SettingsCard() {
   const qc = useQueryClient();
   const key = ["/api/v1/admin/gift-cards/settings"];
   const s = useQuery({ queryKey: key, queryFn: async ({ signal }) => (await adminApi.giftCardsSettingsRetrieve({ signal })).data });
-  const [months, setMonths] = useState<string | null>(null);
+  if (!s.data) return null;
+  return <SettingsForm initial={toRulesForm(s.data)} onSaved={(d) => qc.setQueryData(key, d)} />;
+}
+
+function SettingsForm({ initial, onSaved }: { initial: RulesForm; onSaved: (d: adminApi.GiftCardSettings) => void }) {
+  const [form, setForm] = useState<RulesForm>(initial);
+  const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const save = useMutation({
-    mutationFn: async () => (await adminApi.giftCardsSettingsPartialUpdate({ validity_months: Number(months) })).data,
-    onSuccess: (d) => { qc.setQueryData(key, d); setMonths(null); setSaved(true); },
+    mutationFn: async () => (await adminApi.giftCardsSettingsPartialUpdate(rulesBody(form) as unknown as adminApi.PatchedGiftCardSettingsWriteRequest)).data,
+    onSuccess: (d) => { setSaved(true); onSaved(d); },
     onMutate: () => setSaved(false),
   });
-  if (!s.data) return null;
-  const value = months ?? String(s.data.validity_months);
   const errs = fieldErrors(save.error);
+  const set = (k: keyof RulesForm) => (e: { target: { value: string } }) => { setForm({ ...form, [k]: e.target.value }); setSaved(false); };
   return (
     <Card>
       <CardHeader><CardTitle className="text-base">Rules</CardTitle></CardHeader>
       <CardContent>
-        <form aria-label="Gift card rules" className="grid max-w-sm gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-          <FormField label="New cards last (months)" name="validity_months" inputMode="numeric" value={value} error={errs.validity_months}
-            hint="12 to 120. Cards already issued keep their date." onChange={(e) => { setMonths(e.target.value); setSaved(false); }} />
+        <form aria-label="Gift card rules" className="grid gap-4" onSubmit={(e) => {
+          e.preventDefault();
+          const p = rulesProblem(form);
+          setProblem(p);
+          if (!p) save.mutate();
+        }}>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <FormField label="New cards last (months)" name="validity_months" inputMode="numeric" value={form.validity_months} error={errs.validity_months}
+              hint="12 to 120. Cards already issued keep their date." onChange={set("validity_months")} />
+            <FormField label="Amounts offered (₹)" name="preset_amounts" value={form.preset_amounts} error={errs.preset_amounts}
+              hint="Up to 6, separated by commas." onChange={set("preset_amounts")} />
+            <FormField label="Smallest other amount (₹)" name="custom_min" inputMode="decimal" value={form.custom_min} error={errs.custom_min} disabled={!form.allow_custom} onChange={set("custom_min")} />
+            <FormField label="Largest other amount (₹)" name="custom_max" inputMode="decimal" value={form.custom_max} error={errs.custom_max} disabled={!form.allow_custom} onChange={set("custom_max")} />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.sell_online} onChange={(e) => { setForm({ ...form, sell_online: e.target.checked }); setSaved(false); }} />
+            Sell gift cards on the storefront (page /gift-cards, paid online only)
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.allow_custom} onChange={(e) => { setForm({ ...form, allow_custom: e.target.checked }); setSaved(false); }} />
+            Customers may choose another amount
+          </label>
+          <p className="text-xs text-muted-foreground">A gift card sale gets a receipt, not a tax invoice: GST is charged when the card is spent. Please confirm this with your accountant.</p>
+          {problem ? <Alert variant="destructive">{problem}</Alert> : null}
+          {save.error && !Object.keys(errs).length ? <Alert variant="destructive">{(save.error as Error).message}</Alert> : null}
           {saved ? <Alert variant="success">Gift card rules saved.</Alert> : null}
-          <div><Button type="submit" disabled={months === null || save.isPending}>Save rules</Button></div>
+          <div><Button type="submit" disabled={save.isPending}>Save rules</Button></div>
         </form>
       </CardContent>
     </Card>

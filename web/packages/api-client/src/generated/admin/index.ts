@@ -53,6 +53,17 @@ export type AdminOrderDetailShippingAddress = {[key: string]: unknown};
 
 export type AdminOrderDetailBillingAddress = {[key: string]: unknown};
 
+export interface OrderGiftCard {
+  last4: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  amount: string;
+  /**
+     * Put back on the card by refunds.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  refunded: string;
+}
+
 /**
  * * `deposit` - deposit
  * * `balance` - balance
@@ -293,6 +304,7 @@ export interface AdminOrderDetail {
      * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
      */
   points_discount: string;
+  readonly gift_cards: readonly OrderGiftCard[];
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   shipping_total: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
@@ -772,6 +784,21 @@ export interface CartPoints {
   using: boolean;
 }
 
+export interface CartGiftCard {
+  id: string;
+  last4: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  balance: string;
+  /**
+     * What this card pays on the order.
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  applied: string;
+  expires_on: string;
+  /** Why the card cannot pay, if it cannot. */
+  problem: string;
+}
+
 export interface CartProblem {
   line: string;
   problem: string;
@@ -804,6 +831,15 @@ export interface Cart {
   points_discount?: string;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   total: string;
+  /** Gift cards entered at checkout (Phase 14). */
+  gift_cards?: CartGiftCard[];
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  gift_card_total?: string;
+  /**
+     * What is left to pay after gift cards (online or cash on delivery).
+     * @pattern ^-?\d{0,10}(?:\.\d{0,2})?$
+     */
+  amount_due?: string;
   /**
      * Paid now when items take a deposit (online only); the rest is due later.
      * @nullable
@@ -1801,6 +1837,14 @@ export interface GiftCardList {
 
 export interface GiftCardSettings {
   validity_months: number;
+  sell_online: boolean;
+  /** @items.pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  preset_amounts: string[];
+  allow_custom: boolean;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  custom_min: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  custom_max: string;
 }
 
 export interface GiftCardStatusRequest {
@@ -3605,6 +3649,14 @@ export interface PatchedEmailSettingsWriteRequest {
 
 export interface PatchedGiftCardSettingsWriteRequest {
   validity_months?: number;
+  sell_online?: boolean;
+  /** @items.pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  preset_amounts?: string[];
+  allow_custom?: boolean;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  custom_min?: string;
+  /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
+  custom_max?: string;
 }
 
 /**

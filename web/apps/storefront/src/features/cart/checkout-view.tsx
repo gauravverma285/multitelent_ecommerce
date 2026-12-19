@@ -11,7 +11,7 @@ import { useCustomer } from "@/features/auth/hooks";
 import { useStore } from "@/features/store/store-context";
 
 import { CART_KEY, ORDERS_KEY, apiErrorText, formatMoney, useCart, useCheckoutOptions } from "./hooks";
-import { DiscountLines, PointsChoice } from "./cart-view";
+import { DiscountLines, GiftCardsBox, PointsChoice } from "./cart-view";
 import { paySimulated, payWithRazorpay } from "./payment";
 
 const EMPTY = { full_name: "", phone: "", line1: "", line2: "", city: "", state: "", postal_code: "", country: "IN" };
@@ -49,7 +49,9 @@ export function CheckoutView() {
   const chosen = addressId ?? saved.find((a) => a.is_default_shipping)?.id ?? (saved[0]?.id || null);
   const useNew = chosen === null || addressId === "new";
   const opts = options.data;
-  const payMethod = method ?? (opts?.online_available ? "razorpay" : "cod");
+  // Gift cards (Phase 14) pay first; when they cover everything there is nothing else to choose.
+  const covered = Boolean(cart.data && Number(cart.data.gift_card_total ?? 0) > 0 && Number(cart.data.amount_due ?? 0) <= 0);
+  const payMethod: "cod" | "razorpay" | "gift_card" = covered ? "gift_card" : method ?? (opts?.online_available ? "razorpay" : "cod");
 
   const place = useMutation({
     mutationFn: async () => {
@@ -107,8 +109,9 @@ export function CheckoutView() {
   const c = cart.data;
   // Phase 12: made-to-order items take a deposit, which is always paid online.
   const deposit = c.deposit_now;
-  const codOk = !deposit && opts?.cod_available && (opts.cod_max_amount == null || Number(c.total) <= Number(opts.cod_max_amount))
-    && (!guest || Number(c.total) <= Number(opts.guest_cod_limit));
+  const due = c.amount_due ?? c.total;
+  const codOk = !deposit && opts?.cod_available && (opts.cod_max_amount == null || Number(due) <= Number(opts.cod_max_amount))
+    && (!guest || Number(due) <= Number(opts.guest_cod_limit));
 
   return (
     <form className="grid gap-8 md:grid-cols-[1fr_320px]" onSubmit={(e) => { e.preventDefault(); setPayError(null); place.mutate(); }}>
@@ -168,7 +171,8 @@ export function CheckoutView() {
         </fieldset>
         <fieldset className="grid gap-2">
           <legend className="mb-2 text-lg font-semibold">Payment</legend>
-          {opts?.online_available ? (
+          {covered ? <p className="rounded-md border border-border p-3 text-sm" data-testid="paid-by-gift-card">Paid in full by gift card.</p> : null}
+          {!covered && opts?.online_available ? (
             <label className="flex gap-3 rounded-md border border-border p-3 text-sm">
               <input type="radio" name="payment" checked={payMethod === "razorpay"} onChange={() => setMethod("razorpay")} />
               <span>Pay online (UPI, cards, netbanking)
@@ -176,7 +180,7 @@ export function CheckoutView() {
               </span>
             </label>
           ) : null}
-          {opts?.cod_available ? (
+          {!covered && opts?.cod_available ? (
             <label className={`flex gap-3 rounded-md border border-border p-3 text-sm ${codOk ? "" : "opacity-50"}`}>
               <input type="radio" name="payment" disabled={!codOk} checked={payMethod === "cod"} onChange={() => setMethod("cod")} />
               <span>Cash on delivery{deposit ? " (not for made-to-order items: their deposit is paid online)" : !codOk && guest ? (Number(opts.guest_cod_limit) > 0 ? ` (guests: up to ${formatMoney(opts.guest_cod_limit, currency)})` : " (sign in to use it)") : !codOk && opts.cod_max_amount ? ` (up to ${formatMoney(opts.cod_max_amount, currency)})` : ""}</span>
@@ -214,6 +218,10 @@ export function CheckoutView() {
         <PointsChoice cart={c} currency={currency} />
         <div className="flex justify-between"><span>Shipping</span><span>{Number(c.shipping_total) ? formatMoney(c.shipping_total, currency) : "Free"}</span></div>
         <div className="flex justify-between text-base font-semibold"><span>Total</span><span>{formatMoney(c.total, currency)}</span></div>
+        {opts?.gift_cards ? <GiftCardsBox cart={c} currency={currency} /> : null}
+        {Number(c.gift_card_total ?? 0) > 0 ? (
+          <div className="flex justify-between text-base font-semibold"><span>To pay</span><span data-testid="amount-due">{formatMoney(due, currency)}</span></div>
+        ) : null}
         {deposit ? (
           <div className="grid gap-1 rounded-md bg-muted p-3" data-testid="deposit-summary">
             <div className="flex justify-between font-medium"><span>Pay now (deposit)</span><span>{formatMoney(deposit, currency)}</span></div>
@@ -227,7 +235,7 @@ export function CheckoutView() {
         <PolicyConsent policies={store.policies} />
         <button type="submit" disabled={place.isPending || c.problems.length > 0}
           className="rounded-md bg-primary px-4 py-2.5 font-medium text-primary-foreground disabled:opacity-50">
-          {place.isPending ? "Placing order…" : payMethod === "cod" && !deposit ? "Place order" : `Pay ${formatMoney(deposit ?? c.total, currency)}`}
+          {place.isPending ? "Placing order…" : (payMethod === "cod" || payMethod === "gift_card") && !deposit ? "Place order" : `Pay ${formatMoney(deposit ?? due, currency)}`}
         </button>
       </aside>
     </form>

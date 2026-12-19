@@ -373,6 +373,85 @@ WhatsApp account.
   partial refund back to the card, an expired or disabled card refused, the GST report leaving
   out gift card sales, paid-then-issued, and a scheduled send.
 
+**As built (2026-12-19):**
+
+- **Models** (migrations `gift_cards.0002_selling_and_paying`, `orders.0016_gift_card_channel`,
+  `payments.0008_gift_card_method`):
+  - `Order.Channel.GIFT_CARD` ("Gift card sale"), `Order.PaymentMethod.GIFT_CARD` (paid in full
+    by cards) and `Payment.Method.GIFT_CARD` (`provider_payment_id` = the card's last 4);
+  - `GiftCardSettings`: `sell_online` (off by default), preset amounts (up to 6), another
+    amount allowed, and its smallest and largest;
+  - `GiftCardEntry.payment`: the payment a redeem made, so its refunds find the card;
+  - `CartGiftCard` (cards entered at checkout; the card is remembered, never the code) and
+    `GiftCardPurchase` (what the buyer asked for, and the card once issued).
+  - RLS and same-tenant triggers on the new tables and the new link.
+- **Change from the plan:** no system product. A gift card order is created directly, with one
+  line that has no product (`requires_shipping` false, SKU `GIFT-CARD`), so it never shows in
+  the catalog, search or stock. It has no GST snapshot, so it gets no invoice number, and the
+  GST report (which counts only orders with a GSTIN snapshot) leaves it out. The PDF is titled
+  "RECEIPT" with "GST is charged when the card is spent".
+- **Selling** (`apps/gift_cards/sales.py`): `POST /api/v1/store/gift-cards/purchase` (signed-in
+  customers only; amount checked against the presets or the allowed range; online payment only)
+  and `GET /api/v1/store/gift-cards` for the page.
+  - `orders._confirm` calls `on_order_paid`, which issues the card once (with the buyer as
+    `sender_email`) and emails it now or on the date.
+  - The order stays confirmed until `send_email` calls `on_card_sent`, which makes it
+    delivered.
+  - Cancelling before the send cancels the card (balance to 0, disabled).
+  - `manual_refund` on a gift card sale is capped at the card's unused balance, then takes that
+    off the card and disables it.
+  - Gift card sales earn no loyalty points.
+- **Paying:**
+  - `POST /api/v1/store/cart/gift-cards {code}` (scope `gift_card_check`, plus 5 wrong codes an
+    hour per cart, kept in the cache) and `DELETE /api/v1/store/cart/gift-cards/<id>`.
+  - `price_cart` returns `gift_cards` (last 4, balance, what each pays, problem),
+    `gift_card_total` and `amount_due`. The earliest expiry pays first, and the total is
+    unchanged.
+  - Checkout charges each card in its transaction (`gift_cards.pay_order`: a paid `gift_card`
+    payment, then `redeem` under the card's lock). A card that stopped working means 409
+    `card_unusable`. When the cards cover everything the method becomes `gift_card` and the
+    order is paid at once. Otherwise COD collects `amount_due`, and `start_online_payment`
+    charges `total − paid_total`.
+  - The COD limits apply to the amount due.
+  - **Change from the plan:** cards cannot be combined with a deposit (made-to-order items).
+    The cart says so and checkout refuses, so instalments and cards never mix.
+  - `checkout-options` has `gift_cards`, so the checkout shows the code box only when the
+    module is on.
+- **Refunds:** `_refund` of a `gift_card` payment calls `gift_cards.refund_payment` (a refund
+  entry on the card; a refund to an expired card reactivates it for at least a month) and adds
+  the timeline line "put back on gift card ending …". `refund_paid` keeps going newest first,
+  so the online part is refunded before the card. A cancel, or an unpaid online order expiring,
+  restores the card through the same path.
+- **Order detail:** `gift_cards` (last 4, amount, refunded) for customers and staff.
+  `amount_to_pay` is the total less what is already paid.
+- **Storefront:**
+  - `/gift-cards`, the buying page: preset buttons, another amount, recipient, from,
+    message, send date, then Razorpay or the simulator;
+  - a "Gift cards" footer link while selling is on;
+  - the checkout's gift card box with each card's amount, "To pay", and "Paid in full by gift
+    card" in place of the payment choices;
+  - the cards on the order page.
+- **Admin:**
+  - rules for selling (sell online, amounts, another amount and its range);
+  - "Gift card" payment labels, "gift card sale" in the orders list;
+  - the cards in the order totals.
+- **Tests:**
+  - `tests/test_phase14_gift_card_payments.py` (7):
+    - two cards covering an order, earliest expiry first;
+    - the rest paid online, then a refund that goes to the online payment first and the card
+      second;
+    - the rest by COD, and a cancel restoring the card;
+    - a partial refund back to the card;
+    - unknown, expired and disabled cards refused, a card disabled after it was applied
+      refusing checkout, and the per-cart wrong-code limit;
+    - buying a card: issued once paid, emailed with the buyer told, delivered, no invoice, no
+      points, left out of the GST report;
+    - a scheduled card cancelled before sending, and a staff refund of a used card capped at its
+      balance and disabling it.
+  - Storefront `gift-cards.test.ts` (+1), admin `gift-cards-model.test.ts` (+2) and
+    `phase14.spec.ts` (+1).
+  - Concurrent redemption is the step 3 test: checkout uses the same `redeem`.
+
 ## 5. Referrals (module `referrals`)
 
 - **Codes:** each customer gets a referral code (8 characters) and a link

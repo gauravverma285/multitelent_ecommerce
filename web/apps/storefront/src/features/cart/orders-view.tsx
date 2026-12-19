@@ -174,6 +174,12 @@ export function OrderView({ number, guestKey }: { number: string; guestKey?: str
           {Number(o.points_discount ?? 0) ? <div className="flex justify-between text-green-700"><span>Points ({o.points_redeemed})</span><span>−{formatMoney(o.points_discount, currency)}</span></div> : null}
           <div className="flex justify-between"><span>Shipping</span><span>{Number(o.shipping_total) ? formatMoney(o.shipping_total, currency) : "Free"}</span></div>
           <div className="flex justify-between font-semibold"><span>Total</span><span>{formatMoney(o.total, currency)}</span></div>
+          {(o.gift_cards ?? []).map((g, i) => (
+            <div key={i} className="flex justify-between text-muted-foreground" data-testid="order-gift-card">
+              <span>Paid by gift card <span className="font-mono">•••• {g.last4}</span>{Number(g.refunded) ? ` (${formatMoney(g.refunded, currency)} put back)` : ""}</span>
+              <span>{formatMoney(g.amount, currency)}</span>
+            </div>
+          ))}
           {o.seller_gstin ? <div className="flex justify-between text-muted-foreground"><span>Includes GST</span><span>{formatMoney(o.tax_total, currency)}</span></div> : null}
           {o.installments.map((i) => (
             <div key={i.id} className="flex justify-between text-muted-foreground">

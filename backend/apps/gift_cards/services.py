@@ -36,7 +36,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.audit import services as audit
-from apps.gift_cards.models import GiftCard, GiftCardEntry, GiftCardSettings
+from apps.gift_cards.models import CartGiftCard, GiftCard, GiftCardEntry, GiftCardSettings
 from core import crypto
 from core.tenant_context import require_tenant_id
 
@@ -124,9 +124,24 @@ def get_settings() -> GiftCardSettings:
     return s
 
 
+MAX_PRESETS = 6
+
+
+def public_settings(s: GiftCardSettings) -> dict[str, Any]:
+    return {
+        "validity_months": s.validity_months,
+        "sell_online": s.sell_online,
+        "preset_amounts": [str(Decimal(str(a)).quantize(CENT)) for a in s.preset_amounts],
+        "allow_custom": s.allow_custom,
+        "custom_min": s.custom_min,
+        "custom_max": s.custom_max,
+    }
+
+
 @transaction.atomic
 def update_settings(actor: User, data: dict[str, Any]) -> GiftCardSettings:
     s = GiftCardSettings.objects.select_for_update().get(pk=get_settings().pk)
+    errors: dict[str, str] = {}
     if "validity_months" in data:
         raw = data["validity_months"]
         try:
@@ -134,19 +149,47 @@ def update_settings(actor: User, data: dict[str, Any]) -> GiftCardSettings:
         except (TypeError, ValueError):
             months = -1
         if months < 12 or months > 120:
-            raise GiftCardError(
-                "invalid",
-                "Check the highlighted fields.",
-                400,
-                {"validity_months": "Use a whole number of months from 12 to 120."},
+            errors["validity_months"] = "Use a whole number of months from 12 to 120."
+        else:
+            s.validity_months = months
+    for flag in ("sell_online", "allow_custom"):
+        if flag in data:
+            if not isinstance(data[flag], bool):
+                errors[flag] = "Must be true or false."
+            else:
+                setattr(s, flag, data[flag])
+    if "preset_amounts" in data:
+        raw = data["preset_amounts"]
+        sub_errors: dict[str, str] = {}
+        values = (
+            [_money(v, "preset_amounts", sub_errors) for v in raw] if isinstance(raw, list) else []
+        )
+        if not isinstance(raw, list) or len(raw) > MAX_PRESETS or sub_errors:
+            errors["preset_amounts"] = (
+                f"Give up to {MAX_PRESETS} amounts, each from ₹{MIN_VALUE:,.0f} to "
+                f"₹{MAX_VALUE:,.0f}."
             )
-        s.validity_months = months
+        else:
+            s.preset_amounts = sorted(
+                {int(v) if v == v.to_integral() else float(v) for v in values}
+            )
+    for field in ("custom_min", "custom_max"):
+        if field in data:
+            value = _money(data[field], field, errors)
+            if value is not None:
+                setattr(s, field, value)
+    if not errors and s.custom_min > s.custom_max:
+        errors["custom_max"] = "The largest amount must be at least the smallest."
+    if not errors and s.sell_online and not s.preset_amounts and not s.allow_custom:
+        errors["preset_amounts"] = "Offer at least one amount, or allow any amount."
+    if errors:
+        raise GiftCardError("invalid", "Check the highlighted fields.", 400, errors)
     s.save()
     audit.record(
         "gift_cards.settings.update",
         actor=actor,
         target=s,
-        changes={"validity_months": s.validity_months},
+        changes={k: str(v) for k, v in public_settings(s).items()},
     )
     return s
 
@@ -341,6 +384,10 @@ def send_email(tenant: Any, card: GiftCard, domain: str | None) -> bool:
             render_to_string("gift_cards/gift_card_sent.txt", context),
             [card.sender_email],
         )
+    if first:
+        from apps.gift_cards.sales import on_card_sent
+
+        on_card_sent(card)
     return True
 
 
@@ -445,7 +492,9 @@ def usable_problem(card: GiftCard | None, today: date | None = None) -> str:
     return ""
 
 
-def redeem(card: GiftCard, amount: Decimal, *, order: Any = None, note: str = "") -> GiftCard:
+def redeem(
+    card: GiftCard, amount: Decimal, *, order: Any = None, note: str = "", payment: Any = None
+) -> GiftCard:
     """Take ``amount`` from the card. Must run inside the caller's transaction; takes the card's
     row lock, so a second redemption waits and then sees the lower balance."""
     assert transaction.get_connection().in_atomic_block, "redeem needs a transaction"
@@ -462,7 +511,9 @@ def redeem(card: GiftCard, amount: Decimal, *, order: Any = None, note: str = ""
         )
     card.balance -= amount
     card.save(update_fields=["balance", "updated_at"])
-    _entry(card, E.Kind.REDEEM, -amount, order=order, note=note)
+    entry = _entry(card, E.Kind.REDEEM, -amount, order=order, note=note)
+    if payment is not None:
+        GiftCardEntry.objects.filter(pk=entry.pk).update(payment=payment)
     return card
 
 
@@ -498,6 +549,132 @@ def expire_due(today: date | None = None) -> int:
             if card.status != GiftCard.Status.EXPIRED and _expire_if_due(card, today):
                 done += 1
     return done
+
+
+def refund_payment(payment: Any, amount: Decimal, reason: str, actor: Any = None) -> GiftCard:
+    """Put a refund of a gift card payment back on the card that made it."""
+    entry = (
+        GiftCardEntry.objects.select_related("card")
+        .filter(payment=payment, kind=E.Kind.REDEEM)
+        .first()
+    )
+    if entry is None:  # pragma: no cover - every gift card payment has its redeem entry
+        raise GiftCardError("not_found", "The gift card of this payment was not found.", 409)
+    note = f"{reason} (order {payment.order.number})"[:200]
+    return refund_to(entry.card, amount, order=payment.order, note=note, actor=actor)
+
+
+# --- paying with cards (checkout) ------------------------------------------------------------
+
+MAX_CARDS_PER_CART = 5
+CART_FAILURES_PER_HOUR = 5
+
+
+@dataclass
+class Applied:
+    card: GiftCard
+    amount: Decimal
+    problem: str
+
+
+def _failures_key(cart: Any) -> str:
+    return f"gift-card-fail:{cart.pk}"
+
+
+def add_to_cart(cart: Any, raw: Any, ip: str = "") -> GiftCard:
+    """Apply a card to the cart by its code. Wrong codes are counted per cart as well as per IP
+    address (the view's throttle), so a code cannot be guessed from one cart."""
+    from django.core.cache import cache
+
+    key = _failures_key(cart)
+    if (cache.get(key) or 0) >= CART_FAILURES_PER_HOUR:
+        raise GiftCardError(
+            "too_many_attempts", "Too many wrong codes. Please try again in an hour.", 429
+        )
+    card = find(raw)
+    problem = usable_problem(card)
+    if card is None or problem:
+        if card is None:
+            cache.set(key, (cache.get(key) or 0) + 1, 3600)
+            log.warning(
+                "gift card code rejected at checkout tenant=%s ip=%s cart=%s",
+                require_tenant_id(),
+                ip or "-",
+                cart.pk,
+            )
+        raise GiftCardError("card_unusable", problem, 400, {"code": problem})
+    if CartGiftCard.objects.filter(cart=cart, card=card).exists():
+        return card
+    if CartGiftCard.objects.filter(cart=cart).count() >= MAX_CARDS_PER_CART:
+        raise GiftCardError(
+            "too_many_cards",
+            f"Use up to {MAX_CARDS_PER_CART} gift cards on one order.",
+            400,
+            {"code": f"Use up to {MAX_CARDS_PER_CART} gift cards on one order."},
+        )
+    CartGiftCard.objects.create(cart=cart, card=card)
+    return card
+
+
+def remove_from_cart(cart: Any, card_id: Any) -> None:
+    CartGiftCard.objects.filter(cart=cart, card_id=card_id).delete()
+
+
+def clear_cart(cart: Any) -> None:
+    CartGiftCard.objects.filter(cart=cart).delete()
+
+
+def for_cart(cart: Any, due: Decimal) -> list[Applied]:
+    """The cart's cards with what each pays, the earliest expiry first, never more than
+    ``due``. A card that cannot be used pays nothing and says why."""
+    if not enabled() or cart.pk is None:
+        return []
+    today = timezone.localdate()
+    cards = [
+        cg.card
+        for cg in CartGiftCard.objects.filter(cart=cart)
+        .select_related("card")
+        .order_by("card__expires_on", "created_at")
+    ]
+    out: list[Applied] = []
+    left = max(due, Decimal("0.00"))
+    for card in cards:
+        problem = usable_problem(card, today)
+        take = Decimal("0.00") if problem else min(card.balance, left)
+        left -= take
+        out.append(Applied(card, take, problem))
+    return out
+
+
+def pay_order(order: Any, applied: list[Applied]) -> Decimal:
+    """Charge the cards for a new order, in the checkout transaction: one paid ``gift_card``
+    payment per card, each taken under the card's row lock. Returns the total charged."""
+    from apps.payments.models import Payment
+
+    total = Decimal("0.00")
+    now = timezone.now()
+    for a in applied:
+        if a.problem:
+            raise GiftCardError(
+                "card_unusable",
+                f"Gift card ending {a.card.last4} can no longer be used: {a.problem} "
+                "Remove it to continue.",
+                409,
+            )
+        if a.amount <= 0:
+            continue
+        payment = Payment.objects.create(
+            order=order,
+            method=Payment.Method.GIFT_CARD,
+            status=Payment.Status.PAID,
+            amount=a.amount,
+            currency=order.currency,
+            provider_payment_id=a.card.last4,
+            paid_at=now,
+        )
+        redeem(a.card, a.amount, order=order, note=f"Order {order.number}", payment=payment)
+        total += a.amount
+    return total
 
 
 # --- reading ---------------------------------------------------------------------------------

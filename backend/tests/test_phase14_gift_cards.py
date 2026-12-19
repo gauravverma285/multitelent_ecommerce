@@ -53,11 +53,18 @@ def test_module_gate_and_settings(client, shop, tenant_a, make_plan) -> None:
     assert r.status_code == 404 and r.json()["code"] == "not_available"
     on(tenant_a, make_plan)
     r = call(client, "get", "/gift-cards/settings", staff)
-    assert r.json() == {"validity_months": 12}
+    assert r.json() == {
+        "validity_months": 12,
+        "sell_online": False,
+        "preset_amounts": ["500.00", "1000.00", "2000.00"],
+        "allow_custom": True,
+        "custom_min": "100.00",
+        "custom_max": "10000.00",
+    }
     r = call(client, "patch", "/gift-cards/settings", staff, {"validity_months": 6})
     assert r.status_code == 400 and "validity_months" in r.json()["fields"]
     r = call(client, "patch", "/gift-cards/settings", staff, {"validity_months": 24})
-    assert r.status_code == 200 and r.json() == {"validity_months": 24}
+    assert r.status_code == 200 and r.json()["validity_months"] == 24
 
 
 def test_codes_are_random_and_never_stored_in_clear(client, shop, tenant_a, make_plan) -> None:

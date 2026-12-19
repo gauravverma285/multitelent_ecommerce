@@ -47,6 +47,14 @@ export function useCartMutations() {
       mutationFn: async (use: boolean) => (await store.cartPointsUpdate({ use })).data,
       onSuccess: set,
     }),
+    addGiftCard: useMutation({
+      mutationFn: async (code: string) => (await store.cartGiftCardsCreate({ code })).data,
+      onSuccess: set,
+    }),
+    removeGiftCard: useMutation({
+      mutationFn: async (id: string) => (await store.cartGiftCardsDestroy(id)).data,
+      onSuccess: set,
+    }),
   };
 }
 

@@ -6849,6 +6849,11 @@ components:
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
           description: Part of discount_total paid with points.
+        gift_cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderGiftCard'
+          readOnly: true
         shipping_total:
           type: string
           format: decimal
@@ -6982,6 +6987,7 @@ components:
       - downloads
       - email
       - events
+      - gift_cards
       - id
       - installments
       - invoice_date
@@ -7733,6 +7739,22 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        gift_cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartGiftCard'
+          description: Gift cards entered at checkout (Phase 14).
+        gift_card_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          default: '0.00'
+        amount_due:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          default: '0.00'
+          description: What is left to pay after gift cards (online or cash on delivery).
         deposit_now:
           type: string
           format: decimal
@@ -7772,6 +7794,36 @@ components:
       required:
       - label
       - value
+    CartGiftCard:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        last4:
+          type: string
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        applied:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: What this card pays on the order.
+        expires_on:
+          type: string
+          format: date
+        problem:
+          type: string
+          description: Why the card cannot pay, if it cannot.
+      required:
+      - applied
+      - balance
+      - expires_on
+      - id
+      - last4
+      - problem
     CartLine:
       type: object
       properties:
@@ -9564,7 +9616,30 @@ components:
       properties:
         validity_months:
           type: integer
+        sell_online:
+          type: boolean
+        preset_amounts:
+          type: array
+          items:
+            type: string
+            format: decimal
+            pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        allow_custom:
+          type: boolean
+        custom_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        custom_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
       required:
+      - allow_custom
+      - custom_max
+      - custom_min
+      - preset_amounts
+      - sell_online
       - validity_months
     GiftCardStatusEnum:
       enum:
@@ -10890,6 +10965,24 @@ components:
       - kind
       - message
       - to_status
+    OrderGiftCard:
+      type: object
+      properties:
+        last4:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        refunded:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Put back on the card by refunds.
+      required:
+      - amount
+      - last4
+      - refunded
     OrderLine:
       type: object
       properties:
@@ -12039,6 +12132,24 @@ components:
       properties:
         validity_months:
           type: integer
+        sell_online:
+          type: boolean
+        preset_amounts:
+          type: array
+          items:
+            type: string
+            format: decimal
+            pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        allow_custom:
+          type: boolean
+        custom_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        custom_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
     PatchedIntegrationAccountWriteRequest:
       type: object
       properties:

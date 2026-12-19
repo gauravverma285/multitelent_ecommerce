@@ -3,9 +3,8 @@
 Module **Gift cards** (`gift_cards`), off by default. Turn it on in Settings → Modules, then
 open Marketing → Gift cards.
 
-A gift card has a secret code and a balance in rupees. In this release the store issues cards;
-selling them on the storefront and paying with them at checkout come in the next step of
-Phase 14.
+A gift card has a secret code and a balance in rupees. The store can issue cards, sell them
+on the storefront, and take them as payment at checkout.
 
 ## Issuing a card
 
@@ -62,10 +61,52 @@ email). It shows the last 4 characters, the balance, the expiry date, and whethe
 disabled or expired. To stop codes being guessed, each connection (IP address) may check 10
 times an hour, and every unknown code is logged (without the code).
 
+## Selling gift cards online
+
+Under **Rules**, tick **Sell gift cards on the storefront** and set:
+
+- the **amounts offered** (up to 6, for example 500, 1000, 2000);
+- whether customers may choose **another amount**, and the smallest and largest.
+
+The storefront page is `/gift-cards`; a **Gift cards** link appears in the store's footer
+while selling is on. Customers must be signed in. They choose an amount, the recipient's name and
+email, who it is from, a message and, if they like, a date to send it. They pay online only:
+cash on delivery and other gift cards cannot pay for a gift card.
+
+When the payment arrives the card is created and emailed (on the chosen date, at about 9 am).
+The buyer is told by email when it has been sent. The order shows as **confirmed** until then
+and **delivered** once the card has gone. In the orders list it is marked "gift card sale".
+
+- A gift card order gets a **receipt**, never a tax invoice, and earns no loyalty points.
+- **Before the card is sent**, the customer or the store can cancel the order: the payment is
+  refunded and the card is cancelled.
+- **After it is sent**, only staff can refund, from the order page, and only up to the value
+  left on the card. The refunded value is taken off the card and the card is disabled.
+
+## Paying with gift cards
+
+At checkout, customers enter a code under **Gift card code** (up to 5 cards on one order). The
+card that expires first is used first. Each card pays as much as it can.
+
+- If the cards cover the whole order, checkout says "Paid in full by gift card" and the order
+  is paid at once.
+- Otherwise the rest is paid online or by cash on delivery (the cash on delivery limits apply
+  to what is left).
+- Gift cards cannot pay for made-to-order items that take a deposit.
+- A card used at checkout is charged when the order is placed. If the order is cancelled, or
+  the online payment is not completed in time, the value goes back on the card.
+- **Refunds** go back over the order's payments, newest first. The part paid by a gift card
+  goes back on that card, not to a bank, and appears in the card's history. A refund to an
+  expired card makes it usable again for at least a month.
+- The order page shows each card used (last 4 characters), to the customer and in the admin.
+
+Wrong codes are limited to 10 tries an hour per connection and 5 per cart.
+
 ## Tax
 
 A gift card is a payment, not a discount. Under the GST rules for vouchers, tax is charged when
-the card is spent on goods, not when it is issued. Please confirm this treatment with your
+the card is spent on goods, not when it is sold or issued. So an order paid with a gift card
+has the same GST invoice as any other, and gift card sales are left out of the GST report. Please confirm this treatment with your
 accountant.
 
 ## Security notes for the platform operator
