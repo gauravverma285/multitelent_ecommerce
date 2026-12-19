@@ -114,6 +114,8 @@ class WhatsAppMessageSerializer(serializers.ModelSerializer):
         )
 
     def get_event_label(self, obj: WhatsAppMessage) -> str:
+        if obj.event == "campaign":
+            return "Campaign"
         return services.EVENTS.get(obj.event, obj.event)
 
 

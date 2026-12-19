@@ -606,6 +606,14 @@ def _apply_status(account: IntegrationAccount, status: Any) -> int:
         if message.status != MS.READ:
             message.status, message.error = MS.FAILED, detail[:300]
             message.save(update_fields=["status", "error", "updated_at"])
+            if message.event == "campaign":  # Phase 14: a WhatsApp campaign message
+                from apps.campaigns.whatsapp_sending import on_failed_status
+
+                try:
+                    code = int(first.get("code"))
+                except (TypeError, ValueError):
+                    code = None
+                on_failed_status(message, code)
         return 1
     target = {"sent": MS.SENT, "delivered": MS.DELIVERED, "read": MS.READ}.get(new)
     if target is None or message.status == MS.FAILED:

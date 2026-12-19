@@ -1,7 +1,10 @@
 # Email campaigns
 
+(For campaigns on WhatsApp, see [WhatsApp campaigns](whatsapp-campaigns.md).)
+
 Part of the **Marketing audience** module (`campaigns`), off by default. Turn it on in
-Settings → Modules, then open Marketing → Email campaigns.
+Settings → Modules, then open Marketing → Campaigns and create a campaign with the Email
+channel.
 
 A campaign is one email sent to the customers who agreed to receive offers (see
 [audience](audience.md)), or to a segment of them. It goes out from **the store's own email
@@ -9,7 +12,7 @@ server**, never through the platform's shared sender.
 
 ## Before the first campaign
 
-The Email campaigns page lists what is missing. Sending needs all three:
+The Campaigns page lists what is missing. Sending needs all three:
 
 1. **The store's own email server**, set up and tested in Settings → Email. The test there must
    have succeeded.

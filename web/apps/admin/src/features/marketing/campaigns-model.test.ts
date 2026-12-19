@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { actionsFor, blockErrors, cleanBlock, localToIso, moveBlock, newBlock, rate } from "./campaigns-model";
+import { actionsFor, blockErrors, cleanBlock, fillTemplate, localToIso, moveBlock, newBlock, placeholderCount, rate, resizeParams, sampleValue } from "./campaigns-model";
 
 describe("campaign blocks", () => {
   it("starts each type with the fields it needs", () => {
@@ -49,5 +49,29 @@ describe("campaign status and report", () => {
     expect(localToIso("")).toBeNull();
     expect(localToIso("nonsense")).toBeNull();
     expect(localToIso("2026-12-20T09:30")).toBe(new Date("2026-12-20T09:30").toISOString());
+  });
+});
+
+describe("WhatsApp templates", () => {
+  it("counts placeholders like Meta (distinct numbers)", () => {
+    expect(placeholderCount("Hi {{1}}, {{2}} has 20% off. Code {{3}}. Bye {{1}}")).toBe(3);
+    expect(placeholderCount("No values")).toBe(0);
+    expect(placeholderCount("Spaces {{ 1 }}")).toBe(1);
+  });
+
+  it("fills the preview", () => {
+    expect(fillTemplate("Hi {{1}}, use {{2}}", ["Priya", "WINTER20"])).toBe("Hi Priya, use WINTER20");
+    expect(fillTemplate("Hi {{1}}, use {{2}}", ["Priya"])).toBe("Hi Priya, use {{2}}");
+  });
+
+  it("keeps one value per placeholder", () => {
+    expect(resizeParams([], 3)).toEqual(["customer_name", "store_name", "coupon_code"]);
+    expect(resizeParams(["coupon_code", "customer_name", "store_link"], 2)).toEqual(["coupon_code", "customer_name"]);
+    expect(resizeParams(["store_link"], 2)).toEqual(["store_link", "store_name"]);
+  });
+
+  it("shows sample values", () => {
+    expect(sampleValue("coupon_code", "Alpha", "")).toBe("CODE");
+    expect(sampleValue("store_name", "Alpha", "")).toBe("Alpha");
   });
 });

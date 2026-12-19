@@ -244,7 +244,7 @@ export const AudienceConsentsResponseItem = zod.object({
   "customer_id": zod.uuid().nullable(),
   "customer_email": zod.string(),
   "granted": zod.boolean(),
-  "source": zod.enum(['checkout', 'account', 'newsletter', 'unsubscribe', 'reply', 'import']).describe('* `checkout` - Checkout\n* `account` - Account page\n* `newsletter` - Newsletter form\n* `unsubscribe` - Unsubscribe link\n* `reply` - WhatsApp reply (STOP)\n* `import` - Copied from earlier records'),
+  "source": zod.enum(['checkout', 'account', 'newsletter', 'unsubscribe', 'reply', 'whatsapp', 'import']).describe('* `checkout` - Checkout\n* `account` - Account page\n* `newsletter` - Newsletter form\n* `unsubscribe` - Unsubscribe link\n* `reply` - WhatsApp reply (STOP)\n* `whatsapp` - WhatsApp setting\n* `import` - Copied from earlier records'),
   "source_label": zod.string(),
   "ip_address": zod.string().nullish(),
   "user_agent": zod.string().max(audienceConsentsResponseUserAgentMax).optional(),
@@ -1144,6 +1144,7 @@ export const campaignsListResponseSentDefault = 0;
 export const CampaignsListResponseItem = zod.object({
   "id": zod.uuid(),
   "name": zod.string().max(campaignsListResponseNameMax),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp'),
   "subject": zod.string().max(campaignsListResponseSubjectMax).optional(),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
   "status_label": zod.string(),
@@ -1194,7 +1195,12 @@ export const CampaignsCreateBody = zod.object({
   "url": zod.string().min(campaignsCreateBodyBlocksItemUrlMin).optional().describe('button'),
   "product_ids": zod.array(zod.uuid()).optional(),
   "code": zod.string().min(campaignsCreateBodyBlocksItemCodeMin).optional().describe('coupon')
-}).describe('One block. Which other fields apply depends on ``type``.')).optional()
+}).describe('One block. Which other fields apply depends on ``type``.')).optional(),
+  "channel": zod.enum(['email', 'whatsapp']).describe('* `email` - Email\n* `whatsapp` - WhatsApp').optional().describe('Only when creating; email by default.\n\n* `email` - Email\n* `whatsapp` - WhatsApp'),
+  "template": zod.string().optional(),
+  "language": zod.string().optional(),
+  "params": zod.array(zod.enum(['customer_name', 'store_name', 'coupon_code', 'store_link']).describe('* `customer_name` - Customer\'s first name\n* `store_name` - Store name\n* `coupon_code` - Coupon code\n* `store_link` - Store web address')).optional(),
+  "coupon_code": zod.string().optional()
 })
 
 export const campaignsCreateResponseNameMax = 120;
@@ -1204,6 +1210,12 @@ export const campaignsCreateResponseSubjectMax = 150;
 export const campaignsCreateResponseSentDefault = 0;
 export const campaignsCreateResponsePreheaderMax = 150;
 
+export const campaignsCreateResponseTemplateMax = 512;
+
+export const campaignsCreateResponseLanguageMax = 15;
+
+export const campaignsCreateResponseCouponCodeMax = 40;
+
 export const campaignsCreateResponseLastErrorMax = 255;
 
 export const campaignsCreateResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
@@ -1212,6 +1224,7 @@ export const campaignsCreateResponseReportOneRevenueRegExp = new RegExp('^-?\\d{
 export const CampaignsCreateResponse = zod.object({
   "id": zod.uuid(),
   "name": zod.string().max(campaignsCreateResponseNameMax),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp'),
   "subject": zod.string().max(campaignsCreateResponseSubjectMax).optional(),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
   "status_label": zod.string(),
@@ -1234,6 +1247,10 @@ export const CampaignsCreateResponse = zod.object({
   "product_ids": zod.array(zod.uuid()).optional(),
   "code": zod.string().optional().describe('coupon')
 }).describe('One block. Which other fields apply depends on ``type``.')),
+  "template": zod.string().max(campaignsCreateResponseTemplateMax).optional(),
+  "language": zod.string().max(campaignsCreateResponseLanguageMax).optional(),
+  "params": zod.unknown().optional(),
+  "coupon_code": zod.string().max(campaignsCreateResponseCouponCodeMax).optional(),
   "last_error": zod.string().max(campaignsCreateResponseLastErrorMax).optional(),
   "report": zod.object({
   "total": zod.int(),
@@ -1245,7 +1262,14 @@ export const CampaignsCreateResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "orders": zod.int().describe('Placed within 7 days of a click.'),
-  "revenue": zod.stringFormat('decimal', campaignsCreateResponseReportOneRevenueRegExp)
+  "revenue": zod.stringFormat('decimal', campaignsCreateResponseReportOneRevenueRegExp),
+  "delivered": zod.int().describe('WhatsApp: delivered or read.'),
+  "read": zod.int().describe('WhatsApp: read (when the person shares receipts).'),
+  "meta_limited": zod.int().describe('WhatsApp: not delivered because of Meta\'s limit on marketing messages.'),
+  "failure_reasons": zod.array(zod.object({
+  "reason": zod.string(),
+  "count": zod.int()
+}))
 }),
   "reachable": zod.int().describe('Customers who would get it if it were sent now.')
 })
@@ -1262,6 +1286,12 @@ export const campaignsRetrieveResponseSubjectMax = 150;
 export const campaignsRetrieveResponseSentDefault = 0;
 export const campaignsRetrieveResponsePreheaderMax = 150;
 
+export const campaignsRetrieveResponseTemplateMax = 512;
+
+export const campaignsRetrieveResponseLanguageMax = 15;
+
+export const campaignsRetrieveResponseCouponCodeMax = 40;
+
 export const campaignsRetrieveResponseLastErrorMax = 255;
 
 export const campaignsRetrieveResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
@@ -1270,6 +1300,7 @@ export const campaignsRetrieveResponseReportOneRevenueRegExp = new RegExp('^-?\\
 export const CampaignsRetrieveResponse = zod.object({
   "id": zod.uuid(),
   "name": zod.string().max(campaignsRetrieveResponseNameMax),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp'),
   "subject": zod.string().max(campaignsRetrieveResponseSubjectMax).optional(),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
   "status_label": zod.string(),
@@ -1292,6 +1323,10 @@ export const CampaignsRetrieveResponse = zod.object({
   "product_ids": zod.array(zod.uuid()).optional(),
   "code": zod.string().optional().describe('coupon')
 }).describe('One block. Which other fields apply depends on ``type``.')),
+  "template": zod.string().max(campaignsRetrieveResponseTemplateMax).optional(),
+  "language": zod.string().max(campaignsRetrieveResponseLanguageMax).optional(),
+  "params": zod.unknown().optional(),
+  "coupon_code": zod.string().max(campaignsRetrieveResponseCouponCodeMax).optional(),
   "last_error": zod.string().max(campaignsRetrieveResponseLastErrorMax).optional(),
   "report": zod.object({
   "total": zod.int(),
@@ -1303,7 +1338,14 @@ export const CampaignsRetrieveResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "orders": zod.int().describe('Placed within 7 days of a click.'),
-  "revenue": zod.stringFormat('decimal', campaignsRetrieveResponseReportOneRevenueRegExp)
+  "revenue": zod.stringFormat('decimal', campaignsRetrieveResponseReportOneRevenueRegExp),
+  "delivered": zod.int().describe('WhatsApp: delivered or read.'),
+  "read": zod.int().describe('WhatsApp: read (when the person shares receipts).'),
+  "meta_limited": zod.int().describe('WhatsApp: not delivered because of Meta\'s limit on marketing messages.'),
+  "failure_reasons": zod.array(zod.object({
+  "reason": zod.string(),
+  "count": zod.int()
+}))
 }),
   "reachable": zod.int().describe('Customers who would get it if it were sent now.')
 })
@@ -1349,7 +1391,12 @@ export const CampaignsPartialUpdateBody = zod.object({
   "url": zod.string().min(campaignsPartialUpdateBodyBlocksItemUrlMin).optional().describe('button'),
   "product_ids": zod.array(zod.uuid()).optional(),
   "code": zod.string().min(campaignsPartialUpdateBodyBlocksItemCodeMin).optional().describe('coupon')
-}).describe('One block. Which other fields apply depends on ``type``.')).optional()
+}).describe('One block. Which other fields apply depends on ``type``.')).optional(),
+  "channel": zod.enum(['email', 'whatsapp']).describe('* `email` - Email\n* `whatsapp` - WhatsApp').optional().describe('Only when creating; email by default.\n\n* `email` - Email\n* `whatsapp` - WhatsApp'),
+  "template": zod.string().optional(),
+  "language": zod.string().optional(),
+  "params": zod.array(zod.enum(['customer_name', 'store_name', 'coupon_code', 'store_link']).describe('* `customer_name` - Customer\'s first name\n* `store_name` - Store name\n* `coupon_code` - Coupon code\n* `store_link` - Store web address')).optional(),
+  "coupon_code": zod.string().optional()
 })
 
 export const campaignsPartialUpdateResponseNameMax = 120;
@@ -1359,6 +1406,12 @@ export const campaignsPartialUpdateResponseSubjectMax = 150;
 export const campaignsPartialUpdateResponseSentDefault = 0;
 export const campaignsPartialUpdateResponsePreheaderMax = 150;
 
+export const campaignsPartialUpdateResponseTemplateMax = 512;
+
+export const campaignsPartialUpdateResponseLanguageMax = 15;
+
+export const campaignsPartialUpdateResponseCouponCodeMax = 40;
+
 export const campaignsPartialUpdateResponseLastErrorMax = 255;
 
 export const campaignsPartialUpdateResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
@@ -1367,6 +1420,7 @@ export const campaignsPartialUpdateResponseReportOneRevenueRegExp = new RegExp('
 export const CampaignsPartialUpdateResponse = zod.object({
   "id": zod.uuid(),
   "name": zod.string().max(campaignsPartialUpdateResponseNameMax),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp'),
   "subject": zod.string().max(campaignsPartialUpdateResponseSubjectMax).optional(),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
   "status_label": zod.string(),
@@ -1389,6 +1443,10 @@ export const CampaignsPartialUpdateResponse = zod.object({
   "product_ids": zod.array(zod.uuid()).optional(),
   "code": zod.string().optional().describe('coupon')
 }).describe('One block. Which other fields apply depends on ``type``.')),
+  "template": zod.string().max(campaignsPartialUpdateResponseTemplateMax).optional(),
+  "language": zod.string().max(campaignsPartialUpdateResponseLanguageMax).optional(),
+  "params": zod.unknown().optional(),
+  "coupon_code": zod.string().max(campaignsPartialUpdateResponseCouponCodeMax).optional(),
   "last_error": zod.string().max(campaignsPartialUpdateResponseLastErrorMax).optional(),
   "report": zod.object({
   "total": zod.int(),
@@ -1400,7 +1458,14 @@ export const CampaignsPartialUpdateResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "orders": zod.int().describe('Placed within 7 days of a click.'),
-  "revenue": zod.stringFormat('decimal', campaignsPartialUpdateResponseReportOneRevenueRegExp)
+  "revenue": zod.stringFormat('decimal', campaignsPartialUpdateResponseReportOneRevenueRegExp),
+  "delivered": zod.int().describe('WhatsApp: delivered or read.'),
+  "read": zod.int().describe('WhatsApp: read (when the person shares receipts).'),
+  "meta_limited": zod.int().describe('WhatsApp: not delivered because of Meta\'s limit on marketing messages.'),
+  "failure_reasons": zod.array(zod.object({
+  "reason": zod.string(),
+  "count": zod.int()
+}))
 }),
   "reachable": zod.int().describe('Customers who would get it if it were sent now.')
 })
@@ -1424,6 +1489,12 @@ export const campaignsCancelResponseSubjectMax = 150;
 export const campaignsCancelResponseSentDefault = 0;
 export const campaignsCancelResponsePreheaderMax = 150;
 
+export const campaignsCancelResponseTemplateMax = 512;
+
+export const campaignsCancelResponseLanguageMax = 15;
+
+export const campaignsCancelResponseCouponCodeMax = 40;
+
 export const campaignsCancelResponseLastErrorMax = 255;
 
 export const campaignsCancelResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
@@ -1432,6 +1503,7 @@ export const campaignsCancelResponseReportOneRevenueRegExp = new RegExp('^-?\\d{
 export const CampaignsCancelResponse = zod.object({
   "id": zod.uuid(),
   "name": zod.string().max(campaignsCancelResponseNameMax),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp'),
   "subject": zod.string().max(campaignsCancelResponseSubjectMax).optional(),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
   "status_label": zod.string(),
@@ -1454,6 +1526,10 @@ export const CampaignsCancelResponse = zod.object({
   "product_ids": zod.array(zod.uuid()).optional(),
   "code": zod.string().optional().describe('coupon')
 }).describe('One block. Which other fields apply depends on ``type``.')),
+  "template": zod.string().max(campaignsCancelResponseTemplateMax).optional(),
+  "language": zod.string().max(campaignsCancelResponseLanguageMax).optional(),
+  "params": zod.unknown().optional(),
+  "coupon_code": zod.string().max(campaignsCancelResponseCouponCodeMax).optional(),
   "last_error": zod.string().max(campaignsCancelResponseLastErrorMax).optional(),
   "report": zod.object({
   "total": zod.int(),
@@ -1465,7 +1541,14 @@ export const CampaignsCancelResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "orders": zod.int().describe('Placed within 7 days of a click.'),
-  "revenue": zod.stringFormat('decimal', campaignsCancelResponseReportOneRevenueRegExp)
+  "revenue": zod.stringFormat('decimal', campaignsCancelResponseReportOneRevenueRegExp),
+  "delivered": zod.int().describe('WhatsApp: delivered or read.'),
+  "read": zod.int().describe('WhatsApp: read (when the person shares receipts).'),
+  "meta_limited": zod.int().describe('WhatsApp: not delivered because of Meta\'s limit on marketing messages.'),
+  "failure_reasons": zod.array(zod.object({
+  "reason": zod.string(),
+  "count": zod.int()
+}))
 }),
   "reachable": zod.int().describe('Customers who would get it if it were sent now.')
 })
@@ -1482,6 +1565,12 @@ export const campaignsPauseResponseSubjectMax = 150;
 export const campaignsPauseResponseSentDefault = 0;
 export const campaignsPauseResponsePreheaderMax = 150;
 
+export const campaignsPauseResponseTemplateMax = 512;
+
+export const campaignsPauseResponseLanguageMax = 15;
+
+export const campaignsPauseResponseCouponCodeMax = 40;
+
 export const campaignsPauseResponseLastErrorMax = 255;
 
 export const campaignsPauseResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
@@ -1490,6 +1579,7 @@ export const campaignsPauseResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0
 export const CampaignsPauseResponse = zod.object({
   "id": zod.uuid(),
   "name": zod.string().max(campaignsPauseResponseNameMax),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp'),
   "subject": zod.string().max(campaignsPauseResponseSubjectMax).optional(),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
   "status_label": zod.string(),
@@ -1512,6 +1602,10 @@ export const CampaignsPauseResponse = zod.object({
   "product_ids": zod.array(zod.uuid()).optional(),
   "code": zod.string().optional().describe('coupon')
 }).describe('One block. Which other fields apply depends on ``type``.')),
+  "template": zod.string().max(campaignsPauseResponseTemplateMax).optional(),
+  "language": zod.string().max(campaignsPauseResponseLanguageMax).optional(),
+  "params": zod.unknown().optional(),
+  "coupon_code": zod.string().max(campaignsPauseResponseCouponCodeMax).optional(),
   "last_error": zod.string().max(campaignsPauseResponseLastErrorMax).optional(),
   "report": zod.object({
   "total": zod.int(),
@@ -1523,7 +1617,14 @@ export const CampaignsPauseResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "orders": zod.int().describe('Placed within 7 days of a click.'),
-  "revenue": zod.stringFormat('decimal', campaignsPauseResponseReportOneRevenueRegExp)
+  "revenue": zod.stringFormat('decimal', campaignsPauseResponseReportOneRevenueRegExp),
+  "delivered": zod.int().describe('WhatsApp: delivered or read.'),
+  "read": zod.int().describe('WhatsApp: read (when the person shares receipts).'),
+  "meta_limited": zod.int().describe('WhatsApp: not delivered because of Meta\'s limit on marketing messages.'),
+  "failure_reasons": zod.array(zod.object({
+  "reason": zod.string(),
+  "count": zod.int()
+}))
 }),
   "reachable": zod.int().describe('Customers who would get it if it were sent now.')
 })
@@ -1540,6 +1641,12 @@ export const campaignsResumeResponseSubjectMax = 150;
 export const campaignsResumeResponseSentDefault = 0;
 export const campaignsResumeResponsePreheaderMax = 150;
 
+export const campaignsResumeResponseTemplateMax = 512;
+
+export const campaignsResumeResponseLanguageMax = 15;
+
+export const campaignsResumeResponseCouponCodeMax = 40;
+
 export const campaignsResumeResponseLastErrorMax = 255;
 
 export const campaignsResumeResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
@@ -1548,6 +1655,7 @@ export const campaignsResumeResponseReportOneRevenueRegExp = new RegExp('^-?\\d{
 export const CampaignsResumeResponse = zod.object({
   "id": zod.uuid(),
   "name": zod.string().max(campaignsResumeResponseNameMax),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp'),
   "subject": zod.string().max(campaignsResumeResponseSubjectMax).optional(),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
   "status_label": zod.string(),
@@ -1570,6 +1678,10 @@ export const CampaignsResumeResponse = zod.object({
   "product_ids": zod.array(zod.uuid()).optional(),
   "code": zod.string().optional().describe('coupon')
 }).describe('One block. Which other fields apply depends on ``type``.')),
+  "template": zod.string().max(campaignsResumeResponseTemplateMax).optional(),
+  "language": zod.string().max(campaignsResumeResponseLanguageMax).optional(),
+  "params": zod.unknown().optional(),
+  "coupon_code": zod.string().max(campaignsResumeResponseCouponCodeMax).optional(),
   "last_error": zod.string().max(campaignsResumeResponseLastErrorMax).optional(),
   "report": zod.object({
   "total": zod.int(),
@@ -1581,7 +1693,14 @@ export const CampaignsResumeResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "orders": zod.int().describe('Placed within 7 days of a click.'),
-  "revenue": zod.stringFormat('decimal', campaignsResumeResponseReportOneRevenueRegExp)
+  "revenue": zod.stringFormat('decimal', campaignsResumeResponseReportOneRevenueRegExp),
+  "delivered": zod.int().describe('WhatsApp: delivered or read.'),
+  "read": zod.int().describe('WhatsApp: read (when the person shares receipts).'),
+  "meta_limited": zod.int().describe('WhatsApp: not delivered because of Meta\'s limit on marketing messages.'),
+  "failure_reasons": zod.array(zod.object({
+  "reason": zod.string(),
+  "count": zod.int()
+}))
 }),
   "reachable": zod.int().describe('Customers who would get it if it were sent now.')
 })
@@ -1602,6 +1721,12 @@ export const campaignsScheduleCreateResponseSubjectMax = 150;
 export const campaignsScheduleCreateResponseSentDefault = 0;
 export const campaignsScheduleCreateResponsePreheaderMax = 150;
 
+export const campaignsScheduleCreateResponseTemplateMax = 512;
+
+export const campaignsScheduleCreateResponseLanguageMax = 15;
+
+export const campaignsScheduleCreateResponseCouponCodeMax = 40;
+
 export const campaignsScheduleCreateResponseLastErrorMax = 255;
 
 export const campaignsScheduleCreateResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
@@ -1610,6 +1735,7 @@ export const campaignsScheduleCreateResponseReportOneRevenueRegExp = new RegExp(
 export const CampaignsScheduleCreateResponse = zod.object({
   "id": zod.uuid(),
   "name": zod.string().max(campaignsScheduleCreateResponseNameMax),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp'),
   "subject": zod.string().max(campaignsScheduleCreateResponseSubjectMax).optional(),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
   "status_label": zod.string(),
@@ -1632,6 +1758,10 @@ export const CampaignsScheduleCreateResponse = zod.object({
   "product_ids": zod.array(zod.uuid()).optional(),
   "code": zod.string().optional().describe('coupon')
 }).describe('One block. Which other fields apply depends on ``type``.')),
+  "template": zod.string().max(campaignsScheduleCreateResponseTemplateMax).optional(),
+  "language": zod.string().max(campaignsScheduleCreateResponseLanguageMax).optional(),
+  "params": zod.unknown().optional(),
+  "coupon_code": zod.string().max(campaignsScheduleCreateResponseCouponCodeMax).optional(),
   "last_error": zod.string().max(campaignsScheduleCreateResponseLastErrorMax).optional(),
   "report": zod.object({
   "total": zod.int(),
@@ -1643,7 +1773,14 @@ export const CampaignsScheduleCreateResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "orders": zod.int().describe('Placed within 7 days of a click.'),
-  "revenue": zod.stringFormat('decimal', campaignsScheduleCreateResponseReportOneRevenueRegExp)
+  "revenue": zod.stringFormat('decimal', campaignsScheduleCreateResponseReportOneRevenueRegExp),
+  "delivered": zod.int().describe('WhatsApp: delivered or read.'),
+  "read": zod.int().describe('WhatsApp: read (when the person shares receipts).'),
+  "meta_limited": zod.int().describe('WhatsApp: not delivered because of Meta\'s limit on marketing messages.'),
+  "failure_reasons": zod.array(zod.object({
+  "reason": zod.string(),
+  "count": zod.int()
+}))
 }),
   "reachable": zod.int().describe('Customers who would get it if it were sent now.')
 })
@@ -1673,6 +1810,12 @@ export const campaignsUnscheduleResponseSubjectMax = 150;
 export const campaignsUnscheduleResponseSentDefault = 0;
 export const campaignsUnscheduleResponsePreheaderMax = 150;
 
+export const campaignsUnscheduleResponseTemplateMax = 512;
+
+export const campaignsUnscheduleResponseLanguageMax = 15;
+
+export const campaignsUnscheduleResponseCouponCodeMax = 40;
+
 export const campaignsUnscheduleResponseLastErrorMax = 255;
 
 export const campaignsUnscheduleResponseReportOneRevenueRegExp = new RegExp('^-?\\d{0,12}(?:\\.\\d{0,2})?$');
@@ -1681,6 +1824,7 @@ export const campaignsUnscheduleResponseReportOneRevenueRegExp = new RegExp('^-?
 export const CampaignsUnscheduleResponse = zod.object({
   "id": zod.uuid(),
   "name": zod.string().max(campaignsUnscheduleResponseNameMax),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp'),
   "subject": zod.string().max(campaignsUnscheduleResponseSubjectMax).optional(),
   "status": zod.enum(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled']).optional().describe('* `draft` - Draft\n* `scheduled` - Scheduled\n* `sending` - Sending\n* `paused` - Paused\n* `sent` - Sent\n* `cancelled` - Cancelled'),
   "status_label": zod.string(),
@@ -1703,6 +1847,10 @@ export const CampaignsUnscheduleResponse = zod.object({
   "product_ids": zod.array(zod.uuid()).optional(),
   "code": zod.string().optional().describe('coupon')
 }).describe('One block. Which other fields apply depends on ``type``.')),
+  "template": zod.string().max(campaignsUnscheduleResponseTemplateMax).optional(),
+  "language": zod.string().max(campaignsUnscheduleResponseLanguageMax).optional(),
+  "params": zod.unknown().optional(),
+  "coupon_code": zod.string().max(campaignsUnscheduleResponseCouponCodeMax).optional(),
   "last_error": zod.string().max(campaignsUnscheduleResponseLastErrorMax).optional(),
   "report": zod.object({
   "total": zod.int(),
@@ -1714,7 +1862,14 @@ export const CampaignsUnscheduleResponse = zod.object({
   "clicked": zod.int(),
   "unsubscribed": zod.int(),
   "orders": zod.int().describe('Placed within 7 days of a click.'),
-  "revenue": zod.stringFormat('decimal', campaignsUnscheduleResponseReportOneRevenueRegExp)
+  "revenue": zod.stringFormat('decimal', campaignsUnscheduleResponseReportOneRevenueRegExp),
+  "delivered": zod.int().describe('WhatsApp: delivered or read.'),
+  "read": zod.int().describe('WhatsApp: read (when the person shares receipts).'),
+  "meta_limited": zod.int().describe('WhatsApp: not delivered because of Meta\'s limit on marketing messages.'),
+  "failure_reasons": zod.array(zod.object({
+  "reason": zod.string(),
+  "count": zod.int()
+}))
 }),
   "reachable": zod.int().describe('Customers who would get it if it were sent now.')
 })
@@ -1761,19 +1916,43 @@ export const CampaignsPreviewCreateResponse = zod.object({
 
 export const CampaignSettingsResponse = zod.object({
   "hourly_limit": zod.int(),
-  "ready": zod.boolean().describe('Campaigns can be sent now.'),
-  "problems": zod.array(zod.string())
+  "ready": zod.boolean().describe('Email campaigns can be sent now.'),
+  "problems": zod.array(zod.string()),
+  "whatsapp_hourly_limit": zod.int(),
+  "whatsapp_ready": zod.boolean().describe('WhatsApp campaigns can be sent now.'),
+  "whatsapp_problems": zod.array(zod.string())
 })
 
 
 export const CampaignSettingsUpdateBody = zod.object({
-  "hourly_limit": zod.int().optional()
+  "hourly_limit": zod.int().optional(),
+  "whatsapp_hourly_limit": zod.int().optional()
 })
 
 export const CampaignSettingsUpdateResponse = zod.object({
   "hourly_limit": zod.int(),
-  "ready": zod.boolean().describe('Campaigns can be sent now.'),
-  "problems": zod.array(zod.string())
+  "ready": zod.boolean().describe('Email campaigns can be sent now.'),
+  "problems": zod.array(zod.string()),
+  "whatsapp_hourly_limit": zod.int(),
+  "whatsapp_ready": zod.boolean().describe('WhatsApp campaigns can be sent now.'),
+  "whatsapp_problems": zod.array(zod.string())
+})
+
+
+/**
+ * "Load approved templates": the WhatsApp account's MARKETING templates Meta approved.
+ */
+export const CampaignWhatsappTemplatesResponse = zod.object({
+  "templates": zod.array(zod.object({
+  "name": zod.string(),
+  "language": zod.string(),
+  "body": zod.string(),
+  "params": zod.int().describe('How many {{n}} placeholders the body has.')
+})),
+  "param_choices": zod.array(zod.object({
+  "code": zod.string(),
+  "label": zod.string()
+}))
 })
 
 

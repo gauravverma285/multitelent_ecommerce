@@ -1,0 +1,11 @@
+{"data": [
+  {"name": "order_confirmation", "language": "en_US", "status": "APPROVED", "category": "UTILITY", "id": "1",
+   "components": [{"type": "BODY", "text": "Hi {{1}}, your order {{2}} for {{3}} is confirmed."}]},
+  {"name": "winter_offer", "language": "en", "status": "APPROVED", "category": "MARKETING", "id": "4",
+   "components": [{"type": "HEADER", "format": "TEXT", "text": "Winter sale"}, {"type": "BODY", "text": "Hi {{1}}, {{2}} has 20% off this week. Use code {{3}} at checkout."}, {"type": "FOOTER", "text": "Reply STOP to stop offers"}]},
+  {"name": "spring_sale", "language": "en", "status": "PENDING", "category": "MARKETING", "id": "3",
+   "components": [{"type": "BODY", "text": "Sale!"}]},
+  {"name": "flash_sale", "language": "hi", "status": "REJECTED", "category": "MARKETING", "id": "5",
+   "components": [{"type": "BODY", "text": "Sale {{1}}"}]}
+],
+ "paging": {"cursors": {"before": "MAZDZD", "after": "MgZDZD"}}}

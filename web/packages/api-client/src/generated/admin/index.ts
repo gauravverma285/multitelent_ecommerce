@@ -820,6 +820,18 @@ export interface CampaignBlockRequest {
 }
 
 /**
+ * * `email` - Email
+ * * `whatsapp` - WhatsApp
+ */
+export type MarketingChannelEnum = typeof MarketingChannelEnum[keyof typeof MarketingChannelEnum];
+
+
+export const MarketingChannelEnum = {
+  email: 'email',
+  whatsapp: 'whatsapp',
+} as const;
+
+/**
  * * `draft` - Draft
  * * `scheduled` - Scheduled
  * * `sending` - Sending
@@ -839,6 +851,11 @@ export const CampaignStatusEnum = {
   cancelled: 'cancelled',
 } as const;
 
+export interface CampaignFailure {
+  reason: string;
+  count: number;
+}
+
 export interface CampaignReport {
   total: number;
   queued: number;
@@ -853,12 +870,20 @@ export interface CampaignReport {
   orders: number;
   /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
   revenue: string;
+  /** WhatsApp: delivered or read. */
+  delivered: number;
+  /** WhatsApp: read (when the person shares receipts). */
+  read: number;
+  /** WhatsApp: not delivered because of Meta's limit on marketing messages. */
+  meta_limited: number;
+  failure_reasons: CampaignFailure[];
 }
 
 export interface CampaignDetail {
   readonly id: string;
   /** @maxLength 120 */
   name: string;
+  channel?: MarketingChannelEnum;
   /** @maxLength 150 */
   subject?: string;
   status?: CampaignStatusEnum;
@@ -877,6 +902,13 @@ export interface CampaignDetail {
   /** @maxLength 150 */
   preheader?: string;
   blocks: CampaignBlock[];
+  /** @maxLength 512 */
+  template?: string;
+  /** @maxLength 15 */
+  language?: string;
+  params?: unknown;
+  /** @maxLength 40 */
+  coupon_code?: string;
   /** @maxLength 255 */
   last_error?: string;
   readonly report: CampaignReport;
@@ -899,6 +931,7 @@ export interface CampaignRow {
   readonly id: string;
   /** @maxLength 120 */
   name: string;
+  channel?: MarketingChannelEnum;
   /** @maxLength 150 */
   subject?: string;
   status?: CampaignStatusEnum;
@@ -926,9 +959,13 @@ export interface CampaignScheduleRequest {
 
 export interface CampaignSettings {
   hourly_limit: number;
-  /** Campaigns can be sent now. */
+  /** Email campaigns can be sent now. */
   ready: boolean;
   problems: string[];
+  whatsapp_hourly_limit: number;
+  /** WhatsApp campaigns can be sent now. */
+  whatsapp_ready: boolean;
+  whatsapp_problems: string[];
 }
 
 /**
@@ -954,6 +991,22 @@ export interface CampaignTestResult {
   via: ViaEnum;
 }
 
+/**
+ * * `customer_name` - Customer's first name
+ * * `store_name` - Store name
+ * * `coupon_code` - Coupon code
+ * * `store_link` - Store web address
+ */
+export type CampaignWhatsAppParamEnum = typeof CampaignWhatsAppParamEnum[keyof typeof CampaignWhatsAppParamEnum];
+
+
+export const CampaignWhatsAppParamEnum = {
+  customer_name: 'customer_name',
+  store_name: 'store_name',
+  coupon_code: 'coupon_code',
+  store_link: 'store_link',
+} as const;
+
 export interface CampaignWriteRequest {
   /**
      * @minLength 1
@@ -967,6 +1020,17 @@ export interface CampaignWriteRequest {
   /** @nullable */
   segment?: string | null;
   blocks?: CampaignBlockRequest[];
+  /**
+     * Only when creating; email by default.
+     *
+     * * `email` - Email
+     * * `whatsapp` - WhatsApp
+     */
+  channel?: MarketingChannelEnum;
+  template?: string;
+  language?: string;
+  params?: CampaignWhatsAppParamEnum[];
+  coupon_code?: string;
 }
 
 export interface CancelExchangeRequest {
@@ -1336,23 +1400,12 @@ export interface CommissionRuleRequest {
 }
 
 /**
- * * `email` - Email
- * * `whatsapp` - WhatsApp
- */
-export type MarketingChannelEnum = typeof MarketingChannelEnum[keyof typeof MarketingChannelEnum];
-
-
-export const MarketingChannelEnum = {
-  email: 'email',
-  whatsapp: 'whatsapp',
-} as const;
-
-/**
  * * `checkout` - Checkout
  * * `account` - Account page
  * * `newsletter` - Newsletter form
  * * `unsubscribe` - Unsubscribe link
  * * `reply` - WhatsApp reply (STOP)
+ * * `whatsapp` - WhatsApp setting
  * * `import` - Copied from earlier records
  */
 export type ConsentSourceEnum = typeof ConsentSourceEnum[keyof typeof ConsentSourceEnum];
@@ -1364,6 +1417,7 @@ export const ConsentSourceEnum = {
   newsletter: 'newsletter',
   unsubscribe: 'unsubscribe',
   reply: 'reply',
+  whatsapp: 'whatsapp',
   import: 'import',
 } as const;
 
@@ -2770,6 +2824,24 @@ export interface MarketingSettings {
   abandoned_cart_hours: number;
 }
 
+export interface MarketingTemplate {
+  name: string;
+  language: string;
+  body: string;
+  /** How many {{n}} placeholders the body has. */
+  params: number;
+}
+
+export interface WhatsAppParam {
+  code: string;
+  label: string;
+}
+
+export interface MarketingTemplates {
+  templates: MarketingTemplate[];
+  param_choices: WhatsAppParam[];
+}
+
 export type MatrixRequestOptions = {[key: string]: string[]};
 
 export interface MatrixRequest {
@@ -3843,6 +3915,7 @@ export interface PatchedAttributeWriteRequest {
 
 export interface PatchedCampaignSettingsWriteRequest {
   hourly_limit?: number;
+  whatsapp_hourly_limit?: number;
 }
 
 export interface PatchedCampaignWriteRequest {
@@ -3858,6 +3931,17 @@ export interface PatchedCampaignWriteRequest {
   /** @nullable */
   segment?: string | null;
   blocks?: CampaignBlockRequest[];
+  /**
+     * Only when creating; email by default.
+     *
+     * * `email` - Email
+     * * `whatsapp` - WhatsApp
+     */
+  channel?: MarketingChannelEnum;
+  template?: string;
+  language?: string;
+  params?: CampaignWhatsAppParamEnum[];
+  coupon_code?: string;
 }
 
 export interface PatchedCategoryWriteRequest {
@@ -12507,6 +12591,119 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getCampaignSettingsUpdateMutationOptions(options), queryClient);
     }
+
+export type campaignWhatsappTemplatesResponse200 = {
+  data: MarketingTemplates
+  status: 200
+}
+
+export type campaignWhatsappTemplatesResponseSuccess = (campaignWhatsappTemplatesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type campaignWhatsappTemplatesResponse = (campaignWhatsappTemplatesResponseSuccess)
+
+export const getCampaignWhatsappTemplatesUrl = () => {
+
+
+
+
+  return `/api/v1/admin/campaigns/whatsapp-templates`
+}
+
+/**
+ * "Load approved templates": the WhatsApp account's MARKETING templates Meta approved.
+ */
+export const campaignWhatsappTemplates = async ( options?: Parameters<typeof apiFetch>[1]): Promise<campaignWhatsappTemplatesResponse> => {
+
+  return apiFetch<campaignWhatsappTemplatesResponse>(getCampaignWhatsappTemplatesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCampaignWhatsappTemplatesQueryKey = () => {
+    return [
+    `/api/v1/admin/campaigns/whatsapp-templates`
+    ] as const;
+    }
+
+
+export const getCampaignWhatsappTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof campaignWhatsappTemplates>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignWhatsappTemplates>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCampaignWhatsappTemplatesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof campaignWhatsappTemplates>>> = ({ signal }) => campaignWhatsappTemplates({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof campaignWhatsappTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CampaignWhatsappTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof campaignWhatsappTemplates>>>
+export type CampaignWhatsappTemplatesQueryError = ErrorType<unknown>
+
+
+/** "Load approved templates": the WhatsApp account's MARKETING templates Meta approved. */
+export function useCampaignWhatsappTemplates<TData = Awaited<ReturnType<typeof campaignWhatsappTemplates>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignWhatsappTemplates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignWhatsappTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof campaignWhatsappTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** "Load approved templates": the WhatsApp account's MARKETING templates Meta approved. */
+export function useCampaignWhatsappTemplates<TData = Awaited<ReturnType<typeof campaignWhatsappTemplates>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignWhatsappTemplates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof campaignWhatsappTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof campaignWhatsappTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** "Load approved templates": the WhatsApp account's MARKETING templates Meta approved. */
+export function useCampaignWhatsappTemplates<TData = Awaited<ReturnType<typeof campaignWhatsappTemplates>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignWhatsappTemplates>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** "Load approved templates": the WhatsApp account's MARKETING templates Meta approved. */
+export function useCampaignWhatsappTemplates<TData = Awaited<ReturnType<typeof campaignWhatsappTemplates>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof campaignWhatsappTemplates>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCampaignWhatsappTemplatesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type catalogAttributesListResponse200 = {
   data: Attribute[]

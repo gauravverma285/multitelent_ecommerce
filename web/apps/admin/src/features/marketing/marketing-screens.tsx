@@ -44,7 +44,7 @@ export function MarketingNav() {
     { href: "/marketing/gift-cards", label: "Gift cards", p: "gift_cards.card.view", exact: true, module: "gift_cards" },
     { href: "/marketing/referrals", label: "Referrals", p: "referrals.referral.view", exact: true, module: "referrals" },
     { href: "/marketing/audience", label: "Audience", p: "campaigns.audience.view", exact: true, module: "campaigns" },
-    { href: "/marketing/campaigns", label: "Email campaigns", p: "campaigns.campaign.view", exact: true, module: "campaigns" },
+    { href: "/marketing/campaigns", label: "Campaigns", p: "campaigns.campaign.view", exact: true, module: "campaigns" },
     { href: "/marketing/settings", label: "Cart reminders", p: "marketing.settings.manage_settings", exact: true, module: "" },
   ];
   // Each exact tab owns its path and the pages under it; the coupons tab has the rest.

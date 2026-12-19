@@ -59,3 +59,9 @@ updates off.
 - Rate limits are retried with back-off. A rejected token marks the account "needs attention".
 - The order page shows the WhatsApp messages sent for that order.
 - The customer mobile app has no WhatsApp switch yet. Customers use the website.
+
+## Campaigns (Phase 14)
+
+The same account can send **marketing** campaigns to customers who agreed to WhatsApp offers
+(separate from order updates). They use templates in the **Marketing** category, which Meta
+bills per message. See [WhatsApp campaigns](../marketing/whatsapp-campaigns.md).

@@ -36,6 +36,13 @@ PROVIDER_CODE = "whatsapp_cloud"
 RETRY_CODES = frozenset({4, 80007, 130429, 131056})
 #: The token is no longer valid (Graph API ``OAuthException`` 190); staff must fix the keys.
 AUTH_CODES = frozenset({190})
+#: Limits on the whole account (not one recipient): stop sending for now, try later.
+ACCOUNT_LIMIT_CODES = frozenset({4, 80007, 130429})
+#: Marketing messages (error codes page, read 2026-12-19). 131049: not delivered "to maintain
+#: healthy ecosystem engagement" (Meta's per-person limit; wait at least 24 hours, so it is not
+#: retried). 131050: the person stopped this business's marketing messages ("Do not retry").
+META_LIMIT_CODE = 131049
+MARKETING_OPT_OUT_CODE = 131050
 
 _ID = re.compile(r"^[0-9]{5,25}$")
 _PLACEHOLDER = re.compile(r"\{\{\s*([0-9]+)\s*\}\}")
@@ -43,11 +50,20 @@ _PLACEHOLDER = re.compile(r"\{\{\s*([0-9]+)\s*\}\}")
 
 class WhatsAppError(IntegrationError):
     def __init__(
-        self, code: str, detail: str, status: int = 502, *, retry: bool = False, auth: bool = False
+        self,
+        code: str,
+        detail: str,
+        status: int = 502,
+        *,
+        retry: bool = False,
+        auth: bool = False,
+        meta_code: int | None = None,
     ) -> None:
         super().__init__(code, detail, status)
         self.retry = retry
         self.auth = auth
+        #: Meta's numeric error code, when it gave one.
+        self.meta_code = meta_code
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,7 +122,7 @@ def _error(res: Any, what: str) -> WhatsAppError:
         detail = f"WhatsApp could not {what}" + (f": {message}" if message else ".")
         if code is not None:
             detail += f" (code {code})"
-    return WhatsAppError("provider", detail[:300], 502, retry=retry, auth=auth)
+    return WhatsAppError("provider", detail[:300], 502, retry=retry, auth=auth, meta_code=code)
 
 
 def _get(conn: Connection, path: str, what: str, query: str = "") -> dict[str, Any]:

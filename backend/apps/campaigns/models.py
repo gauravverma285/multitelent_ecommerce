@@ -25,6 +25,8 @@ class MarketingConsent(TenantOwnedModel):
         NEWSLETTER = "newsletter", "Newsletter form"
         UNSUBSCRIBE = "unsubscribe", "Unsubscribe link"
         REPLY = "reply", "WhatsApp reply (STOP)"
+        #: Meta said the person stopped this business's marketing messages in WhatsApp.
+        WHATSAPP = "whatsapp", "WhatsApp setting"
         IMPORT = "import", "Copied from earlier records"
 
     channel = models.CharField(max_length=10, choices=Channel.choices)
@@ -68,6 +70,8 @@ class Segment(TenantOwnedModel):
 class CampaignSettings(TenantOwnedModel):
     #: Campaign emails sent per hour, across all campaigns (the store's mail server limits).
     hourly_limit = models.PositiveIntegerField(default=500)
+    #: WhatsApp campaign messages per hour (Meta's tiers limit people reached per day).
+    whatsapp_hourly_limit = models.PositiveIntegerField(default=250)
 
     class Meta:
         db_table = "marketing_campaign_settings"
@@ -84,6 +88,7 @@ class Campaign(TenantOwnedModel):
         CANCELLED = "cancelled", "Cancelled"
 
     name = models.CharField(max_length=120)
+    channel = models.CharField(max_length=10, choices=Channel.choices, default=Channel.EMAIL)
     subject = models.CharField(max_length=150, blank=True)
     preheader = models.CharField(max_length=150, blank=True)
     #: None = every customer who agreed to email offers.
@@ -91,6 +96,11 @@ class Campaign(TenantOwnedModel):
         Segment, null=True, blank=True, on_delete=models.PROTECT, related_name="campaigns"
     )
     blocks = models.JSONField(default=list)
+    #: WhatsApp: an approved MARKETING template, its language, and what fills each {{n}}.
+    template = models.CharField(max_length=512, blank=True)
+    language = models.CharField(max_length=15, blank=True)
+    params = models.JSONField(default=list, blank=True)
+    coupon_code = models.CharField(max_length=40, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     send_at = models.DateTimeField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
@@ -118,7 +128,9 @@ class CampaignRecipient(TenantOwnedModel):
     customer = models.ForeignKey(
         "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
-    email = models.EmailField(max_length=254)
+    email = models.EmailField(max_length=254, blank=True)
+    #: WhatsApp: E.164 digits without "+".
+    phone = models.CharField(max_length=16, blank=True)
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.QUEUED)
     error = models.CharField(max_length=255, blank=True)
     sent_at = models.DateTimeField(null=True, blank=True)
@@ -126,12 +138,32 @@ class CampaignRecipient(TenantOwnedModel):
     clicked_at = models.DateTimeField(null=True, blank=True)  # first click
     last_clicked_at = models.DateTimeField(null=True, blank=True)
     unsubscribed_at = models.DateTimeField(null=True, blank=True)
+    #: WhatsApp: the message (its delivery and read receipts come through the webhook), tries
+    #: so far, and when a rate-limited send may be tried again.
+    message = models.OneToOneField(
+        "whatsapp.WhatsAppMessage",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="campaign_recipient",
+    )
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_try_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "marketing_campaign_recipient"
         constraints = [
-            # One email per person per campaign.
-            models.UniqueConstraint(fields=["campaign", "email"], name="one_email_per_campaign"),
+            # One message per person per campaign.
+            models.UniqueConstraint(
+                fields=["campaign", "email"],
+                name="one_email_per_campaign",
+                condition=~models.Q(email=""),
+            ),
+            models.UniqueConstraint(
+                fields=["campaign", "phone"],
+                name="one_whatsapp_per_campaign",
+                condition=~models.Q(phone=""),
+            ),
         ]
         indexes = [
             models.Index(fields=["campaign", "status"]),

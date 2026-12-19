@@ -14,7 +14,8 @@ import { formatDateTime } from "@/lib/format";
 
 import {
   ACTION_LABELS, type Action, actionsFor, type Block, BLOCK_LABELS, blockErrors, type BlockType, cleanBlock,
-  localToIso, MAX_BLOCKS, MAX_PRODUCTS, moveBlock, newBlock, rate, type Status, statusTone,
+  fillTemplate, localToIso, MAX_BLOCKS, MAX_PRODUCTS, moveBlock, newBlock, rate, resizeParams, sampleValue,
+  type Status, statusTone, type WaParam,
 } from "./campaigns-model";
 import { MarketingNav } from "./marketing-screens";
 
@@ -29,7 +30,7 @@ function fieldErrors(err: unknown): Record<string, string> {
 }
 
 function Off() {
-  return <Alert>Email campaigns are off for this store. Turn on the Marketing audience module in Settings → Modules.</Alert>;
+  return <Alert>Campaigns are off for this store. Turn on the Marketing audience module in Settings → Modules.</Alert>;
 }
 
 // --- list ---------------------------------------------------------------------------------------
@@ -41,8 +42,8 @@ export function CampaignsScreen() {
     <div className="grid gap-6">
       <MarketingNav />
       <PageHeader
-        title="Email campaigns"
-        description="Emails to customers who agreed to receive offers, sent from your own email server at a steady hourly pace. Every email has an unsubscribe link."
+        title="Campaigns"
+        description="Offers by email or WhatsApp, only to customers who agreed to receive them, sent at a steady hourly pace. Every email has an unsubscribe link; on WhatsApp a STOP reply turns offers off."
       />
       {!on ? <Off /> : (
         <>
@@ -58,9 +59,13 @@ function Readiness({ canManage }: { canManage: boolean }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: SETTINGS_KEY, queryFn: async ({ signal }) => (await adminApi.campaignSettings({ signal })).data });
   const [limit, setLimit] = useState<string | null>(null);
+  const [waLimit, setWaLimit] = useState<string | null>(null);
   const save = useMutation({
-    mutationFn: async () => (await adminApi.campaignSettingsUpdate({ hourly_limit: Number(limit) })).data,
-    onSuccess: (d) => { qc.setQueryData(SETTINGS_KEY, d); setLimit(null); },
+    mutationFn: async () => (await adminApi.campaignSettingsUpdate({
+      ...(limit !== null ? { hourly_limit: Number(limit) } : {}),
+      ...(waLimit !== null ? { whatsapp_hourly_limit: Number(waLimit) } : {}),
+    })).data,
+    onSuccess: (d) => { qc.setQueryData(SETTINGS_KEY, d); setLimit(null); setWaLimit(null); },
   });
   const d = q.data;
   if (!d) return null;
@@ -70,7 +75,7 @@ function Readiness({ canManage }: { canManage: boolean }) {
       <CardHeader><CardTitle className="text-base">Sending</CardTitle></CardHeader>
       <CardContent className="grid gap-3 text-sm">
         {d.ready ? (
-          <p data-testid="campaigns-ready"><Badge tone="success">Ready</Badge> Campaigns go out through your store&apos;s email server.</p>
+          <p data-testid="campaigns-ready"><Badge tone="success">Email ready</Badge> Email campaigns go out through your store&apos;s email server.</p>
         ) : (
           <Alert data-testid="campaigns-not-ready">
             <p className="font-medium">Before you can send a campaign:</p>
@@ -78,12 +83,21 @@ function Readiness({ canManage }: { canManage: boolean }) {
             <p className="mt-1">Set these up in <Link className="underline" href="/settings/email">Settings → Email</Link> and <Link className="underline" href="/settings/tax">Settings → Tax</Link> (the postal address). You can still write campaigns and send yourself tests.</p>
           </Alert>
         )}
+        {d.whatsapp_ready ? (
+          <p data-testid="whatsapp-ready"><Badge tone="success">WhatsApp ready</Badge> WhatsApp campaigns use your WhatsApp Business account and its approved marketing templates.</p>
+        ) : (
+          <p data-testid="whatsapp-not-ready" className="text-muted-foreground"><Badge tone="neutral">WhatsApp</Badge> {d.whatsapp_problems.join(" ")}</p>
+        )}
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
           <FormField label="Emails per hour" name="hourly_limit" type="number" min={1} max={10000} className="w-40"
             value={limit ?? String(d.hourly_limit)} disabled={!canManage} error={errs.hourly_limit}
             hint="Most mail providers limit how many emails an account sends; stay under yours."
             onChange={(e) => setLimit(e.target.value)} />
-          {canManage && limit !== null ? <Button type="submit" disabled={save.isPending}>Save</Button> : null}
+          <FormField label="WhatsApp messages per hour" name="whatsapp_hourly_limit" type="number" min={1} max={10000} className="w-40"
+            value={waLimit ?? String(d.whatsapp_hourly_limit)} disabled={!canManage} error={errs.whatsapp_hourly_limit}
+            hint="Meta limits how many people your number reaches a day (250 at first)."
+            onChange={(e) => setWaLimit(e.target.value)} />
+          {canManage && (limit !== null || waLimit !== null) ? <Button type="submit" disabled={save.isPending}>Save</Button> : null}
         </form>
       </CardContent>
     </Card>
@@ -95,8 +109,9 @@ function CampaignList({ canEdit }: { canEdit: boolean }) {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: LIST_KEY, queryFn: async ({ signal }) => (await adminApi.campaignsList({ signal })).data });
   const [name, setName] = useState("");
+  const [channel, setChannel] = useState<"email" | "whatsapp">("email");
   const create = useMutation({
-    mutationFn: async () => (await adminApi.campaignsCreate({ name: name.trim(), subject: "", blocks: [] })).data,
+    mutationFn: async () => (await adminApi.campaignsCreate({ name: name.trim(), channel })).data,
     onSuccess: (c) => { void qc.invalidateQueries({ queryKey: LIST_KEY }); router.push(`/marketing/campaigns/${c.id}`); },
   });
   const errs = fieldErrors(create.error);
@@ -108,17 +123,24 @@ function CampaignList({ canEdit }: { canEdit: boolean }) {
           <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate(); }}>
             <FormField label="New campaign" name="campaign_name" placeholder="Name (only you see it)" className="w-72" maxLength={120}
               value={name} error={errs.name} onChange={(e) => setName(e.target.value)} />
+            <Field label="Channel" htmlFor="campaign-channel">
+              <Select id="campaign-channel" className="w-36" value={channel} onChange={(e) => setChannel(e.target.value as "email" | "whatsapp")}>
+                <option value="email">Email</option>
+                <option value="whatsapp">WhatsApp</option>
+              </Select>
+            </Field>
             <Button type="submit" disabled={!name.trim() || create.isPending}>Create</Button>
           </form>
         ) : null}
         {list.data && !list.data.length ? <EmptyState>No campaigns yet.</EmptyState> : null}
         {list.data?.length ? (
           <Table aria-label="Campaigns">
-            <THead><tr><TH>Name</TH><TH>Status</TH><TH>Audience</TH><TH>Sent</TH><TH>When</TH></tr></THead>
+            <THead><tr><TH>Name</TH><TH>Channel</TH><TH>Status</TH><TH>Audience</TH><TH>Sent</TH><TH>When</TH></tr></THead>
             <tbody>
               {list.data.map((c) => (
                 <tr key={c.id}>
-                  <TD><Link className="font-medium underline-offset-2 hover:underline" href={`/marketing/campaigns/${c.id}`}>{c.name}</Link><span className="block text-xs text-muted-foreground">{c.subject || "No subject yet"}</span></TD>
+                  <TD><Link className="font-medium underline-offset-2 hover:underline" href={`/marketing/campaigns/${c.id}`}>{c.name}</Link>{c.channel === "email" ? <span className="block text-xs text-muted-foreground">{c.subject || "No subject yet"}</span> : null}</TD>
+                  <TD className="text-sm">{c.channel === "whatsapp" ? "WhatsApp" : "Email"}</TD>
                   <TD><Badge tone={statusTone(c.status as Status)}>{c.status_label}</Badge></TD>
                   <TD className="text-sm">{c.segment_name || "Everyone who agreed"}</TD>
                   <TD className="text-sm">{c.sent.toLocaleString("en-IN")}</TD>
@@ -152,7 +174,11 @@ export function CampaignScreen({ id }: { id: string }) {
         <>
           {c.last_error ? <Alert variant="destructive" data-testid="campaign-error">{c.last_error}</Alert> : null}
           <Controls c={c} canPublish={can(me.permissions, "campaigns.campaign.publish")} canEdit={can(me.permissions, "campaigns.campaign.edit")} />
-          {c.status === "draft" && can(me.permissions, "campaigns.campaign.edit")
+          {c.channel === "whatsapp" ? (
+            c.status === "draft" && can(me.permissions, "campaigns.campaign.edit")
+              ? <WhatsAppEditor key={c.id} c={c} />
+              : <><WhatsAppReport c={c} /><WhatsAppSummary c={c} /></>
+          ) : c.status === "draft" && can(me.permissions, "campaigns.campaign.edit")
             ? <Editor key={c.id} c={c} />
             : <><Report c={c} /><ReadOnlyPreview c={c} /></>}
         </>
@@ -194,7 +220,7 @@ function Controls({ c, canPublish, canEdit }: { c: adminApi.CampaignDetail; canP
           <span className="text-muted-foreground">{status === "draft" ? `${c.reachable.toLocaleString("en-IN")} customers would get it now.` : null}</span>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          {canEdit ? <Button variant="outline" onClick={() => test.mutate()} disabled={test.isPending}>{test.isPending ? "Sending…" : "Send me a test"}</Button> : null}
+          {canEdit && c.channel === "email" ? <Button variant="outline" onClick={() => test.mutate()} disabled={test.isPending}>{test.isPending ? "Sending…" : "Send me a test"}</Button> : null}
           {status === "draft" && canPublish ? (
             confirming ? (
               <>
@@ -446,5 +472,153 @@ function ProductsBlock({ b, error, onChange }: { b: Block; error: string | undef
       ) : <p className="text-xs text-muted-foreground">Up to {MAX_PRODUCTS} products, shown with their picture and price.</p>}
       {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
     </div>
+  );
+}
+
+// --- WhatsApp -----------------------------------------------------------------------------------
+
+const TEMPLATES_KEY = ["/api/v1/admin/campaigns/whatsapp-templates"];
+
+function WhatsAppEditor({ c }: { c: adminApi.CampaignDetail }) {
+  const qc = useQueryClient();
+  const { me } = useSession();
+  const [name, setName] = useState(c.name);
+  const [segment, setSegment] = useState(c.segment ?? "");
+  const [template, setTemplate] = useState(c.template ? `${c.template}|${c.language ?? ""}` : "");
+  const [params, setParams] = useState<WaParam[]>((c.params as WaParam[] | undefined) ?? []);
+  const [coupon, setCoupon] = useState(c.coupon_code ?? "");
+  const [dirty, setDirty] = useState(false);
+  const segments = useQuery({ queryKey: ["/api/v1/admin/audience/segments"], queryFn: async ({ signal }) => (await adminApi.segmentsList({ signal })).data });
+  const templates = useQuery({ queryKey: TEMPLATES_KEY, enabled: false, retry: false, queryFn: async ({ signal }) => (await adminApi.campaignWhatsappTemplates({ signal })).data });
+  const [tName, tLang] = template.split("|");
+  const chosen = templates.data?.templates.find((x) => x.name === tName && x.language === tLang);
+  const save = useMutation({
+    mutationFn: async () => (await adminApi.campaignsPartialUpdate(c.id, {
+      name: name.trim(), segment: segment || null, template: tName ?? "", language: tLang ?? "",
+      params, coupon_code: params.includes("coupon_code") ? coupon : "",
+    })).data,
+    onSuccess: (d) => { qc.setQueryData(detailKey(c.id), d); void qc.invalidateQueries({ queryKey: LIST_KEY }); setDirty(false); },
+  });
+  const errs = fieldErrors(save.error);
+  const touch = () => setDirty(true);
+  const labels = Object.fromEntries((templates.data?.param_choices ?? []).map((p) => [p.code, p.label]));
+  const store = me.tenant?.name ?? "";
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Card>
+        <CardHeader><CardTitle className="text-base">Message</CardTitle></CardHeader>
+        <CardContent>
+          <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+            <FormField label="Name (only you see it)" name="name" maxLength={120} value={name} error={errs.name} onChange={(e) => { setName(e.target.value); touch(); }} />
+            <Field label="Who gets it" htmlFor="campaign-segment" error={errs.segment} hint="Only customers who agreed to WhatsApp offers. Agreeing to order updates on WhatsApp does not count.">
+              <Select id="campaign-segment" value={segment} onChange={(e) => { setSegment(e.target.value); touch(); }}>
+                <option value="">Everyone who agreed</option>
+                {(segments.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </Select>
+            </Field>
+            <div className="grid gap-2">
+              <div className="flex flex-wrap items-end gap-2">
+                <Field label="Template" htmlFor="campaign-template" error={errs.template} hint="Templates Meta approved in the Marketing category. Create them in WhatsApp Manager.">
+                  <Select id="campaign-template" className="w-72" value={template} onChange={(e) => {
+                    setTemplate(e.target.value); touch();
+                    const [n, l] = e.target.value.split("|");
+                    const t = templates.data?.templates.find((x) => x.name === n && x.language === l);
+                    if (t) setParams((p) => resizeParams(p, t.params));
+                  }}>
+                    <option value="">{templates.data ? "Choose a template…" : c.template ? `${c.template} (${c.language})` : "Load the templates first"}</option>
+                    {c.template && !chosen ? <option value={`${c.template}|${c.language ?? ""}`} hidden>{c.template} ({c.language})</option> : null}
+                    {(templates.data?.templates ?? []).map((x) => <option key={`${x.name}|${x.language}`} value={`${x.name}|${x.language}`}>{x.name} ({x.language})</option>)}
+                  </Select>
+                </Field>
+                <Button type="button" variant="outline" onClick={() => void templates.refetch()} disabled={templates.isFetching}>
+                  {templates.isFetching ? "Loading…" : "Load approved templates"}
+                </Button>
+              </div>
+              {templates.error ? <Alert variant="destructive">{templates.error.message}</Alert> : null}
+              {templates.data && !templates.data.templates.length ? <p className="text-sm text-muted-foreground">No approved marketing templates yet. Create one in WhatsApp Manager and wait for Meta to approve it.</p> : null}
+            </div>
+            {params.length ? (
+              <fieldset className="grid gap-2">
+                <legend className="mb-1 text-sm font-medium">Values</legend>
+                {errs.params ? <p role="alert" className="text-xs text-destructive">{errs.params}</p> : null}
+                {params.map((p, i) => (
+                  <Field key={i} label={`{{${i + 1}}}`} htmlFor={`param-${i}`}>
+                    <Select id={`param-${i}`} className="w-64" value={p} onChange={(e) => { setParams(params.map((x, j) => (j === i ? (e.target.value as WaParam) : x))); touch(); }}>
+                      {(["customer_name", "store_name", "coupon_code", "store_link"] as WaParam[]).map((k) => <option key={k} value={k}>{labels[k] ?? k}</option>)}
+                    </Select>
+                  </Field>
+                ))}
+              </fieldset>
+            ) : null}
+            {params.includes("coupon_code") ? (
+              <FormField label="Coupon code" name="coupon_code" value={coupon} error={errs.coupon_code} hint="An active coupon from Coupons & promotions." onChange={(e) => { setCoupon(e.target.value.toUpperCase()); touch(); }} />
+            ) : null}
+            <Alert data-testid="whatsapp-cost">Meta bills your WhatsApp Business account for each marketing message delivered. Meta also limits how many marketing messages one person receives; those not delivered for that reason are shown in the report.</Alert>
+            <div className="flex items-center gap-3">
+              <Button type="submit" disabled={save.isPending || !dirty}>{save.isPending ? "Saving…" : "Save draft"}</Button>
+              {save.isSuccess && !dirty ? <span role="status" className="text-sm text-muted-foreground">Saved.</span> : null}
+              {dirty ? <span className="text-sm text-muted-foreground">Unsaved changes. Sending uses the saved draft.</span> : null}
+            </div>
+            {save.error && !Object.keys(errs).length ? <Alert variant="destructive">{save.error.message}</Alert> : null}
+          </form>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle className="text-base">Preview</CardTitle></CardHeader>
+        <CardContent className="grid gap-2">
+          {chosen ? (
+            <div className="max-w-sm whitespace-pre-wrap rounded-lg bg-green-50 p-3 text-sm shadow-sm" data-testid="whatsapp-preview">
+              {fillTemplate(chosen.body, params.map((p) => sampleValue(p, store, coupon)))}
+            </div>
+          ) : <p className="text-sm text-muted-foreground">Load the approved templates and choose one to see the message.</p>}
+          <p className="text-xs text-muted-foreground">With sample values. Each customer gets their own first name; the header, footer and buttons are the ones approved in the template.</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function WhatsAppSummary({ c }: { c: adminApi.CampaignDetail }) {
+  return (
+    <Card>
+      <CardHeader><CardTitle className="text-base">Message</CardTitle></CardHeader>
+      <CardContent className="text-sm">
+        <p>Template <span className="font-medium">{c.template || "none"}</span>{c.language ? ` (${c.language})` : ""}{c.coupon_code ? ` · coupon ${c.coupon_code}` : ""}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function WhatsAppReport({ c }: { c: adminApi.CampaignDetail }) {
+  const r = c.report;
+  const n = (x: number) => x.toLocaleString("en-IN");
+  const rows: [string, string, string?][] = [
+    ["Recipients", n(r.total)],
+    ["Sent", n(r.sent), r.queued ? `${n(r.queued)} waiting` : "accepted by WhatsApp"],
+    ["Delivered", n(r.delivered), rate(r.delivered, r.sent)],
+    ["Read", n(r.read), `${rate(r.read, r.sent)} · when read receipts are on`],
+    ["Failed", n(r.failed), r.meta_limited ? `${n(r.meta_limited)} not delivered (Meta limit)` : undefined],
+    ["Skipped", n(r.skipped), "turned offers off, or cancelled"],
+  ];
+  return (
+    <Card>
+      <CardHeader><CardTitle className="text-base">Report</CardTitle></CardHeader>
+      <CardContent className="grid gap-3 text-sm">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Campaign report">
+          {rows.map(([k, v, note]) => (
+            <div key={k}><dt className="text-muted-foreground">{k}</dt><dd className="text-xl font-semibold" data-testid={`report-${k.toLowerCase()}`}>{v}</dd>{note ? <dd className="text-xs text-muted-foreground">{note}</dd> : null}</div>
+          ))}
+        </dl>
+        {r.failure_reasons.length ? (
+          <div>
+            <p className="font-medium">Why messages failed</p>
+            <ul className="ml-5 list-disc" aria-label="Failure reasons">
+              {r.failure_reasons.map((f) => <li key={f.reason}>{f.reason}: {n(f.count)}</li>)}
+            </ul>
+          </div>
+        ) : null}
+        <p className="text-xs text-muted-foreground">Links in approved templates are fixed by Meta, so clicks are not counted.</p>
+      </CardContent>
+    </Card>
   );
 }

@@ -30,7 +30,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.audit import services as audit
-from apps.campaigns import render
+from apps.campaigns import render, whatsapp_sending
 from apps.campaigns.models import (
     Campaign,
     CampaignOrder,
@@ -71,24 +71,27 @@ def get_settings() -> CampaignSettings:
 
 def update_settings(actor: User, data: dict[str, Any]) -> CampaignSettings:
     s = get_settings()
-    if "hourly_limit" in data:
-        raw = data["hourly_limit"]
+    changes: dict[str, int] = {}
+    errors: dict[str, str] = {}
+    for key in ("hourly_limit", "whatsapp_hourly_limit"):
+        if key not in data:
+            continue
+        raw = data[key]
         try:
             value = int(str(raw)) if not isinstance(raw, bool) else 0
         except (TypeError, ValueError):
             value = 0
         if not 1 <= value <= 10000:
-            raise CampaignError(
-                "invalid",
-                "Check the highlighted fields.",
-                400,
-                {"hourly_limit": "Use a whole number from 1 to 10,000."},
-            )
-        s.hourly_limit = value
-        s.save(update_fields=["hourly_limit", "updated_at"])
-        audit.record(
-            "campaigns.settings_updated", actor=actor, target=s, changes={"hourly_limit": value}
-        )
+            errors[key] = "Use a whole number from 1 to 10,000."
+        else:
+            changes[key] = value
+    if errors:
+        raise CampaignError("invalid", "Check the highlighted fields.", 400, errors)
+    if changes:
+        for k, v in changes.items():
+            setattr(s, k, v)
+        s.save(update_fields=[*changes, "updated_at"])
+        audit.record("campaigns.settings_updated", actor=actor, target=s, changes=changes)
     return s
 
 
@@ -124,8 +127,11 @@ def _mail_settings() -> Any:
     return settings_for_tenant()
 
 
-def readiness() -> dict[str, Any]:
-    """Whether campaigns can be sent, and why not. Test sends work either way."""
+def readiness(channel: str = Channel.EMAIL) -> dict[str, Any]:
+    """Whether campaigns of a channel can be sent, and why not. Email test sends work either
+    way."""
+    if channel == Channel.WHATSAPP:
+        return whatsapp_sending.readiness()
     problems: list[str] = []
     m = _mail_settings()
     if not (m.enabled and m.host and m.last_test_ok):
@@ -154,6 +160,14 @@ def _clean(data: dict[str, Any], campaign: Campaign | None) -> dict[str, Any]:
         if not name:
             errors["name"] = "Give the campaign a name (only staff see it)."
         out["name"] = name
+    channel = campaign.channel if campaign is not None else Channel.EMAIL
+    if campaign is None and "channel" in data:
+        if data["channel"] not in Channel.values:
+            errors["channel"] = "Choose email or WhatsApp."
+        else:
+            channel = out["channel"] = data["channel"]
+    if channel == Channel.WHATSAPP:
+        whatsapp_sending.clean(data, out, errors)
     for key, high in (("subject", 150), ("preheader", 150)):
         if key in data:
             out[key] = str(data.get(key) or "").strip()[:high]
@@ -276,6 +290,8 @@ def _store_from(m: Any, store: str) -> str:
 
 def send_test(actor: User, campaign: Campaign) -> dict[str, str]:
     """Send the campaign to the staff member's own email, marked as a test."""
+    if campaign.channel != Channel.EMAIL:
+        raise CampaignError("invalid", "Test sends are for email campaigns.", 400)
     from apps.notifications.mail import (
         StoreSMTPBackend,
         _clean_name,
@@ -338,18 +354,21 @@ def schedule(actor: User, campaign: Campaign, send_at: Any = None) -> Campaign:
     c = _locked(campaign)
     if c.status != C.DRAFT:
         raise CampaignError("not_draft", "Only a draft can be scheduled.", 409)
-    gate = readiness()
+    gate = readiness(c.channel)
     if not gate["ready"]:
         raise CampaignError("not_ready", " ".join(gate["problems"]), 409)
     errors: dict[str, str] = {}
-    if not c.subject:
-        errors["subject"] = "Add a subject."
-    if not c.blocks:
-        errors["blocks"] = "Add at least one block."
-    try:
-        render.clean_blocks(c.blocks)  # products or coupons may have changed since saving
-    except render.BlockError as exc:
-        errors.update(exc.fields)
+    if c.channel == Channel.WHATSAPP:
+        errors.update(whatsapp_sending.check_before_sending(c))
+    else:
+        if not c.subject:
+            errors["subject"] = "Add a subject."
+        if not c.blocks:
+            errors["blocks"] = "Add at least one block."
+        try:
+            render.clean_blocks(c.blocks)  # products or coupons may have changed since saving
+        except render.BlockError as exc:
+            errors.update(exc.fields)
     now = timezone.now()
     if send_at is not None and send_at > now + timedelta(days=365):
         errors["send_at"] = "Choose a time within a year."
@@ -386,7 +405,7 @@ def change_status(actor: User, campaign: Campaign, action: str) -> Campaign:
             "bad_status", f"A {c.get_status_display().lower()} campaign cannot do that.", 409
         )
     if action == "resume":
-        gate = readiness()
+        gate = readiness(c.channel)
         if not gate["ready"]:
             raise CampaignError("not_ready", " ".join(gate["problems"]), 409)
         c.failures, c.last_error = 0, ""
@@ -429,7 +448,7 @@ def _start(c: Campaign, now: Any) -> int:
 
 def _sent_last_hour(now: Any) -> int:
     return CampaignRecipient.objects.filter(
-        status=RS.SENT, sent_at__gt=now - timedelta(hours=1)
+        campaign__channel=Channel.EMAIL, status=RS.SENT, sent_at__gt=now - timedelta(hours=1)
     ).count()
 
 
@@ -449,23 +468,38 @@ def process(now: Any = None) -> int:
                 .first()
             )
             if c is not None:
-                if readiness()["ready"]:
-                    _start(c, now)
-                else:
-                    c.status, c.last_error = C.PAUSED, " ".join(readiness()["problems"])[:255]
+                gate = readiness(c.channel)
+                if not gate["ready"]:
+                    c.status, c.last_error = C.PAUSED, " ".join(gate["problems"])[:255]
                     c.save(update_fields=["status", "last_error", "updated_at"])
+                elif c.channel == Channel.WHATSAPP:
+                    whatsapp_sending.start(c, now)
+                else:
+                    _start(c, now)
+    s = get_settings()
+    return _send_channel(Channel.EMAIL, s.hourly_limit, _sent_last_hour, _batch, now) + (
+        _send_channel(
+            Channel.WHATSAPP,
+            s.whatsapp_hourly_limit,
+            whatsapp_sending.sent_last_hour,
+            whatsapp_sending.batch,
+            now,
+        )
+    )
+
+
+def _send_channel(channel: str, limit: int, sent_last_hour: Any, batch: Any, now: Any) -> int:
     sent = 0
-    limit = get_settings().hourly_limit
     for pk in (
-        Campaign.objects.filter(status=C.SENDING)
+        Campaign.objects.filter(status=C.SENDING, channel=channel)
         .order_by("started_at")
         .values_list("pk", flat=True)
     ):
         while True:
-            allowance = limit - _sent_last_hour(now)
+            allowance = limit - sent_last_hour(now)
             if allowance <= 0:
                 return sent
-            n, more = _batch(pk, min(BATCH, allowance), now)
+            n, more = batch(pk, min(BATCH, allowance), now)
             sent += n
             if not more:
                 break
@@ -627,6 +661,9 @@ def attribute(order: Any) -> CampaignOrder | None:
 def report(c: Campaign) -> dict[str, Any]:
     from decimal import Decimal
 
+    if c.channel == Channel.WHATSAPP:
+        return whatsapp_sending.report(c)
+
     from apps.orders.models import Order
 
     rows = c.recipients.aggregate(
@@ -649,10 +686,16 @@ def report(c: Campaign) -> dict[str, Any]:
         **rows,
         "orders": money["n"] or 0,
         "revenue": money["revenue"] or Decimal("0.00"),
+        "delivered": 0,
+        "read": 0,
+        "meta_limited": 0,
+        "failure_reasons": [],
     }
 
 
-def customers_reachable(segment: Segment | None) -> int:
+def customers_reachable(segment: Segment | None, channel: str = Channel.EMAIL) -> int:
+    if channel == Channel.WHATSAPP:
+        return whatsapp_sending.reachable(segment)
     rules = list(segment.rules) if segment else []
     rules.append({"rule": "consent", "channel": Channel.EMAIL})
     return audience(rules).count()

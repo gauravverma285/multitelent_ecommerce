@@ -726,6 +726,60 @@ WhatsApp account.
 - **Status in the report:** "built to the published API, not yet verified with live keys",
   until the owner tries it.
 
+**As built (2026-12-19):**
+
+- **Same campaigns, a second channel** (migration `campaigns.0004_whatsapp_campaigns`):
+  `Campaign.channel` (email or WhatsApp) with `template`, `language`, `params` (what fills each
+  `{{n}}`: customer's first name, store name, coupon code, store web address) and `coupon_code`.
+  `CampaignRecipient` gains `phone`, `attempts`, `next_try_at` and a link to the Phase 13
+  `WhatsAppMessage`. Delivery and read receipts update that message through the existing webhook,
+  and the report reads them from it. One message per number per campaign (partial unique
+  constraints on email and phone). The same-tenant trigger now covers the message link.
+  `CampaignSettings.whatsapp_hourly_limit` defaults to 250. Segments, scheduling, pause, resume,
+  cancel and the admin list are shared with email.
+- **Gate:** the WhatsApp module on and the account active. Before scheduling, the templates are
+  read from Meta again: the template must still be APPROVED in the MARKETING category with as
+  many placeholders as chosen values, and a coupon value needs an active coupon.
+- **Sending** (`campaigns/whatsapp_sending.py`) in the per-minute campaign task:
+  - recipients are the segment plus the latest WhatsApp marketing choice "yes", using that
+    choice's number; order-update consent never counts;
+  - each person's latest choice is checked again before sending;
+  - retries keep Phase 13's 1, 2, 4, 8 minutes, done with `next_try_at` instead of Celery
+    retries so the hourly limit still applies; the fifth failure marks the person failed;
+  - an account-wide limit (4, 80007, 130429) ends the run;
+  - a rejected token pauses the campaign and marks the account as in error.
+- **Meta's marketing codes** (error codes page, read 2026-12-19; it says these can come in the
+  send response, the webhook, or both, so both are handled):
+  - 131049 is recorded as "Not delivered (Meta limit)", not retried, and does not change consent;
+  - 131050 records a WhatsApp "no" with the new consent source "WhatsApp setting".
+- **Changes from the plan:**
+  - 131050 (the person blocked marketing from the business in WhatsApp) is treated as an opt-out.
+    The plan only named the per-person limit code;
+  - no test sends for WhatsApp;
+  - the Marketing tab "Email campaigns" became "Campaigns", with a channel chosen when creating.
+- **Admin:**
+  - a channel choice when creating;
+  - WhatsApp readiness and the hourly limit on the Campaigns page;
+  - the WhatsApp editor: segment, "Load approved templates", a value for each placeholder, coupon
+    code, a preview of the body with sample values, and the cost note;
+  - a report with sent, delivered, read, failed (Meta limit counted separately) and the top
+    failure reasons;
+  - campaign messages appear as "Campaign" in the Phase 13 message log.
+
+  Guide: `docs/marketing/whatsapp-campaigns.md`.
+- **Tests:** `tests/test_phase14_whatsapp_campaigns.py` (4) with Meta's documented responses
+  (new fixtures `templates_marketing.json`, `error_marketing_limit.json`,
+  `error_marketing_opt_out.json`):
+  - the gate, template filtering and the checks before scheduling;
+  - only marketing opt-ins (not order updates, not a later "no"), the values sent, and 131050,
+    131049 and 130429 in the send response;
+  - receipts (delivered, read, 131049 by webhook), a STOP while sending, five failed tries, a
+    rejected token;
+  - permissions and isolation.
+
+  E2E step 8 in `phase14.spec.ts` (no call to Meta).
+- **Status:** built to the published API, not yet verified with live keys.
+
 ## 9. Product comparison (module `comparison`)
 
 - **Storefront:**

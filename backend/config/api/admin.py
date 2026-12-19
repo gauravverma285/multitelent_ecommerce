@@ -260,6 +260,11 @@ urlpatterns = [
     ),
     path("api/v1/admin/audience", campaigns.AudienceView.as_view(), name="audience"),
     path(
+        "api/v1/admin/campaigns/whatsapp-templates",
+        campaigns.MarketingTemplatesView.as_view(),
+        name="campaign-whatsapp-templates",
+    ),
+    path(
         "api/v1/admin/campaigns/settings",
         campaigns.CampaignSettingsView.as_view(),
         name="campaign-settings",

@@ -124,3 +124,35 @@ export function localToIso(value: string): string | null {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
+
+// --- WhatsApp campaigns -------------------------------------------------------------------------
+
+export type WaParam = "customer_name" | "store_name" | "coupon_code" | "store_link";
+
+/** How many distinct {{n}} placeholders a template body has (as Meta counts them). */
+export function placeholderCount(body: string): number {
+  return new Set([...body.matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map((m) => m[1])).size;
+}
+
+/** The body with each {{n}} replaced by the n-th value (kept as {{n}} when there is none). */
+export function fillTemplate(body: string, values: readonly string[]): string {
+  return body.replace(/\{\{\s*(\d+)\s*\}\}/g, (all, n: string) => values[Number(n) - 1] || all);
+}
+
+/** One value per placeholder: keeps the choices made so far, adds a sensible next one. */
+export function resizeParams(current: readonly WaParam[], count: number): WaParam[] {
+  const order: WaParam[] = ["customer_name", "store_name", "coupon_code", "store_link"];
+  const out = current.slice(0, count);
+  while (out.length < count) out.push(order[out.length % order.length] as WaParam);
+  return out;
+}
+
+/** What each value looks like in the preview. */
+export function sampleValue(p: WaParam, store: string, coupon: string): string {
+  switch (p) {
+    case "customer_name": return "Priya";
+    case "store_name": return store || "Your store";
+    case "coupon_code": return coupon || "CODE";
+    case "store_link": return "https://your-store";
+  }
+}

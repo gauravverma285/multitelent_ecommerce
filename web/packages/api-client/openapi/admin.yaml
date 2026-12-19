@@ -1353,6 +1353,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/CampaignSettings'
           description: ''
+  /api/v1/admin/campaigns/whatsapp-templates:
+    get:
+      operationId: campaign_whatsapp_templates
+      description: '"Load approved templates": the WhatsApp account''s MARKETING templates
+        Meta approved.'
+      tags:
+      - campaigns
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingTemplates'
+          description: ''
   /api/v1/admin/catalog/attributes:
     get:
       operationId: catalog_attributes_list
@@ -8364,6 +8380,8 @@ components:
         name:
           type: string
           maxLength: 120
+        channel:
+          $ref: '#/components/schemas/MarketingChannelEnum'
         subject:
           type: string
           maxLength: 150
@@ -8405,6 +8423,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CampaignBlock'
+        template:
+          type: string
+          maxLength: 512
+        language:
+          type: string
+          maxLength: 15
+        params: {}
+        coupon_code:
+          type: string
+          maxLength: 40
         last_error:
           type: string
           maxLength: 255
@@ -8426,6 +8454,16 @@ components:
       - segment_name
       - sent
       - status_label
+    CampaignFailure:
+      type: object
+      properties:
+        reason:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - reason
     CampaignPreview:
       type: object
       properties:
@@ -8476,12 +8514,30 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        delivered:
+          type: integer
+          description: 'WhatsApp: delivered or read.'
+        read:
+          type: integer
+          description: 'WhatsApp: read (when the person shares receipts).'
+        meta_limited:
+          type: integer
+          description: 'WhatsApp: not delivered because of Meta''s limit on marketing
+            messages.'
+        failure_reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignFailure'
       required:
       - clicked
+      - delivered
       - failed
+      - failure_reasons
+      - meta_limited
       - opened
       - orders
       - queued
+      - read
       - revenue
       - sent
       - skipped
@@ -8497,6 +8553,8 @@ components:
         name:
           type: string
           maxLength: 120
+        channel:
+          $ref: '#/components/schemas/MarketingChannelEnum'
         subject:
           type: string
           maxLength: 150
@@ -8553,8 +8611,17 @@ components:
           type: integer
         ready:
           type: boolean
-          description: Campaigns can be sent now.
+          description: Email campaigns can be sent now.
         problems:
+          type: array
+          items:
+            type: string
+        whatsapp_hourly_limit:
+          type: integer
+        whatsapp_ready:
+          type: boolean
+          description: WhatsApp campaigns can be sent now.
+        whatsapp_problems:
           type: array
           items:
             type: string
@@ -8562,6 +8629,9 @@ components:
       - hourly_limit
       - problems
       - ready
+      - whatsapp_hourly_limit
+      - whatsapp_problems
+      - whatsapp_ready
     CampaignStatusEnum:
       enum:
       - draft
@@ -8595,6 +8665,18 @@ components:
       required:
       - sent_to
       - via
+    CampaignWhatsAppParamEnum:
+      enum:
+      - customer_name
+      - store_name
+      - coupon_code
+      - store_link
+      type: string
+      description: |-
+        * `customer_name` - Customer's first name
+        * `store_name` - Store name
+        * `coupon_code` - Coupon code
+        * `store_link` - Store web address
     CampaignWriteRequest:
       type: object
       properties:
@@ -8616,6 +8698,24 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CampaignBlockRequest'
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/MarketingChannelEnum'
+          description: |-
+            Only when creating; email by default.
+
+            * `email` - Email
+            * `whatsapp` - WhatsApp
+        template:
+          type: string
+        language:
+          type: string
+        params:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignWhatsAppParamEnum'
+        coupon_code:
+          type: string
     CancelExchangeRequest:
       type: object
       properties:
@@ -9275,6 +9375,7 @@ components:
       - newsletter
       - unsubscribe
       - reply
+      - whatsapp
       - import
       type: string
       description: |-
@@ -9283,6 +9384,7 @@ components:
         * `newsletter` - Newsletter form
         * `unsubscribe` - Unsubscribe link
         * `reply` - WhatsApp reply (STOP)
+        * `whatsapp` - WhatsApp setting
         * `import` - Copied from earlier records
     Count:
       type: object
@@ -11599,6 +11701,37 @@ components:
       required:
       - abandoned_cart_enabled
       - abandoned_cart_hours
+    MarketingTemplate:
+      type: object
+      properties:
+        name:
+          type: string
+        language:
+          type: string
+        body:
+          type: string
+        params:
+          type: integer
+          description: How many {{n}} placeholders the body has.
+      required:
+      - body
+      - language
+      - name
+      - params
+    MarketingTemplates:
+      type: object
+      properties:
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/MarketingTemplate'
+        param_choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/WhatsAppParam'
+      required:
+      - param_choices
+      - templates
     MatrixRequest:
       type: object
       properties:
@@ -12975,6 +13108,8 @@ components:
       properties:
         hourly_limit:
           type: integer
+        whatsapp_hourly_limit:
+          type: integer
     PatchedCampaignWriteRequest:
       type: object
       properties:
@@ -12996,6 +13131,24 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CampaignBlockRequest'
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/MarketingChannelEnum'
+          description: |-
+            Only when creating; email by default.
+
+            * `email` - Email
+            * `whatsapp` - WhatsApp
+        template:
+          type: string
+        language:
+          type: string
+        params:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampaignWhatsAppParamEnum'
+        coupon_code:
+          type: string
     PatchedCategoryWriteRequest:
       type: object
       properties:
@@ -18428,6 +18581,16 @@ components:
         * `delivered` - Delivered
         * `read` - Read
         * `failed` - Failed
+    WhatsAppParam:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
     WhatsAppSettings:
       type: object
       properties:

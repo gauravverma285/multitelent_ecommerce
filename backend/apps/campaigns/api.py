@@ -18,7 +18,7 @@ from rest_framework.response import Response
 
 from apps.accounts.api.base import StoreAPIView, TenantAdminAPIView
 from apps.analytics.services import safe_cell
-from apps.campaigns import sending, services
+from apps.campaigns import sending, services, whatsapp_sending
 from apps.campaigns.models import Campaign, Channel, MarketingConsent, Segment
 from apps.modules.permissions import RequiresModule
 from apps.rbac.permissions import HasPermission
@@ -334,6 +334,11 @@ class CampaignBlockSerializer(serializers.Serializer):
     code = serializers.CharField(required=False, help_text="coupon")
 
 
+class CampaignFailureSerializer(serializers.Serializer):
+    reason = serializers.CharField()
+    count = serializers.IntegerField()
+
+
 class CampaignReportSerializer(serializers.Serializer):
     total = serializers.IntegerField()
     queued = serializers.IntegerField()
@@ -345,6 +350,12 @@ class CampaignReportSerializer(serializers.Serializer):
     unsubscribed = serializers.IntegerField()
     orders = serializers.IntegerField(help_text="Placed within 7 days of a click.")
     revenue = serializers.DecimalField(max_digits=14, decimal_places=2)
+    delivered = serializers.IntegerField(help_text="WhatsApp: delivered or read.")
+    read = serializers.IntegerField(help_text="WhatsApp: read (when the person shares receipts).")
+    meta_limited = serializers.IntegerField(
+        help_text="WhatsApp: not delivered because of Meta's limit on marketing messages."
+    )
+    failure_reasons = CampaignFailureSerializer(many=True)
 
 
 class CampaignRowSerializer(serializers.ModelSerializer):
@@ -357,6 +368,7 @@ class CampaignRowSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "name",
+            "channel",
             "subject",
             "status",
             "status_label",
@@ -383,6 +395,10 @@ class CampaignDetailSerializer(CampaignRowSerializer):
             *CampaignRowSerializer.Meta.fields,
             "preheader",
             "blocks",
+            "template",
+            "language",
+            "params",
+            "coupon_code",
             "last_error",
             "report",
             "reachable",
@@ -394,7 +410,7 @@ class CampaignDetailSerializer(CampaignRowSerializer):
 
     def get_reachable(self, obj: Campaign) -> int:
         """Customers who would get it if it were sent now."""
-        return sending.customers_reachable(obj.segment)
+        return sending.customers_reachable(obj.segment, obj.channel)
 
 
 class CampaignWriteSerializer(serializers.Serializer):
@@ -403,6 +419,33 @@ class CampaignWriteSerializer(serializers.Serializer):
     preheader = serializers.CharField(max_length=150, required=False, allow_blank=True)
     segment = serializers.UUIDField(required=False, allow_null=True)
     blocks = CampaignBlockSerializer(many=True, required=False)
+    channel = serializers.ChoiceField(
+        choices=Channel.choices, required=False, help_text="Only when creating; email by default."
+    )
+    template = serializers.CharField(required=False, allow_blank=True)
+    language = serializers.CharField(required=False, allow_blank=True)
+    params = serializers.ListField(
+        child=serializers.ChoiceField(choices=whatsapp_sending.PARAM_CHOICES),
+        required=False,
+    )
+    coupon_code = serializers.CharField(required=False, allow_blank=True)
+
+
+class WhatsAppParamSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    label = serializers.CharField()
+
+
+class MarketingTemplateSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    language = serializers.CharField()
+    body = serializers.CharField()
+    params = serializers.IntegerField(help_text="How many {{n}} placeholders the body has.")
+
+
+class MarketingTemplatesSerializer(serializers.Serializer):
+    templates = MarketingTemplateSerializer(many=True)
+    param_choices = WhatsAppParamSerializer(many=True)
 
 
 class CampaignPreviewRequestSerializer(serializers.Serializer):
@@ -430,12 +473,16 @@ class CampaignTestResultSerializer(serializers.Serializer):
 
 class CampaignSettingsSerializer(serializers.Serializer):
     hourly_limit = serializers.IntegerField()
-    ready = serializers.BooleanField(help_text="Campaigns can be sent now.")
+    ready = serializers.BooleanField(help_text="Email campaigns can be sent now.")
     problems = serializers.ListField(child=serializers.CharField())
+    whatsapp_hourly_limit = serializers.IntegerField()
+    whatsapp_ready = serializers.BooleanField(help_text="WhatsApp campaigns can be sent now.")
+    whatsapp_problems = serializers.ListField(child=serializers.CharField())
 
 
 class CampaignSettingsWriteSerializer(serializers.Serializer):
     hourly_limit = serializers.IntegerField(required=False)
+    whatsapp_hourly_limit = serializers.IntegerField(required=False)
 
 
 def _campaign(pk: Any) -> Campaign:
@@ -446,7 +493,38 @@ def _campaign(pk: Any) -> Campaign:
 
 
 def _settings_data() -> dict[str, Any]:
-    return {"hourly_limit": sending.get_settings().hourly_limit, **sending.readiness()}
+    s = sending.get_settings()
+    wa = sending.readiness(Channel.WHATSAPP)
+    return {
+        "hourly_limit": s.hourly_limit,
+        **sending.readiness(),
+        "whatsapp_hourly_limit": s.whatsapp_hourly_limit,
+        "whatsapp_ready": wa["ready"],
+        "whatsapp_problems": wa["problems"],
+    }
+
+
+class MarketingTemplatesView(_Admin):
+    """ "Load approved templates": the WhatsApp account's MARKETING templates Meta approved."""
+
+    permission = "campaigns.campaign.edit"
+
+    @extend_schema(
+        responses={200: MarketingTemplatesSerializer}, operation_id="campaign_whatsapp_templates"
+    )
+    def get(self, request: Request) -> Response:
+        try:
+            found = whatsapp_sending.marketing_templates()
+        except services.CampaignError as exc:
+            _raise(exc)
+        data = {
+            "templates": [
+                {"name": t.name, "language": t.language, "body": t.body, "params": t.params}
+                for t in found
+            ],
+            "param_choices": [{"code": k, "label": v} for k, v in whatsapp_sending.PARAMS.items()],
+        }
+        return Response(MarketingTemplatesSerializer(data).data)
 
 
 class CampaignSettingsView(_Admin):

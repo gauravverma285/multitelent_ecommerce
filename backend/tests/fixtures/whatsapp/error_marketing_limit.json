@@ -1,0 +1,1 @@
+{"error": {"message": "(#131049) This message was not delivered to maintain healthy ecosystem engagement.", "type": "OAuthException", "code": 131049, "error_data": {"messaging_product": "whatsapp", "details": "The marketing message was not delivered at this time to support a healthy messaging experience."}, "fbtrace_id": "AbCdEf125"}}

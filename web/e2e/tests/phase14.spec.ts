@@ -45,6 +45,13 @@
  * (said on the page) and arrives as "[Test] …"; "Send now" is refused until the store sends
  * from its own server. (Real sending, unsubscribe, tracking and attribution need an SMTP
  * server: covered by the backend tests.)
+ *
+ * Step 8: WhatsApp campaigns. The store has no WhatsApp account, so the Campaigns page says what
+ * WhatsApp campaigns need. The owner creates a WhatsApp campaign: the page notes that Meta bills
+ * each marketing message and limits how many one person receives; "Load approved templates"
+ * explains that no WhatsApp account is chosen, and "Send now" is refused. No call reaches Meta.
+ * (Templates, sending, Meta's limits and receipts are covered by the backend tests with Meta's
+ * documented responses.)
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -496,7 +503,7 @@ test("consent to offers is recorded and segments count customers", async ({ page
 test("an email campaign is written, previewed and tested, but not sent without the store's server", async ({ page }) => {
   await ownerSignIn(page);
   await page.goto(adminUrl(slug, "/marketing/campaigns"));
-  await expect(page.getByRole("link", { name: "Email campaigns" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Campaigns", exact: true })).toHaveAttribute("aria-current", "page");
   const gate = page.getByTestId("campaigns-not-ready");
   await expect(gate).toContainText("Set up the store's own email server");
   await expect(gate).toContainText("postal address");
@@ -540,4 +547,31 @@ test("an email campaign is written, previewed and tested, but not sent without t
   const row = page.getByRole("table", { name: "Campaigns" }).getByRole("row", { name: new RegExp(`Spring ${run}`) });
   await expect(row).toContainText("Draft");
   await expect(row).toContainText(`New pots ${run}`);
+});
+
+test("a WhatsApp campaign explains what it needs and is not sent without an account", async ({ page }) => {
+  await ownerSignIn(page);
+  await page.goto(adminUrl(slug, "/marketing/campaigns"));
+  await expect(page.getByTestId("whatsapp-not-ready")).toContainText("Turn on the WhatsApp module");
+  await page.getByLabel("New campaign").fill(`Monsoon ${run}`);
+  await page.getByLabel("Channel").selectOption("whatsapp");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { name: `Monsoon ${run}` })).toBeVisible();
+  await expect(page.getByTestId("whatsapp-cost")).toContainText("Meta bills your WhatsApp Business account for each marketing message");
+  await expect(page.getByText("Agreeing to order updates on WhatsApp does not count.")).toBeVisible();
+  await expect(page.getByText("0 customers would get it now.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send me a test" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Load approved templates" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Choose the WhatsApp account first." })).toBeVisible();
+
+  await page.getByRole("button", { name: "Send now" }).click();
+  await page.getByRole("button", { name: "Yes, send" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Turn on the WhatsApp module" })).toBeVisible();
+  await expect(page.getByTestId("campaign-status")).toHaveText("Draft");
+
+  await page.getByRole("link", { name: "All campaigns" }).click();
+  const row = page.getByRole("table", { name: "Campaigns" }).getByRole("row", { name: new RegExp(`Monsoon ${run}`) });
+  await expect(row).toContainText("WhatsApp");
+  await expect(row).toContainText("Draft");
 });
