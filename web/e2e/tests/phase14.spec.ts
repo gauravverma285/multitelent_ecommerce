@@ -31,6 +31,12 @@
  * hers alone). The owner sees the referral waiting for the friend's first order, with the
  * coupon. (Rewarding the referrer needs the 7-day return window to pass: covered by the backend
  * tests.)
+ *
+ * Step 6: marketing audience. The owner turns on the Marketing audience module. Ishaan ticks
+ * "Email me offers" at checkout, then turns offers off on his account page. The owner's
+ * Audience page counts one "no", and the consent history shows both choices with where they
+ * were made. The owner builds a segment "Buyers" (at least 1 order) and sees the live count
+ * (Ishaan, not the friend who has not ordered) before saving it.
  */
 import { expect, test, type Page } from "@playwright/test";
 
@@ -80,7 +86,7 @@ test("platform: a store on a plan with loyalty points and gift cards", async ({ 
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Platform overview" })).toBeVisible();
-  await api(page, "POST", "/api/v1/platform/plans", { code: `p14-plan-${run}`, name: `Growth 14 ${run}`, price_minor: 0, trial_days: 0, modules: ["loyalty", "gift_cards", "referrals"] });
+  await api(page, "POST", "/api/v1/platform/plans", { code: `p14-plan-${run}`, name: `Growth 14 ${run}`, price_minor: 0, trial_days: 0, modules: ["loyalty", "gift_cards", "referrals", "campaigns"] });
   await api(page, "POST", "/api/v1/platform/tenants", { slug, name: `Grow ${run}`, owner_email: ownerEmail, plan_code: `p14-plan-${run}` });
   const link = await latestLinkFor(ownerEmail);
   await page.goto(adminUrl(slug, `/reset-password${new URL(link).search}`));
@@ -409,4 +415,72 @@ test("a friend joins with a referral link and gets a welcome coupon", async ({ p
   await expect(row).toContainText("Waiting for the first order");
   await expect(row).toContainText(/Friend: coupon REF[A-HJKMNP-Z2-9]{8}/);
   await expect(page.getByRole("list", { name: "Top referrers" })).toContainText(buyerEmail);
+});
+
+test("consent to offers is recorded and segments count customers", async ({ page, browser }) => {
+  await ownerSignIn(page);
+  await page.goto(adminUrl(slug, "/marketing/audience"));
+  await expect(page.getByText("The marketing audience is off for this store.")).toBeVisible();
+  await api(page, "PATCH", "/api/v1/admin/modules/campaigns", { enabled: true });
+  const found = await api(page, "GET", `/api/v1/admin/catalog/products?q=${encodeURIComponent(productName)}`);
+  const p = await api(page, "GET", `/api/v1/admin/catalog/products/${found.results[0].id}`);
+  const locs = await api(page, "GET", "/api/v1/admin/inventory/locations");
+  const loc = (locs.results ?? locs)[0];
+  await api(page, "POST", "/api/v1/admin/inventory/stock/adjust", { variant: p.variants[0].id, location: loc.id, quantity_change: 2, reason: "found" });
+
+  // Ishaan ticks "Email me offers" at checkout, then turns offers off on his account page.
+  const shop = await (await browser.newContext()).newPage();
+  await shop.goto(storeUrl(slug, "/login?next=/account"));
+  await shop.getByLabel("Email").fill(buyerEmail);
+  await shop.getByLabel("Password").fill(PASSWORD);
+  await shop.getByRole("button", { name: "Sign in" }).click();
+  await expect(shop.getByRole("heading", { name: "Offers" })).toBeVisible();
+  await expect(shop.getByLabel(/Email me offers/)).not.toBeChecked();
+  await shop.goto(storeUrl(slug, `/p/${productSlug}`));
+  await shop.getByRole("button", { name: "Add to cart" }).click();
+  await expect(shop.getByText("Added to your cart.")).toBeVisible();
+  await shop.goto(storeUrl(slug, "/checkout"));
+  const offers = shop.getByLabel("Email me offers and news. You can unsubscribe from any email.");
+  await expect(offers).not.toBeChecked();
+  await offers.click();
+  await expect(offers).toBeChecked();
+  await shop.getByRole("radio", { name: /Cash on delivery/ }).check();
+  await shop.getByRole("button", { name: "Place order" }).click();
+  await expect(shop.getByText("Thank you! Your order is confirmed.")).toBeVisible();
+  await shop.goto(storeUrl(slug, "/account"));
+  const box = shop.getByLabel(/Email me offers/);
+  await expect(box).toBeChecked();
+  await box.click();
+  await expect(box).not.toBeChecked();
+  await shop.reload();
+  await expect(shop.getByLabel(/Email me offers/)).not.toBeChecked();
+  await shop.context().close();
+
+  // The owner sees the count and the history.
+  await page.reload();
+  await expect(page.getByTestId("email-opted-out")).toHaveText("1");
+  await expect(page.getByTestId("email-opted-in")).toHaveText("0");
+  await page.getByLabel("Find an email or phone").fill(buyerEmail);
+  await page.getByRole("button", { name: "Find" }).click();
+  const history = page.getByRole("table", { name: "Consent history" });
+  await expect(history.getByRole("row")).toHaveCount(3);
+  await expect(history.getByRole("row").nth(1)).toContainText("No");
+  await expect(history.getByRole("row").nth(1)).toContainText("Account page");
+  await expect(history.getByRole("row").nth(2)).toContainText("Yes");
+  await expect(history.getByRole("row").nth(2)).toContainText("Checkout");
+  await expect(page.getByRole("link", { name: "Download email opt-ins (CSV)" })).toBeVisible();
+
+  // A segment with a live count.
+  await page.getByRole("button", { name: "New segment" }).click();
+  const seg = page.getByRole("form", { name: "Segment" });
+  await seg.getByLabel("Name").fill("Buyers");
+  await expect(seg.getByTestId("segment-count")).toContainText("2 customers match");
+  await seg.getByLabel("Add a rule").selectOption("orders_count");
+  await expect(seg.getByTestId("rule-0")).toContainText("At least 1 order");
+  await expect(seg.getByTestId("segment-count")).toContainText("1 customer matches");
+  await expect(seg.getByTestId("segment-sample")).toHaveText(buyerEmail);
+  await seg.getByRole("button", { name: "Save segment" }).click();
+  const segments = page.getByRole("list", { name: "Segments" });
+  await expect(segments).toContainText("Buyers");
+  await expect(segments).toContainText("At least 1 order");
 });

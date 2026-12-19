@@ -10,6 +10,7 @@ import { useEffect } from "react";
 
 import { useCustomer } from "./hooks";
 import { PointsCard } from "@/features/marketing/loyalty";
+import { OffersCard } from "@/features/marketing/offers-card";
 import { ReferralCard } from "@/features/marketing/referrals";
 
 import { WhatsAppCard } from "./whatsapp-card";
@@ -73,6 +74,7 @@ export function AccountView() {
       <PointsCard />
       <ReferralCard />
       <WhatsAppCard />
+      <OffersCard />
     </div>
   );
 }

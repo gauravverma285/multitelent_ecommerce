@@ -8,6 +8,7 @@ from apps.ai import api as ai
 from apps.analytics import api as analytics
 from apps.audit.api import TenantAuditLogViewSet
 from apps.builder import api as builder
+from apps.campaigns import api as campaigns
 from apps.catalog import api as catalog
 from apps.gift_cards import api as gift_cards
 from apps.integrations import api as integrations
@@ -256,6 +257,26 @@ urlpatterns = [
         "api/v1/admin/loyalty/customers/<uuid:customer_id>/adjust",
         loyalty.LoyaltyAdjustView.as_view(),
         name="loyalty-adjust",
+    ),
+    path("api/v1/admin/audience", campaigns.AudienceView.as_view(), name="audience"),
+    path(
+        "api/v1/admin/audience/consents",
+        campaigns.ConsentHistoryView.as_view(),
+        name="audience-consents",
+    ),
+    path(
+        "api/v1/admin/audience/export", campaigns.OptInExportView.as_view(), name="audience-export"
+    ),
+    path("api/v1/admin/audience/segments", campaigns.SegmentsView.as_view(), name="segments"),
+    path(
+        "api/v1/admin/audience/segments/preview",
+        campaigns.SegmentPreviewView.as_view(),
+        name="segment-preview",
+    ),
+    path(
+        "api/v1/admin/audience/segments/<uuid:segment_id>",
+        campaigns.SegmentDetailView.as_view(),
+        name="segment",
     ),
     path(
         "api/v1/admin/referrals/settings",

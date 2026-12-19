@@ -567,6 +567,54 @@ WhatsApp account.
 - **Tests:** the migration of old data, the latest-wins rule, each segment rule, consent
   recorded from each source, isolation.
 
+**As built (2026-12-19):**
+
+- **Models** (`apps/campaigns`, migrations `campaigns.0001_initial` with RLS and a same-tenant
+  trigger, `campaigns.0002_copy_old_consent`, `promotions.0003_remove_opt_out`):
+  `MarketingConsent` (append-only: channel, address, customer, granted, source, IP, user agent)
+  and `Segment` (name unique per store, rules as JSON).
+- **Change from the plan, the ledger is always on.** Newsletter sign-ups, unsubscribe links and
+  STOP replies are recorded even with the module off, so an unsubscribe always counts. The
+  module adds only the places that ask (checkout boxes, account card) and the admin screens. A
+  store that turns nothing on keeps today's behaviour.
+- **Migration:** SQL with the RLS bypass set for the transaction. Newsletter subscribers become
+  email yes, `promotions_opt_out` rows email no, both with source "import" and their original
+  dates (so the later one wins). Then the old `MarketingOptOut` table is dropped. Cart
+  reminders and points expiry notices exclude `email_opted_out_customers()` instead. (The dev
+  database had 40 subscribers and no opt-outs; all 40 were copied.)
+- **Recording rules:** a choice equal to the current one is not repeated. An unticked checkout
+  box records nothing. Email addresses are lower-case; WhatsApp numbers use the Phase 13
+  `normalize_phone`. A STOP reply keeps the link to the customer from the number's earlier
+  entry. Account deletion removes the customer's entries and those for their email.
+- **Sources:** checkout (`marketing_email` and `marketing_whatsapp` on both checkout
+  endpoints, recorded by the views with the IP and browser; options say whether to ask),
+  account (`GET/PATCH /store/account/marketing`), newsletter, unsubscribe and reply.
+- **Segments** (`services.audience`): orders count, total spent (totals less refunds and
+  cancelled amounts), last order within or not within N days, bought products or categories,
+  city or state (saved addresses or shipping addresses, any case), loyalty points has or none,
+  signed up within N days, opted in by email or WhatsApp. Cancelled, unpaid and gift card sale
+  orders never count. Up to 12 rules; errors come back per rule as `rules.N.field`.
+- **Change from the plan, permissions:** the RBAC vocabulary has no "manage", so
+  `campaigns.segment.manage` became `campaigns.segment.edit`. Added
+  `campaigns.audience.export` for the CSV, because it is personal data. Each export is audited.
+- **API (admin):** `GET /audience` (counts per channel, the latest per address),
+  `GET /audience/consents?q=` (history, latest 100), `GET /audience/export` (CSV, formula-safe),
+  `GET/POST /audience/segments`, `GET/PATCH/DELETE /audience/segments/{id}`,
+  `POST /audience/segments/preview` (count and the first 10).
+- **Admin:** Marketing → Audience (`features/marketing/audience.tsx`, helpers in
+  `audience-model.ts` with tests): counts and the download, the segment editor (rules by kind,
+  product search and category picker, live count with the first emails), and the history search.
+- **Storefront:** unticked checkout boxes, the account page's Offers card, and the unsubscribe
+  page now speaks of marketing emails (cart reminders and offers).
+- **Tests:** `tests/test_phase14_audience.py` (8): the module gate (and a box the store never
+  showed records nothing); the migration's SQL against a temporary old table, with the later
+  opt-out winning; checkout (unticked records nothing; ticked with IP and browser), account,
+  newsletter, unsubscribe link, WhatsApp number check and STOP, with counts and history;
+  opt-outs for reminders; every segment rule and AND, validation per rule, the 12-rule cap;
+  segment CRUD and names; the CSV (formula-safe, latest choice only); permissions, isolation
+  and account deletion. E2E: `phase14.spec.ts` step 6.
+- **Guide:** [docs/marketing/audience.md](marketing/audience.md).
+
 ## 7. Email campaigns
 
 - **Editor:** a campaign has:

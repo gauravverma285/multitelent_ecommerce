@@ -259,6 +259,6 @@ class UnsubscribeView(StoreAPIView):
     def post(self, request: Request) -> Response:
         data = UnsubscribeSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        if not services.unsubscribe(data.validated_data["token"]):
+        if not services.unsubscribe(data.validated_data["token"], request._request):
             raise ApiError("This link is not valid.", "invalid_token", 400)
         return Response(status=status.HTTP_204_NO_CONTENT)

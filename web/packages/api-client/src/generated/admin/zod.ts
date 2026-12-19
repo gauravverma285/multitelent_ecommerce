@@ -212,6 +212,259 @@ export const ApiKeysScopesListResponseItem = zod.object({
 export const ApiKeysScopesListResponse = zod.array(ApiKeysScopesListResponseItem)
 
 
+export const AudienceCountsResponse = zod.object({
+  "email": zod.object({
+  "opted_in": zod.int(),
+  "opted_out": zod.int()
+}),
+  "whatsapp": zod.object({
+  "opted_in": zod.int(),
+  "opted_out": zod.int()
+}),
+  "customers": zod.int().describe('Active customer accounts.'),
+  "whatsapp_offered": zod.boolean().describe('WhatsApp is set up, so checkout can ask for WhatsApp offers.')
+})
+
+
+export const AudienceConsentsQueryParams = zod.object({
+  "q": zod.string().optional().describe('Email or phone')
+})
+
+export const audienceConsentsResponseAddressMax = 254;
+
+export const audienceConsentsResponseUserAgentMax = 300;
+
+
+
+export const AudienceConsentsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "channel": zod.enum(['email', 'whatsapp']).describe('* `email` - Email\n* `whatsapp` - WhatsApp'),
+  "channel_label": zod.string(),
+  "address": zod.string().max(audienceConsentsResponseAddressMax),
+  "customer_id": zod.uuid().nullable(),
+  "customer_email": zod.string(),
+  "granted": zod.boolean(),
+  "source": zod.enum(['checkout', 'account', 'newsletter', 'unsubscribe', 'reply', 'import']).describe('* `checkout` - Checkout\n* `account` - Account page\n* `newsletter` - Newsletter form\n* `unsubscribe` - Unsubscribe link\n* `reply` - WhatsApp reply (STOP)\n* `import` - Copied from earlier records'),
+  "source_label": zod.string(),
+  "ip_address": zod.string().nullish(),
+  "user_agent": zod.string().max(audienceConsentsResponseUserAgentMax).optional(),
+  "created_at": zod.iso.datetime({"offset":true})
+})
+export const AudienceConsentsResponse = zod.array(AudienceConsentsResponseItem)
+
+
+export const AudienceExportResponse = zod.unknown()
+
+
+export const segmentsListResponseNameMax = 120;
+
+
+
+export const SegmentsListResponseItem = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(segmentsListResponseNameMax),
+  "rules": zod.array(zod.object({
+  "rule": zod.enum(['orders_count', 'total_spent', 'last_order', 'bought', 'location', 'points', 'signed_up', 'consent']).describe('* `orders_count` - Number of orders\n* `total_spent` - Total spent\n* `last_order` - Last order\n* `bought` - Bought a product or category\n* `location` - City or state\n* `points` - Loyalty points\n* `signed_up` - Signed up\n* `consent` - Agreed to offers'),
+  "op": zod.string().optional().describe('gte/lte (orders_count, total_spent); within/not_within.'),
+  "value": zod.string().optional().describe('Count or amount.'),
+  "days": zod.int().optional(),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "category_ids": zod.array(zod.uuid()).optional(),
+  "field": zod.string().optional().describe('city or state (location).'),
+  "values": zod.array(zod.string()).optional(),
+  "has": zod.boolean().optional().describe('points: has points or none.'),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp')
+}).describe('One rule. Which other fields apply depends on ``rule``.')),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+export const SegmentsListResponse = zod.array(SegmentsListResponseItem)
+
+
+export const audienceSegmentsCreateBodyNameMin = 1;
+export const audienceSegmentsCreateBodyNameMax = 120;
+
+export const audienceSegmentsCreateBodyRulesItemOpMin = 1;
+
+export const audienceSegmentsCreateBodyRulesItemValueMin = 1;
+
+export const audienceSegmentsCreateBodyRulesItemFieldMin = 1;
+
+export const audienceSegmentsCreateBodyRulesItemValuesItemMin = 1;
+
+
+
+export const AudienceSegmentsCreateBody = zod.object({
+  "name": zod.string().min(audienceSegmentsCreateBodyNameMin).max(audienceSegmentsCreateBodyNameMax).optional(),
+  "rules": zod.array(zod.object({
+  "rule": zod.enum(['orders_count', 'total_spent', 'last_order', 'bought', 'location', 'points', 'signed_up', 'consent']).describe('* `orders_count` - Number of orders\n* `total_spent` - Total spent\n* `last_order` - Last order\n* `bought` - Bought a product or category\n* `location` - City or state\n* `points` - Loyalty points\n* `signed_up` - Signed up\n* `consent` - Agreed to offers'),
+  "op": zod.string().min(audienceSegmentsCreateBodyRulesItemOpMin).optional().describe('gte/lte (orders_count, total_spent); within/not_within.'),
+  "value": zod.string().min(audienceSegmentsCreateBodyRulesItemValueMin).optional().describe('Count or amount.'),
+  "days": zod.int().optional(),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "category_ids": zod.array(zod.uuid()).optional(),
+  "field": zod.string().min(audienceSegmentsCreateBodyRulesItemFieldMin).optional().describe('city or state (location).'),
+  "values": zod.array(zod.string().min(audienceSegmentsCreateBodyRulesItemValuesItemMin)).optional(),
+  "has": zod.boolean().optional().describe('points: has points or none.'),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp')
+}).describe('One rule. Which other fields apply depends on ``rule``.')).optional()
+})
+
+export const audienceSegmentsCreateResponseNameMax = 120;
+
+
+
+export const AudienceSegmentsCreateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(audienceSegmentsCreateResponseNameMax),
+  "rules": zod.array(zod.object({
+  "rule": zod.enum(['orders_count', 'total_spent', 'last_order', 'bought', 'location', 'points', 'signed_up', 'consent']).describe('* `orders_count` - Number of orders\n* `total_spent` - Total spent\n* `last_order` - Last order\n* `bought` - Bought a product or category\n* `location` - City or state\n* `points` - Loyalty points\n* `signed_up` - Signed up\n* `consent` - Agreed to offers'),
+  "op": zod.string().optional().describe('gte/lte (orders_count, total_spent); within/not_within.'),
+  "value": zod.string().optional().describe('Count or amount.'),
+  "days": zod.int().optional(),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "category_ids": zod.array(zod.uuid()).optional(),
+  "field": zod.string().optional().describe('city or state (location).'),
+  "values": zod.array(zod.string()).optional(),
+  "has": zod.boolean().optional().describe('points: has points or none.'),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp')
+}).describe('One rule. Which other fields apply depends on ``rule``.')),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const AudienceSegmentsRetrieveParams = zod.object({
+  "segment_id": zod.uuid()
+})
+
+export const audienceSegmentsRetrieveResponseNameMax = 120;
+
+
+
+export const AudienceSegmentsRetrieveResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(audienceSegmentsRetrieveResponseNameMax),
+  "rules": zod.array(zod.object({
+  "rule": zod.enum(['orders_count', 'total_spent', 'last_order', 'bought', 'location', 'points', 'signed_up', 'consent']).describe('* `orders_count` - Number of orders\n* `total_spent` - Total spent\n* `last_order` - Last order\n* `bought` - Bought a product or category\n* `location` - City or state\n* `points` - Loyalty points\n* `signed_up` - Signed up\n* `consent` - Agreed to offers'),
+  "op": zod.string().optional().describe('gte/lte (orders_count, total_spent); within/not_within.'),
+  "value": zod.string().optional().describe('Count or amount.'),
+  "days": zod.int().optional(),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "category_ids": zod.array(zod.uuid()).optional(),
+  "field": zod.string().optional().describe('city or state (location).'),
+  "values": zod.array(zod.string()).optional(),
+  "has": zod.boolean().optional().describe('points: has points or none.'),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp')
+}).describe('One rule. Which other fields apply depends on ``rule``.')),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const AudienceSegmentsPartialUpdateParams = zod.object({
+  "segment_id": zod.uuid()
+})
+
+export const audienceSegmentsPartialUpdateBodyNameMin = 1;
+export const audienceSegmentsPartialUpdateBodyNameMax = 120;
+
+export const audienceSegmentsPartialUpdateBodyRulesItemOpMin = 1;
+
+export const audienceSegmentsPartialUpdateBodyRulesItemValueMin = 1;
+
+export const audienceSegmentsPartialUpdateBodyRulesItemFieldMin = 1;
+
+export const audienceSegmentsPartialUpdateBodyRulesItemValuesItemMin = 1;
+
+
+
+export const AudienceSegmentsPartialUpdateBody = zod.object({
+  "name": zod.string().min(audienceSegmentsPartialUpdateBodyNameMin).max(audienceSegmentsPartialUpdateBodyNameMax).optional(),
+  "rules": zod.array(zod.object({
+  "rule": zod.enum(['orders_count', 'total_spent', 'last_order', 'bought', 'location', 'points', 'signed_up', 'consent']).describe('* `orders_count` - Number of orders\n* `total_spent` - Total spent\n* `last_order` - Last order\n* `bought` - Bought a product or category\n* `location` - City or state\n* `points` - Loyalty points\n* `signed_up` - Signed up\n* `consent` - Agreed to offers'),
+  "op": zod.string().min(audienceSegmentsPartialUpdateBodyRulesItemOpMin).optional().describe('gte/lte (orders_count, total_spent); within/not_within.'),
+  "value": zod.string().min(audienceSegmentsPartialUpdateBodyRulesItemValueMin).optional().describe('Count or amount.'),
+  "days": zod.int().optional(),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "category_ids": zod.array(zod.uuid()).optional(),
+  "field": zod.string().min(audienceSegmentsPartialUpdateBodyRulesItemFieldMin).optional().describe('city or state (location).'),
+  "values": zod.array(zod.string().min(audienceSegmentsPartialUpdateBodyRulesItemValuesItemMin)).optional(),
+  "has": zod.boolean().optional().describe('points: has points or none.'),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp')
+}).describe('One rule. Which other fields apply depends on ``rule``.')).optional()
+})
+
+export const audienceSegmentsPartialUpdateResponseNameMax = 120;
+
+
+
+export const AudienceSegmentsPartialUpdateResponse = zod.object({
+  "id": zod.uuid(),
+  "name": zod.string().max(audienceSegmentsPartialUpdateResponseNameMax),
+  "rules": zod.array(zod.object({
+  "rule": zod.enum(['orders_count', 'total_spent', 'last_order', 'bought', 'location', 'points', 'signed_up', 'consent']).describe('* `orders_count` - Number of orders\n* `total_spent` - Total spent\n* `last_order` - Last order\n* `bought` - Bought a product or category\n* `location` - City or state\n* `points` - Loyalty points\n* `signed_up` - Signed up\n* `consent` - Agreed to offers'),
+  "op": zod.string().optional().describe('gte/lte (orders_count, total_spent); within/not_within.'),
+  "value": zod.string().optional().describe('Count or amount.'),
+  "days": zod.int().optional(),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "category_ids": zod.array(zod.uuid()).optional(),
+  "field": zod.string().optional().describe('city or state (location).'),
+  "values": zod.array(zod.string()).optional(),
+  "has": zod.boolean().optional().describe('points: has points or none.'),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp')
+}).describe('One rule. Which other fields apply depends on ``rule``.')),
+  "created_at": zod.iso.datetime({"offset":true}),
+  "updated_at": zod.iso.datetime({"offset":true})
+})
+
+
+export const AudienceSegmentsDestroyParams = zod.object({
+  "segment_id": zod.uuid()
+})
+
+export const AudienceSegmentsDestroyResponse = zod.void()
+
+
+/**
+ * The live count for the rules being edited (nothing is saved).
+ */
+export const audienceSegmentsPreviewCreateBodyRulesItemOpMin = 1;
+
+export const audienceSegmentsPreviewCreateBodyRulesItemValueMin = 1;
+
+export const audienceSegmentsPreviewCreateBodyRulesItemFieldMin = 1;
+
+export const audienceSegmentsPreviewCreateBodyRulesItemValuesItemMin = 1;
+
+
+
+export const AudienceSegmentsPreviewCreateBody = zod.object({
+  "rules": zod.array(zod.object({
+  "rule": zod.enum(['orders_count', 'total_spent', 'last_order', 'bought', 'location', 'points', 'signed_up', 'consent']).describe('* `orders_count` - Number of orders\n* `total_spent` - Total spent\n* `last_order` - Last order\n* `bought` - Bought a product or category\n* `location` - City or state\n* `points` - Loyalty points\n* `signed_up` - Signed up\n* `consent` - Agreed to offers'),
+  "op": zod.string().min(audienceSegmentsPreviewCreateBodyRulesItemOpMin).optional().describe('gte/lte (orders_count, total_spent); within/not_within.'),
+  "value": zod.string().min(audienceSegmentsPreviewCreateBodyRulesItemValueMin).optional().describe('Count or amount.'),
+  "days": zod.int().optional(),
+  "product_ids": zod.array(zod.uuid()).optional(),
+  "category_ids": zod.array(zod.uuid()).optional(),
+  "field": zod.string().min(audienceSegmentsPreviewCreateBodyRulesItemFieldMin).optional().describe('city or state (location).'),
+  "values": zod.array(zod.string().min(audienceSegmentsPreviewCreateBodyRulesItemValuesItemMin)).optional(),
+  "has": zod.boolean().optional().describe('points: has points or none.'),
+  "channel": zod.enum(['email', 'whatsapp']).optional().describe('* `email` - Email\n* `whatsapp` - WhatsApp')
+}).describe('One rule. Which other fields apply depends on ``rule``.'))
+})
+
+export const AudienceSegmentsPreviewCreateResponse = zod.object({
+  "count": zod.int(),
+  "sample": zod.array(zod.object({
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "first_name": zod.string(),
+  "last_name": zod.string()
+})).describe('The first 10, by email.')
+})
+
+
 /**
  * Only the current tenant's entries (tenant-scoped manager + RLS).
  */

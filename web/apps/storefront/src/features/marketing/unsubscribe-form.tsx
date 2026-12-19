@@ -7,20 +7,20 @@ import { useSearchParams } from "next/navigation";
 
 import { AuthCard } from "@/components/auth-card";
 
-/** One-click opt-out from cart reminders. A button (POST) so mail scanners that open links
- * do not unsubscribe people by accident. */
+/** One-click opt-out from marketing email (cart reminders and offers). A button (POST) so mail
+ * scanners that open links do not unsubscribe people by accident. */
 export function UnsubscribeForm() {
   const token = useSearchParams().get("token") ?? "";
   const unsub = useMutation({ mutationFn: () => storeApi.marketingUnsubscribeCreate({ token }) });
   return (
-    <AuthCard title="Unsubscribe from reminders">
+    <AuthCard title="Unsubscribe from marketing emails">
       {!token ? (
         <Alert variant="destructive">This link is incomplete.</Alert>
       ) : unsub.isSuccess ? (
-        <Alert variant="success">You will not get cart reminders from us any more.</Alert>
+        <Alert variant="success">You will not get marketing emails from us any more. You can turn offers back on from your account.</Alert>
       ) : (
         <>
-          <p className="text-sm">Stop emails reminding you about items left in your cart? Order emails are not affected.</p>
+          <p className="text-sm">Stop emails about offers and items left in your cart? Order emails are not affected.</p>
           {unsub.isError ? <Alert variant="destructive">This link is not valid.</Alert> : null}
           <Button onClick={() => unsub.mutate()} disabled={unsub.isPending}>Unsubscribe</Button>
         </>

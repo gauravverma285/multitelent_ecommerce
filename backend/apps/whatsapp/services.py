@@ -632,6 +632,9 @@ def _apply_inbound(message: Any) -> int:
         return 0
     with transaction.atomic():
         set_consent("+" + number, False, WhatsAppConsent.Source.REPLY)
+        from apps.campaigns.services import on_whatsapp_stop
+
+        on_whatsapp_stop("+" + number)  # STOP also ends WhatsApp offers (Phase 14)
     return 1
 
 

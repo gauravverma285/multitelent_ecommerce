@@ -43,6 +43,7 @@ export function MarketingNav() {
     { href: "/marketing/loyalty", label: "Loyalty points", p: "loyalty.points.view", exact: true, module: "loyalty" },
     { href: "/marketing/gift-cards", label: "Gift cards", p: "gift_cards.card.view", exact: true, module: "gift_cards" },
     { href: "/marketing/referrals", label: "Referrals", p: "referrals.referral.view", exact: true, module: "referrals" },
+    { href: "/marketing/audience", label: "Audience", p: "campaigns.audience.view", exact: true, module: "campaigns" },
     { href: "/marketing/settings", label: "Cart reminders", p: "marketing.settings.manage_settings", exact: true, module: "" },
   ];
   const own = tabs.filter((t) => t.exact).map((t) => t.href);

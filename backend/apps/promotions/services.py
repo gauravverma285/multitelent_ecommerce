@@ -514,11 +514,12 @@ def unsubscribe_token(customer: User) -> str:
     )
 
 
-def unsubscribe(token: str) -> bool:
-    """One-click opt-out from marketing reminders (signed link, no sign-in needed)."""
+def unsubscribe(token: str, request: Any = None) -> bool:
+    """One-click opt-out from marketing email (signed link, no sign-in needed). Recorded in the
+    consent ledger (Phase 14) as an email opt-out."""
     from django.core import signing
 
-    from apps.promotions.models import MarketingOptOut
+    from apps.campaigns.services import on_unsubscribe
 
     try:
         data = signing.loads(token, salt=UNSUBSCRIBE_SALT, max_age=60 * 60 * 24 * 365)
@@ -529,7 +530,7 @@ def unsubscribe(token: str) -> bool:
     customer = User.objects.filter(pk=data.get("u"), principal_type=PrincipalType.CUSTOMER).first()
     if customer is None:
         return False
-    MarketingOptOut.objects.get_or_create(customer=customer)
+    on_unsubscribe(customer, request)
     return True
 
 
@@ -541,9 +542,10 @@ def send_cart_reminders(now: Any = None) -> int:
     from django.db.models import Max
     from django.template.loader import render_to_string
 
+    from apps.campaigns.services import email_opted_out_customers
     from apps.notifications.mail import send_store_mail
     from apps.orders.models import Cart
-    from apps.promotions.models import CartReminder, MarketingOptOut
+    from apps.promotions.models import CartReminder
     from apps.tenancy.models import Tenant, TenantDomain
     from core.tenant_context import rls_bypass, tenant_context
 
@@ -579,7 +581,7 @@ def send_cart_reminders(now: Any = None) -> int:
                     customer__status=User.Status.ACTIVE,
                     customer__email_verified_at__isnull=False,
                 )
-                .exclude(customer__in=MarketingOptOut.objects.values("customer"))
+                .exclude(customer__in=email_opted_out_customers())
                 .annotate(last=Max("lines__updated_at"))
                 .filter(last__lte=idle_before, last__gte=now - timedelta(days=7))
                 .select_related("customer")

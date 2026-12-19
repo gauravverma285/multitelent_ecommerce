@@ -207,6 +207,173 @@ paths:
                 items:
                   $ref: '#/components/schemas/ApiScope'
           description: ''
+  /api/v1/admin/audience:
+    get:
+      operationId: audience_counts
+      tags:
+      - audience
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AudienceCounts'
+          description: ''
+  /api/v1/admin/audience/consents:
+    get:
+      operationId: audience_consents
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Email or phone
+      tags:
+      - audience
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsentEntry'
+          description: ''
+  /api/v1/admin/audience/export:
+    get:
+      operationId: audience_export
+      tags:
+      - audience
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/v1/admin/audience/segments:
+    get:
+      operationId: segments_list
+      tags:
+      - audience
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Segment'
+          description: ''
+    post:
+      operationId: audience_segments_create
+      tags:
+      - audience
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SegmentWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Segment'
+          description: ''
+  /api/v1/admin/audience/segments/{segment_id}:
+    get:
+      operationId: audience_segments_retrieve
+      parameters:
+      - in: path
+        name: segment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - audience
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Segment'
+          description: ''
+    patch:
+      operationId: audience_segments_partial_update
+      parameters:
+      - in: path
+        name: segment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - audience
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSegmentWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Segment'
+          description: ''
+    delete:
+      operationId: audience_segments_destroy
+      parameters:
+      - in: path
+        name: segment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - audience
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/audience/segments/preview:
+    post:
+      operationId: audience_segments_preview_create
+      description: The live count for the rules being edited (nothing is saved).
+      tags:
+      - audience
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SegmentPreviewRequestRequest'
+        required: true
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SegmentPreview'
+          description: ''
   /api/v1/admin/audit-logs:
     get:
       operationId: audit_logs_list
@@ -7562,6 +7729,42 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OptionWriteRequest'
+    AudienceCounts:
+      type: object
+      properties:
+        email:
+          $ref: '#/components/schemas/ChannelCounts'
+        whatsapp:
+          $ref: '#/components/schemas/ChannelCounts'
+        customers:
+          type: integer
+          description: Active customer accounts.
+        whatsapp_offered:
+          type: boolean
+          description: WhatsApp is set up, so checkout can ask for WhatsApp offers.
+      required:
+      - customers
+      - email
+      - whatsapp
+      - whatsapp_offered
+    AudienceMember:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        first_name:
+          type: string
+        last_name:
+          type: string
+      required:
+      - email
+      - first_name
+      - id
+      - last_name
     AuditLog:
       type: object
       properties:
@@ -8236,6 +8439,16 @@ components:
       - channel
       - net
       - orders
+    ChannelCounts:
+      type: object
+      properties:
+        opted_in:
+          type: integer
+        opted_out:
+          type: integer
+      required:
+      - opted_in
+      - opted_out
     CheckoutAddressRequest:
       type: object
       properties:
@@ -8371,6 +8584,71 @@ components:
       description: |-
         * `percentage` - Percentage of the line
         * `fixed` - Fixed amount per unit
+    ConsentEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        channel:
+          $ref: '#/components/schemas/MarketingChannelEnum'
+        channel_label:
+          type: string
+        address:
+          type: string
+          maxLength: 254
+        customer_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        customer_email:
+          type: string
+          readOnly: true
+        granted:
+          type: boolean
+        source:
+          $ref: '#/components/schemas/ConsentSourceEnum'
+        source_label:
+          type: string
+        ip_address:
+          type: string
+          nullable: true
+        user_agent:
+          type: string
+          maxLength: 300
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - address
+      - channel
+      - channel_label
+      - created_at
+      - customer_email
+      - customer_id
+      - granted
+      - id
+      - source
+      - source_label
+    ConsentSourceEnum:
+      enum:
+      - checkout
+      - account
+      - newsletter
+      - unsubscribe
+      - reply
+      - import
+      type: string
+      description: |-
+        * `checkout` - Checkout
+        * `account` - Account page
+        * `newsletter` - Newsletter form
+        * `unsubscribe` - Unsubscribe link
+        * `reply` - WhatsApp reply (STOP)
+        * `import` - Copied from earlier records
     Count:
       type: object
       properties:
@@ -10666,6 +10944,14 @@ components:
           $ref: '#/components/schemas/CheckoutAddressRequest'
       required:
       - lines
+    MarketingChannelEnum:
+      enum:
+      - email
+      - whatsapp
+      type: string
+      description: |-
+        * `email` - Email
+        * `whatsapp` - WhatsApp
     MarketingSettings:
       type: object
       properties:
@@ -12446,6 +12732,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GrantRequest'
+    PatchedSegmentWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/SegmentRuleRequest'
     PatchedSettingsWriteRequest:
       type: object
       properties:
@@ -14780,6 +15077,167 @@ components:
       description: |-
         * `starttls` - STARTTLS (usually port 587)
         * `ssl` - SSL/TLS (usually port 465)
+    Segment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/SegmentRule'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - rules
+      - updated_at
+    SegmentPreview:
+      type: object
+      properties:
+        count:
+          type: integer
+        sample:
+          type: array
+          items:
+            $ref: '#/components/schemas/AudienceMember'
+          description: The first 10, by email.
+      required:
+      - count
+      - sample
+    SegmentPreviewRequestRequest:
+      type: object
+      properties:
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/SegmentRuleRequest'
+      required:
+      - rules
+    SegmentRule:
+      type: object
+      description: One rule. Which other fields apply depends on ``rule``.
+      properties:
+        rule:
+          $ref: '#/components/schemas/SegmentRuleKindEnum'
+        op:
+          type: string
+          description: gte/lte (orders_count, total_spent); within/not_within.
+        value:
+          type: string
+          description: Count or amount.
+        days:
+          type: integer
+        product_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        category_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        field:
+          type: string
+          description: city or state (location).
+        values:
+          type: array
+          items:
+            type: string
+        has:
+          type: boolean
+          description: 'points: has points or none.'
+        channel:
+          $ref: '#/components/schemas/MarketingChannelEnum'
+      required:
+      - rule
+    SegmentRuleKindEnum:
+      enum:
+      - orders_count
+      - total_spent
+      - last_order
+      - bought
+      - location
+      - points
+      - signed_up
+      - consent
+      type: string
+      description: |-
+        * `orders_count` - Number of orders
+        * `total_spent` - Total spent
+        * `last_order` - Last order
+        * `bought` - Bought a product or category
+        * `location` - City or state
+        * `points` - Loyalty points
+        * `signed_up` - Signed up
+        * `consent` - Agreed to offers
+    SegmentRuleRequest:
+      type: object
+      description: One rule. Which other fields apply depends on ``rule``.
+      properties:
+        rule:
+          $ref: '#/components/schemas/SegmentRuleKindEnum'
+        op:
+          type: string
+          minLength: 1
+          description: gte/lte (orders_count, total_spent); within/not_within.
+        value:
+          type: string
+          minLength: 1
+          description: Count or amount.
+        days:
+          type: integer
+        product_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        category_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        field:
+          type: string
+          minLength: 1
+          description: city or state (location).
+        values:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        has:
+          type: boolean
+          description: 'points: has points or none.'
+        channel:
+          $ref: '#/components/schemas/MarketingChannelEnum'
+      required:
+      - rule
+    SegmentWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/SegmentRuleRequest'
     SellerAdmin:
       type: object
       properties:

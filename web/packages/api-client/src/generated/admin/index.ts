@@ -562,6 +562,27 @@ export interface AttributeWriteRequest {
   options?: OptionWriteRequest[];
 }
 
+export interface ChannelCounts {
+  opted_in: number;
+  opted_out: number;
+}
+
+export interface AudienceCounts {
+  email: ChannelCounts;
+  whatsapp: ChannelCounts;
+  /** Active customer accounts. */
+  customers: number;
+  /** WhatsApp is set up, so checkout can ask for WhatsApp offers. */
+  whatsapp_offered: boolean;
+}
+
+export interface AudienceMember {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+}
+
 export interface AuditLog {
   readonly id: string;
   readonly created_at: string;
@@ -1084,6 +1105,57 @@ export interface CommissionRuleRequest {
   commission_type: CommissionTypeEnum;
   /** @pattern ^-?\d{0,8}(?:\.\d{0,2})?$ */
   value: string;
+}
+
+/**
+ * * `email` - Email
+ * * `whatsapp` - WhatsApp
+ */
+export type MarketingChannelEnum = typeof MarketingChannelEnum[keyof typeof MarketingChannelEnum];
+
+
+export const MarketingChannelEnum = {
+  email: 'email',
+  whatsapp: 'whatsapp',
+} as const;
+
+/**
+ * * `checkout` - Checkout
+ * * `account` - Account page
+ * * `newsletter` - Newsletter form
+ * * `unsubscribe` - Unsubscribe link
+ * * `reply` - WhatsApp reply (STOP)
+ * * `import` - Copied from earlier records
+ */
+export type ConsentSourceEnum = typeof ConsentSourceEnum[keyof typeof ConsentSourceEnum];
+
+
+export const ConsentSourceEnum = {
+  checkout: 'checkout',
+  account: 'account',
+  newsletter: 'newsletter',
+  unsubscribe: 'unsubscribe',
+  reply: 'reply',
+  import: 'import',
+} as const;
+
+export interface ConsentEntry {
+  readonly id: string;
+  channel: MarketingChannelEnum;
+  channel_label: string;
+  /** @maxLength 254 */
+  address: string;
+  /** @nullable */
+  readonly customer_id: string | null;
+  readonly customer_email: string;
+  granted: boolean;
+  source: ConsentSourceEnum;
+  source_label: string;
+  /** @nullable */
+  ip_address?: string | null;
+  /** @maxLength 300 */
+  user_agent?: string;
+  readonly created_at: string;
 }
 
 export interface VariantRef {
@@ -3834,6 +3906,69 @@ export interface PatchedRoleWriteRequest {
   grants?: GrantRequest[];
 }
 
+/**
+ * * `orders_count` - Number of orders
+ * * `total_spent` - Total spent
+ * * `last_order` - Last order
+ * * `bought` - Bought a product or category
+ * * `location` - City or state
+ * * `points` - Loyalty points
+ * * `signed_up` - Signed up
+ * * `consent` - Agreed to offers
+ */
+export type SegmentRuleKindEnum = typeof SegmentRuleKindEnum[keyof typeof SegmentRuleKindEnum];
+
+
+export const SegmentRuleKindEnum = {
+  orders_count: 'orders_count',
+  total_spent: 'total_spent',
+  last_order: 'last_order',
+  bought: 'bought',
+  location: 'location',
+  points: 'points',
+  signed_up: 'signed_up',
+  consent: 'consent',
+} as const;
+
+/**
+ * One rule. Which other fields apply depends on ``rule``.
+ */
+export interface SegmentRuleRequest {
+  rule: SegmentRuleKindEnum;
+  /**
+     * gte/lte (orders_count, total_spent); within/not_within.
+     * @minLength 1
+     */
+  op?: string;
+  /**
+     * Count or amount.
+     * @minLength 1
+     */
+  value?: string;
+  days?: number;
+  product_ids?: string[];
+  category_ids?: string[];
+  /**
+     * city or state (location).
+     * @minLength 1
+     */
+  field?: string;
+  /** @items.minLength 1 */
+  values?: string[];
+  /** points: has points or none. */
+  has?: boolean;
+  channel?: MarketingChannelEnum;
+}
+
+export interface PatchedSegmentWriteRequest {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name?: string;
+  rules?: SegmentRuleRequest[];
+}
+
 export interface PatchedSettingsWriteRequest {
   enabled?: boolean;
   require_product_approval?: boolean;
@@ -4925,6 +5060,54 @@ export interface SectionSchema {
   theme_fields: SectionSchemaThemeFieldsItem[];
 }
 
+/**
+ * One rule. Which other fields apply depends on ``rule``.
+ */
+export interface SegmentRule {
+  rule: SegmentRuleKindEnum;
+  /** gte/lte (orders_count, total_spent); within/not_within. */
+  op?: string;
+  /** Count or amount. */
+  value?: string;
+  days?: number;
+  product_ids?: string[];
+  category_ids?: string[];
+  /** city or state (location). */
+  field?: string;
+  values?: string[];
+  /** points: has points or none. */
+  has?: boolean;
+  channel?: MarketingChannelEnum;
+}
+
+export interface Segment {
+  readonly id: string;
+  /** @maxLength 120 */
+  name: string;
+  rules: SegmentRule[];
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export interface SegmentPreview {
+  count: number;
+  /** The first 10, by email. */
+  sample: AudienceMember[];
+}
+
+export interface SegmentPreviewRequestRequest {
+  rules: SegmentRuleRequest[];
+}
+
+export interface SegmentWriteRequest {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name?: string;
+  rules?: SegmentRuleRequest[];
+}
+
 export interface Settings {
   enabled: boolean;
   module_enabled: boolean;
@@ -5759,6 +5942,11 @@ export const AnalyticsSalesRetrieveInterval = {
   month: 'month',
   week: 'week',
 } as const;
+
+export type AudienceConsentsParams = {
+  /** Email or phone */
+  q?: string;
+};
 
 export type AuditLogsListParams = {
   /** Exact action or prefix ending in '*' */
@@ -7018,6 +7206,868 @@ export function useApiKeysScopesList<TData = Awaited<ReturnType<typeof apiKeysSc
 
 
 
+
+export type audienceCountsResponse200 = {
+  data: AudienceCounts
+  status: 200
+}
+
+export type audienceCountsResponseSuccess = (audienceCountsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type audienceCountsResponse = (audienceCountsResponseSuccess)
+
+export const getAudienceCountsUrl = () => {
+
+
+
+
+  return `/api/v1/admin/audience`
+}
+
+export const audienceCounts = async ( options?: Parameters<typeof apiFetch>[1]): Promise<audienceCountsResponse> => {
+
+  return apiFetch<audienceCountsResponse>(getAudienceCountsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAudienceCountsQueryKey = () => {
+    return [
+    `/api/v1/admin/audience`
+    ] as const;
+    }
+
+
+export const getAudienceCountsQueryOptions = <TData = Awaited<ReturnType<typeof audienceCounts>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceCounts>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAudienceCountsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof audienceCounts>>> = ({ signal }) => audienceCounts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof audienceCounts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AudienceCountsQueryResult = NonNullable<Awaited<ReturnType<typeof audienceCounts>>>
+export type AudienceCountsQueryError = ErrorType<unknown>
+
+
+export function useAudienceCounts<TData = Awaited<ReturnType<typeof audienceCounts>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceCounts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof audienceCounts>>,
+          TError,
+          Awaited<ReturnType<typeof audienceCounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceCounts<TData = Awaited<ReturnType<typeof audienceCounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceCounts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof audienceCounts>>,
+          TError,
+          Awaited<ReturnType<typeof audienceCounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceCounts<TData = Awaited<ReturnType<typeof audienceCounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceCounts>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceCounts<TData = Awaited<ReturnType<typeof audienceCounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceCounts>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAudienceCountsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type audienceConsentsResponse200 = {
+  data: ConsentEntry[]
+  status: 200
+}
+
+export type audienceConsentsResponseSuccess = (audienceConsentsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type audienceConsentsResponse = (audienceConsentsResponseSuccess)
+
+export const getAudienceConsentsUrl = (params?: AudienceConsentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/audience/consents?${stringifiedParams}` : `/api/v1/admin/audience/consents`
+}
+
+export const audienceConsents = async (params?: AudienceConsentsParams, options?: Parameters<typeof apiFetch>[1]): Promise<audienceConsentsResponse> => {
+
+  return apiFetch<audienceConsentsResponse>(getAudienceConsentsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAudienceConsentsQueryKey = (params?: AudienceConsentsParams,) => {
+    return [
+    `/api/v1/admin/audience/consents`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAudienceConsentsQueryOptions = <TData = Awaited<ReturnType<typeof audienceConsents>>, TError = ErrorType<unknown>>(params?: AudienceConsentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceConsents>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAudienceConsentsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof audienceConsents>>> = ({ signal }) => audienceConsents(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof audienceConsents>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AudienceConsentsQueryResult = NonNullable<Awaited<ReturnType<typeof audienceConsents>>>
+export type AudienceConsentsQueryError = ErrorType<unknown>
+
+
+export function useAudienceConsents<TData = Awaited<ReturnType<typeof audienceConsents>>, TError = ErrorType<unknown>>(
+ params: undefined |  AudienceConsentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceConsents>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof audienceConsents>>,
+          TError,
+          Awaited<ReturnType<typeof audienceConsents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceConsents<TData = Awaited<ReturnType<typeof audienceConsents>>, TError = ErrorType<unknown>>(
+ params?: AudienceConsentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceConsents>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof audienceConsents>>,
+          TError,
+          Awaited<ReturnType<typeof audienceConsents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceConsents<TData = Awaited<ReturnType<typeof audienceConsents>>, TError = ErrorType<unknown>>(
+ params?: AudienceConsentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceConsents>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceConsents<TData = Awaited<ReturnType<typeof audienceConsents>>, TError = ErrorType<unknown>>(
+ params?: AudienceConsentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceConsents>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAudienceConsentsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type audienceExportResponse200 = {
+  data: string
+  status: 200
+}
+
+export type audienceExportResponseSuccess = (audienceExportResponse200) & {
+  headers: Headers;
+};
+;
+
+export type audienceExportResponse = (audienceExportResponseSuccess)
+
+export const getAudienceExportUrl = () => {
+
+
+
+
+  return `/api/v1/admin/audience/export`
+}
+
+export const audienceExport = async ( options?: Parameters<typeof apiFetch>[1]): Promise<audienceExportResponse> => {
+
+  return apiFetch<audienceExportResponse>(getAudienceExportUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAudienceExportQueryKey = () => {
+    return [
+    `/api/v1/admin/audience/export`
+    ] as const;
+    }
+
+
+export const getAudienceExportQueryOptions = <TData = Awaited<ReturnType<typeof audienceExport>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceExport>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAudienceExportQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof audienceExport>>> = ({ signal }) => audienceExport({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof audienceExport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AudienceExportQueryResult = NonNullable<Awaited<ReturnType<typeof audienceExport>>>
+export type AudienceExportQueryError = ErrorType<unknown>
+
+
+export function useAudienceExport<TData = Awaited<ReturnType<typeof audienceExport>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceExport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof audienceExport>>,
+          TError,
+          Awaited<ReturnType<typeof audienceExport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceExport<TData = Awaited<ReturnType<typeof audienceExport>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceExport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof audienceExport>>,
+          TError,
+          Awaited<ReturnType<typeof audienceExport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceExport<TData = Awaited<ReturnType<typeof audienceExport>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceExport>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceExport<TData = Awaited<ReturnType<typeof audienceExport>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceExport>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAudienceExportQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type segmentsListResponse200 = {
+  data: Segment[]
+  status: 200
+}
+
+export type segmentsListResponseSuccess = (segmentsListResponse200) & {
+  headers: Headers;
+};
+;
+
+export type segmentsListResponse = (segmentsListResponseSuccess)
+
+export const getSegmentsListUrl = () => {
+
+
+
+
+  return `/api/v1/admin/audience/segments`
+}
+
+export const segmentsList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<segmentsListResponse> => {
+
+  return apiFetch<segmentsListResponse>(getSegmentsListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSegmentsListQueryKey = () => {
+    return [
+    `/api/v1/admin/audience/segments`
+    ] as const;
+    }
+
+
+export const getSegmentsListQueryOptions = <TData = Awaited<ReturnType<typeof segmentsList>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof segmentsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSegmentsListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof segmentsList>>> = ({ signal }) => segmentsList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof segmentsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SegmentsListQueryResult = NonNullable<Awaited<ReturnType<typeof segmentsList>>>
+export type SegmentsListQueryError = ErrorType<unknown>
+
+
+export function useSegmentsList<TData = Awaited<ReturnType<typeof segmentsList>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof segmentsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof segmentsList>>,
+          TError,
+          Awaited<ReturnType<typeof segmentsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSegmentsList<TData = Awaited<ReturnType<typeof segmentsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof segmentsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof segmentsList>>,
+          TError,
+          Awaited<ReturnType<typeof segmentsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSegmentsList<TData = Awaited<ReturnType<typeof segmentsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof segmentsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSegmentsList<TData = Awaited<ReturnType<typeof segmentsList>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof segmentsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSegmentsListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type audienceSegmentsCreateResponse201 = {
+  data: Segment
+  status: 201
+}
+
+export type audienceSegmentsCreateResponseSuccess = (audienceSegmentsCreateResponse201) & {
+  headers: Headers;
+};
+;
+
+export type audienceSegmentsCreateResponse = (audienceSegmentsCreateResponseSuccess)
+
+export const getAudienceSegmentsCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/audience/segments`
+}
+
+export const audienceSegmentsCreate = async (segmentWriteRequest?: SegmentWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<audienceSegmentsCreateResponse> => {
+
+  return apiFetch<audienceSegmentsCreateResponse>(getAudienceSegmentsCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(segmentWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getAudienceSegmentsCreateMutationKey = () => ['audienceSegmentsCreate'] as const;
+
+export const getAudienceSegmentsCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsCreate>>, TError,AudienceSegmentsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsCreate>>, TError,AudienceSegmentsCreateMutationVariables, TContext> => {
+
+const mutationKey = getAudienceSegmentsCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof audienceSegmentsCreate>>, AudienceSegmentsCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  audienceSegmentsCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AudienceSegmentsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof audienceSegmentsCreate>>>
+    export type AudienceSegmentsCreateMutationBody = SegmentWriteRequest | undefined
+    export type AudienceSegmentsCreateMutationError = ErrorType<unknown>
+    export type AudienceSegmentsCreateMutationVariables = {data?: SegmentWriteRequest}
+
+    export const useAudienceSegmentsCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsCreate>>, TError,AudienceSegmentsCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof audienceSegmentsCreate>>,
+        TError,
+        AudienceSegmentsCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAudienceSegmentsCreateMutationOptions(options), queryClient);
+    }
+
+export type audienceSegmentsRetrieveResponse200 = {
+  data: Segment
+  status: 200
+}
+
+export type audienceSegmentsRetrieveResponseSuccess = (audienceSegmentsRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type audienceSegmentsRetrieveResponse = (audienceSegmentsRetrieveResponseSuccess)
+
+export const getAudienceSegmentsRetrieveUrl = (segmentId: string,) => {
+
+
+
+
+  return `/api/v1/admin/audience/segments/${segmentId}`
+}
+
+export const audienceSegmentsRetrieve = async (segmentId: string, options?: Parameters<typeof apiFetch>[1]): Promise<audienceSegmentsRetrieveResponse> => {
+
+  return apiFetch<audienceSegmentsRetrieveResponse>(getAudienceSegmentsRetrieveUrl(segmentId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAudienceSegmentsRetrieveQueryKey = (segmentId: string,) => {
+    return [
+    `/api/v1/admin/audience/segments/${segmentId}`
+    ] as const;
+    }
+
+
+export const getAudienceSegmentsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof audienceSegmentsRetrieve>>, TError = ErrorType<unknown>>(segmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceSegmentsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAudienceSegmentsRetrieveQueryKey(segmentId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof audienceSegmentsRetrieve>>> = ({ signal }) => audienceSegmentsRetrieve(segmentId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: segmentId !== null && segmentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof audienceSegmentsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AudienceSegmentsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof audienceSegmentsRetrieve>>>
+export type AudienceSegmentsRetrieveQueryError = ErrorType<unknown>
+
+
+export function useAudienceSegmentsRetrieve<TData = Awaited<ReturnType<typeof audienceSegmentsRetrieve>>, TError = ErrorType<unknown>>(
+ segmentId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceSegmentsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof audienceSegmentsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof audienceSegmentsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceSegmentsRetrieve<TData = Awaited<ReturnType<typeof audienceSegmentsRetrieve>>, TError = ErrorType<unknown>>(
+ segmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceSegmentsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof audienceSegmentsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof audienceSegmentsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceSegmentsRetrieve<TData = Awaited<ReturnType<typeof audienceSegmentsRetrieve>>, TError = ErrorType<unknown>>(
+ segmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceSegmentsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAudienceSegmentsRetrieve<TData = Awaited<ReturnType<typeof audienceSegmentsRetrieve>>, TError = ErrorType<unknown>>(
+ segmentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof audienceSegmentsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAudienceSegmentsRetrieveQueryOptions(segmentId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type audienceSegmentsPartialUpdateResponse200 = {
+  data: Segment
+  status: 200
+}
+
+export type audienceSegmentsPartialUpdateResponseSuccess = (audienceSegmentsPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type audienceSegmentsPartialUpdateResponse = (audienceSegmentsPartialUpdateResponseSuccess)
+
+export const getAudienceSegmentsPartialUpdateUrl = (segmentId: string,) => {
+
+
+
+
+  return `/api/v1/admin/audience/segments/${segmentId}`
+}
+
+export const audienceSegmentsPartialUpdate = async (segmentId: string,
+    patchedSegmentWriteRequest?: PatchedSegmentWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<audienceSegmentsPartialUpdateResponse> => {
+
+  return apiFetch<audienceSegmentsPartialUpdateResponse>(getAudienceSegmentsPartialUpdateUrl(segmentId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedSegmentWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getAudienceSegmentsPartialUpdateMutationKey = () => ['audienceSegmentsPartialUpdate'] as const;
+
+export const getAudienceSegmentsPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsPartialUpdate>>, TError,AudienceSegmentsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsPartialUpdate>>, TError,AudienceSegmentsPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getAudienceSegmentsPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof audienceSegmentsPartialUpdate>>, AudienceSegmentsPartialUpdateMutationVariables> = (props) => {
+          const {segmentId,data} = props ?? {};
+
+          return  audienceSegmentsPartialUpdate(segmentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AudienceSegmentsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof audienceSegmentsPartialUpdate>>>
+    export type AudienceSegmentsPartialUpdateMutationBody = PatchedSegmentWriteRequest | undefined
+    export type AudienceSegmentsPartialUpdateMutationError = ErrorType<unknown>
+    export type AudienceSegmentsPartialUpdateMutationVariables = {segmentId: string;data?: PatchedSegmentWriteRequest}
+
+    export const useAudienceSegmentsPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsPartialUpdate>>, TError,AudienceSegmentsPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof audienceSegmentsPartialUpdate>>,
+        TError,
+        AudienceSegmentsPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAudienceSegmentsPartialUpdateMutationOptions(options), queryClient);
+    }
+
+export type audienceSegmentsDestroyResponse204 = {
+  data: void
+  status: 204
+}
+
+export type audienceSegmentsDestroyResponseSuccess = (audienceSegmentsDestroyResponse204) & {
+  headers: Headers;
+};
+;
+
+export type audienceSegmentsDestroyResponse = (audienceSegmentsDestroyResponseSuccess)
+
+export const getAudienceSegmentsDestroyUrl = (segmentId: string,) => {
+
+
+
+
+  return `/api/v1/admin/audience/segments/${segmentId}`
+}
+
+export const audienceSegmentsDestroy = async (segmentId: string, options?: Parameters<typeof apiFetch>[1]): Promise<audienceSegmentsDestroyResponse> => {
+
+  return apiFetch<audienceSegmentsDestroyResponse>(getAudienceSegmentsDestroyUrl(segmentId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getAudienceSegmentsDestroyMutationKey = () => ['audienceSegmentsDestroy'] as const;
+
+export const getAudienceSegmentsDestroyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsDestroy>>, TError,AudienceSegmentsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsDestroy>>, TError,AudienceSegmentsDestroyMutationVariables, TContext> => {
+
+const mutationKey = getAudienceSegmentsDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof audienceSegmentsDestroy>>, AudienceSegmentsDestroyMutationVariables> = (props) => {
+          const {segmentId} = props ?? {};
+
+          return  audienceSegmentsDestroy(segmentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AudienceSegmentsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof audienceSegmentsDestroy>>>
+
+    export type AudienceSegmentsDestroyMutationError = ErrorType<unknown>
+    export type AudienceSegmentsDestroyMutationVariables = {segmentId: string}
+
+    export const useAudienceSegmentsDestroy = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsDestroy>>, TError,AudienceSegmentsDestroyMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof audienceSegmentsDestroy>>,
+        TError,
+        AudienceSegmentsDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAudienceSegmentsDestroyMutationOptions(options), queryClient);
+    }
+
+export type audienceSegmentsPreviewCreateResponse200 = {
+  data: SegmentPreview
+  status: 200
+}
+
+export type audienceSegmentsPreviewCreateResponseSuccess = (audienceSegmentsPreviewCreateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type audienceSegmentsPreviewCreateResponse = (audienceSegmentsPreviewCreateResponseSuccess)
+
+export const getAudienceSegmentsPreviewCreateUrl = () => {
+
+
+
+
+  return `/api/v1/admin/audience/segments/preview`
+}
+
+/**
+ * The live count for the rules being edited (nothing is saved).
+ */
+export const audienceSegmentsPreviewCreate = async (segmentPreviewRequestRequest: SegmentPreviewRequestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<audienceSegmentsPreviewCreateResponse> => {
+
+  return apiFetch<audienceSegmentsPreviewCreateResponse>(getAudienceSegmentsPreviewCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(segmentPreviewRequestRequest)
+  }
+);}
+
+
+
+
+
+export const getAudienceSegmentsPreviewCreateMutationKey = () => ['audienceSegmentsPreviewCreate'] as const;
+
+export const getAudienceSegmentsPreviewCreateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsPreviewCreate>>, TError,AudienceSegmentsPreviewCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsPreviewCreate>>, TError,AudienceSegmentsPreviewCreateMutationVariables, TContext> => {
+
+const mutationKey = getAudienceSegmentsPreviewCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof audienceSegmentsPreviewCreate>>, AudienceSegmentsPreviewCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  audienceSegmentsPreviewCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AudienceSegmentsPreviewCreateMutationResult = NonNullable<Awaited<ReturnType<typeof audienceSegmentsPreviewCreate>>>
+    export type AudienceSegmentsPreviewCreateMutationBody = SegmentPreviewRequestRequest
+    export type AudienceSegmentsPreviewCreateMutationError = ErrorType<unknown>
+    export type AudienceSegmentsPreviewCreateMutationVariables = {data: SegmentPreviewRequestRequest}
+
+    /** The live count for the rules being edited (nothing is saved). */
+export const useAudienceSegmentsPreviewCreate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof audienceSegmentsPreviewCreate>>, TError,AudienceSegmentsPreviewCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof audienceSegmentsPreviewCreate>>,
+        TError,
+        AudienceSegmentsPreviewCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAudienceSegmentsPreviewCreateMutationOptions(options), queryClient);
+    }
 
 export type auditLogsListResponse200 = {
   data: PaginatedAuditLogList

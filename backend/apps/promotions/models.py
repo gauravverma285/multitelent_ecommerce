@@ -128,14 +128,3 @@ class CartReminder(TenantOwnedModel):
 
     class Meta:
         db_table = "promotions_cart_reminder"
-
-
-class MarketingOptOut(TenantOwnedModel):
-    """Customers who unsubscribed from marketing reminders (one-click link in the email)."""
-
-    customer = models.OneToOneField(
-        "accounts.User", on_delete=models.CASCADE, related_name="marketing_opt_out"
-    )
-
-    class Meta:
-        db_table = "promotions_opt_out"

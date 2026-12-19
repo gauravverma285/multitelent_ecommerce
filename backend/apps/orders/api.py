@@ -202,6 +202,12 @@ class CheckoutOptionsSerializer(serializers.Serializer):
     gift_cards = serializers.BooleanField(
         default=False, help_text="Gift cards can pay for orders (Phase 14)."
     )
+    marketing_email = serializers.BooleanField(
+        default=False, help_text="Ask 'Email me offers' (an unticked box)."
+    )
+    marketing_whatsapp = serializers.BooleanField(
+        default=False, help_text="Ask 'WhatsApp me offers' (an unticked box)."
+    )
 
 
 class CheckoutAddressSerializer(serializers.Serializer):
@@ -225,6 +231,12 @@ class CheckoutSerializer(serializers.Serializer):
     buyer_gstin = serializers.CharField(required=False, allow_blank=True, max_length=20)
     whatsapp_opt_in = serializers.BooleanField(
         required=False, help_text="The shopper ticked 'order updates on WhatsApp'."
+    )
+    marketing_email = serializers.BooleanField(
+        required=False, help_text="The shopper ticked 'Email me offers' (Phase 14)."
+    )
+    marketing_whatsapp = serializers.BooleanField(
+        required=False, help_text="The shopper ticked 'WhatsApp me offers' (Phase 14)."
     )
 
 
@@ -915,9 +927,24 @@ class CheckoutOptionsView(_PublicOrCustomer):
                     "exchanges_available": s.allow_exchanges,
                     "whatsapp_updates": offered_at_checkout(),
                     "gift_cards": gift_cards_enabled(),
+                    **_marketing_options(),
                 }
             ).data
         )
+
+
+def _marketing_options() -> dict[str, bool]:
+    from apps.campaigns import services as campaigns
+
+    on = campaigns.enabled()
+    return {"marketing_email": on, "marketing_whatsapp": on and campaigns.whatsapp_offered()}
+
+
+def _record_marketing(order: Order, body: dict[str, Any], request: Request) -> None:
+    """Phase 14: consent to offers ticked at checkout (recorded with the IP and browser)."""
+    from apps.campaigns import services as campaigns
+
+    campaigns.from_checkout(order, body, request._request)
 
 
 class CheckoutView(StoreAPIView):
@@ -933,6 +960,7 @@ class CheckoutView(StoreAPIView):
             order, params = services.checkout(request.user, cart, _body(request))
         except (services.OrderError, payments.PaymentError) as exc:
             _raise(exc)
+        _record_marketing(order, _body(request), request)
         return Response(
             {
                 "order": OrderDetailSerializer(_order_qs().get(pk=order.pk)).data,
@@ -962,6 +990,7 @@ class GuestCheckoutView(_PublicOrCustomer):
             order, params = services.checkout(None, cart, body)
         except (services.OrderError, payments.PaymentError) as exc:
             _raise(exc)
+        _record_marketing(order, body, request)
         return Response(
             {
                 "order": OrderDetailSerializer(_order_qs().get(pk=order.pk)).data,

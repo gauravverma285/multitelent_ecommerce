@@ -313,6 +313,10 @@ export interface CheckoutOptions {
   whatsapp_updates: boolean;
   /** Gift cards can pay for orders (Phase 14). */
   gift_cards?: boolean;
+  /** Ask 'Email me offers' (an unticked box). */
+  marketing_email?: boolean;
+  /** Ask 'WhatsApp me offers' (an unticked box). */
+  marketing_whatsapp?: boolean;
 }
 
 /**
@@ -350,6 +354,10 @@ export interface CheckoutRequest {
   buyer_gstin?: string;
   /** The shopper ticked 'order updates on WhatsApp'. */
   whatsapp_opt_in?: boolean;
+  /** The shopper ticked 'Email me offers' (Phase 14). */
+  marketing_email?: boolean;
+  /** The shopper ticked 'WhatsApp me offers' (Phase 14). */
+  marketing_whatsapp?: boolean;
 }
 
 export interface OrderGiftCard {
@@ -840,6 +848,10 @@ export interface GuestCheckoutRequest {
   buyer_gstin?: string;
   /** The shopper ticked 'order updates on WhatsApp'. */
   whatsapp_opt_in?: boolean;
+  /** The shopper ticked 'Email me offers' (Phase 14). */
+  marketing_email?: boolean;
+  /** The shopper ticked 'WhatsApp me offers' (Phase 14). */
+  marketing_whatsapp?: boolean;
   /**
      * @minLength 1
      * @maxLength 254
@@ -896,6 +908,18 @@ export interface LoyaltySettings {
   min_redeem_points: number;
   max_redeem_percent: number;
   expiry_months: number;
+}
+
+export interface MarketingPreferences {
+  /** The store sends offers (Campaigns is on). */
+  available: boolean;
+  /** Offers by email. */
+  email: boolean;
+  email_address: string;
+  whatsapp_offered: boolean;
+  /** Offers on WhatsApp. */
+  whatsapp: boolean;
+  whatsapp_number: string;
 }
 
 export interface MarketplaceInfo {
@@ -1029,6 +1053,13 @@ export interface PatchedCustomerWhatsAppWriteRequest {
   opted_in?: boolean;
   /** @maxLength 32 */
   phone?: string;
+}
+
+export interface PatchedMarketingPreferencesWriteRequest {
+  email?: boolean;
+  whatsapp?: boolean;
+  /** @maxLength 32 */
+  whatsapp_number?: string;
 }
 
 export interface PatchedQuantityRequest {
@@ -2300,6 +2331,203 @@ export const useAccountDevicesUnregisterCreate = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getAccountDevicesUnregisterCreateMutationOptions(options), queryClient);
+    }
+
+export type accountMarketingRetrieveResponse200 = {
+  data: MarketingPreferences
+  status: 200
+}
+
+export type accountMarketingRetrieveResponseSuccess = (accountMarketingRetrieveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountMarketingRetrieveResponse = (accountMarketingRetrieveResponseSuccess)
+
+export const getAccountMarketingRetrieveUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/marketing`
+}
+
+/**
+ * The signed-in customer's choices about offers (separate from order updates).
+ */
+export const accountMarketingRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<accountMarketingRetrieveResponse> => {
+
+  return apiFetch<accountMarketingRetrieveResponse>(getAccountMarketingRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountMarketingRetrieveQueryKey = () => {
+    return [
+    `/api/v1/store/account/marketing`
+    ] as const;
+    }
+
+
+export const getAccountMarketingRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof accountMarketingRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountMarketingRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountMarketingRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountMarketingRetrieve>>> = ({ signal }) => accountMarketingRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountMarketingRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountMarketingRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof accountMarketingRetrieve>>>
+export type AccountMarketingRetrieveQueryError = ErrorType<unknown>
+
+
+/** The signed-in customer's choices about offers (separate from order updates). */
+export function useAccountMarketingRetrieve<TData = Awaited<ReturnType<typeof accountMarketingRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountMarketingRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountMarketingRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountMarketingRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The signed-in customer's choices about offers (separate from order updates). */
+export function useAccountMarketingRetrieve<TData = Awaited<ReturnType<typeof accountMarketingRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountMarketingRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountMarketingRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof accountMarketingRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The signed-in customer's choices about offers (separate from order updates). */
+export function useAccountMarketingRetrieve<TData = Awaited<ReturnType<typeof accountMarketingRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountMarketingRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The signed-in customer's choices about offers (separate from order updates). */
+export function useAccountMarketingRetrieve<TData = Awaited<ReturnType<typeof accountMarketingRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountMarketingRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountMarketingRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountMarketingPartialUpdateResponse200 = {
+  data: MarketingPreferences
+  status: 200
+}
+
+export type accountMarketingPartialUpdateResponseSuccess = (accountMarketingPartialUpdateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type accountMarketingPartialUpdateResponse = (accountMarketingPartialUpdateResponseSuccess)
+
+export const getAccountMarketingPartialUpdateUrl = () => {
+
+
+
+
+  return `/api/v1/store/account/marketing`
+}
+
+/**
+ * The signed-in customer's choices about offers (separate from order updates).
+ */
+export const accountMarketingPartialUpdate = async (patchedMarketingPreferencesWriteRequest?: PatchedMarketingPreferencesWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<accountMarketingPartialUpdateResponse> => {
+
+  return apiFetch<accountMarketingPartialUpdateResponse>(getAccountMarketingPartialUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedMarketingPreferencesWriteRequest)
+  }
+);}
+
+
+
+
+
+export const getAccountMarketingPartialUpdateMutationKey = () => ['accountMarketingPartialUpdate'] as const;
+
+export const getAccountMarketingPartialUpdateMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountMarketingPartialUpdate>>, TError,AccountMarketingPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountMarketingPartialUpdate>>, TError,AccountMarketingPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getAccountMarketingPartialUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountMarketingPartialUpdate>>, AccountMarketingPartialUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountMarketingPartialUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountMarketingPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof accountMarketingPartialUpdate>>>
+    export type AccountMarketingPartialUpdateMutationBody = PatchedMarketingPreferencesWriteRequest | undefined
+    export type AccountMarketingPartialUpdateMutationError = ErrorType<unknown>
+    export type AccountMarketingPartialUpdateMutationVariables = {data?: PatchedMarketingPreferencesWriteRequest}
+
+    /** The signed-in customer's choices about offers (separate from order updates). */
+export const useAccountMarketingPartialUpdate = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountMarketingPartialUpdate>>, TError,AccountMarketingPartialUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountMarketingPartialUpdate>>,
+        TError,
+        AccountMarketingPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAccountMarketingPartialUpdateMutationOptions(options), queryClient);
     }
 
 export type accountNotificationsRetrieveResponse200 = {

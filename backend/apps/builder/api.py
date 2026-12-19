@@ -604,6 +604,9 @@ class NewsletterView(StoreAPIView):
         data = NewsletterSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         services.subscribe(data.validated_data["email"])
+        from apps.campaigns.services import on_newsletter
+
+        on_newsletter(data.validated_data["email"], request._request)  # Phase 14 consent ledger
         return Response(status=status.HTTP_202_ACCEPTED)
 
 

@@ -134,6 +134,42 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/store/account/marketing:
+    get:
+      operationId: account_marketing_retrieve
+      description: The signed-in customer's choices about offers (separate from order
+        updates).
+      tags:
+      - account
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingPreferences'
+          description: ''
+    patch:
+      operationId: account_marketing_partial_update
+      description: The signed-in customer's choices about offers (separate from order
+        updates).
+      tags:
+      - account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMarketingPreferencesWriteRequest'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketingPreferences'
+          description: ''
   /api/v1/store/account/notifications:
     get:
       operationId: account_notifications_retrieve
@@ -2302,6 +2338,14 @@ components:
           type: boolean
           default: false
           description: Gift cards can pay for orders (Phase 14).
+        marketing_email:
+          type: boolean
+          default: false
+          description: Ask 'Email me offers' (an unticked box).
+        marketing_whatsapp:
+          type: boolean
+          default: false
+          description: Ask 'WhatsApp me offers' (an unticked box).
       required:
       - cod_available
       - cod_max_amount
@@ -2336,6 +2380,12 @@ components:
         whatsapp_opt_in:
           type: boolean
           description: The shopper ticked 'order updates on WhatsApp'.
+        marketing_email:
+          type: boolean
+          description: The shopper ticked 'Email me offers' (Phase 14).
+        marketing_whatsapp:
+          type: boolean
+          description: The shopper ticked 'WhatsApp me offers' (Phase 14).
       required:
       - payment_method
     CheckoutResult:
@@ -2682,6 +2732,12 @@ components:
         whatsapp_opt_in:
           type: boolean
           description: The shopper ticked 'order updates on WhatsApp'.
+        marketing_email:
+          type: boolean
+          description: The shopper ticked 'Email me offers' (Phase 14).
+        marketing_whatsapp:
+          type: boolean
+          description: The shopper ticked 'WhatsApp me offers' (Phase 14).
         email:
           type: string
           format: email
@@ -2802,6 +2858,32 @@ components:
       - point_value
       - points_per_100
       - signup_bonus
+    MarketingPreferences:
+      type: object
+      properties:
+        available:
+          type: boolean
+          description: The store sends offers (Campaigns is on).
+        email:
+          type: boolean
+          description: Offers by email.
+        email_address:
+          type: string
+          format: email
+        whatsapp_offered:
+          type: boolean
+        whatsapp:
+          type: boolean
+          description: Offers on WhatsApp.
+        whatsapp_number:
+          type: string
+      required:
+      - available
+      - email
+      - email_address
+      - whatsapp
+      - whatsapp_number
+      - whatsapp_offered
     MarketplaceInfo:
       type: object
       properties:
@@ -3356,6 +3438,16 @@ components:
         opted_in:
           type: boolean
         phone:
+          type: string
+          maxLength: 32
+    PatchedMarketingPreferencesWriteRequest:
+      type: object
+      properties:
+        email:
+          type: boolean
+        whatsapp:
+          type: boolean
+        whatsapp_number:
           type: string
           maxLength: 32
     PatchedQuantityRequest:

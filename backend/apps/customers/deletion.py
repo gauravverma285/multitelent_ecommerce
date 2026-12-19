@@ -49,11 +49,11 @@ def delete_customer_account(user: User, password: str, request: HttpRequest | No
     if not user.check_password(password):
         raise AccountDeletionError("invalid_credentials", "Password is incorrect.")
 
+    from apps.campaigns.services import forget as forget_consent
     from apps.customers.models import Address, RecentlyViewed, WishlistItem
     from apps.marketplace.models import SellerReview
     from apps.notifications.models import DeviceToken, NotificationPreference
     from apps.orders.models import Cart, Review
-    from apps.promotions.models import MarketingOptOut
 
     # Audit first, while the row still says who it was; the entry carries only the id.
     audit.record("account.deleted", actor=user, target=user, request=request)
@@ -68,7 +68,7 @@ def delete_customer_account(user: User, password: str, request: HttpRequest | No
     Cart.objects.filter(customer=user).delete()
     DeviceToken.objects.filter(user=user).delete()
     NotificationPreference.objects.filter(user=user).delete()
-    MarketingOptOut.objects.filter(customer=user).delete()
+    forget_consent(user)
     Review.objects.filter(customer=user).delete()
     SellerReview.objects.filter(customer=user).delete()
 

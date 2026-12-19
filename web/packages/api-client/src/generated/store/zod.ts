@@ -211,6 +211,42 @@ export const AccountDevicesUnregisterCreateBody = zod.object({
 export const AccountDevicesUnregisterCreateResponse = zod.void()
 
 
+/**
+ * The signed-in customer's choices about offers (separate from order updates).
+ */
+export const AccountMarketingRetrieveResponse = zod.object({
+  "available": zod.boolean().describe('The store sends offers (Campaigns is on).'),
+  "email": zod.boolean().describe('Offers by email.'),
+  "email_address": zod.email(),
+  "whatsapp_offered": zod.boolean(),
+  "whatsapp": zod.boolean().describe('Offers on WhatsApp.'),
+  "whatsapp_number": zod.string()
+})
+
+
+/**
+ * The signed-in customer's choices about offers (separate from order updates).
+ */
+export const accountMarketingPartialUpdateBodyWhatsappNumberMax = 32;
+
+
+
+export const AccountMarketingPartialUpdateBody = zod.object({
+  "email": zod.boolean().optional(),
+  "whatsapp": zod.boolean().optional(),
+  "whatsapp_number": zod.string().max(accountMarketingPartialUpdateBodyWhatsappNumberMax).optional()
+})
+
+export const AccountMarketingPartialUpdateResponse = zod.object({
+  "available": zod.boolean().describe('The store sends offers (Campaigns is on).'),
+  "email": zod.boolean().describe('Offers by email.'),
+  "email_address": zod.email(),
+  "whatsapp_offered": zod.boolean(),
+  "whatsapp": zod.boolean().describe('Offers on WhatsApp.'),
+  "whatsapp_number": zod.string()
+})
+
+
 export const AccountNotificationsRetrieveResponse = zod.object({
   "order_updates": zod.boolean().optional(),
   "delivery": zod.boolean().optional(),
@@ -2649,7 +2685,9 @@ export const CheckoutCreateBody = zod.object({
   "save_address": zod.boolean().optional(),
   "note": zod.string().optional(),
   "buyer_gstin": zod.string().max(checkoutCreateBodyBuyerGstinMax).optional(),
-  "whatsapp_opt_in": zod.boolean().optional().describe('The shopper ticked \'order updates on WhatsApp\'.')
+  "whatsapp_opt_in": zod.boolean().optional().describe('The shopper ticked \'order updates on WhatsApp\'.'),
+  "marketing_email": zod.boolean().optional().describe('The shopper ticked \'Email me offers\' (Phase 14).'),
+  "marketing_whatsapp": zod.boolean().optional().describe('The shopper ticked \'WhatsApp me offers\' (Phase 14).')
 })
 
 export const checkoutCreateResponseOrderTotalRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
@@ -2871,6 +2909,8 @@ export const CheckoutGuestCreateBody = zod.object({
   "note": zod.string().optional(),
   "buyer_gstin": zod.string().max(checkoutGuestCreateBodyBuyerGstinMax).optional(),
   "whatsapp_opt_in": zod.boolean().optional().describe('The shopper ticked \'order updates on WhatsApp\'.'),
+  "marketing_email": zod.boolean().optional().describe('The shopper ticked \'Email me offers\' (Phase 14).'),
+  "marketing_whatsapp": zod.boolean().optional().describe('The shopper ticked \'WhatsApp me offers\' (Phase 14).'),
   "email": zod.email().min(checkoutGuestCreateBodyEmailMin).max(checkoutGuestCreateBodyEmailMax)
 })
 
@@ -3074,6 +3114,8 @@ export const checkoutOptionsRetrieveResponseShippingFeeRegExp = new RegExp('^-?\
 export const checkoutOptionsRetrieveResponseFreeShippingThresholdRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutOptionsRetrieveResponseGuestCodLimitRegExp = new RegExp('^-?\\d{0,10}(?:\\.\\d{0,2})?$');
 export const checkoutOptionsRetrieveResponseGiftCardsDefault = false;
+export const checkoutOptionsRetrieveResponseMarketingEmailDefault = false;
+export const checkoutOptionsRetrieveResponseMarketingWhatsappDefault = false;
 
 export const CheckoutOptionsRetrieveResponse = zod.object({
   "cod_available": zod.boolean(),
@@ -3088,7 +3130,9 @@ export const CheckoutOptionsRetrieveResponse = zod.object({
   "guest_cod_limit": zod.stringFormat('decimal', checkoutOptionsRetrieveResponseGuestCodLimitRegExp),
   "exchanges_available": zod.boolean().describe('Customers may ask for an exchange instead of a refund.'),
   "whatsapp_updates": zod.boolean().describe('Offer order updates on WhatsApp (an unticked box at checkout).'),
-  "gift_cards": zod.boolean().default(checkoutOptionsRetrieveResponseGiftCardsDefault).describe('Gift cards can pay for orders (Phase 14).')
+  "gift_cards": zod.boolean().default(checkoutOptionsRetrieveResponseGiftCardsDefault).describe('Gift cards can pay for orders (Phase 14).'),
+  "marketing_email": zod.boolean().default(checkoutOptionsRetrieveResponseMarketingEmailDefault).describe('Ask \'Email me offers\' (an unticked box).'),
+  "marketing_whatsapp": zod.boolean().default(checkoutOptionsRetrieveResponseMarketingWhatsappDefault).describe('Ask \'WhatsApp me offers\' (an unticked box).')
 })
 
 

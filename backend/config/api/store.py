@@ -5,6 +5,7 @@ from rest_framework.routers import SimpleRouter
 
 from apps.accounts.api import views as auth
 from apps.builder.api import NewsletterView, PublicPageView
+from apps.campaigns import api as campaigns
 from apps.catalog import api as catalog
 from apps.customers import api as customers
 from apps.gift_cards import api as gift_cards
@@ -169,6 +170,11 @@ urlpatterns = [
         "api/v1/store/loyalty",
         loyalty.StoreLoyaltyView.as_view(),
         name="store-loyalty",
+    ),
+    path(
+        "api/v1/store/account/marketing",
+        campaigns.CustomerMarketingView.as_view(),
+        name="account-marketing",
     ),
     path(
         "api/v1/store/referrals",

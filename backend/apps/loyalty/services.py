@@ -535,8 +535,8 @@ def notify_expiring(tenant: Any, domain: str | None, now: Any = None) -> int:
     from django.conf import settings as dj
     from django.template.loader import render_to_string
 
+    from apps.campaigns.services import email_opted_out_customers
     from apps.notifications.mail import send_store_mail
-    from apps.promotions.models import MarketingOptOut
 
     now = now or timezone.now()
     soon = now + timedelta(days=EXPIRY_NOTICE_DAYS)
@@ -547,7 +547,7 @@ def notify_expiring(tenant: Any, domain: str | None, now: Any = None) -> int:
         expires_at__lte=soon,
         expiry_notified_at__isnull=True,
     )
-    opted_out = MarketingOptOut.objects.values("customer")
+    opted_out = email_opted_out_customers()
     sent = 0
     for account in (
         LoyaltyAccount.objects.filter(pk__in=lots.values("account_id"))

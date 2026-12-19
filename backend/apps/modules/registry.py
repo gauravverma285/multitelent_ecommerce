@@ -109,6 +109,12 @@ MODULES: tuple[ModuleDef, ...] = (
         "rewarded after the friend's first order passes its return window. Fraud limits included.",
     ),
     ModuleDef(
+        "campaigns",
+        "Marketing audience",
+        "Ask customers for consent to offers by email and WhatsApp, keep the record of every "
+        "choice, and build segments of customers by what they bought, spent and where they live.",
+    ),
+    ModuleDef(
         "ai",
         "AI assistant",
         "Draft product descriptions and SEO text from your product details. Staff review every "

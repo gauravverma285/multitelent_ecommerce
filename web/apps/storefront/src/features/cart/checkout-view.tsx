@@ -41,6 +41,9 @@ export function CheckoutView() {
   const [note, setNote] = useState("");
   const [gstin, setGstin] = useState("");
   const [whatsapp, setWhatsapp] = useState(false);
+  // Phase 14: consent to offers, asked with unticked boxes (never ticked for the shopper).
+  const [offersEmail, setOffersEmail] = useState(false);
+  const [offersWhatsapp, setOffersWhatsapp] = useState(false);
   const [email, setEmail] = useState("");
   const [payError, setPayError] = useState<string | null>(null);
 
@@ -60,6 +63,8 @@ export function CheckoutView() {
         note,
         ...(gstin ? { buyer_gstin: gstin } : {}),
         ...(whatsapp && opts?.whatsapp_updates ? { whatsapp_opt_in: true } : {}),
+        ...(offersEmail && opts?.marketing_email ? { marketing_email: true } : {}),
+        ...(offersWhatsapp && opts?.marketing_whatsapp ? { marketing_whatsapp: true } : {}),
       };
       if (guest) {
         const res = (await storeApi.checkoutGuestCreate({ ...common, email, address })).data;
@@ -201,6 +206,18 @@ export function CheckoutView() {
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="whatsapp_opt_in" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} className="mt-1" />
             <span>Send me updates about this order on WhatsApp (to the phone number above). Reply STOP any time to turn them off.</span>
+          </label>
+        ) : null}
+        {opts?.marketing_email ? (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="marketing_email" checked={offersEmail} onChange={(e) => setOffersEmail(e.target.checked)} className="mt-1" />
+            <span>Email me offers and news. You can unsubscribe from any email.</span>
+          </label>
+        ) : null}
+        {opts?.marketing_whatsapp ? (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="marketing_whatsapp" checked={offersWhatsapp} onChange={(e) => setOffersWhatsapp(e.target.checked)} className="mt-1" />
+            <span>WhatsApp me offers (to the phone number above). Reply STOP any time.</span>
           </label>
         ) : null}
         <label className="grid gap-1 text-sm">
